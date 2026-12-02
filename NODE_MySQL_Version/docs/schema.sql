@@ -7012,3 +7012,43 @@ ALTER TABLE catalog_products ADD COLUMN approval_reason VARCHAR(300) NULL;
 ALTER TABLE catalog_products ADD COLUMN submitted_by BIGINT UNSIGNED NULL;
 ALTER TABLE catalog_products ADD COLUMN approved_by BIGINT UNSIGNED NULL;
 ALTER TABLE catalog_products ADD COLUMN approved_at DATETIME NULL;
+
+-- ---------------------------------------------------------------- D-441 destination markets (2 Dec 2026)
+CREATE TABLE destination_markets (
+  code        VARCHAR(20) NOT NULL PRIMARY KEY,           -- premium / standard / gulf / value
+  name        VARCHAR(40) NOT NULL,
+  sort_order  INT NOT NULL,                               -- positive above Standard, negative below (D-441)
+  price_pct   DECIMAL(6,2) NOT NULL DEFAULT 0,            -- added to the Standard quote and lowest prices for this market
+  margin_pct  DECIMAL(5,2) NULL,                          -- this market's margin; NULL = the Standard (global) margin
+  updated_by  BIGINT UNSIGNED NULL,
+  updated_at  TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
+
+CREATE TABLE destination_countries (
+  country       VARCHAR(100) NOT NULL PRIMARY KEY,        -- the app's country list name (CountryList)
+  iso3          CHAR(3) NULL,                             -- World Bank / ISO code
+  wb_group      VARCHAR(20) NULL,                         -- high / upper_middle / lower_middle / low (World Bank FY2027); NULL = none
+  start_market  VARCHAR(20) NOT NULL,                     -- the market the D-441 rules gave it
+  market        VARCHAR(20) NOT NULL,                     -- today's market (MD / ED may change it, with a reason)
+  reason        VARCHAR(255) NOT NULL,
+  updated_by    BIGINT UNSIGNED NULL,
+  updated_at    TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
+
+CREATE TABLE destination_market_overrides (
+  id          BIGINT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
+  scope       VARCHAR(10) NOT NULL,                       -- category / product (D-441: company → category → product)
+  scope_id    BIGINT UNSIGNED NOT NULL,
+  market      VARCHAR(20) NOT NULL,
+  price_pct   DECIMAL(6,2) NULL,                          -- NULL = the level above
+  margin_pct  DECIMAL(5,2) NULL,                          -- NULL = the level above
+  updated_by  BIGINT UNSIGNED NULL,
+  updated_at  TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+  UNIQUE KEY uq_destination_market_override (scope, scope_id, market)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
+-- D-441 (2 Dec 2026): the destination market used when the line's price was set (recorded like D-374, never read back).
+ALTER TABLE order_products ADD COLUMN market_code VARCHAR(20) NULL, ADD COLUMN market_price_pct DECIMAL(6,2) NULL, ADD COLUMN market_margin_pct DECIMAL(5,2) NULL;
+-- D-441: the Bill of Lading destination check (a warning only).
+ALTER TABLE order_shipping ADD COLUMN bl_discharge_country VARCHAR(100) NULL, ADD COLUMN bl_discharge_port VARCHAR(150) NULL,
+  ADD COLUMN bl_consignee_country VARCHAR(100) NULL, ADD COLUMN destination_kept_by BIGINT UNSIGNED NULL,
+  ADD COLUMN destination_kept_at DATETIME NULL, ADD COLUMN destination_note VARCHAR(300) NULL;
