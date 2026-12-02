@@ -1,6 +1,8 @@
 """Builds the Associate Agreement template (owner D-438, 26 Nov 2026; approved as "OK v5") in the NexaCrest house style (Commercial NDA / Sales & Supply).
 Placeholders: [[text]] -> "[text]" with a yellow background. **text** -> bold navy term. Every run is Aptos, inline-formatted.
-Usage: python3 build.py <out.docx>
+Usage: python3 build.py <out.docx>            — the agreement template
+       python3 build.py <out.docx> --addendum — the one-page addendum with the D-440 / D-441 / D-442 changes, for an
+                                               associate who signed the earlier template (owner 2 Dec 2026, D-445)
 """
 import re
 import sys
@@ -244,8 +246,8 @@ S.append(('4.  CLIENTS', [
 S.append(('5.  PRICES', [
     ('c', '5.1', 'The Associate obtains prices only through the Portal. Each Price Answer is valid until the date shown on it (see Schedule A). After that date the Associate shall ask again.'),
     ('c', '5.2', 'The Associate may negotiate between the quote price and the lowest price of a valid Price Answer. The Commission rate is the same anywhere in that range.'),
-    ('c', '5.3', 'A price below the lowest price needs the prior written approval of NexaCrest\'s Managing Director. No Commission is payable on that line, even when approved.'),
-    ('c', '5.4', 'The price to the Client is decided by NexaCrest alone and may include an amount set by NexaCrest for commission. The Associate has no say in, and no claim regarding, the Client\'s price or NexaCrest\'s costs or margins.'),
+    ('c', '5.3', 'A price below the lowest price needs the prior written approval of NexaCrest\'s Managing Director. On that line, the difference between the lowest price and the approved price is deducted from the Commission on that line; the Commission on that line is never less than zero. Other lines and other Orders are not affected.'),
+    ('c', '5.4', 'The price to the Client is decided by NexaCrest alone and may include an amount set by NexaCrest for commission. The Associate has no say in, and no claim regarding, the Client\'s price or NexaCrest\'s costs or margins. Prices depend on the country of destination of the goods; the Associate shall state the true destination.'),
     ('c', '5.5', 'A Price Answer is guidance for the Associate only and is not an offer. Only NexaCrest\'s own Quotation, Proforma Invoice or order confirmation binds NexaCrest, on the terms and for the validity stated on it.'),
     ('c', '5.6', '**Fair use.** Price requests are for genuine enquiries only. NexaCrest may limit the number of price requests per day and may suspend price requests for an Associate who asks for many prices without Orders.'),
 ]))
@@ -253,13 +255,14 @@ S.append(('5.  PRICES', [
 S.append(('6.  COMMISSION', [
     ('c', '6.1', '**Orders that earn.** Every Order of a Client placed while this Agreement is in force earns Commission if its FOB Value of Goods is at least the Minimum Order Value in Schedule A. A Client\'s first Order always earns Commission, whatever its value.'),
     ('c', '6.2', '**Basis.** Commission is a percentage of the FOB Value of Goods of the Order. Commission rates exclude GST.'),
-    ('c', '6.3', '**Rate.** The rate follows the commission ladder in Schedule A, according to the number of Counting Orders, unless NexaCrest has set a different ladder or a fixed rate for the Associate in writing.'),
+    ('c', '6.3', '**Rate.** The rate follows the Associate\'s ladder in Schedule A (the company ladder, or the Associate\'s own ladder or fixed rate where Schedule A or a Rate Notice states one), according to the number of Counting Orders. No rate exceeds the Highest Commission Rate in Schedule A.'),
+    ('c', '6.3A', '**Keeping the top rate.** From the date the Associate first reaches the top rate of the Associate\'s ladder, the Associate shall bring at least the New-Client Target in Schedule A in every 12-month year. A new Client counts when the advance on its first Order is cleared. (a) A year with at least one but fewer new Clients than the target: the rate goes down one step of the ladder; at the lowest step it stays. (b) A year with no new Client: the rate goes to the lowest step; if the rate is already at the lowest step, this Agreement ends at the end of that year and Clause 13.4 applies. (c) Reaching the target again during a year: the rate goes up one step at once, never above the step earned on the ladder. A new rate applies to Orders whose Proforma Invoice is issued after the change; NexaCrest informs the Associate of every change through the Portal. The year restarts after every change.'),
     ('c', '6.4', 'The rate of each Order is fixed on the date its Proforma Invoice is issued. A later change does not affect it.'),
     ('c', '6.5', 'A cancelled or lost Order no longer counts as a step on the ladder. Earlier Orders keep their rate.'),
     ('c', '6.6', '**No Commission** is payable on:'),
     ('s', 'a', 'any Order that is cancelled or lost, or for which NexaCrest does not receive Full Payment, at whatever stage of production or shipment;'),
     ('s', 'b', 'any advance or part payment — Commission is earned only on Full Payment;'),
-    ('s', 'c', 'any line priced below the lowest price (Clause 5.3);'),
+    ('s', 'c', 'the part of the Commission on a line priced below the lowest price that Clause 5.3 deducts;'),
     ('s', 'd', 'any Order of a Buyer who is not the Associate\'s Client when the Order\'s Proforma Invoice is issued, or any Order whose Proforma Invoice is issued after this Agreement ends;'),
     ('s', 'e', 'freight, insurance, services and any other charges; or'),
     ('s', 'f', 'any Order or Client affected by a breach of Clauses 3, 9, 10 or 11.'),
@@ -323,6 +326,7 @@ S.append(('13.  TERM AND TERMINATION', [
     ('c', '13.1', 'This Agreement starts on the Effective Date and continues until [[No expiry / DD Month YYYY]], unless ended earlier under this Clause.'),
     ('c', '13.2', 'Either Party may end this Agreement by giving thirty (30) days\' written notice, without giving a reason.'),
     ('c', '13.3', 'NexaCrest may end this Agreement immediately by written notice if the Associate: (a) breaches Clause 3, 9, 10 or 11; (b) gives false KYC documents or information; (c) commits fraud or dishonesty; (d) is convicted of an offence involving dishonesty; (e) becomes insolvent; or (f) acts in a way that harms NexaCrest\'s reputation.'),
+    ('c', '13.3A', 'This Agreement also ends as stated in Clause 6.3A (b).'),
     ('c', '13.4', '**Effect of ending.** On the end date the Associate\'s Portal access ends. Commission on Orders whose Proforma Invoice was issued before the end date and that later reach Full Payment remains payable under this Agreement, unless the Agreement was ended for a breach affecting those Orders. No Commission is payable on any Order whose Proforma Invoice is issued on or after the end date. Registrations without an Order end, and Clients cease to be the Associate\'s Clients.'),
     ('c', '13.5', 'Clauses 1, 7 (for Commission already earned), 8, 9, 10, 11, 12.2, 14, 15, 16, 17 and 18 survive the end of this Agreement.'),
 ]))
@@ -373,11 +377,12 @@ def sched_table(rows_data, cols=(2600, 3400, 3638)):
 schedule_a = [
     ('Commission ladder', '[[2%]] for Counting Orders 1–5\n', 'Percentage of the FOB Value of Goods of each Order; the rate is fixed when the Order\'s Proforma Invoice is issued.'),
 ]
-ladder = '[[2%]] — Counting Orders 1 to 5;  [[5%]] — 6 to 10;  [[7%]] — 11 to 20;  [[10%]] — 21 onward'
+ladder = '[[2% — Counting Orders 1 to 5;  5% — 6 to 10;  7% — 11 to 20;  10% — 21 onward]]'  # one placeholder: the app fills in the associate's own ladder (D-442 5c)
 schedule_a = [
-    ('Commission ladder', ladder, 'Percentage of the FOB Value of Goods of each Order; the rate is fixed when the Order\'s Proforma Invoice is issued.'),
-    ('Associate-specific rule', '[[None]]', 'An own ladder or a fixed rate applies only if NexaCrest states it here or in a Rate Notice.'),
-    ('Minimum Order Value', '[[₹5,00,000]] FOB Value of Goods', 'An Order below this value earns no Commission and does not count, except the Client\'s first Order, which always earns.'),
+    ('The Associate\'s ladder', ladder, 'Percentage of the FOB Value of Goods of each Order; the rate is fixed when the Order\'s Proforma Invoice is issued. A negotiated own ladder or fixed rate is written here instead of the company ladder.'),
+    ('Highest Commission Rate', '[[10%]]', 'No rate, own ladder or fixed rate pays more (Clause 6.3).'),
+    ('New-Client Target', '[[4]] new Clients a year', 'From the date the top rate of the ladder is reached (Clause 6.3A).'),
+    ('Minimum Order Value', '[[₹13,00,000]] FOB Value of Goods', 'An Order below this value earns no Commission and does not count, except the Client\'s first Order, which always earns.'),
     ('Counting Order', 'An Order at or above the Minimum Order Value', 'Counts as a step once the Client\'s advance is cleared (letter of credit Orders: once the LC is confirmed; no advance and no LC: on Full Payment). A cancelled or lost Order loses its step; earlier Orders keep their rate.'),
     ('Grouping of Orders', '[[15]] days', 'Orders of the same Client whose Proforma Invoices are issued within this many days of the first Order of the group count as one step.'),
     ('Registration period', '[[6]] months', 'From NexaCrest\'s acceptance of the Buyer. With no Order by then, the registration ends (Clause 4.3).'),
@@ -423,18 +428,43 @@ witnesses = tbl([half, FULL - half], row(
     cell(half, sig_lines('Witness 1', ['Signature: ________________________', 'Name: ____________________________', 'Address: __________________________', '__________________________________']), 'FFFFFF', (120, 160))
     + cell(FULL - half, sig_lines('Witness 2', ['Signature: ________________________', 'Name: ____________________________', 'Address: __________________________', '__________________________________']), 'FFFFFF', (120, 160))))
 
+# ------------------------------------------------------------------ addendum (D-445)
+ADDENDUM = '--addendum' in sys.argv
+if ADDENDUM:
+    _want = {'5.3', '5.4', '6.3', '6.3A', '13.3A'}
+    _items = []
+    for _t, _list in S:
+        for _it in _list:
+            if _it[0] == 'c' and _it[1] in _want:
+                _items.append(('c', _it[1], _it[2]))
+    _items.append(('c', '6.6 (c)', 'No Commission is payable on the part of the Commission on a line priced below the lowest price that Clause 5.3 deducts.'))
+    _items.sort(key=lambda i: [float(x) if x.replace('.', '').isdigit() else 0 for x in re.findall(r'[\d.]+', i[1].replace('A', ''))] + [i[1]])
+    header = header.replace('COMMISSION STRUCTURE AND ASSOCIATE AGREEMENT', 'ADDENDUM TO THE ASSOCIATE AGREEMENT')
+    info = tbl(info_cols, row(''.join(cell(w, para(l, 16, GREY, True, before=0, after=20) + para(v, 19, NAVY, True, before=0, after=0), BOXFILL)
+                                     for w, l, v in zip(info_cols, ['AGREEMENT NO.{*}', 'AGREEMENT DATED{*}', 'ADDENDUM EFFECTIVE{*}', 'VERSION'],
+                                                        ['[[SC/ASA/YYYY/NNN]]', '[[DD Month YYYY]]', '[[DD Month YYYY]]', 'Add.01']))))
+    parts = [header, info, spacer(), bar('PARTIES'), spacer(),
+             box(para('This Addendum is made between **NexaCrest International Private Limited** ("**NexaCrest**") and [[Associate full legal name as per ID]] (the "**Associate**"), the Parties to the Associate Agreement numbered and dated above (the "**Agreement**"). Words defined in the Agreement have the same meaning here.')),
+             spacer(), bar('CHANGES TO THE AGREEMENT'), spacer(),
+             box(para('With effect from the Addendum Effective Date, the following clauses replace the clauses of the same number in the Agreement, or are added to it where the Agreement has no such clause. Orders whose Proforma Invoice was issued before that date stay under the earlier terms.')
+                 + ''.join(clause(n, t) for _, n, t in _items)),
+             spacer(), bar('SCHEDULE A — CHANGED AND NEW ITEMS'), spacer(), sched_table(schedule_a[:4]), spacer(),
+             box(para('Everything else in the Agreement stays as agreed. If this Addendum and the Agreement differ, this Addendum prevails.')),
+             '<w:p><w:r><w:br w:type="page"/></w:r></w:p>', bar('SIGNATURES'), spacer(), signatures]
+
 # ------------------------------------------------------------------ assemble
-parts = [header, intro, info, spacer(), bar('PARTIES'), spacer(), parties_tbl, spacer(), parties_text, spacer(), bar('BACKGROUND'), spacer(), background, spacer()]
-for title, items in S:
-    parts.append(section(title, items))
-parts += [bar('SCHEDULE A — COMMISSION SCHEDULE'), spacer(),
-          box(para('The values below apply until changed by a Rate Notice (Clause 6.8). A change applies only to Orders whose Proforma Invoice is issued after the Rate Notice.', 17, GREY, italic=True)),
-          spacer(), sched_table(schedule_a), spacer(), example, spacer(),
-          bar('SCHEDULE B — ASSOCIATE DECLARATIONS'), spacer(), schedule_b, spacer(),
-          '<w:p><w:r><w:br w:type="page"/></w:r></w:p>',
-          bar('SIGNATURES'), spacer(),
-          para('By signing below, both Parties confirm they have read, understood and agree to be bound by all terms of this Agreement. NexaCrest\'s authorised signature and company seal appear below; the Associate signs in ink or electronically under Clause 18.6. Both Parties initial every page.', 18, GREY, italic=True, before=60, after=60),
-          spacer(), signatures, spacer(), witnesses]
+if not ADDENDUM:
+  parts = [header, intro, info, spacer(), bar('PARTIES'), spacer(), parties_tbl, spacer(), parties_text, spacer(), bar('BACKGROUND'), spacer(), background, spacer()]
+  for title, items in S:
+      parts.append(section(title, items))
+  parts += [bar('SCHEDULE A — COMMISSION SCHEDULE'), spacer(),
+            box(para('The values below apply until changed by a Rate Notice (Clause 6.8). A change applies only to Orders whose Proforma Invoice is issued after the Rate Notice.', 17, GREY, italic=True)),
+            spacer(), sched_table(schedule_a), spacer(), example, spacer(),
+            bar('SCHEDULE B — ASSOCIATE DECLARATIONS'), spacer(), schedule_b, spacer(),
+            '<w:p><w:r><w:br w:type="page"/></w:r></w:p>',
+            bar('SIGNATURES'), spacer(),
+            para('By signing below, both Parties confirm they have read, understood and agree to be bound by all terms of this Agreement. NexaCrest\'s authorised signature and company seal appear below; the Associate signs in ink or electronically under Clause 18.6. Both Parties initial every page.', 18, GREY, italic=True, before=60, after=60),
+            spacer(), signatures, spacer(), witnesses]
 
 d = docx.Document()
 sec = d.sections[0]
@@ -478,11 +508,11 @@ fp._p.getparent().remove(fp._p)
 fld = lambda instr: (f'<w:r>{rpr(15, GREY)}<w:fldChar w:fldCharType="begin"/></w:r><w:r>{rpr(15, GREY)}<w:instrText xml:space="preserve"> {instr} </w:instrText></w:r>'
                      f'<w:r>{rpr(15, GREY)}<w:fldChar w:fldCharType="separate"/></w:r><w:r>{rpr(15, GREY)}<w:t>1</w:t></w:r><w:r>{rpr(15, GREY)}<w:fldChar w:fldCharType="end"/></w:r>')
 foot_xml = (f'<w:p {W}><w:pPr><w:pBdr><w:top w:val="single" w:sz="4" w:space="4" w:color="{BORDER}"/></w:pBdr><w:spacing w:before="0" w:after="0"/><w:tabs><w:tab w:val="right" w:pos="{FULL}"/></w:tabs></w:pPr>'
-            + runs('Associate Agreement · [[SC/ASA/YYYY/NNN]] · Rev.00 · Page ', 15, GREY) + fld('PAGE') + runs(' of ', 15, GREY) + fld('NUMPAGES')
+            + runs(('Addendum to the Associate Agreement · [[SC/ASA/YYYY/NNN]] · Add.01 · Page ' if ADDENDUM else 'Associate Agreement · [[SC/ASA/YYYY/NNN]] · Rev.00 · Page '), 15, GREY) + fld('PAGE') + runs(' of ', 15, GREY) + fld('NUMPAGES')
             + f'<w:r>{rpr(15, GREY)}<w:tab/></w:r>' + runs('Initials — NexaCrest: ________   Associate: ________', 15, GREY) + '</w:p>')
 footer._element.append(parse_xml(foot_xml))
 
-d.core_properties.title = 'Commission Structure and Associate Agreement (template)'
+d.core_properties.title = 'Addendum to the Associate Agreement (template)' if ADDENDUM else 'Commission Structure and Associate Agreement (template)'
 d.core_properties.author = 'NexaCrest International Private Limited'
 d.core_properties.comments = 'Template. Yellow fields are placeholders filled in for each Associate. Review by the company lawyer before first use.'
 d.save(sys.argv[1])
