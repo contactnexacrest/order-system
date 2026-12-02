@@ -467,6 +467,37 @@ final class IncentiveService
     }
 
     /**
+     * D-441 point 4 (2 Dec 2026): one person's team-incentive share on this order now and (about) at the normal quote
+     * prices — staff see only their own share. Null when the person has no share, the incentive is a fixed amount, or no
+     * line is below its quote. The incentive is a % of profit, so the extra profit at the normal prices scales the share.
+     *
+     * @return array{now: float, normal: float}|null
+     */
+    public static function priceLossFor(int $orderId, int $userId): ?array
+    {
+        $extraFc = OrderLinePricing::belowQuoteValue($orderId);
+        if ($extraFc <= 0) {
+            return null;
+        }
+        $c = self::calculate($orderId);
+        if (!in_array($c['source'], ['global', 'order_pct'], true) || $c['basis'] <= 0) {
+            return null;
+        }
+        $mine = 0.0;
+        foreach ($c['per_person'] as $p) {
+            if ((int) $p['id'] === $userId) {
+                $mine = (float) $p['amount'];
+            }
+        }
+        if ($mine <= 0) {
+            return null;
+        }
+        $rate = (float) ($c['associate']['rate_inr'] ?? 0) ?: FxRateService::rate();
+        $ratio = ($c['basis'] + $extraFc * $rate) / $c['basis'];
+        return ['now' => round($mine, 2), 'normal' => round($mine * $ratio, 2)];
+    }
+
+    /**
      * Who gets what: each active role with its tick, people and share on this
      * order. Unticked roles (or roles with nobody) give their share to the
      * ticked ones in proportion; custom shares (they add up to 100%) win.

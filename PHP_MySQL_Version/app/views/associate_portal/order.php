@@ -11,6 +11,26 @@
   </table>
   <?php if (!empty($access['commission']) && !empty($o['commission']['detail'])): $c = $o['commission']['detail']; ?>
   <h2>Commission statement</h2>
+  <?php // D-441 point 4 (2 Dec 2026): what a lower agreed price cost the associate — his own commission only.
+    $__rows = [];
+    if ($c['rate'] !== null) {
+        $__byNo = []; foreach ($c['lines'] as $__cl) { $__byNo[(int) $__cl['line_no']] = (float) $__cl['commission']; }
+        foreach (\App\Services\OrderLinePricing::forOrder((int) $o['id'])['lines'] as $__chk) {
+            $__ln = $__chk['line']; $__f = $__chk['figures'] ?? null;
+            if (!is_array($__f) || !isset($__f['quote']) || $__ln['unit_price'] === null || (float) $__ln['unit_price'] >= (float) $__f['quote'] - 0.004 || ($__ln['line_type'] ?? 'goods') !== 'goods') { continue; }
+            $__rows[] = [(int) $__ln['line_no'], (float) $__f['quote'], (float) $__ln['unit_price'], (float) $__f['quote'] * (float) $__ln['quantity'] * (float) $c['rate'] / 100, $__byNo[(int) $__ln['line_no']] ?? 0.0];
+        }
+    }
+    if ($__rows !== []): ?>
+    <table class="list" data-price-and-commission>
+      <caption><b>This order's price and your commission</b></caption>
+      <tr><th>Line</th><th class="r">Normal price</th><th class="r">Agreed price</th><th class="r">Your commission at the normal price</th><th class="r">At the agreed price</th><th class="r">Difference</th></tr>
+      <?php foreach ($__rows as [$__no, $__q, $__p, $__cn, $__ca]): ?>
+        <tr><td><?= $__no ?></td><td class="r"><?= number_format($__q, 2) ?></td><td class="r"><?= number_format($__p, 2) ?></td><td class="r"><?= number_format($__cn, 2) ?></td><td class="r"><?= number_format($__ca, 2) ?></td><td class="r"><b><?= number_format($__ca - $__cn, 2) ?></b></td></tr>
+      <?php endforeach; ?>
+    </table>
+    <p class="small muted">The client asked for a lower price and we agreed it to win the order. Selling at the normal price earns you more.</p>
+  <?php endif; ?>
   <?php require __DIR__ . '/_statement.php'; ?>
   <?php endif; ?>
   <h2>What happened</h2>

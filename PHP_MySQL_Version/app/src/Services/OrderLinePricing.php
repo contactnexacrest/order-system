@@ -694,6 +694,24 @@ final class OrderLinePricing
     }
 
     /**
+     * D-441 point 4 (2 Dec 2026): how much more the order's goods would have been worth at their normal (quote) prices, in
+     * the order currency — Σ (quote − price) × quantity over lines sold below their quote. 0 when every line is at or above.
+     */
+    public static function belowQuoteValue(int $orderId): float
+    {
+        $sum = 0.0;
+        foreach (self::forOrder($orderId)['lines'] as $c) {
+            $f = $c['figures'] ?? null;
+            $l = $c['line'];
+            if (!is_array($f) || !isset($f['quote']) || $l['unit_price'] === null || $l['quantity'] === null || ($l['line_type'] ?? 'goods') !== 'goods') {
+                continue;
+            }
+            $sum += max(0.0, (float) $f['quote'] - (float) $l['unit_price']) * (float) $l['quantity'];
+        }
+        return round($sum, 2);
+    }
+
+    /**
      * Owner decision D-273 (point 17): the summary bar above the products table —
      * "2 lines OK · 1 line needs MD approval (line 3) — the Quotation waits for it."
      * Null when no line is price-checked.
