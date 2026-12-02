@@ -2,7 +2,7 @@
 <div class="card page-wide">
   <h1>Associate Commission Levels</h1>
   {% if not canManage %}<p class="alert alert-info" data-rules-read-only>Only the MD, the ED and people with &quot;Manage associate rules&quot; can change this.</p>{% endif %}{# D-411 #}
-  <p class="muted">Commission is built into the associate's price: a higher level raises the buyer's price, never lowers NexaCrest's margin. A level used by an associate or the ladder can only be deactivated, not deleted. A change applies to new quotes only — orders with an issued Proforma Invoice keep their commission. Every change is in the audit log. (Commission is paid on these levels from phase P3.)</p>
+  <p class="muted">With "A fixed %" or "Starting rate" (Pricing settings) the client's price includes that % and every associate has <strong>the same lowest price at every level</strong> (D-440); a level above it is paid from our margin, below it we keep the difference. With "Ladder rate" each level has its own price. A level used by an associate or the ladder can only be deactivated, not deleted. A change applies to new quotes only — orders with an issued Proforma Invoice keep their commission. Every change is in the audit log.</p>
   {% if sample %}
     <p class="muted small">Floors shown for <strong>{{ sample.product.name }}</strong> (staff floor USD {{ sample.pricing.build.staff_floor | money }}).</p>
   {% endif %}

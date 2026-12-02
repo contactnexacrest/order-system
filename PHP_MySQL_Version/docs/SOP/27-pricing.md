@@ -13,7 +13,7 @@ or associates beyond their own two prices.**
 | Minimum price | cost ÷ (1 − margin %) — *margin on the price, not markup* | ÷ 0.80 = **USD 1,250.00** — nobody goes below this |
 | Team incentive reserve | % of (minimum price − cost), or a USD amount; 0 when the incentive program is off | 15% of 250 = USD 37.50 |
 | Staff floor (shown to staff as **Staff lowest**, D-305) | minimum price + reserve | **USD 1,287.50** |
-| Associate floor (shown as **Associate lowest**) | staff floor ÷ (1 − commission %), or + a fixed USD amount | at 5%: **USD 1,355.26** |
+| Associate floor (shown as **Associate lowest**) | staff floor ÷ (1 − commission %), or + a fixed USD amount; with "A fixed %" or "Starting rate": staff floor ÷ (1 − included %), **the same at every level** (D-440) | at 5%: **USD 1,355.26** |
 | Quote price | floor × (1 + buffer %) | staff **USD 1,326.13**; associate at 5% **USD 1,395.92** |
 
 Every % or amount has a **global value** (Products › **Global pricing settings**). Margin, other costs and
@@ -122,8 +122,10 @@ sell lower, change the product's margin (Products → pricing; logged).
 **The MD's approval** (permission "Manage pricing"): **Review and approve line N** opens a
 page with the asked price, the floor, the staff floor, the minimum price, the margin at the
 asked price and the team incentive on the line before → after (the amount below the staff
-floor comes out of the line's team incentive first; on an associate's order the associate
-earns **no commission on that line**). The MD writes a reason (at least 10 characters) and
+floor comes out of the line's team incentive; on an associate's order the amount below the
+associate's lowest price comes out of the **associate's commission on that line** first, never
+below 0, and only the rest out of the team incentive — the page shows the commission before → after
+(D-440, 26 Nov 2026; lines approved earlier earned no commission). The MD writes a reason (at least 10 characters) and
 clicks **Approve** or **Refuse** (whoever asked is told). The approval holds while the line
 keeps that price and the same options and unit — **any later change of the price, the
 specification options or the unit voids it** and the line goes back to the MD. (Once the

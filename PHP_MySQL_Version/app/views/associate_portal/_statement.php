@@ -16,7 +16,7 @@ $__d = static fn ($v): string => $v ? \App\Helpers\Dates::short(substr((string) 
     <tr><th>Line</th><?php if ($__fob): ?><th class="r">FOB value of the goods (<?= $__cur ?>)</th><?php endif; ?><th>Price within range?</th><th class="r">Commission (<?= $__cur ?>)</th></tr>
     <?php foreach ($c['lines'] as $l): ?>
       <tr><td><?= (int) $l['line_no'] ?> · <?= htmlspecialchars(mb_substr($l['description'], 0, 60)) ?></td><?php if ($__fob): ?><td class="r"><?= $__n($l['fob']) ?></td><?php endif; ?>
-        <td><?= $l['in_range'] ? '<span class="badge badge-active">Yes</span>' : '<span class="badge badge-pending">Sold below the lowest price (we agreed to it) — no commission on this line</span>' ?></td><td class="r"><?= $__n($l['commission']) ?></td></tr>
+        <td><?php if (!empty($l['below_lowest'])): // D-440 ?><span class="badge badge-pending" data-below-lowest>Sold below your lowest price (we agreed to it)</span><br><small class="muted">Commission at your lowest price USD <?= $__n($l['below_lowest']['at_floor']) ?> − extra discount USD <?= $__n($l['below_lowest']['extra']) ?></small><?php else: ?><?= $l['in_range'] ? '<span class="badge badge-active">Yes</span>' : '<span class="badge badge-pending">Sold below the lowest price (we agreed to it) — no commission on this line</span>' ?><?php endif; ?></td><td class="r"><?= $__n($l['commission']) ?></td></tr>
     <?php endforeach; ?>
     <?php if ($c['lines'] === []): ?><tr><td colspan="4" class="muted">No products on this order yet.</td></tr><?php endif; ?>
     <tr><td><b>Total</b></td><?php if ($__fob): ?><td class="r"><b><?= $__n($c['goods_fc']) ?></b></td><?php endif; ?><td></td><td class="r"><b><?= $__n($c['amount_fc']) ?></b></td></tr>

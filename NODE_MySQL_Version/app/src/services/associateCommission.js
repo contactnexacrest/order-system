@@ -397,8 +397,24 @@ async function estimateInr(order, inRange) {
 }
 
 /** Whether the MD approved this line below the floor (no commission, not in range). */
+/**
+ * Whether the MD approved this line below the floor before D-440 (no commission, not in range). Lines approved
+ * since D-440 store the associate's lowest price (price_approval_assoc_floor) and earn a reduced commission instead.
+ */
 function belowFloorApproved(line) {
-  return Number(line.price_approval_commission_zero || 0) === 1 && !!line.price_approved_by;
+  return Number(line.price_approval_commission_zero || 0) === 1 && !!line.price_approved_by
+    && (line.price_approval_assoc_floor === null || line.price_approval_assoc_floor === undefined);
+}
+
+/**
+ * D-440 (26 Nov 2026): the associate's lowest price (per unit, order currency) when the MD/ED approved this line
+ * below it; null otherwise. The extra discount below it comes out of the commission on this line (never below 0).
+ */
+function belowLowestFloor(line) {
+  if (!line.price_approved_by || line.price_approval_assoc_floor === null || line.price_approval_assoc_floor === undefined
+    || line.unit_price === null || line.unit_price === undefined) return null;
+  const floor = Number(line.price_approval_assoc_floor);
+  return Number(line.unit_price) < floor - 0.00001 ? floor : null;
 }
 
 async function goodsLines(orderId) {
@@ -528,13 +544,26 @@ async function forOrder(orderId, order = null, incentiveRow = null) {
     const value = Number(l.fob_value);
     total += value;
     const zero = belowFloorApproved(l);
+    const lowest = zero ? null : belowLowestFloor(l);
+    let below = null;
     let commission = 0;
     if (!zero) {
       inRange += value;
-      if (level) commission = level.kind === 'pct' ? value * Number(level.value) / 100 : Number(l.quantity) * Number(level.value) * usdToFc;
+      if (level) {
+        commission = level.kind === 'pct' ? value * Number(level.value) / 100 : Number(l.quantity) * Number(level.value) * usdToFc;
+        if (lowest !== null) {
+          // D-440: commission at the associate's lowest price, less the extra discount below it — never below 0.
+          const qty = Number(l.quantity);
+          const atFloor = level.kind === 'pct' ? qty * lowest * Number(level.value) / 100 : qty * Number(level.value) * usdToFc;
+          const extra = qty * (lowest - Number(l.unit_price)) * (level.kind === 'pct' ? 1 : usdToFc);
+          commission = Math.max(0, atFloor - extra);
+          below = { lowest: round2(lowest), at_floor: round2(atFloor), extra: round2(Math.min(extra, atFloor)) };
+        }
+      }
     }
     linesCommission += commission;
-    lines.push({ line_no: Number(l.line_no), description: String(l.description), fob: round2(value), in_range: !zero, commission: round2(commission) });
+    lines.push({ line_no: Number(l.line_no), description: String(l.description), fob: round2(value),
+      in_range: !zero && below === null, commission: round2(commission), below_lowest: below });
   }
   const settle = await settlements(orderId);
   const basis = Math.max(0, inRange - settle.reduction);
@@ -657,6 +686,6 @@ module.exports = {
   associateRunOn, payExamples,
   SETTLEMENT_KINDS, WEEKDAYS, round2, addDays, settings, dueOn, payoutRunOn, runLabel, claimOpen, payBlockReason,
   RULE_LABELS, ladderFor, stepLabel, ladderSummary, ruleProgress, scheduledRunOn, workingDay, ordinal, payDayText, whenPaidText,
-  earningAssociate, countingOrders, levelForAssociate, levelLabel, rateLabel, PORTAL_MONTH_CHOICES, portalMonths, fixedLevel, fixLevelAtPi, belowFloorApproved, goodsLines, inRangeValue,
+  earningAssociate, countingOrders, levelForAssociate, levelLabel, rateLabel, PORTAL_MONTH_CHOICES, portalMonths, fixedLevel, fixLevelAtPi, belowFloorApproved, belowLowestFloor, goodsLines, inRangeValue,
   settlements, realisedRate, usdRate, estimateInr, forOrder, gstFor, payoutDescription, lapseRegistrations,
 };

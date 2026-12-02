@@ -77,6 +77,7 @@ removed from this folder; git history keeps them (last commit with them:
 | `2026-11-26b-brand-managers.sql` | D-432 | Brand managers: `users.brand_id` (with a foreign key to `associate_brands`); empty = all brands, as before. Run after 2026-11-26a. PLAIN ALTER (owner D-371). Check row '2026-11-26b'. |
 | `2026-11-26c-brand-catalogue.sql` | D-435 | Brand catalogue: `product_categories.parent_id` / `brand_id` (foreign keys), `catalog_products.approval_status` (default approved) / `approval_reason` / `submitted_by` / `approved_by` / `approved_at`, permission `approve_new_products` (MD, ED), setting `brand_products_need_approval` = 1. Run after 2026-11-26b. PLAIN ALTER (owner D-371). Check row '2026-11-26c'. |
 | `2026-11-26d-associate-agreement-template.sql` | D-437, D-438 | Price Answer validity `price_request_valid_days` 7 → 30 (only if still 7); Reference Library row 'Associate Agreement — Commission Structure (Template)' (upload `storage/assets/reference_library/associate_agreement_template.docx` first). Plain UPDATE / INSERT … WHERE NOT EXISTS, no ALTER. Check row '2026-11-26d'. |
+| `2026-12-02a-below-lowest-commission.sql` | D-440 | `order_products.price_approval_assoc_floor` (DECIMAL(14,4) NULL): the associate's lowest price stored when the MD/ED approves a line below it; the extra discount then comes out of the commission on that line (never below 0). Lines approved earlier keep it empty and their old result. PLAIN ALTER (owner D-371). Check row '2026-12-02a'. |
 
 ### Rules for every migration file (enforced by tests)
 

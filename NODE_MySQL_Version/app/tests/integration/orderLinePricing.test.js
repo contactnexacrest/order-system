@@ -198,9 +198,15 @@ describe('Order line pricing (D-245, P2)', () => {
     expect(await orderLinePricing.approve(orderId, lineId, md.id, 'Trying to approve below the minimum')).toContain('nobody can approve it, not even the MD');
     expect(Number((await db.queryOne("SELECT COUNT(*) AS n FROM audit_log WHERE action_type = 'LINE_PRICE_APPROVAL_REFUSED' AND entity_id = :id", { id: lineId })).n)).toBe(1);
 
+    // D-440: an associate's line approved below their lowest price stores that lowest price; the extra discount
+    // comes out of the commission on this line (the commission is no longer set to 0).
     const [o2, l2] = await line(productId, '1300.00', await associateClient());
+    const effect = (await orderLinePricing.approvalView(o2, l2)).effect;
+    expect(effect.associate).not.toBeNull();
+    expect(effect.associate.after_unit).toBe(Math.round(Math.max(0, effect.associate.at_floor_unit - effect.associate.extra_unit) * 10000) / 10000);
     expect(await orderLinePricing.approve(o2, l2, md.id, 'Trial container for a new distributor')).toBeNull();
-    expect(Number((await orderProductRepository.find(l2)).price_approval_commission_zero)).toBe(1);
+    const row2 = await orderProductRepository.find(l2);
+    expect([Number(row2.price_approval_commission_zero), String(row2.price_approval_assoc_floor)]).toEqual([0, Number(effect.associate.floor).toFixed(4)]);
   });
 
   it('only the MD may approve, and the MD may refuse', async () => {

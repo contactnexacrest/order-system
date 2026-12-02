@@ -27,8 +27,15 @@
             USD {{ effect.reserve_per_unit | money }} → <strong>USD {{ (effect.reserve_per_unit - effect.cut_per_unit) | money }}</strong> per unit
           {% endif %}
         </td></tr>
-        {% if effect.commission_zero %}
-          <tr><td>Associate commission on this line</td><td><strong>0</strong> — {{ ctx.associate.name }} earns nothing on a line approved below their floor.</td></tr>
+        {% if effect.associate %}{% set a = effect.associate %}{# D-440 #}
+          <tr data-commission-effect><td>Associate commission on this line</td><td>
+            {% if a.at_floor_line !== null %}
+              USD {{ a.at_floor_line | money }} at the lowest price − USD {{ a.extra_line | money }} extra discount → <strong>USD {{ a.after_line | money }}</strong>
+            {% else %}
+              USD {{ a.at_floor_unit | money }} → <strong>USD {{ a.after_unit | money }}</strong> per unit
+            {% endif %}
+            <span class="muted">(never below 0; only this line of this order)</span>
+          </td></tr>
         {% endif %}
       {% else %}
         <tr><td>Price check</td><td>{{ check.note }}</td></tr>
@@ -47,7 +54,11 @@
           {% elif check.status == 'cbm_calculated' %}
             The price is at or above the floor, but the supplier quoted no {{ f.cbm_from_mm or 50 }} mm+ price — the per-CBM price was worked out from a thinner one. Approving lets the line go on the Quotation and Proforma Invoice at USD {{ line.unit_price | money }}.
           {% else %}
-            The USD {{ effect.short_per_unit | money }} per unit below the floor comes out of the team incentive first{% if effect.commission_zero %}; the associate's commission on this line becomes 0{% endif %}.
+            {% if effect.associate %}
+              The USD {{ effect.short_per_unit | money }} per unit below the associate's lowest price comes out of the associate's commission on this line first (never below 0); only what the commission cannot cover comes out of the team incentive (D-440).
+            {% else %}
+              The USD {{ effect.short_per_unit | money }} per unit below the floor comes out of the team incentive.
+            {% endif %}
           {% endif %}
           The approval holds while the line keeps this price; it is logged with your name, the time and the reason.
         </p>

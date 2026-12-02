@@ -641,3 +641,11 @@ H01 re-recorded the same day with the minimum-order-value wording (owner: "each 
 order value is more than the minimum order value") and sent as the replacement; the same condition was added to F01
 and C03 (part C05) before they were recorded. Hindi: unchanged (D-419) — the Hindi files on record are older and now
 out of date in the places listed in the A–F check table above.
+
+## D-440 built 2 Dec 2026 — videos that no longer match (owner to decide; not re-recorded)
+
+- **F03** (How the quote price is worked out): shows a lower lowest price at level 1 and "room to negotiate"; now every
+  level has the same lowest price and the column note reads "(we keep x%)".
+- **F04** (Profit and the associate's P&L): says a line approved below the lowest price earns no commission; now the
+  extra discount comes out of that line's commission (never below 0).
+- Check when re-recording: B09-2 (MD price approval page) and A01-2 (pricing overview), which show the approval page.

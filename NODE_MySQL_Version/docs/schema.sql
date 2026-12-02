@@ -5208,6 +5208,7 @@ ALTER TABLE order_products ADD COLUMN price_approval_reason VARCHAR(500) NULL;
 ALTER TABLE order_products ADD COLUMN price_approved_unit_price DECIMAL(14,2) NULL;    -- the approval holds only while the line keeps this price
 ALTER TABLE order_products ADD COLUMN price_approval_commission_zero TINYINT(1) NOT NULL DEFAULT 0; -- P3: no associate commission on this line
 ALTER TABLE order_products ADD COLUMN price_approval_incentive_cut DECIMAL(14,2) NULL; -- P4: USD taken off this line's team incentive
+ALTER TABLE order_products ADD COLUMN price_approval_assoc_floor DECIMAL(14,4) NULL; -- D-440: the associate's lowest price when approved below it (NULL = before D-440: commission 0)
 ALTER TABLE order_products ADD CONSTRAINT fk_order_products_price_requested_by FOREIGN KEY (price_approval_requested_by) REFERENCES users(id);
 ALTER TABLE order_products ADD CONSTRAINT fk_order_products_price_approved_by FOREIGN KEY (price_approved_by) REFERENCES users(id);
 

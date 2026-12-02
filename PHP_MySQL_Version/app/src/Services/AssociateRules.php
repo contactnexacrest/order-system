@@ -23,8 +23,10 @@ use App\Repositories\PricingRepository;
  *    within N days (setting, default 15) of the first order of a group are one step. Cancelled or lost orders
  *    never count. The history is worked out again every time, so it follows the rules from the start (2A).
  *  - The client's price includes a % chosen by the MD (setting: starting rate / a fixed % (default 5%) /
- *    ladder rate; per-associate override). The associate's lowest price uses min(their rate, that %); any
- *    commission above that % is paid from NexaCrest's margin.
+ *    ladder rate; per-associate override). D-440 (26 Nov 2026): every associate has the same lowest price at every
+ *    level, staff floor ÷ (1 − that %); below that %, NexaCrest keeps the difference; any commission above it is paid
+ *    from NexaCrest's margin. Below the lowest price the MD/ED may approve a line; the extra discount comes out of the
+ *    associate's commission on that line only (never below 0).
  */
 final class AssociateRules
 {
@@ -49,8 +51,8 @@ final class AssociateRules
 
     public const PRICE_RULES = ['starting' => 'Starting rate', 'fixed' => 'A fixed %', 'ladder' => 'Ladder rate'];
     public const PRICE_RULE_TEXT = [
-        'starting' => "The client's price always includes the first ladder step. The price never rises. When the associate is above it, we pay the rest from our margin.",
-        'fixed' => "The client's price always includes this %. The price never rises. Below it, the associate can lower the price to win the deal (or we keep the difference); above it, we pay the rest from our margin.",
+        'starting' => "The client's price always includes the first ladder step. The price never rises. Every associate has the same lowest price, at every level. When the associate is above it, we pay the rest from our margin.",
+        'fixed' => "The client's price always includes this %. The price never rises. Every associate has the same lowest price, at every level. Below it, we keep the difference; above it, we pay the rest from our margin.",
         'ladder' => "The client's price includes the associate's full current %. Nothing comes from our margin, but the client's price goes up each time the associate moves up the ladder.",
     ];
     public const GROUP_DAYS_MIN = 7;
@@ -354,7 +356,7 @@ final class AssociateRules
         $m = self::marginPct($rate, $inc);
         $fmt = static fn (float $v): string => rtrim(rtrim(number_format($v, 2, '.', ''), '0'), '.') . '%';
         return 'Right now for this associate: client price includes ' . $fmt($inc) . ' · associate is at ' . $fmt($rate) . ' · '
-            . ($m > 0 ? $fmt($m) . ' comes from our margin.' : ($inc > $rate ? 'the associate has ' . $fmt($inc - $rate) . ' room to negotiate.' : 'nothing comes from our margin.'));
+            . ($m > 0 ? $fmt($m) . ' comes from our margin.' : ($inc > $rate ? 'we keep ' . $fmt($inc - $rate) . ' (the lowest price is the same at every level, D-440).' : 'nothing comes from our margin.'));
     }
 
     /**

@@ -85,15 +85,16 @@ describe('Associate commission (D-245, P3)', () => {
     return [a, client];
   }
 
-  /** A USD order with goods lines [fob, qty, below-floor approved?], paid in full at ₹83.00 (receipts with the INR credited). */
+  /** A USD order with goods lines [fob, qty, below-floor approved before D-440?, associate's lowest (D-440)?], paid in full at ₹83.00 (receipts with the INR credited). */
   async function order(client, lines, cleared = '2026-10-25', rate = 83) {
     const orderId = await createTestOrder(client, 'FOB', 'Standard — New Buyer', 'USD');
     let total = 0;
     for (const [i, l] of lines.entries()) {
       await db.execute(
-        `INSERT INTO order_products (order_id, line_no, description, quantity, unit, unit_price, fob_value, line_type, price_approval_commission_zero, price_approved_by)
-         VALUES (:o, :n, 'Granite', :q, 'CBM', :p, :f, 'goods', :z, :by)`,
-        { o: orderId, n: i + 1, q: l[1], p: Math.round(l[0] / l[1] * 100) / 100, f: l[0], z: l[2] ? 1 : 0, by: l[2] ? admin.id : null }
+        // l[3] (D-440): the associate's lowest price when the line was approved below it.
+        `INSERT INTO order_products (order_id, line_no, description, quantity, unit, unit_price, fob_value, line_type, price_approval_commission_zero, price_approved_by, price_approval_assoc_floor)
+         VALUES (:o, :n, 'Granite', :q, 'CBM', :p, :f, 'goods', :z, :by, :af)`,
+        { o: orderId, n: i + 1, q: l[1], p: Math.round(l[0] / l[1] * 100) / 100, f: l[0], z: l[2] ? 1 : 0, by: l[2] || l[3] !== undefined ? admin.id : null, af: l[3] ?? null }
       );
       total += l[0];
     }
@@ -136,6 +137,22 @@ describe('Associate commission (D-245, P3)', () => {
       .toBe(`Associate commission — ${name} (Level 2 — 5%) on the invoiced FOB of the goods, USD 11,905.00; lines the MD approved below the floor earn nothing`);
     const row = await incentiveRepository.forOrder(orderId);
     expect([String(row.associate_counts), row.associate_basis_fc, row.associate_basis_inr, row.associate_due_on]).toEqual(['1', '11905.00', '988115.00', '2026-11-24']);
+  });
+
+  // D-440 (26 Nov 2026): a line approved below the associate's lowest price earns the commission at the lowest price
+  // less the extra discount, never below 0 — on that line only; the payout description names each line.
+  it('below the lowest price the extra discount comes out of the commission', async () => {
+    const [, client] = await associate('fixed', 'Level 2');
+    const orderId = await order(client, [[7525, 500], [1460, 100, false, 15.30], [1300, 100, false, 15.30]]);
+    const c = await associateCommission.forOrder(orderId);
+    expect(c.lines.map((l) => l.commission)).toEqual([376.25, 6.5, 0]);
+    expect(c.lines.map((l) => l.in_range)).toEqual([true, false, false]);
+    expect(c.lines.map((l) => l.below_lowest)).toEqual([null, { lowest: 15.3, at_floor: 76.5, extra: 70 }, { lowest: 15.3, at_floor: 76.5, extra: 76.5 }]);
+    expect([c.goods_fc, c.in_range_fc, c.amount_fc, c.amount_inr]).toEqual([10285, 10285, 382.75, 31768.25]);
+    expect(incentiveService.associateCostDescription(c).endsWith("USD 10,285.00; the extra discount below the associate's lowest price on line 2 taken off the commission: USD 70.00"
+      + "; the extra discount below the associate's lowest price on line 3 taken off the commission: USD 76.50")).toBe(true);
+    const old = await order(client, [[2840, 200, true]]);
+    expect((await associateCommission.forOrder(old)).lines.map((l) => l.commission)).toEqual([0]);
   });
 
   it('bank charges never reduce the basis', async () => {

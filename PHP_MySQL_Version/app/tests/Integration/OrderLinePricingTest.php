@@ -214,10 +214,15 @@ final class OrderLinePricingTest extends DbTestCase
         self::assertStringContainsString('nobody can approve it, not even the MD', (string) OrderLinePricing::approve($orderId, $lineId, $md, 'Trying to approve below the minimum'));
         self::assertSame(1, (int) Database::connection()->query("SELECT COUNT(*) FROM audit_log WHERE action_type = 'LINE_PRICE_APPROVAL_REFUSED' AND entity_id = {$lineId}")->fetchColumn());
 
-        // An associate's line approved below their floor earns no commission on it.
+        // D-440: an associate's line approved below their lowest price stores that lowest price; the extra discount
+        // comes out of the commission on this line (the commission is no longer set to 0).
         [$o2, $l2] = $this->line($productId, '1300.00', $this->associateClient());
+        $effect = OrderLinePricing::approvalView($o2, $l2)['effect'];
+        self::assertNotNull($effect['associate']);
+        self::assertSame(round(max(0.0, $effect['associate']['at_floor_unit'] - $effect['associate']['extra_unit']), 4), $effect['associate']['after_unit']);
         self::assertNull(OrderLinePricing::approve($o2, $l2, $md, 'Trial container for a new distributor'));
-        self::assertSame(1, (int) OrderProductRepository::find($l2)['price_approval_commission_zero']);
+        $row2 = OrderProductRepository::find($l2);
+        self::assertSame([0, number_format((float) $effect['associate']['floor'], 4, '.', '')], [(int) $row2['price_approval_commission_zero'], (string) $row2['price_approval_assoc_floor']]);
     }
 
     public function testOnlyTheMdMayApproveAndTheMdMayRefuse(): void
