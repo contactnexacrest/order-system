@@ -39,6 +39,11 @@ final class MarineInsuranceTest extends DbTestCase
         // GST added only when the setting says so; a minimum premium lifts a small figure.
         self::assertSame(22.0, MarineInsurance::premium(4500, 950, 0.30, ['add_gst' => true] + self::S));
         self::assertSame(25.0, MarineInsurance::premium(4500, 950, 0.30, ['min_premium' => 25.0] + self::S));
+        // D-447: the minimum is in USD — kept on a USD order, dropped on EUR / GBP / unknown (19 = the figure worked out).
+        self::assertSame(25.0, MarineInsurance::premium(4500, 950, 0.30, MarineInsurance::forCurrency(['min_premium' => 25.0] + self::S, 'usd')));
+        self::assertSame(19.0, MarineInsurance::premium(4500, 950, 0.30, MarineInsurance::forCurrency(['min_premium' => 25.0] + self::S, 'EUR')));
+        self::assertSame(19.0, MarineInsurance::premium(4500, 950, 0.30, MarineInsurance::forCurrency(['min_premium' => 25.0] + self::S, 'GBP')));
+        self::assertSame(19.0, MarineInsurance::premium(4500, 950, 0.30, MarineInsurance::forCurrency(['min_premium' => 25.0] + self::S, null)));
         self::assertSame(0.0, MarineInsurance::premium(0, 0, 0.30, self::S));
     }
 

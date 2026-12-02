@@ -2300,7 +2300,7 @@ worked out from the CIF value: premium = rate × cover × (FOB + freight) ÷ (1 
 110 % of FOB + freight + insurance (Incoterms 2020; what LC banks check). The rate is the highest *Insurance rate incl. breakage*
 among the order's goods-line categories (`product_categories.insurance_rate_pct`; Natural Stone 0.30 % "ICC (A) incl. breakage"),
 else the default in Admin › Global pricing settings › **Marine Insurance (CIF orders)** (cover 110 %, rate 0.20 %, wording
-"ICC (A) all risks", optional minimum premium per shipment, rounding up to the next whole unit or to 2 decimals, GST not added
+"ICC (A) all risks", optional minimum premium per shipment (in USD, applied to USD orders only — an order in another currency has no minimum; `MarineInsurance::forCurrency` / `forCurrency`, server and the order-form calculator, D-447), rounding up to the next whole unit or to 2 decimals, GST not added
 — NexaCrest's own cost — or added at 18 %). On New Order and Edit order the Insurance box fills itself
 (`views/orders/_insurance_calc_js`, data from `MarineInsurance::formAttributes` / `marineInsurance.formAttributes`) with a note
 showing how; a figure typed by staff is kept (until the products or the freight change — then D-405 below recalculates it) and the note offers **Use calculated**; a CIF order saved with the box empty gets the
@@ -4472,7 +4472,7 @@ with no supplier record are linked by name by the migration, the rest on "Link t
   (`supplier_id` NULL): product, supplier as typed, price, dates, and a Supplier * drop-down (exact name pre-selected) with
   **Link** (`SupplierOffers::linkPrice()`: `supplier_id` and the legal name, history "Linked to supplier", audit
   `SUPPLIER_PRICE_LINKED`); "+ Add a new supplier (quick)" returns here.
-- **Global pricing settings** — block **Marine Insurance (CIF orders)** (D-402): cover %, default rate, default cover wording, minimum premium, rounding, GST; per category on Products › Categories.
+- **Global pricing settings** — block **Marine Insurance (CIF orders)** (D-402): cover %, default rate, default cover wording, minimum premium (USD, USD orders only, D-447), rounding, GST; per category on Products › Categories.
 - **Global pricing settings** — block **Default physical values for every category and product**: weight t / CBM (0.1–20), container
   max t (1–100), container CBM (0.5–100), thickness factor (1–1000), stored as 2.70 / 27.00 / 8.00 / 40.
 - **Category price rules** (per category, MD, with a reason) — new **Margin, other costs and buffer** fields (empty = global; the
@@ -5616,7 +5616,7 @@ SMTP itself is in `.env` (§9.2). "Send Test Email" on the settings page tests i
 | `price_request_daily_limit` | 10 | Associate automatic price requests per day |
 | `price_request_valid_days` | 30 | Associate price validity (D-437: same as the Quotation) |
 | `weight_t_per_cbm` / `container_max_t` / `container_cbm` / `thick_k_factor` | 2.70 / 27.00 / 8.00 / 40 | D-359 / D-361: default physical values, used when neither the category (Category price rules) nor the product (Configure) has one |
-| `insurance_cover_pct` / `insurance_rate_pct` / `insurance_cover_wording` / `insurance_min_premium` / `insurance_rounding` / `insurance_add_gst` | 110.00 / 0.2000 / ICC (A) all risks / (none) / up / 0 | D-402: marine insurance on CIF orders (Global pricing settings › Marine Insurance); a category may set its own rate and wording (`product_categories.insurance_rate_pct`, `insurance_cover_wording`; Natural Stone 0.30 % "ICC (A) incl. breakage") |
+| `insurance_cover_pct` / `insurance_rate_pct` / `insurance_cover_wording` / `insurance_min_premium` / `insurance_rounding` / `insurance_add_gst` | 110.00 / 0.2000 / ICC (A) all risks / (none) / up / 0 | D-402: marine insurance on CIF orders (Global pricing settings › Marine Insurance; the minimum premium is in USD and used on USD orders only, D-447); a category may set its own rate and wording (`product_categories.insurance_rate_pct`, `insurance_cover_wording`; Natural Stone 0.30 % "ICC (A) incl. breakage") |
 
 Also in Pricing: commission levels (`commission_levels`) and ladder (`commission_ladder_steps`) — §7.3; specifications per category; self-approval rule `price_discount` (MD, ED). Self-approval rule `bank_details` (MD, ED): verify bank details one entered oneself, with a reason (D-293).
 

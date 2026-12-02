@@ -41,6 +41,11 @@ describe('Marine insurance on CIF orders (D-402 / D-403 / D-404)', () => {
     // GST added only when the setting says so; a minimum premium lifts a small figure.
     expect(marineInsurance.premium(4500, 950, 0.30, { ...S, add_gst: true })).toBe(22);
     expect(marineInsurance.premium(4500, 950, 0.30, { ...S, min_premium: 25.0 })).toBe(25);
+    // D-447: the minimum is in USD — kept on a USD order, dropped on EUR / GBP / unknown (19 = the figure worked out).
+    expect(marineInsurance.premium(4500, 950, 0.30, marineInsurance.forCurrency({ ...S, min_premium: 25.0 }, 'usd'))).toBe(25);
+    expect(marineInsurance.premium(4500, 950, 0.30, marineInsurance.forCurrency({ ...S, min_premium: 25.0 }, 'EUR'))).toBe(19);
+    expect(marineInsurance.premium(4500, 950, 0.30, marineInsurance.forCurrency({ ...S, min_premium: 25.0 }, 'GBP'))).toBe(19);
+    expect(marineInsurance.premium(4500, 950, 0.30, marineInsurance.forCurrency({ ...S, min_premium: 25.0 }, null))).toBe(19);
     expect(marineInsurance.premium(0, 0, 0.30, S)).toBe(0);
   });
 

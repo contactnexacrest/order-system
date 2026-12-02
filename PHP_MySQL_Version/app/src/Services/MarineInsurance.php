@@ -58,6 +58,20 @@ final class MarineInsurance
     }
 
     /**
+     * D-447 (owner 2 Dec 2026): the minimum premium is one figure in USD, so it applies to USD orders only;
+     * an order in another currency has no minimum (prices are built in USD, D-245).
+     *
+     * @param array{min_premium: ?float} $s
+     */
+    public static function forCurrency(array $s, ?string $currency): array
+    {
+        if (strtoupper(trim((string) $currency)) !== 'USD') {
+            $s['min_premium'] = null;
+        }
+        return $s;
+    }
+
+    /**
      * The premium for a FOB value and freight at a rate.
      *
      * @param array{cover_pct: float, min_premium: ?float, rounding: string, add_gst: bool} $s
@@ -145,7 +159,9 @@ final class MarineInsurance
         if ($fob === null || $fob <= 0 || !is_numeric($freight)) {
             return null;
         }
-        $s = self::settings();
+        $cur = Database::connection()->prepare('SELECT currency_code FROM orders WHERE id = :id');
+        $cur->execute(['id' => $orderId]);
+        $s = self::forCurrency(self::settings(), (string) $cur->fetchColumn()); // D-447: the minimum on USD orders only
         return self::premium($fob, (float) $freight, self::rateFor(self::orderCategoryIds($orderId), $s)['rate_pct'], $s);
     }
 
@@ -250,7 +266,7 @@ final class MarineInsurance
      *
      * @param list<array{quantity: mixed, unit_price: mixed, category_id: ?int}> $lines
      */
-    public static function forLines(array $lines, mixed $freight): ?float
+    public static function forLines(array $lines, mixed $freight, ?string $currency = null): ?float
     {
         $fob = 0.0;
         $cats = [];
@@ -263,7 +279,7 @@ final class MarineInsurance
         if ($fob <= 0 || !is_numeric($freight)) {
             return null;
         }
-        $s = self::settings();
+        $s = self::forCurrency(self::settings(), $currency); // D-447: the minimum on USD orders only
         return self::premium(round($fob, 2), (float) $freight, self::rateFor($cats === [] ? [null] : $cats, $s)['rate_pct'], $s);
     }
 
