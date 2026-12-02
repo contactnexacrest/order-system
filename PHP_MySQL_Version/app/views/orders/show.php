@@ -3772,6 +3772,24 @@ $renderPaymentActionLink = function (string $leg, string $anchor) use ($order, $
 
   <details class="step-card" id="step-10f-bl-issued"<?= $subCardOpen('10', '10f') ?>>
     <summary><?= $stepStatusIcon($subStepStatus('10', '10f')) ?><h2>Step 10f &middot; Confirm BL Issued <small class="muted">(after the CHA draft-review loop)</small></h2></summary>
+    <?php // D-441 (2 Dec 2026): the Bill of Lading destination check — a warning only; the order always goes on.
+      if (($__dc = \App\Services\DestinationCheck::status((int) $order['id'])) !== null):
+        $__dcSees = PermissionService::can((int) $currentUser['id'], $currentUser['role_id'] !== null ? (int) $currentUser['role_id'] : null, 'view_price_buildup'); ?>
+      <div class="<?= $__dc['matches'] ? 'notice notice-success' : 'notice notice-warning' ?>" data-destination-check>
+        <?php if ($__dc['matches']): ?>
+          Destination check: the Bill of Lading matches the quote (<?= htmlspecialchars($__dc['quoted']) ?>) ✓
+        <?php else: ?>
+          ⚠ Destination check: quoted <b><?= htmlspecialchars($__dc['quoted']) ?></b><?= $__dcSees ? ' (' . htmlspecialchars(\App\Services\DestinationMarkets::name($__dc['quoted_market'])) . ')' : '' ?>, Bill of Lading <b><?= htmlspecialchars($__dc['bl']) ?></b><?= $__dcSees ? ' (' . htmlspecialchars(\App\Services\DestinationMarkets::name($__dc['bl_market'])) . ')' : '' ?> — the MD / ED have been told. The order goes on and the associate's commission is paid as usual.
+          <?php if ($__dc['kept']): ?><br><small>Quoted price kept<?= $__dc['kept_note'] !== null ? ': ' . htmlspecialchars($__dc['kept_note']) : '' ?>.</small>
+          <?php elseif ($__dcSees): ?>
+            <form method="post" action="/orders/<?= (int) $order['id'] ?>/destination-kept" class="inline-form"><?= Csrf::field() ?>
+              <input type="text" name="note" maxlength="300" placeholder="Optional note, e.g. agreed with the buyer" aria-label="Note for keeping the quoted price">
+              <button type="submit" class="btn-sm">Keep the quoted price</button>
+              <span class="small muted">or re-price through a Products &amp; prices amendment (optional — nothing waits)</span></form>
+          <?php endif; ?>
+        <?php endif; ?>
+      </div>
+    <?php endif; ?>
     <?php if ($packingLocked): ?>
       <p class="muted"><?= $isFob ? 'Confirm the Supplier PO is signed first' : 'Clear the freight payment first' ?> to unlock this gate.</p>
     <?php elseif (!$blIssued): ?>
@@ -3839,6 +3857,11 @@ $renderPaymentActionLink = function (string $leg, string $anchor) use ($order, $
         <?= Csrf::field() ?>
         <label>BL Number *<input type="text" name="bl_number" required placeholder="e.g. MAEU123456789" maxlength="60"></label>
         <label>BL Date<input type="date" name="bl_date" value="<?= date('Y-m-d') ?>"></label>
+        <?php // D-441 (2 Dec 2026): the destination as on the Bill of Lading — checked against the quoted country (a warning only).
+          $__blCountries = \App\Helpers\CountryList::names(); $__bq = (string) ($order['country_of_destination'] ?? ''); ?>
+        <label>Country of discharge (as on the BL) *<select name="bl_discharge_country" required><option value="">Choose…</option><?php foreach ($__blCountries as $__cn): ?><option value="<?= htmlspecialchars($__cn) ?>"<?= $__bq === $__cn ? ' selected' : '' ?>><?= htmlspecialchars($__cn) ?></option><?php endforeach; ?></select></label>
+        <label>Port of discharge (as on the BL) *<input type="text" name="bl_discharge_port" required maxlength="150" placeholder="e.g. Newark, NJ" value="<?= htmlspecialchars((string) ($order['port_of_discharge_name'] ?? $order['port_of_discharge_text'] ?? '')) ?>"></label>
+        <label>Consignee country (as on the BL) *<select name="bl_consignee_country" required><option value="">Choose…</option><?php foreach ($__blCountries as $__cn): ?><option value="<?= htmlspecialchars($__cn) ?>"<?= $__bq === $__cn ? ' selected' : '' ?>><?= htmlspecialchars($__cn) ?></option><?php endforeach; ?></select></label>
         <label>Scanned BL Copy <small class="muted">(optional — can be attached later)</small><input type="file" name="bl_copy" accept=".pdf,.doc,.docx,.xls,.xlsx,.odt,.ods,.rtf,.txt,.csv,.jpg,.jpeg,.png,.gif,.webp,.bmp,.tif,.tiff,.heic,.eml,.msg,.zip"></label>
         <?php if ($shipmentGateBlockers !== [] && $canOverrideShipmentGates): ?>
           <label>Reason for releasing the Bill of Lading step *<textarea name="gate_override_reason" rows="2" required minlength="10" maxlength="500" placeholder="Why may the goods ship before this is done?"></textarea></label>
