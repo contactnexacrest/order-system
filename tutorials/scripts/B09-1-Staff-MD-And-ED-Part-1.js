@@ -56,6 +56,14 @@ module.exports = {
     { card: 'chapter', title: 'A price below the lowest', subtitle: 'Approvals › Prices.', say: 'Chapter two. A price only you can approve.' },
     { goto: '/approvals?tab=prices', caption: 'Approvals › Prices', say: 'On the Prices tab: the Export Executive agreed a price below the lowest price for line one of this order, and asked you to approve it. Open it.', do: async (d) => { const r = row(d).first(); await d.point(r, 1200); await d.clickNav(r.getByRole('link').last()); } },
     { caption: 'The price check', say: 'This page shows the whole picture: the agreed price, our quote price, the lowest price staff may agree, and the minimum price below which nobody may sell. It also shows the cost and the margin left. Below the minimum, the app would have refused the line outright.', do: async (d) => { await d.point('h1', 1000); await d.point(d.page.locator('table, .kv-grid').first(), 2500); } },
+    // D-441 (2 Dec 2026): the box "If you approve this price" and, when a cheaper destination market's range holds the price,
+    // "Switch line 1 to the … market" (ticked by default). The video keeps the market and approves below the lowest price.
+    { caption: 'If you approve this price', say: 'Below, a box shows what this price costs: the team incentive reserve, the company profit, and the purchase limit, at the normal price and at the agreed price. When a cheaper destination market holds this price, the page also offers to switch the line to it. That is right only when the goods really go there, or are of that grade. Not here: this buyer ships to the usual market, so we keep it.', do: async (d) => {
+      const box = d.page.locator('[data-loss-box]');
+      if (await box.count()) { await d.scrollTo(box); await d.ring(box); await d.wait(3500); }
+      const keep = d.page.locator('input[name="how"][value="approve"]');
+      if (await keep.count()) { await d.point(d.page.locator('[data-market-switch]'), 1500); await keep.check(); await d.wait(800); }
+    } },
     { caption: 'Approve with a reason', say: 'You decide. Approve or refuse, always with a reason, which is kept with the line. This buyer is a repeat customer, and the margin is still fine: approve. If the price or the options change later, before the quotation is approved, you are asked again.', do: async (d) => {
       await d.type(d.page.locator('textarea[name="reason"]'), 'Repeat buyer, first order on these terms: agreed to match their target price.', { delay: 25 });
       await d.clickNav(d.page.getByRole('button', { name: 'Approve' }));

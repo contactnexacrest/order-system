@@ -81,11 +81,15 @@ module.exports = {
 
     // ---------- 2. BL issued ----------
     { card: 'chapter', title: 'The bill of lading', subtitle: 'Step 10f · BL issued, with the shipping bill.', say: 'Chapter two. The ship sails.' },
-    { goto: at('#step-10f-bl-issued'), caption: 'Record the BL issued', say: 'The ship has sailed and the bill of lading is issued. Record its number and its date, and attach the scanned copy.', do: async (d) => {
+    { goto: at('#step-10f-bl-issued'), caption: 'Record the BL issued', say: 'The ship has sailed and the bill of lading is issued. Record its number and its date, the destination exactly as printed on it, country and port of discharge and the consignee\'s country, and attach the scanned copy. If the country is not the one we quoted for, the app only warns the Managing Director; the order goes on.', do: async (d) => {
       await A.openTo(d, '#step-10f-bl-issued');
       const f = sec(d, '#step-10f-bl-issued').locator('form[action$="/bl-issued"]');
       await d.type(f.locator('input[name="bl_number"]'), 'TESTBL2611007');
       await f.locator('input[name="bl_date"]').fill(today());
+      // D-441 (2 Dec 2026): the destination as on the Bill of Lading — checked against the quoted country (a warning only).
+      await d.select(f.locator('select[name="bl_discharge_country"]'), 'Netherlands');
+      await d.type(f.locator('input[name="bl_discharge_port"]'), 'Rotterdam');
+      await d.select(f.locator('select[name="bl_consignee_country"]'), 'Netherlands');
       await d.point(f.locator('label').filter({ hasText: 'Scanned BL Copy' }).first(), 800);
       await f.locator('input[name="bl_copy"]').first().setInputFiles(demo.sampleFile('Scanned BL - SAMPLE.pdf', 'SAMPLE BILL OF LADING COPY - TUTORIAL DEMO'));
     } },

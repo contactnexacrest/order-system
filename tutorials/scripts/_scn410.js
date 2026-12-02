@@ -33,7 +33,7 @@ const STORY = {
     'TEST Scenario Associate, based in India. Clients: TEST Scenario Buyer GmbH and TEST Second Buyer LLC.',
     '25 orders from January to November 2026. Each order is about USD 16,000 of Black Galaxy Granite (demo).',
     'Ladder: 2% (steps 1–5) · 5% (6–10) · 7% (11–20) · 10% (from 21). The client\'s price includes a fixed 5%.',
-    'An order earns when its goods are worth ₹5,00,000 or more (FOB). A client\'s first order always earns.',
+    'An order earns when its goods are worth ₹13,00,000 or more (FOB). A client\'s first order always earns.',
   ],
 };
 
