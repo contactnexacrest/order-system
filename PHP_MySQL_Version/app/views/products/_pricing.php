@@ -38,6 +38,23 @@ $__usd = static fn (float $v): string => 'USD ' . number_format($v, 2);
       <tr><td><strong>Staff floor</strong> — staff lowest (lowest price your sales staff may agree)</td><td class="num"><strong><?= $__usd($__b['staff_floor']) ?></strong></td></tr>
       <tr><td>Staff quote price (+ <?= View::e(PricingService::pct($__e['buffer_pct'])) ?> buffer)</td><td class="num"><strong><?= $__usd($__b['staff_quote']) ?></strong></td></tr>
     </table>
+    <?php // D-441 (mockup B2): the prices in every destination market, worked out at once from the Standard price.
+      $__mt = \App\Services\DestinationMarkets::productTable($product, $__b); $__hold = static fn (bool $h): string => $h ? ' <span class="muted small">held at minimum</span>' : ''; ?>
+    <h3 id="destination-markets">Prices by destination market <small class="muted">(worked out automatically)</small>
+      <button type="button" class="btn-sm" data-open-dialog="market-explainer" aria-label="How price % and margin % work together">?</button></h3>
+    <table class="list" style="max-width:980px" data-market-prices>
+      <tr><th>Market</th><th class="num">Margin</th><th class="num">Minimum</th><th class="num">Staff quote</th><th class="num">Staff lowest</th><th class="num">Associate quote</th><th class="num">Associate lowest</th></tr>
+      <?php foreach ($__mt as $__r): ?>
+        <tr data-market="<?= View::e($__r['code']) ?>"><td><b><?= View::e($__r['name']) ?></b> (<?= View::e(\App\Services\DestinationMarkets::pctLabel($__r['price_pct'])) ?>)<?= $__r['price_from'] !== 'company' ? ' <small class="muted">' . View::e($__r['price_from']) . '</small>' : '' ?></td>
+          <td class="num"><?= View::e(PricingService::pct($__r['margin_pct'] ?? (float) $__e['margin_pct'])) ?><?= $__r['margin_from'] !== 'company' ? ' <small class="muted">' . View::e($__r['margin_from']) . '</small>' : '' ?></td>
+          <td class="num"><?= number_format($__r['minimum'], 2) ?></td>
+          <td class="num"><?= number_format($__r['staff_quote'], 2) ?><?= $__hold($__r['held']['staff_quote']) ?></td>
+          <td class="num"><?= number_format($__r['staff_floor'], 2) ?><?= $__hold($__r['held']['staff_floor']) ?></td>
+          <td class="num"><?= $__r['assoc_quote'] !== null ? number_format($__r['assoc_quote'], 2) . $__hold($__r['held']['quote']) : '—' ?></td>
+          <td class="num"><?= $__r['assoc_floor'] !== null ? number_format($__r['assoc_floor'], 2) . $__hold($__r['held']['floor']) : '—' ?></td></tr>
+      <?php endforeach; ?>
+    </table>
+    <p class="help-line">Per <?= View::e($__unit) ?>, FOB, USD. Each market's minimum = cost ÷ (1 − its margin) — nobody goes below it. The % and margins come from Pricing › <a href="/pricing/markets">Destination markets</a>, this product's category or this product (below).</p>
     <?php if ($__p['levels'] !== []): ?>
       <?php $__rule = \App\Services\AssociateRules::companyPriceRule(); // D-410 ?>
       <h3>Associates <small class="muted">(lowest and quote price per ladder level)</small></h3>
@@ -75,6 +92,23 @@ $__usd = static fn (float $v): string => 'USD ' . number_format($v, 2);
     <p class="muted small full">Empty = uses the global value (Admin → Pricing). Fill in to override for this product only.<?= $__p['overrides'] !== [] ? ' Overridden now: ' . View::e(implode(', ', $__p['overrides'])) . '.' : '' ?></p>
     <?php if ($canManagePricing): ?><div><button type="submit" class="btn-sm">Save this product's settings</button></div><?php endif; ?>
   </form>
+  <?php // D-441: this product's own destination-market % and margin (empty = the category's, else the company's).
+    $__own = \App\Services\DestinationMarkets::overrides('product', (int) $product['id']); $__ro2 = $canManagePricing ? '' : ' disabled'; ?>
+  <form method="post" action="/pricing/markets/override" data-market-overrides>
+    <?= Csrf::field() ?><input type="hidden" name="scope" value="product"><input type="hidden" name="scope_id" value="<?= (int) $product['id'] ?>">
+    <h4>Destination markets for this product <small class="muted">(empty = the category's, else the company's)</small></h4>
+    <table class="list" style="max-width:640px">
+      <tr><th></th><?php foreach (\App\Services\DestinationMarkets::markets() as $__c => $__m): if ($__c === 'standard') { continue; } ?><th><?= View::e((string) $__m['name']) ?></th><?php endforeach; ?></tr>
+      <?php foreach (['price_pct' => 'Price %', 'margin_pct' => 'Margin %'] as $__k => $__lab): ?>
+        <tr><td><?= $__lab ?></td><?php foreach (\App\Services\DestinationMarkets::markets() as $__c => $__m): if ($__c === 'standard') { continue; } $__v = $__own[$__c][$__k] ?? null; ?>
+          <td><input type="number" name="<?= $__k ?>[<?= View::e($__c) ?>]" step="0.01" min="<?= $__k === 'price_pct' ? '-50' : '0' ?>" max="<?= $__k === 'price_pct' ? '50' : '99.99' ?>" value="<?= $__v !== null ? View::e(rtrim(rtrim(number_format((float) $__v, 2, '.', ''), '0'), '.')) : '' ?>" placeholder="empty" aria-label="<?= View::e((string) $__m['name']) ?> <?= $__lab ?>" style="width:90px"<?= $__ro2 ?>></td>
+        <?php endforeach; ?></tr>
+      <?php endforeach; ?>
+    </table>
+    <?php if ($canManagePricing): ?><label>Reason for the change * <small class="muted">(Audit Log)</small><input type="text" name="reason" required minlength="10" maxlength="300" placeholder="e.g. quartz to the USA: US duties, Premium +5"></label><button type="submit" class="btn-sm">Save destination markets</button><?php endif; ?>
+  </form>
+  <?php $explainer = ['cost' => $__b['cost'] ?? 40, 'margin' => (float) $__e['margin_pct'], 'reserve' => (float) ($__e['incentive_value'] ?? 15), 'buffer' => (float) $__e['buffer_pct']];
+    require __DIR__ . '/../pricing/_market_explainer.php'; ?>
 </div>
 <?php elseif ($pricingStaff !== null): ?>
 <div class="section" id="pricing">

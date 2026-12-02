@@ -119,6 +119,26 @@ $__return = "/products/categories/{$__id}?tab=general";
 
   <?php elseif ($tab === 'rules'): ?>
     <?php include __DIR__ . '/_price_rules.php'; ?>
+    <?php // D-441 (mockup B3): the category's own destination-market % and margin (company → category → product).
+      if (!empty($__c['parent_id'])): ?>
+      <p class="muted small" id="destination-markets" data-market-follows>Destination markets: a sub-category follows its main category (D-435) — set them on <?= View::e((string) ($main['name'] ?? 'the main category')) ?>.</p>
+    <?php else: $__own = \App\Services\DestinationMarkets::overrides('category', (int) $__c['id']); $__ro2 = !empty($canManagePricing) ? '' : ' disabled'; ?>
+      <form method="post" action="/pricing/markets/override" id="destination-markets" data-market-overrides>
+        <?= \App\Helpers\Csrf::field() ?><input type="hidden" name="scope" value="category"><input type="hidden" name="scope_id" value="<?= (int) $__c['id'] ?>">
+        <h3>Destination markets for this category <small class="muted">(empty = the company's; a product may set its own)</small></h3>
+        <table class="list" style="max-width:640px">
+          <tr><th></th><?php foreach (\App\Services\DestinationMarkets::markets() as $__k2 => $__m): if ($__k2 === 'standard') { continue; } ?><th><?= View::e((string) $__m['name']) ?></th><?php endforeach; ?></tr>
+          <?php foreach (['price_pct' => 'Price %', 'margin_pct' => 'Margin %'] as $__k => $__lab): ?>
+            <tr><td><?= $__lab ?></td><?php foreach (\App\Services\DestinationMarkets::markets() as $__k2 => $__m): if ($__k2 === 'standard') { continue; } $__v = $__own[$__k2][$__k] ?? null;
+              $__ph = $__k === 'price_pct' ? 'empty = ' . \App\Services\DestinationMarkets::pctLabel((float) $__m['price_pct']) : ($__m['margin_pct'] !== null ? 'empty = ' . rtrim(rtrim(number_format((float) $__m['margin_pct'], 2, '.', ''), '0'), '.') : 'empty = Standard'); ?>
+              <td><input type="number" name="<?= $__k ?>[<?= View::e($__k2) ?>]" step="0.01" min="<?= $__k === 'price_pct' ? '-50' : '0' ?>" max="<?= $__k === 'price_pct' ? '50' : '99.99' ?>" value="<?= $__v !== null ? View::e(rtrim(rtrim(number_format((float) $__v, 2, '.', ''), '0'), '.')) : '' ?>" placeholder="<?= View::e($__ph) ?>" aria-label="<?= View::e((string) $__m['name']) ?> <?= $__lab ?>" style="width:120px"<?= $__ro2 ?>></td>
+            <?php endforeach; ?></tr>
+          <?php endforeach; ?>
+        </table>
+        <p class="help-line">Example: a quartz category could set Premium +5 because of US duties. Not below the lowest margin allowed (<?= View::e(rtrim(rtrim(number_format(\App\Services\DestinationMarkets::lowestMargin(), 2, '.', ''), '0'), '.')) ?>%).</p>
+        <?php if (!empty($canManagePricing)): ?><label>Reason for the change * <small class="muted">(Audit Log)</small><input type="text" name="reason" required minlength="10" maxlength="300" placeholder="e.g. quartz to the USA: US duties, Premium +5"></label><button type="submit" class="btn-sm">Save destination markets</button><?php endif; ?>
+      </form>
+    <?php endif; ?>
 
   <?php else: ?>
     <table class="list">
