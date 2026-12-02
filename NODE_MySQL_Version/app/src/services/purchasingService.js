@@ -55,9 +55,11 @@ async function needsApproval(req, userId, value) {
  * is above it. Procurement never sees the limit — only "above the limit".
  */
 async function priceLimitCheck(requirement, unitPriceInr) {
-  if (!requirement.order_product_id) return { limit: null, above: false };
+  if (!requirement.order_product_id) return { limit: null, above: false, no_limit: false };
   const limit = await require('./orderLinePricing').purchaseLimitInr(Number(requirement.order_product_id));
-  return { limit, above: limit !== null && Number(unitPriceInr) > limit + 0.004 };
+  // D-448 (2 Dec 2026, QA R11-N09): no limit could be worked out for the order line → it waits for MD / ED as if above.
+  if (limit === null) return { limit: null, above: true, no_limit: true };
+  return { limit, above: Number(unitPriceInr) > limit + 0.004, no_limit: false };
 }
 
 /** Why this person may not approve this award, or null when they may. */

@@ -202,13 +202,13 @@ async function award(req, res) {
   if (priceCheck.above) {
     for (const uid of await require('../repositories/permissionRepository').usersWithPermission('see_purchase_limits')) {
       await require('../repositories/notificationRepository').create(Number(uid), null, 'purchase_above_limit', Number(r.order_id),
-        `Purchase PR-${r.id}: ${quote.supplier_legal_name} at ₹${fmt(quote.unit_price_inr)} per unit is above the price limit (₹${fmt(priceCheck.limit)}) — it waits for your approval (D-441).`);
+        `Purchase PR-${r.id}: ${quote.supplier_legal_name} at ₹${fmt(quote.unit_price_inr)} per unit ${priceCheck.no_limit ? 'has no price limit — none could be worked out for this order line (D-448)' : `is above the price limit (₹${fmt(priceCheck.limit)})`} — it waits for your approval (D-441).`);
     }
   }
   await auditLogRepository.log(req.user.id, 'PURCHASE_AWARDED', 'purchase_requirements', r.id, 'awarded_quote_id', r.awarded_quote_id !== null ? String(r.awarded_quote_id) : null,
     `${quote.supplier_legal_name} ₹${fmt(value)}${needsApproval ? ' (waiting for approval)' : ''}`);
   flash.set(req, 'success', `Awarded to ${quote.supplier_legal_name} for ₹${require('../helpers/moneyFormat').regroup(fmt(value))}. `
-    + (priceCheck.above ? 'Above the limit — it needs MD / ED approval before the Supplier PO.'
+    + (priceCheck.no_limit ? 'No price limit could be worked out for this line — it needs MD / ED approval before the Supplier PO.' : priceCheck.above ? 'Above the limit — it needs MD / ED approval before the Supplier PO.'
       : (needsApproval ? 'It is above your approval limit and waits for an approver.' : 'Approved — within your approval limit.')));
   res.redirect(back);
 }
@@ -268,7 +268,7 @@ async function approve(req, res) {
     return;
   }
   await auditLogRepository.log(req.user.id, above ? 'PURCHASE_APPROVED_ABOVE_LIMIT' : 'PURCHASE_APPROVED', 'purchase_requirements', r.id, null, null,
-    `${r.awarded_supplier_name} ₹${fmt(value)}${above ? ` (limit ₹${fmt(r.price_limit_inr)} per unit)` : ''}`, above ? reason : null);
+    `${r.awarded_supplier_name} ₹${fmt(value)}${above ? (r.price_limit_inr !== null && r.price_limit_inr !== undefined ? ` (limit ₹${fmt(r.price_limit_inr)} per unit)` : ' (no price limit could be worked out, D-448)') : ''}`, above ? reason : null);
   if (Number(r.awarded_by) === Number(req.user.id)) {
     await auditLogRepository.log(req.user.id, 'PURCHASE_AWARD_SELF_APPROVED', 'purchase_requirements', r.id, null, null, null, 'Approved a purchase award they made themselves (Admin → Self-approval rules).');
   }

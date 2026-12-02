@@ -64,6 +64,12 @@ $inr = static fn ($v): string => '&#8377;' . \App\Helpers\MoneyFormat::indian((f
 </div>
 <?php endif; ?>
 
+<?php if ($r['awarded_quote_id'] !== null && $r['price_limit_inr'] === null && (int) $r['above_price_limit'] === 1): // D-448: no limit could be worked out ?>
+<div class="card page-wide" data-price-limit data-no-limit>
+  <h2>Price limit for this order</h2>
+  <p><b class="text-danger">No price limit could be worked out for this line — needs MD / ED approval before the Supplier PO.</b><?= !empty($seesLimits) ? ' Check the negotiated price (₹' . \App\Helpers\MoneyFormat::indian((float) $r['awarded_unit_price_inr'], 2) . ' per unit) against the line\'s selling price before approving (D-448).' : '' ?></p>
+</div>
+<?php endif; ?>
 <?php if ($r['awarded_quote_id'] !== null && $r['price_limit_inr'] !== null): // D-441 point 7(b): the price limit — its figure only for See purchase limits ?>
 <div class="card page-wide" data-price-limit>
   <h2>Price limit for this order</h2>
