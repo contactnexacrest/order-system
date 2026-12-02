@@ -700,6 +700,34 @@ final class AssociateAdminController
         self::sendFile((string) $file['server_path'], (string) $file['original_filename'], 'application/pdf');
     }
 
+    /**
+     * D-445 (2 Dec 2026): the Agreement or the Addendum filled with this associate's details, ladder, highest rate,
+     * new-client target and minimum order value (other placeholders stay yellow). "Manage associate rules" only.
+     */
+    public function downloadFilledAgreement(array $params): void
+    {
+        $a = self::found($params);
+        if ($a === null) {
+            return;
+        }
+        if (!self::can('manage_associate_rules')) {
+            http_response_code(403);
+            echo 'Downloading a filled agreement needs "Manage associate rules".';
+            return;
+        }
+        $kind = ($_GET['kind'] ?? 'agreement') === 'addendum' ? 'addendum' : 'agreement';
+        $path = \App\Services\AssociateAgreementFill::build($a, $kind);
+        if ($path === null) {
+            http_response_code(404);
+            echo 'The template is missing from the Reference Library (upload ' . \App\Services\AssociateAgreementFill::FILES[$kind] . ').';
+            return;
+        }
+        $name = ($kind === 'addendum' ? 'Associate Agreement Addendum - ' : 'Associate Agreement - ') . preg_replace('/[^\p{L}\p{N} .-]/u', '', (string) $a['name']) . '.docx';
+        AuditLogRepository::log((int) self::user()['id'], 'ASSOCIATE_AGREEMENT_FILLED_DOWNLOADED', 'associates', (int) $a['id'], null, null, $name);
+        self::sendFile($path, $name, 'application/vnd.openxmlformats-officedocument.wordprocessingml.document');
+        @unlink($path);
+    }
+
     public static function sendFile(string $path, string $name, string $mime): void
     {
         if (!is_file($path)) {

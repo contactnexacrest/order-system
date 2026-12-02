@@ -49,7 +49,10 @@ $__sourceLabel = ['link' => 'buyer registration link', 'code' => 'personal code'
       <tr><th>Address</th><td><?= nl2br(htmlspecialchars((string) ($a['address'] ?? '—'))) ?></td></tr>
       <tr><th>Reports to</th><td><?= htmlspecialchars((string) ($rm['name'] ?? '—')) ?></td></tr>
       <tr><th>GST on commission</th><td><?= trim((string) ($a['gstin'] ?? '')) !== '' ? 'GST-registered — GST ' . htmlspecialchars(rtrim(rtrim(number_format((float) $commissionSettings['gst_pct'], 2), '0'), '.')) . '% is added on top of each commission once their tax invoice is on file' : 'Not GST-registered — no GST on commission' ?></td></tr>
-      <tr><th>Agreement</th><td>signed <?= $__d($a['agreement_signed_on']) ?>, ends <?= $__d($a['agreement_ends_on']) ?><?php if (!empty($a['agreement_file_id'])): ?> · <a href="/associates/<?= $id ?>/agreement" class="small">Signed copy</a><?php endif; ?></td></tr>
+      <tr><th>Agreement</th><td>signed <?= $__d($a['agreement_signed_on']) ?>, ends <?= $__d($a['agreement_ends_on']) ?><?php if (!empty($a['agreement_file_id'])): ?> · <a href="/associates/<?= $id ?>/agreement" class="small">Signed copy</a><?php endif; ?>
+        <?php if (!empty($canPricing)): // D-445: the Agreement / Addendum filled with this associate's details and commission terms ?>
+          <br><span class="small" data-agreement-filled>Download filled: <a href="/associates/<?= $id ?>/agreement-filled?kind=agreement">Agreement</a> · <a href="/associates/<?= $id ?>/agreement-filled?kind=addendum">Addendum</a> <span class="muted">(Word — his ladder, highest rate, new-client target and minimum order filled in; other yellow fields at signing)</span></span>
+        <?php endif; ?></td></tr>
       <tr><th>Commission</th><td>
         <?php if ((int) $a['no_commission'] === 1): ?><b>No commission</b> (introductions only)<?php else: ?>
           On the FOB value of the goods, line by line, at the level fixed on each order when its Proforma Invoice is issued; earned once the buyer has paid in full,
