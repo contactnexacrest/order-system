@@ -102,6 +102,15 @@
             <?php endforeach; ?>
           </select>
         </label>
+        <?php // D-441 (2 Dec 2026): each order has its own country of destination (it decides the destination market of its prices). ?>
+        <?php $__cod = (string) ($old['country_of_destination'] ?? ''); $__codList = \App\Helpers\CountryList::names(); ?>
+        <label>Country of destination <small class="muted">(e.g. a buyer in Pakistan shipping to the USA)</small>
+          <select name="country_of_destination">
+            <option value="">Same as the client</option>
+            <?php if ($__cod !== '' && !in_array($__cod, $__codList, true)): ?><option value="<?= htmlspecialchars($__cod) ?>" selected><?= htmlspecialchars($__cod) ?></option><?php endif; ?>
+            <?php foreach ($__codList as $__cn): ?><option value="<?= htmlspecialchars($__cn) ?>"<?= $__cod === $__cn ? ' selected' : '' ?>><?= htmlspecialchars($__cn) ?></option><?php endforeach; ?>
+          </select>
+        </label>
         <label>Port of Discharge <small class="muted">(select if it's a repeat port, or type a new one below)</small>
           <select name="port_of_discharge_id" id="port-of-discharge-select" onchange="lookupSailingLeadTime()">
             <option value="">— Type below instead —</option>

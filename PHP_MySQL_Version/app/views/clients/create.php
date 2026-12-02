@@ -46,8 +46,15 @@
         <label>VAT / EORI / Tax Reg. No.
           <input type="text" name="vat_eori_tax_no" value="<?= htmlspecialchars((string) ($old['vat_eori_tax_no'] ?? '')) ?>" placeholder="UK: EORI No. | Others: Tax Reg. No." maxlength="100">
         </label>
-        <label>Country of Destination
-          <input type="text" name="country_of_destination" value="<?= htmlspecialchars((string) ($old['country_of_destination'] ?? '')) ?>" placeholder="e.g., Hungary / UK / France" maxlength="100" data-required-if-ticked="is_prospect">
+        <?php // D-441 (2 Dec 2026): required, chosen from the one country list — it decides the destination market. A free-text value from before stays selectable. ?>
+        <?php $__cod = (string) ($old['country_of_destination'] ?? ''); $__codList = \App\Helpers\CountryList::names(); ?>
+        <label>Country of Destination *
+          <select name="country_of_destination" required>
+            <option value="">Choose…</option>
+            <?php if ($__cod !== '' && !in_array($__cod, $__codList, true)): ?><option value="<?= htmlspecialchars($__cod) ?>" selected><?= htmlspecialchars($__cod) ?> (as entered before — choose from the list)</option><?php endif; ?>
+            <?php foreach ($__codList as $__cn): ?><option value="<?= htmlspecialchars($__cn) ?>"<?= $__cod === $__cn ? ' selected' : '' ?>><?= htmlspecialchars($__cn) ?></option><?php endforeach; ?>
+          </select>
+          <span class="help-line">The usual destination for this client; each order can have its own. It decides the destination market (prices).</span>
         </label>
         <label>Certificate of Origin Type
           <select name="coo_type">
