@@ -914,6 +914,26 @@ function lossBox(view, f) {
 }
 
 /**
+ * D-441 point 7(b): the purchase price limit of an order line — the highest supplier price (₹ per unit of the line)
+ * that keeps the line's market margin at its price: (price × (1 − margin) − other costs) × pricing rate. Null when the
+ * line has no product price to work it out from.
+ */
+async function purchaseLimitInr(lineId) {
+  const line = await require('../repositories/orderProductRepository').find(Number(lineId));
+  const order = line ? await require('../repositories/orderRepository').find(Number(line.order_id)) : null;
+  if (!line || !order || line.unit_price === null || line.unit_price === undefined || !line.catalog_product_id) return null;
+  const product = await require('../repositories/productRepository').find(Number(line.catalog_product_id));
+  if (!product) return null;
+  const t = lineSize(line)[2];
+  const f = await liveFigures(product, await lineContext(line, await context(order)), lineSelection(line), t !== null ? t * 10 : null);
+  const fx = Number(f.fx_rate || 0);
+  if (f.missing !== undefined || fx <= 0 || f.supplier_inr === null || f.supplier_inr === undefined) return null;
+  const margin = f.market_margin_pct ?? Number(f.margin_pct);
+  const other = Number(f.cost) - Number(f.supplier_inr) / fx;
+  return round2(Math.max(0, (Number(line.unit_price) * (1 - Number(margin) / 100) - other) * fx));
+}
+
+/**
  * D-441 (point 3): the approver switches a line to a cheaper destination market whose range holds its price; the
  * line is then priced from that market (order_products.market_choice) and needs no approval. Null on success.
  */
@@ -1111,7 +1131,7 @@ async function clientKeys(clients) {
 }
 
 module.exports = {
-  lineContext, switchCandidate, switchMarket,
+  lineContext, switchCandidate, switchMarket, purchaseLimitInr,
   OK, BELOW, BELOW_MINIMUM, NO_PRICE, APPROVED, UNCHECKED, NEEDS_SIZE, BLOCKING,
   CBM_CALCULATED, APPROVABLE, annexureSizeMessage, cbmCalculatedReason,
   weightPerCbm, lineSize, optionThicknessMm, syncThickness, conversionFor, scaleFigures, optionChips, summary, totals,

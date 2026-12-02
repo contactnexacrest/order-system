@@ -50,8 +50,23 @@ async function needsApproval(req, userId, value) {
   return limit !== null && value > limit;
 }
 
+/**
+ * D-441 point 7(b): the price limit of a requirement linked to an order line (₹ per unit) and whether a quote's price
+ * is above it. Procurement never sees the limit — only "above the limit".
+ */
+async function priceLimitCheck(requirement, unitPriceInr) {
+  if (!requirement.order_product_id) return { limit: null, above: false };
+  const limit = await require('./orderLinePricing').purchaseLimitInr(Number(requirement.order_product_id));
+  return { limit, above: limit !== null && Number(unitPriceInr) > limit + 0.004 };
+}
+
 /** Why this person may not approve this award, or null when they may. */
 async function approvalRefusal(req, requirement, value) {
+  // D-441 point 7(b): an award above the price limit is approved only by someone who sees the limit (MD / ED).
+  if (Number(requirement.above_price_limit || 0) === 1) {
+    return req.permissions.see_purchase_limits ? null
+      : 'This award is above the price limit for this order — the MD / ED (See purchase limits) must approve it.';
+  }
   if (!req.permissions.approve_purchases) {
     return 'Approving a purchase needs the "Approve purchases" permission.';
   }
@@ -65,4 +80,4 @@ async function approvalRefusal(req, requirement, value) {
   return null;
 }
 
-module.exports = { awardValue, limitFor, needsApproval, approvalRefusal, fmt };
+module.exports = { awardValue, limitFor, needsApproval, priceLimitCheck, approvalRefusal, fmt };
