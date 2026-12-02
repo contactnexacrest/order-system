@@ -316,7 +316,9 @@ async function show(req, res) {
     canClientReport: !!(req.permissions && req.permissions.view_reports)
       && require('../helpers/permittedLinks').mayOpen(`/reports/client/${Number(client.id)}`, req.permissions, null, null, req.reportLevels || null)
       // R10-N09 (QA Round 10): and the person's per-client report access, exactly as reportAccessCheck on the route.
-      && await require('../services/reportAccess').can('per_client', require('../services/reportAccess').pageMin('per_client')),
+      && await require('../services/reportAccess').can('per_client', require('../services/reportAccess').pageMin('per_client'))
+      // QA Round 11 (R10-N09 still open): at Own / Department level, only a client with an order in the person's scope.
+      && await (async () => { const ids = await require('../services/reportAccess').clientIdsInScope('per_client'); return ids === null || ids.map(Number).includes(Number(client.id)); })(),
     domesticActive,
     gstStates: domesticActive ? await require('../repositories/domesticOrderRepository').states() : [],
     agreementCard: await require('./agreementController').partyCard(req, 'client', client.id),

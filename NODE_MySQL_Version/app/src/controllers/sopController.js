@@ -38,6 +38,7 @@ marked.setOptions({ gfm: true });
 /** Rewrites the SOP's own relative links/images to routes this controller serves. */
 function rewriteRelativeLinks(markdown) {
   let out = markdown.split('](./images/').join('](/sop-assets/');
+  out = out.split('](./guides/').join('](/sop-guides/'); // QA Round 11, R11-N11
   // QA Round 5, R5-05: README.md is the chapter list the /sop index page shows.
   out = out.replace(/\]\(\.\/README\.md(#[\w-]*)?\)/g, '](/sop$1)');
   out = out.replace(/\]\(\.\/([\w-]+)\.md(#[\w-]*)?\)/g, '](/sop/$1$2)');
@@ -183,4 +184,28 @@ async function asset(req, res) {
   fs.createReadStream(filePath).pipe(res);
 }
 
-module.exports = { index, show, asset };
+/**
+ * QA Round 11, R11-N11: the printable guides the SOP links to (docs/guides/*.pdf|*.docx), behind the same sign-in as
+ * the SOP; any other file or type answers 404. PHP twin: SopController::guide().
+ */
+const GUIDES_DIR = path.join(__dirname, '..', '..', '..', 'docs', 'guides');
+async function guide(req, res) {
+  if (!(await sopAccess.libraryVisibleTo(req.user.id, req.permissions))) {
+    refuse(res, sopAccess.LIBRARY_OFF, '/getting-started', 'Open Getting Started');
+    return;
+  }
+  const filename = path.basename(String(req.params.file || ''));
+  const ext = path.extname(filename).toLowerCase();
+  const filePath = path.join(GUIDES_DIR, filename);
+  const resolved = fs.existsSync(filePath) ? fs.realpathSync(filePath) : null;
+  if (!['.pdf', '.docx'].includes(ext) || !resolved || path.dirname(resolved) !== fs.realpathSync(GUIDES_DIR)) {
+    res.status(404).send('Guide not found.');
+    return;
+  }
+  res.set('Content-Type', ext === '.pdf' ? 'application/pdf' : 'application/vnd.openxmlformats-officedocument.wordprocessingml.document');
+  res.set('Content-Disposition', `${ext === '.pdf' ? 'inline' : 'attachment'}; filename="${filename}"`);
+  res.set('Cache-Control', 'private, max-age=3600');
+  fs.createReadStream(filePath).pipe(res);
+}
+
+module.exports = { index, show, asset, guide };

@@ -973,6 +973,7 @@ app.get('/getting-started', requireAuth, asyncHandler(gettingStartedController.s
 app.get('/help/supplier-logistics-payments', requireAuth, asyncHandler(helpController.supplierLogisticsPayments));
 app.get('/sop', requireAuth, asyncHandler(sopController.index));
 app.get('/sop-assets/:file', requireAuth, asyncHandler(sopController.asset));
+app.get('/sop-guides/:file', requireAuth, asyncHandler(sopController.guide)); // QA R11-N11
 app.get('/sop/:chapter', requireAuth, asyncHandler(sopController.show));
 
 // Gallery — reads docs/gallery/** live off disk, any logged-in staff member
