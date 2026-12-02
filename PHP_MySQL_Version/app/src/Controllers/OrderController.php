@@ -4243,6 +4243,10 @@ final class OrderController
         OrderShippingRepository::recordBl($orderId, $blNumber, $blDate);
         // External QA report L-23: BL issuance was never audit-logged.
         AuditLogRepository::log((int) $user['id'], 'BL_ISSUED', 'orders', $orderId, 'bl_number', null, $blNumber);
+        // D-441 (2 Dec 2026): the destination on the Bill of Lading, checked against the quoted country — a warning only,
+        // the order always goes on; the MD / ED are told when it differs.
+        $__blWarning = \App\Services\DestinationCheck::recordFromBl($orderId, (string) ($_POST['bl_discharge_country'] ?? ''),
+            (string) ($_POST['bl_discharge_port'] ?? ''), (string) ($_POST['bl_consignee_country'] ?? ''), (int) $user['id']);
 
         if (!empty($_FILES['bl_copy']['name'])) {
             $order = OrderRepository::find($orderId);
@@ -4267,8 +4271,18 @@ final class OrderController
         }
 
         StageGateService::passAndUnlockNext($orderId, 7, (int) $user['id']);
-        Flash::set('success', "Bill of Lading recorded ({$blNumber}). Stage 8 (Commercial Invoice) unlocked.");
+        Flash::set('success', "Bill of Lading recorded ({$blNumber}). Stage 8 (Commercial Invoice) unlocked." . ($__blWarning !== null ? ' ' . $__blWarning : ''));
         header("Location: /orders/{$orderId}");
+    }
+
+    /** D-441: the MD / ED keep the quoted price although the Bill of Lading shows another destination (optional; nothing waits). */
+    public function keepQuotedDestination(array $params): void
+    {
+        $orderId = (int) $params['id'];
+        $user = AuthService::currentUser();
+        $error = \App\Services\DestinationCheck::keep($orderId, (int) $user['id'], (string) ($_POST['note'] ?? ''));
+        Flash::set($error === null ? 'success' : 'error', $error ?? 'Recorded: the quoted price stays for this order.');
+        header("Location: /orders/{$orderId}#step-10f-bl-issued");
     }
 
     /**
