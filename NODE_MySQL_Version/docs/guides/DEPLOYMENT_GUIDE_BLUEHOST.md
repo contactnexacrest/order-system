@@ -292,7 +292,7 @@ form has no place for it, so on Bluehost type the server's own hours as below.
 
 ---
 
-## 10. The eleven cron jobs
+## 10. The twelve cron jobs
 
 cPanel › **Advanced › Cron Jobs** › **Add New Cron Job**, once per row. Type the five boxes
 exactly; paste the command into **Command** with your real `<app>` and `<home>`.
@@ -310,6 +310,7 @@ exactly; paste the command into **Command** with your real `<app>` and `<home>`.
 | 9 | Documents backup | `0` | `14` | `*` | `*` | `*` | 02:30 daily |
 | 10 | Backup test-restore | `30` | `15` | `1` | `*` | `*` | 04:00 on the 2nd of each month |
 | 11 | Quick-quote prospects (D-394) | `10` | `18` | `*` | `*` | `*` | 06:40 daily |
+| 12 | Associate top rate (D-442) | `20` | `18` | `*` | `*` | `*` | 06:50 daily |
 
 Row 10's **Day must be `1`** (not `*`), or the test-restore runs every day.
 
@@ -330,6 +331,7 @@ row 10: Minute `0`, Hour `4`, Day `2`).
 9  <app>/scripts/backup_storage.sh >> <home>/logs/backup_storage.log 2>&1
 10 <app>/scripts/backup_test_restore.sh >> <home>/logs/backup_test_restore.log 2>&1
 11 php <app>/app/cron/prospect_expiry.php >> <home>/logs/prospect_expiry.log 2>&1
+12 php <app>/app/cron/associate_top_rate.php >> <home>/logs/associate_top_rate.log 2>&1
 ```
 
 (Do not type the row number at the front of the command.)
@@ -472,7 +474,7 @@ and every backup made with it, and run 11.5 again.
 - [ ] `<site>/login` shows the sign-in page over **https**; the MD logged in with the e-mailed code.
 - [ ] Every address in sections 7.5 and 11.6 gives the expected answer.
 - [ ] `check_all_migrations.sql` shows every row **already done** (or "nothing to run").
-- [ ] Eleven cron jobs are listed, with row 10 Day = `1`; the one-time jobs (server time, key, test
+- [ ] Twelve cron jobs are listed, with row 10 Day = `1`; the one-time jobs (server time, key, test
       runs) are deleted; the Cron Email is set.
 - [ ] `<backupfolder>/db/` holds an encrypted backup with its `.sha256`; Settings › Backups shows
       database, documents and test-restore **OK**.
@@ -534,7 +536,14 @@ harmless.
      `2026-11-18a-product-forms-and-hs.sql`, `2026-11-18b-cha-per-supplier.sql`,
      `2026-11-18c-documents-bl-and-po.sql`, `2026-11-20a-quick-quote-prospects.sql`,
      `2026-11-20b-merchant-trade-executive-role.sql`, `2026-11-21a-marine-insurance.sql`,
-     `2026-11-22a-insurance-basis.sql`, `2026-11-24a-associate-rules.sql`, `2026-11-24b-associate-payment-advices.sql`, `2026-11-24c-manage-associate-rules.sql`.
+     `2026-11-22a-insurance-basis.sql`, `2026-11-24a-associate-rules.sql`, `2026-11-24b-associate-payment-advices.sql`, `2026-11-24c-manage-associate-rules.sql`,
+     `2026-11-25a-associate-video-kyc.sql`, `2026-11-25b-associate-payout-cutoff.sql`, `2026-11-25c-associate-video-kyc-upload.sql`,
+     `2026-11-26a-associate-brands.sql`, `2026-11-26b-brand-managers.sql`, `2026-11-26c-brand-catalogue.sql`,
+     `2026-11-26d-associate-agreement-template.sql`, `2026-12-02a-below-lowest-commission.sql`,
+     `2026-12-02b-associate-new-clients.sql`, `2026-12-02c-destination-markets.sql`, `2026-12-02d-purchase-price-limit.sql`,
+     `2026-12-02e-report-destination-markets.sql`, `2026-12-02f-market-margins-secure-terms.sql`,
+     `2026-12-02g-associate-agreement-addendum.sql`. Before 2026-11-26d and 2026-12-02g, upload the Word templates in
+     `storage/assets/reference_library/` (they come with the Git pull). After 2026-12-02b add cron row 12 (section 10).
    - **#1060 Duplicate column name** on a file marked `PLAIN ALTER (owner D-371)` means that column
      is already there — harmless; carry on with the next statement or file.
    - phpMyAdmin refuses `PREPARE` with information_schema (**#1044**); migrations are written
