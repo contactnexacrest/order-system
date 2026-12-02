@@ -1100,6 +1100,7 @@ $router->get('/reports/ageing', [$reports, 'ageing'], [SessionAuth::required(), 
 $router->get('/reports/freight-cost', [$reports, 'freightCost'], [SessionAuth::required(), PermissionCheck::requires('view_logistics_costs'), ReportAccessCheck::requires('freight_cost')]);
 $router->get('/reports/products', [$reports, 'products'], [SessionAuth::required(), PermissionCheck::requires('view_reports'), ReportAccessCheck::requires('product_sales')]);
 $router->get('/reports/suppliers', [$reports, 'suppliers'], [SessionAuth::required(), PermissionCheck::requires('view_purchase_prices'), ReportAccessCheck::requires('supplier_performance')]);
+$router->get('/reports/destination-markets', [$reports, 'destinationMarkets'], [SessionAuth::required(), PermissionCheck::requires('view_price_buildup'), ReportAccessCheck::requires('destination_markets')]); // D-441
 $router->get('/reports/order-profitability', [$reports, 'profitability'], [SessionAuth::required(), PermissionCheck::requires('manage_order_financials'), ReportAccessCheck::requires('profitability')]);
 // Owner decision D-245 P5: incentive & commission reports (MD / ED / Accounts — whoever manages or pays incentives or sees the price build-up).
 $incentiveReports = new \App\Controllers\IncentiveReportController();

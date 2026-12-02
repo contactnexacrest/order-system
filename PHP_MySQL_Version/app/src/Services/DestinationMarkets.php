@@ -189,6 +189,70 @@ final class DestinationMarkets
         return $out;
     }
 
+    /**
+     * D-441 (mockup B10): Reports › Prices by destination market — for the monthly MD / ED review. Orders created in the
+     * period, by the market of their country of destination: quotes, won (a Proforma Invoice issued), lost, win rate, lines
+     * at their minimum price, lines switched to a cheaper market at approval, destinations changed on the Bill of Lading;
+     * and per associate: orders, Gulf / Value orders, destinations changed.
+     *
+     * @return array{markets: list<array<string,mixed>>, associates: list<array<string,mixed>>}
+     */
+    public static function report(string $from, string $to): array
+    {
+        $stmt = Database::connection()->prepare(
+            "SELECT o.id, o.status, o.country_of_destination, o.associate_id, a.name AS associate_name,
+                    EXISTS (SELECT 1 FROM documents d JOIN document_types dt ON dt.id = d.document_type_id WHERE d.order_id = o.id AND dt.code = 'PI') AS has_pi
+               FROM orders o LEFT JOIN associates a ON a.id = o.associate_id
+              WHERE DATE(o.created_at) BETWEEN :f AND :t AND o.is_test_data = 0"
+        );
+        $stmt->execute(['f' => $from, 't' => $to]);
+        $rows = [];
+        foreach (self::markets() as $code => $m) {
+            $rows[$code] = ['code' => $code, 'name' => (string) $m['name'], 'pct' => (float) $m['price_pct'], 'quotes' => 0, 'won' => 0, 'lost' => 0,
+                'at_minimum' => 0, 'switched' => 0, 'destination_changed' => 0];
+        }
+        $assoc = [];
+        foreach ($stmt->fetchAll() as $o) {
+            $market = self::forCountry($o['country_of_destination'] ?? null);
+            $r = &$rows[$market];
+            $r['quotes']++;
+            $won = (int) $o['has_pi'] === 1 && $o['status'] !== 'lost';
+            $r['won'] += $won ? 1 : 0;
+            $r['lost'] += $o['status'] === 'lost' ? 1 : 0;
+            $changed = ($dc = DestinationCheck::status((int) $o['id'])) !== null && !$dc['matches'];
+            $r['destination_changed'] += $changed ? 1 : 0;
+            foreach (OrderLinePricing::forOrder((int) $o['id'])['lines'] as $c) {
+                $l = $c['line'];
+                $f = $c['figures'] ?? null;
+                if (!empty($l['market_choice'])) {
+                    $rows[(string) $l['market_choice']]['switched'] = ($rows[(string) $l['market_choice']]['switched'] ?? 0) + 1;
+                }
+                if (is_array($f) && isset($f['minimum']) && $l['unit_price'] !== null && (float) $l['unit_price'] <= (float) $f['minimum'] + 0.005) {
+                    $r['at_minimum']++;
+                }
+            }
+            unset($r);
+            if (!empty($o['associate_id'])) {
+                $k = (int) $o['associate_id'];
+                $assoc[$k] ??= ['name' => (string) $o['associate_name'], 'orders' => 0, 'gulf' => 0, 'value' => 0, 'destination_changed' => 0];
+                $assoc[$k]['orders']++;
+                $assoc[$k]['gulf'] += $market === 'gulf' ? 1 : 0;
+                $assoc[$k]['value'] += $market === 'value' ? 1 : 0;
+                $assoc[$k]['destination_changed'] += $changed ? 1 : 0;
+            }
+        }
+        foreach ($rows as &$r) {
+            $r['win_rate'] = $r['won'] + $r['lost'] > 0 ? round($r['won'] / ($r['won'] + $r['lost']) * 100) : null;
+        }
+        unset($r);
+        foreach ($assoc as &$a) {
+            $a['share'] = $a['orders'] > 0 ? round(($a['gulf'] + $a['value']) / $a['orders'] * 100) : 0;
+        }
+        unset($a);
+        usort($assoc, static fn (array $x, array $y): int => $y['share'] <=> $x['share']);
+        return ['markets' => array_values($rows), 'associates' => array_values($assoc)];
+    }
+
     /** "+10%" / "0%" / "−5%". */
     public static function pctLabel(float $pct): string
     {

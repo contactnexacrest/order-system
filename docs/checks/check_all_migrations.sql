@@ -183,6 +183,10 @@ FROM (
          CASE (SELECT COUNT(*) FROM information_schema.columns WHERE table_schema = DATABASE() AND table_name = 'purchase_requirements' AND column_name IN ('price_limit_inr', 'above_price_limit'))
             + (SELECT COUNT(*) FROM permissions WHERE permission_key = 'see_purchase_limits')
               WHEN 3 THEN 'already done' WHEN 0 THEN 'NEEDED' ELSE 'PARTLY done - run it again' END
+  UNION ALL
+  SELECT '2026-12-02e',
+         'Report access for Prices by destination market — MD / ED (D-441)',
+         IF((SELECT COUNT(*) FROM role_report_access WHERE report_key = 'destination_markets') >= 1, 'already done', 'NEEDED')
   -- UNION ALL
   -- SELECT '2026-12-01a', 'Example: new column orders.example_col',
   --        IF((SELECT COUNT(*) FROM information_schema.columns

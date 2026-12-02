@@ -1526,6 +1526,7 @@ final class OrderController
         if ($__priceRequest !== null) {
             \App\Services\PriceRequestService::markOrdered((int) $__priceRequest['id'], $orderId);
         }
+        self::saveLineMarketChoice($newLineId, null, (int) $user['id']); // D-441
         // Owner decision D-245 P2: a line below its floor goes to the MD for approval.
         \App\Services\OrderLinePricing::afterSave($newLineId, null, (int) $user['id']);
         Flash::set('success', self::lineSavedMessage($newLineId, 'Product line added.'));
@@ -1695,6 +1696,7 @@ final class OrderController
         if ($__newPrice !== '' && ($product['unit_price'] === null || abs((float) $product['unit_price'] - (float) $__newPrice) > 0.0001)) {
             OrderProductRepository::setPriceSetBy($productId, (int) $user['id']);
         }
+        self::saveLineMarketChoice($productId, $product, (int) $user['id']); // D-441
         // Owner decision D-245 P2: a changed price voids its approval; below the floor goes to the MD.
         \App\Services\OrderLinePricing::afterSave($productId, $product, (int) $user['id']);
         Flash::set('success', self::lineSavedMessage($productId, 'Product line updated.'));
@@ -4273,6 +4275,24 @@ final class OrderController
         StageGateService::passAndUnlockNext($orderId, 7, (int) $user['id']);
         Flash::set('success', "Bill of Lading recorded ({$blNumber}). Stage 8 (Commercial Invoice) unlocked." . ($__blWarning !== null ? ' ' . $__blWarning : ''));
         header("Location: /orders/{$orderId}");
+    }
+
+    /**
+     * D-441 (2 Dec 2026): a line's own destination market, chosen on the line form while "Offer a market choice on
+     * quotations" is on (empty = from the order's country). Ignored when the setting is off or the field is not posted.
+     */
+    private static function saveLineMarketChoice(int $lineId, ?array $before, int $userId): void
+    {
+        if (!\App\Services\DestinationMarkets::quoteChoice() || !array_key_exists('market_choice', $_POST)) {
+            return;
+        }
+        $m = trim((string) $_POST['market_choice']);
+        $m = $m !== '' && isset(\App\Services\DestinationMarkets::markets()[$m]) ? $m : null;
+        if ($m === ($before['market_choice'] ?? null)) {
+            return;
+        }
+        \App\Config\Database::connection()->prepare('UPDATE order_products SET market_choice = :m WHERE id = :id')->execute(['m' => $m, 'id' => $lineId]);
+        AuditLogRepository::log($userId, 'LINE_MARKET_CHOSEN', 'order_products', $lineId, 'market_choice', $before['market_choice'] ?? null, $m);
     }
 
     /** D-441: the MD / ED keep the quoted price although the Bill of Lading shows another destination (optional; nothing waits). */

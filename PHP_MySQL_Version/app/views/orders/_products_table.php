@@ -169,6 +169,13 @@ $__head = static function (string $first) use ($sees, $canEditProducts, $order):
           <?php // Owner decision D-385 (18 Nov 2026): "Sold as" and the HS code it sets.
           $__soldAsName = 'hs_spec_id'; $__soldAsSelected = (int) ($__p['hs_spec_id'] ?? 0); $__soldAsLine = $__p; $__soldAsReasonName = 'hs_override_reason'; $__soldAsReason = (string) ($__p['hs_override_reason'] ?? '');
           include __DIR__ . '/_sold_as.php'; ?>
+          <?php // D-441 (2 Dec 2026): with "Offer a market choice on quotations" on, a line may be priced for another destination market.
+            if (\App\Services\DestinationMarkets::quoteChoice()): $__mc = (string) ($__p['market_choice'] ?? ''); $__orderMarket = (string) ($linePricing['ctx']['market'] ?? 'standard'); ?>
+            <label>Market <small class="muted">(empty = from the country of destination: <?= htmlspecialchars(\App\Services\DestinationMarkets::name($__orderMarket)) ?>; the prices follow it once saved)</small>
+              <select name="market_choice"><option value="">From the country of destination</option>
+                <?php foreach (\App\Services\DestinationMarkets::markets() as $__mk => $__mm): ?><option value="<?= htmlspecialchars($__mk) ?>"<?= $__mc === $__mk ? ' selected' : '' ?>><?= htmlspecialchars((string) $__mm['name']) ?></option><?php endforeach; ?>
+              </select></label>
+          <?php endif; ?>
           <?php if ($__isNew && !empty($sees['selling']) && !empty($linePricing['ctx']['associate'])): // Owner decision D-255: a line from the associate's price request ?>
             <label>From the associate's price request <small class="muted">(optional — fills the product, options, price and unit from a valid request; you can still change the price)</small>
               <input type="text" name="price_request_number" maxlength="20" pattern="[Pp][Rr]-[0-9]{2}-[0-9]{2}-[0-9]{4}" placeholder="e.g. PR-26-05-0042"></label>
