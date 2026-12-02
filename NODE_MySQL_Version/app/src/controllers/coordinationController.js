@@ -35,9 +35,32 @@ async function ownTasksOnly(req, userId) {
 }
 
 /** Only tasks on orders this person can open. */
+/**
+ * Only tasks on orders this person can open, whose page they can open (QA Round 11, R11-N12: a procurement page needs
+ * Manage purchasing or Approve purchases), and — for "Approve the award" — only when this person may approve that award
+ * (Approve purchases within the designation limit, or See purchase limits above the D-441 price limit; D-214 phase 3–4).
+ */
 async function visible(req, tasks) {
   const mayOpen = await orderAccessService.orderLinkChecker(req.user.id, req.permissions);
-  return tasks.filter((t) => mayOpen(t.order_id));
+  const p = req.permissions || {};
+  const out = [];
+  for (const t of tasks) {
+    if (!mayOpen(t.order_id)) continue;
+    const m = String(t.link || '').match(/^\/procurement\/(\d+)/);
+    if (!m) { out.push(t); continue; }
+    if (t.task_key !== 'approve_purchase') {
+      if (p.manage_purchasing || p.approve_purchases) out.push(t);
+      continue;
+    }
+    if (!(p.manage_purchasing || p.approve_purchases || p.see_purchase_limits)) continue;
+    const purchasingRepository = require('../repositories/purchasingRepository');
+    const purchasingService = require('../services/purchasingService');
+    const r = await purchasingRepository.find(Number(m[1]));
+    if (!r || r.awarded_quote_id === null) continue;
+    const value = purchasingService.awardValue({ unit_price_inr: r.awarded_unit_price_inr, gst_percent: r.awarded_gst_percent }, r.quantity);
+    if ((await purchasingService.approvalRefusal(req, r, value)) === null) out.push(t);
+  }
+  return out;
 }
 
 /**
