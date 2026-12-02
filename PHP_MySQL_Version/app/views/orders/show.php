@@ -1574,6 +1574,10 @@ if (PermissionService::can((int) $currentUser['id'], $currentUser['role_id'] !==
 
   <details class="step-card" id="step-products"<?= (($sees['selling'] && $linePricing['blocking'] !== []) || $__qualityOpen) ? ' open' : '' ?>>
     <summary><h2>Products</h2></summary>
+    <?php // D-441 point 4: each staff member sees what a lower price costs THEM (their own team-incentive share only).
+      if (($__myLoss = \App\Services\IncentiveService::priceLossFor((int) $order['id'], (int) $currentUser['id'])) !== null): ?>
+      <p class="notice notice-info" data-my-incentive-loss>Your team incentive share on this order: at the normal prices about <b>₹<?= \App\Helpers\MoneyFormat::indian($__myLoss['normal'], 0) ?></b> · at these prices <b>₹<?= \App\Helpers\MoneyFormat::indian($__myLoss['now'], 0) ?></b> (−₹<?= \App\Helpers\MoneyFormat::indian($__myLoss['normal'] - $__myLoss['now'], 0) ?>). Selling at the normal price earns everyone more.</p>
+    <?php endif; ?>
     <?php // Owner decision D-273 (point 17): one compact products table, summary bar, totals and side-panel editing. ?>
     <?php include __DIR__ . '/_products_table.php'; ?>
     <?php // Owner decision D-215 (5a-2): service lines are invoiced on their own Export Service Invoice. ?>
