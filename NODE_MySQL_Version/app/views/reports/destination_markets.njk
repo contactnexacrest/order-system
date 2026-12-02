@@ -1,0 +1,28 @@
+{# Owner decision D-441 (mockup B10): Reports › Prices by destination market. In: from, to, markets, associates.
+   Port of PHP views/reports/destination_markets.php. #}
+<div class="card page-wide" data-report-destination-markets>
+  <h1>Reports › Prices by destination market</h1>
+  <form method="get" action="/reports/destination-markets" class="filter-row">
+    <label>From<input type="date" name="from" value="{{ from }}"></label>
+    <label>To<input type="date" name="to" value="{{ to }}"></label>
+    <button type="submit" class="btn-sm">Show</button>
+  </form>
+  <div class="table-scroll"><table class="list">
+    <tr><th>Market</th><th class="num">%</th><th class="num">Quotes</th><th class="num">Won</th><th class="num">Lost</th><th class="num">Win rate</th><th class="num">Lines at the minimum</th><th class="num">Switched to this market at approval</th><th class="num">Destination changed</th></tr>
+    {% for m in markets %}
+      <tr><td>{{ m.name }}</td><td class="num">{{ m.pct_label }}</td><td class="num">{{ m.quotes }}</td><td class="num">{{ m.won }}</td><td class="num">{{ m.lost }}</td>
+        <td class="num">{{ (m.win_rate + '%') if m.win_rate !== null else '—' }}</td><td class="num">{{ m.at_minimum }}</td><td class="num">{{ m.switched }}</td><td class="num">{{ m.destination_changed }}</td></tr>
+    {% endfor %}
+  </table></div>
+  <p class="help-line">Orders created in the period, by the market of their country of destination. Won = a Proforma Invoice issued; win rate = won ÷ (won + lost). Many lines at the minimum in a market = its % (or margin) is too low for our costs; a low win rate = it may be too high. Review monthly; full reset every July (D-441).</p>
+  <h2>Gulf and Value orders by associate</h2>
+  {% if not associates.length %}<p class="muted">No associate orders in the period.</p>{% else %}
+  <div class="table-scroll"><table class="list">
+    <tr><th>Associate</th><th class="num">Orders</th><th class="num">Gulf</th><th class="num">Value</th><th class="num">Share Gulf + Value</th><th class="num">Destination changed after the quote</th></tr>
+    {% for a in associates %}
+      <tr><td>{{ a.name }}</td><td class="num">{{ a.orders }}</td><td class="num">{{ a.gulf }}</td><td class="num">{{ a.value }}</td><td class="num">{{ a.share }}%</td><td class="num">{{ a.destination_changed }}</td></tr>
+    {% endfor %}
+  </table></div>
+  <p class="help-line">A high Gulf / Value share, or destinations changed after the quote, is a reason to look at the shipping documents.</p>
+  {% endif %}
+</div>

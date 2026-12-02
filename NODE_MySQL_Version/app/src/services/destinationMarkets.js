@@ -127,6 +127,55 @@ async function productTable(product, build) {
   return out;
 }
 
+/**
+ * D-441 (mockup B10): Reports › Prices by destination market — for the monthly MD / ED review. Orders created in the
+ * period, by the market of their country of destination: quotes, won (a Proforma Invoice issued), lost, win rate, lines
+ * at their minimum price, lines switched to a cheaper market at approval, destinations changed on the Bill of Lading;
+ * and per associate: orders, Gulf / Value orders, destinations changed.
+ */
+async function report(from, to) {
+  const orders = await db.query(`SELECT o.id, o.status, o.country_of_destination, o.associate_id, a.name AS associate_name,
+          EXISTS (SELECT 1 FROM documents d JOIN document_types dt ON dt.id = d.document_type_id WHERE d.order_id = o.id AND dt.code = 'PI') AS has_pi
+     FROM orders o LEFT JOIN associates a ON a.id = o.associate_id
+    WHERE DATE(o.created_at) BETWEEN :f AND :t AND o.is_test_data = 0`, { f: from, t: to });
+  const rows = {};
+  for (const [code, m] of Object.entries(await markets())) {
+    rows[code] = { code, name: String(m.name), pct: Number(m.price_pct), quotes: 0, won: 0, lost: 0, at_minimum: 0, switched: 0, destination_changed: 0 };
+  }
+  const assoc = new Map();
+  const olp = require('./orderLinePricing');
+  const destinationCheck = require('./destinationCheck');
+  for (const o of orders) {
+    const market = await forCountry(o.country_of_destination);
+    const r = rows[market];
+    r.quotes += 1;
+    r.won += Number(o.has_pi) === 1 && o.status !== 'lost' ? 1 : 0;
+    r.lost += o.status === 'lost' ? 1 : 0;
+    const dc = await destinationCheck.status(Number(o.id));
+    const changed = dc !== null && !dc.matches;
+    r.destination_changed += changed ? 1 : 0;
+    for (const c of Object.values((await olp.forOrder(Number(o.id))).lines)) {
+      const l = c.line;
+      const f = c.figures;
+      if (l.market_choice && rows[String(l.market_choice)]) rows[String(l.market_choice)].switched += 1;
+      if (f && f.minimum !== undefined && f.minimum !== null && l.unit_price !== null && l.unit_price !== undefined && Number(l.unit_price) <= Number(f.minimum) + 0.005) r.at_minimum += 1;
+    }
+    if (o.associate_id) {
+      const k = Number(o.associate_id);
+      if (!assoc.has(k)) assoc.set(k, { name: String(o.associate_name), orders: 0, gulf: 0, value: 0, destination_changed: 0 });
+      const a = assoc.get(k);
+      a.orders += 1;
+      a.gulf += market === 'gulf' ? 1 : 0;
+      a.value += market === 'value' ? 1 : 0;
+      a.destination_changed += changed ? 1 : 0;
+    }
+  }
+  for (const r of Object.values(rows)) r.win_rate = r.won + r.lost > 0 ? Math.round(r.won / (r.won + r.lost) * 100) : null;
+  const list = [...assoc.values()].map((a) => ({ ...a, share: a.orders > 0 ? Math.round((a.gulf + a.value) / a.orders * 100) : 0 }));
+  list.sort((x, y) => y.share - x.share);
+  return { markets: Object.values(rows), associates: list };
+}
+
 /** "+10%" / "0%" / "−5%". */
 function pctLabel(pct) {
   const t = Math.abs(Number(pct)).toFixed(2).replace(/\.?0+$/, '');
@@ -148,4 +197,4 @@ async function validate(price, margin, label) {
   return null;
 }
 
-module.exports = { STANDARD, markets, name, forCountry, lowestMargin, quoteChoice, overrides, rule, apply, pctLabel, validate, productTable };
+module.exports = { STANDARD, markets, name, forCountry, lowestMargin, quoteChoice, overrides, rule, apply, pctLabel, validate, productTable, report };

@@ -999,7 +999,26 @@ async function performance(req, res) {
   }, 'layout/base');
 }
 
+/** D-441 (mockup B10): Prices by destination market — the monthly MD / ED review. */
+async function destinationMarkets(req, res) {
+  let from = String(req.query.from || '');
+  let to = String(req.query.to || '');
+  const re = /^\d{4}-\d{2}-\d{2}$/;
+  if (!re.test(from)) {
+    const [y, m] = todayIst().split('-').map(Number);
+    from = `${m === 1 ? y - 1 : y}-${String(m === 1 ? 12 : m - 1).padStart(2, '0')}-01`;
+  }
+  if (!re.test(to)) {
+    const [y, m] = from.split('-').map(Number);
+    to = `${from.slice(0, 7)}-${String(new Date(Date.UTC(y, m, 0)).getUTCDate()).padStart(2, '0')}`;
+  }
+  const dm = require('../services/destinationMarkets');
+  const data = await dm.report(from, to);
+  res.renderView('reports/destination_markets', { from, to, ...data, markets: data.markets.map((m) => ({ ...m, pct_label: dm.pctLabel(m.pct) })) }, 'layout/base');
+}
+
 module.exports = {
+  destinationMarkets,
   index, indexData, client, order, aggregate, queues, saveDefinition, runDefinition, updateDefinition, deleteDefinition,
   payments, todaysPayments, disputes, amendments, trends, staff, ageing, freightCost, products, suppliers, conversion,
   profitability, profitabilityCsvRows, PROFITABILITY_HEADERS, performance, presetRange,

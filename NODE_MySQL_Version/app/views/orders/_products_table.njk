@@ -78,6 +78,13 @@
           {# Owner decision D-385 (18 Nov 2026): "Sold as" and the HS code it sets. #}
           {% set soldAsName = 'hs_spec_id' %}{% set soldAsSelected = lp.hs_spec_id or 0 %}{% set soldAsLine = lp %}{% set soldAsReasonName = 'hs_override_reason' %}{% set soldAsReason = lp.hs_override_reason or '' %}
           {% include "orders/_sold_as.njk" %}
+          {# D-441 (2 Dec 2026): with "Offer a market choice on quotations" on, a line may be priced for another destination market. #}
+          {% if marketChoice %}{% set mc = lp.market_choice or '' %}
+            <label>Market <small class="muted">(empty = from the country of destination: {{ marketChoice.names[linePricing.ctx.market or 'standard'] }}; the prices follow it once saved)</small>
+              <select name="market_choice"><option value="">From the country of destination</option>
+                {% for mk in marketChoice.list %}<option value="{{ mk.code }}"{{ ' selected' if mc == mk.code }}>{{ mk.name }}</option>{% endfor %}
+              </select></label>
+          {% endif %}
           {% if isNew and sees.selling and linePricing.ctx.associate %}{# Owner decision D-255: a line from the associate's price request #}
             <label>From the associate's price request <small class="muted">(optional — fills the product, options, price and unit from a valid request; you can still change the price)</small>
               <input type="text" name="price_request_number" maxlength="20" pattern="[Pp][Rr]-[0-9]{2}-[0-9]{2}-[0-9]{4}" placeholder="e.g. PR-26-05-0042"></label>

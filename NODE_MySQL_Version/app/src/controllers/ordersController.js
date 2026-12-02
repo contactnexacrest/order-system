@@ -1594,6 +1594,7 @@ async function addProduct(req, res) {
   // D-385: the line's Sold as; a changed HS code is audited with its reason.
   await saveLineSoldAs(newLineId, lineType === 'goods' ? soldAs : null, req.user.id, null);
   if (priceRequest) await require('../services/priceRequestService').markOrdered(Number(priceRequest.id), orderId);
+  await saveLineMarketChoice(req, newLineId, null, req.user.id); // D-441
   // Owner decision D-245 P2: a line below its floor goes to the MD for approval.
   await require('../services/orderLinePricing').afterSave(newLineId, null, req.user.id);
   flash.set(req, 'success', await lineSavedMessage(newLineId, 'Product line added.'));
@@ -1750,6 +1751,7 @@ async function updateProduct(req, res) {
   if (newPrice !== '' && (product.unit_price === null || Math.abs(Number(product.unit_price) - Number(newPrice)) > 0.0001)) {
     await orderProductRepository.setPriceSetBy(productId, req.user.id);
   }
+  await saveLineMarketChoice(req, productId, product, req.user.id); // D-441
   // Owner decision D-245 P2: a changed price voids its approval; below the floor goes to the MD.
   await require('../services/orderLinePricing').afterSave(productId, product, req.user.id);
   flash.set(req, 'success', await lineSavedMessage(productId, 'Product line updated.'));
@@ -2162,6 +2164,12 @@ async function show(req, res) {
       qtyMessage: quantityLimits.MESSAGE,
       approvalBar, // D-310
       destinationCheck: await require('../services/destinationCheck').status(orderId), // D-441
+      marketChoice: await (async () => { // D-441: the per-line market drop-down, only while "Offer a market choice on quotations" is on
+        const dm = require('../services/destinationMarkets');
+        if (!(await dm.quoteChoice())) return null;
+        const all = await dm.markets();
+        return { list: Object.entries(all).map(([code, m]) => ({ code, name: m.name })), names: Object.fromEntries(Object.entries(all).map(([k, m]) => [k, m.name])) };
+      })(),
       myIncentiveLoss: await require('../services/incentiveService').priceLossFor(orderId, req.user.id), // D-441 point 4
       destinationMarketNames: Object.fromEntries(Object.entries(await require('../services/destinationMarkets').markets()).map(([k, m]) => [k, m.name])),
       approvalWaiting, // D-310
@@ -4553,6 +4561,21 @@ async function recordBlIssued(req, res) {
   await stageGateService.passAndUnlockNext(orderId, 7, user.id);
   flash.set(req, 'success', `Bill of Lading recorded (${blNumber}). Stage 8 (Commercial Invoice) unlocked.${blWarning !== null ? ` ${blWarning}` : ''}`);
   res.redirect(`/orders/${orderId}`);
+}
+
+/**
+ * D-441 (2 Dec 2026): a line's own destination market, chosen on the line form while "Offer a market choice on
+ * quotations" is on (empty = from the order's country). Ignored when the setting is off or the field is not posted.
+ */
+async function saveLineMarketChoice(req, lineId, before, userId) {
+  const dm = require('../services/destinationMarkets');
+  if (!(await dm.quoteChoice()) || !Object.prototype.hasOwnProperty.call(req.body || {}, 'market_choice')) return;
+  let m = String(req.body.market_choice ?? '').trim();
+  m = m !== '' && (await dm.markets())[m] ? m : null;
+  const old = before && before.market_choice ? String(before.market_choice) : null;
+  if (m === old) return;
+  await db.execute('UPDATE order_products SET market_choice = :m WHERE id = :id', { m, id: Number(lineId) });
+  await auditLogRepository.log(userId, 'LINE_MARKET_CHOSEN', 'order_products', Number(lineId), 'market_choice', old, m);
 }
 
 /** D-441: the MD / ED keep the quoted price although the Bill of Lading shows another destination (optional; nothing waits). */
