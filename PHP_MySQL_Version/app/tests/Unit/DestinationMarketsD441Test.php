@@ -49,6 +49,26 @@ final class DestinationMarketsD441Test extends TestCase
         self::assertNotContains(true, $x['held']);
     }
 
+    public function testD443GulfTwelveAndValueEightLetTheirPercentWork(): void
+    {
+        // Staff floor = 48.12; Gulf −5 % = 45.71 ≥ 40 ÷ 0.88 = 45.45 → not held; Value −10 % = 43.31 < 40 ÷ 0.92 = 43.48 → held at 43.48.
+        $raw = ['cost' => 40.0, 'minimum' => 40 / 0.85, 'staff_floor' => 48.12, 'staff_quote' => 49.56, 'floor' => 48.12, 'quote' => 49.56];
+        $g = DestinationMarkets::apply($raw, -5.0, 12.0);
+        self::assertSame([45.45, 45.71], [$g['minimum'], $g['staff_floor']]);
+        $v = DestinationMarkets::apply($raw, -10.0, 8.0);
+        self::assertSame([43.48, 43.48], [$v['minimum'], $v['staff_floor']]);
+    }
+
+    public function testD443SecureTermsAreAnLcOrTheBalanceBeforeShipment(): void
+    {
+        self::assertTrue(DestinationMarkets::secureTerms(['payment_method' => 'LC', 'balance_trigger_option' => 'B_AGAINST_BL']));
+        self::assertTrue(DestinationMarkets::secureTerms(['payment_method' => 'CASH_ADVANCE', 'balance_trigger_option' => 'A_BEFORE_SHIPMENT']));
+        self::assertFalse(DestinationMarkets::secureTerms(['payment_method' => 'CASH_ADVANCE', 'balance_trigger_option' => 'B_AGAINST_BL']));
+        $seed = (string) file_get_contents(dirname(__DIR__, 3) . '/docs/seed.sql');
+        self::assertStringContainsString("SELECT 'gulf', 'Gulf', -1, -5.00, 12.00 UNION ALL SELECT 'value', 'Value', -2, -10.00, 8.00", $seed);
+        self::assertStringContainsString("UPDATE destination_countries SET secure_terms = 1 WHERE country IN ('Pakistan', 'Sri Lanka', 'Egypt', 'Nigeria', 'Ethiopia', 'Kenya')", $seed);
+    }
+
     public function testPercentLabels(): void
     {
         self::assertSame(['+10%', '0%', '−5%', '−7.5%'], array_map([DestinationMarkets::class, 'pctLabel'], [10.0, 0.0, -5.0, -7.5]));

@@ -187,6 +187,12 @@ FROM (
   SELECT '2026-12-02e',
          'Report access for Prices by destination market — MD / ED (D-441)',
          IF((SELECT COUNT(*) FROM role_report_access WHERE report_key = 'destination_markets') >= 1, 'already done', 'NEEDED')
+  UNION ALL
+  SELECT '2026-12-02f',
+         'Gulf margin 12 %, Value margin 8 %, destination_countries.secure_terms (D-443)',
+         CASE (SELECT COUNT(*) FROM information_schema.columns WHERE table_schema = DATABASE() AND table_name = 'destination_countries' AND column_name = 'secure_terms')
+            + (SELECT COUNT(*) FROM destination_markets WHERE (code = 'gulf' AND margin_pct = 12.00) OR (code = 'value' AND margin_pct = 8.00))
+              WHEN 3 THEN 'already done' WHEN 0 THEN 'NEEDED' ELSE 'PARTLY done - run it again' END
   -- UNION ALL
   -- SELECT '2026-12-01a', 'Example: new column orders.example_col',
   --        IF((SELECT COUNT(*) FROM information_schema.columns

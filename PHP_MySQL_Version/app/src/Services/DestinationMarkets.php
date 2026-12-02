@@ -66,6 +66,42 @@ final class DestinationMarkets
         return isset(self::markets()[$m]) ? $m : self::STANDARD;
     }
 
+    /** D-443: whether Value prices for this country need secure payment terms (destination_countries.secure_terms). */
+    public static function needsSecureTerms(?string $country): bool
+    {
+        $country = mb_strtolower(trim((string) $country));
+        if ($country === '') {
+            return false;
+        }
+        if (!isset(self::$cache['secure'])) {
+            $set = [];
+            foreach (Database::connection()->query('SELECT country FROM destination_countries WHERE secure_terms = 1')->fetchAll() as $r) {
+                $set[mb_strtolower((string) $r['country'])] = true;
+            }
+            self::$cache['secure'] = $set;
+        }
+        return isset(self::$cache['secure'][$country]);
+    }
+
+    /** D-443: secure payment terms — an LC, or the balance paid before shipment. */
+    public static function secureTerms(array $order): bool
+    {
+        return (string) ($order['payment_method'] ?? '') === 'LC' || (string) ($order['balance_trigger_option'] ?? '') === 'A_BEFORE_SHIPMENT';
+    }
+
+    /**
+     * D-443 (2 Dec 2026): Value prices for a country ticked "secure terms" only on secure payment terms. Returns the note
+     * to show when the order must stay on Standard prices (no Value price, no switch to Value), else null.
+     */
+    public static function valueHold(array $order): ?string
+    {
+        $country = trim((string) ($order['country_of_destination'] ?? ''));
+        if (!self::needsSecureTerms($country) || self::secureTerms($order)) {
+            return null;
+        }
+        return 'Value prices for ' . $country . ' need secure payment terms — an LC, or the balance paid before shipment (D-443). This order\'s payment terms are not, so its lines are priced as Standard. Change the payment terms to use Value prices.';
+    }
+
     /** The lowest margin any market may have (MD), default 5 %. */
     public static function lowestMargin(): float
     {

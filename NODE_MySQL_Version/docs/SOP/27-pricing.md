@@ -198,7 +198,11 @@ Destination markets › Why these %** (the research report).
    the associate sees his commission at the normal and at the agreed price on the portal order page.
 8. **Purchase limit** — see [Chapter 22](./22-procurement.md) §4. **Bill of Lading check** — see
    [Stage 7](./07-stage7-packing-bl.md) (a warning only; the order goes on).
-9. **Monthly review**: Reports › **Prices by destination market** (MD / ED): quotes, won / lost, win rate,
+9. **Margins and secure terms (D-443).** Gulf margin 12 %, Value margin 8 %. For countries ticked **"Value only on
+   secure terms"** (Pakistan, Sri Lanka, Egypt, Nigeria, Ethiopia, Kenya to start) Value prices apply only when the
+   order is paid by LC or the balance is paid before shipment; otherwise the order page says so and the order is priced
+   as Standard. Change the payment terms (a second person approves them, D-216) to use Value prices.
+10. **Monthly review**: Reports › **Prices by destination market** (MD / ED): quotes, won / lost, win rate,
    lines at the minimum, switches and destination changes per market, and Gulf / Value orders per
    associate. Full reset every July with the new World Bank list.
 

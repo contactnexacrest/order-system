@@ -115,7 +115,13 @@ async function context(order) {
     // D-342: once the Quotation is approved, prices are worked out at the rate fixed then — never today's.
     fixed_fx: require('./priceLock').fixedRate(order || {}),
     // D-441: the order's destination market (from its country of destination; a line may have its own).
-    market: await require('./destinationMarkets').forCountry(order ? order.country_of_destination : null) };
+    market: await require('./destinationMarkets').forCountry(order ? order.country_of_destination : null),
+    // D-443: Value prices for some countries only on secure payment terms (else priced as Standard).
+    value_hold: order ? await require('./destinationMarkets').valueHold(order) : null };
+  if (ctx.value_hold !== null && ctx.market === 'value') {
+    ctx.market = require('./destinationMarkets').STANDARD;
+    ctx.value_held = true; // shown on the order page
+  }
   const client = order && order.client_id ? await require('../repositories/clientRepository').find(Number(order.client_id)) : null;
   if (!client || !client.associate_id) return ctx;
   const associate = await require('../repositories/associateRepository').find(Number(client.associate_id));
@@ -451,7 +457,7 @@ function pricedAtText(line) {
  */
 async function lineContext(line, ctx) {
   const own = String(line.market_choice || '');
-  if (own !== '' && (await require('./destinationMarkets').markets())[own]) return { ...ctx, market: own };
+  if (own !== '' && (await require('./destinationMarkets').markets())[own] && !(own === 'value' && ctx.value_hold)) return { ...ctx, market: own }; // D-443
   return ctx;
 }
 
@@ -905,7 +911,7 @@ async function switchCandidate(line, ctx, price) {
   const sort = Number((all[current] || {}).sort_order || 0);
   const t = lineSize(line)[2];
   for (const [code, m] of Object.entries(all)) { // highest first
-    if (Number(m.sort_order) >= sort) continue;
+    if (Number(m.sort_order) >= sort || (code === 'value' && ctx.value_hold)) continue; // D-443: no switch to Value without secure terms
     const f = await liveFigures(product, { ...ctx, market: code }, lineSelection(line), t !== null ? t * 10 : null);
     if (f.missing !== undefined) return null;
     if (price + 0.000001 >= Number(f.floor) && price + 0.000001 >= Number(f.minimum)) {

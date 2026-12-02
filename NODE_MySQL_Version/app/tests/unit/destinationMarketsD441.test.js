@@ -39,6 +39,24 @@ describe('D-441 destination markets', () => {
     expect(Object.values(x.held)).not.toContain(true);
   });
 
+  it('D-443: Gulf 12 % and Value 8 % let their % work', () => {
+    const raw = { cost: 40, minimum: 40 / 0.85, staff_floor: 48.12, staff_quote: 49.56, floor: 48.12, quote: 49.56 };
+    const g = apply(raw, -5, 12);
+    expect([g.minimum, g.staff_floor]).toEqual([45.45, 45.71]);
+    const v = apply(raw, -10, 8);
+    expect([v.minimum, v.staff_floor]).toEqual([43.48, 43.48]);
+  });
+
+  it('D-443: secure terms are an LC or the balance before shipment', () => {
+    const { secureTerms } = require('../../src/services/destinationMarkets');
+    expect(secureTerms({ payment_method: 'LC', balance_trigger_option: 'B_AGAINST_BL' })).toBe(true);
+    expect(secureTerms({ payment_method: 'CASH_ADVANCE', balance_trigger_option: 'A_BEFORE_SHIPMENT' })).toBe(true);
+    expect(secureTerms({ payment_method: 'CASH_ADVANCE', balance_trigger_option: 'B_AGAINST_BL' })).toBe(false);
+    const seed = fs.readFileSync(path.resolve(APP, '..', 'docs', 'seed.sql'), 'utf8');
+    expect(seed).toContain("SELECT 'gulf', 'Gulf', -1, -5.00, 12.00 UNION ALL SELECT 'value', 'Value', -2, -10.00, 8.00");
+    expect(seed).toContain("UPDATE destination_countries SET secure_terms = 1 WHERE country IN ('Pakistan', 'Sri Lanka', 'Egypt', 'Nigeria', 'Ethiopia', 'Kenya')");
+  });
+
   it('% labels', () => {
     expect([10, 0, -5, -7.5].map(pctLabel)).toEqual(['+10%', '0%', '−5%', '−7.5%']);
   });
