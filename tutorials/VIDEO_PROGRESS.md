@@ -672,3 +672,22 @@ out of date in the places listed in the A–F check table above.
 - **Associate portal order page** videos (F01 / C03): a new "This order's price and your commission" table on orders sold
   below the normal price.
 - New report Reports › Prices by destination market (not in any video yet).
+
+## Scripts updated 2 Dec 2026 for D-440 … D-445 (owner: "update the video scripts"; nothing re-recorded)
+
+Scripts changed so a re-recording matches the app (the recorded videos are unchanged until the owner says re-record):
+
+- **F01, F02, `_scn410.js`:** minimum order ₹5,00,000 → **₹13,00,000** (captions and narration). The F story's orders are
+  about USD 16,000 (≈ ₹13.4–13.9 lakh), so they still count; order 12 (≈ ₹2.27 lakh) is still below.
+- **F03:** the associate's lowest price is **49.44 at every level** (D-440), the room to negotiate is the 3 % buffer; an
+  approval below it takes the difference out of that line's commission.
+- **A02-2, B06-2 (Step 10f):** the Bill of Lading form now has country / port of discharge and consignee country; the
+  narration says a different country is only a warning. `_a02.js` gives the demo order (and client) the country
+  Netherlands, so no warning shows.
+- **B09-1:** the price-approval page shows "If you approve this price" and may offer "Switch line 1 to the … market"
+  (ticked by default); the script shows both and ticks "Keep this market and approve" before Approve.
+- **B05:** one sentence on the order's purchase price limit that Procurement never sees.
+
+Owner to decide (new content, not only a correction): H01 (approved storyboard) does not mention the 4-new-clients
+rule; no video yet shows Pricing › Destination markets, the Countries page, Reports › Prices by destination market,
+"Approve anyway / Ask to renegotiate", the associate's "Top rate and new clients" box or "Download filled" agreement.

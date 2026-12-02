@@ -55,9 +55,13 @@ module.exports = {
     // ---------- 3. Shipping ----------
     { card: 'chapter', title: 'Packing and shipping', subtitle: 'Stage 7 · Packing list, BL instruction, Bill of Lading.', say: 'Chapter three. The goods leave India.' },
     { as: 'logistics', goto: at('#step-group-stage-7'), caption: 'Step 10 · Packing & BL Instruction', say: 'Logistics recorded the crates, generated the packing list, saved the shipping details, the vessel, voyage and container, and generated the B L instruction sheet for the shipping line. Each was approved. The supplier was paid in full before packing.', do: async (d) => { await A.openTo(d, '#step-group-stage-7'); await d.point('#step-group-stage-7 > summary', 1500); } },
-    { caption: 'Step 10f · Confirm BL Issued', say: 'The ship has sailed, and the shipping line issued the bill of lading. Logistics types the B L number, and confirms.', do: async (d) => {
+    { caption: 'Step 10f · Confirm BL Issued', say: 'The ship has sailed, and the shipping line issued the bill of lading. Logistics types the B L number, and the destination exactly as printed on the bill of lading: the country and port of discharge, and the consignee\'s country. Then confirms.', do: async (d) => {
       const f = await A.openTo(d, 'form[action$="/bl-issued"]');
       await d.type(f.locator('[name=bl_number]'), 'TSLU-BL-2611-07');
+      // D-441 (2 Dec 2026): the destination as on the Bill of Lading — checked against the quoted country (a warning only).
+      await d.select(f.locator('select[name="bl_discharge_country"]'), 'Netherlands');
+      await d.type(f.locator('input[name="bl_discharge_port"]'), 'Rotterdam');
+      await d.select(f.locator('select[name="bl_consignee_country"]'), 'Netherlands');
       await d.clickNav(f.locator('button[type=submit]').last());
     } },
     { caption: 'Stage 8 unlocked', say: 'Bill of lading recorded. Stage seven passes, and stage eight, the commercial invoice and balance, opens.', do: async (d) => { await d.point('.alert', 1500); } },

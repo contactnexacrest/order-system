@@ -100,7 +100,7 @@ module.exports = {
       await d.point('.alert', 2000);
     } },
     { as: 'procmgr', goto: '/approvals', caption: 'The Procurement Manager approves', say: 'Here is the Procurement Manager. The purchase waits on their Approvals page, under Other. They may approve up to five lakh rupees, and this purchase is below that.', do: async (d) => { await d.point('h1', 900); await d.point(d.page.locator('table.approvals-table tbody tr').first(), 1800); } },
-    { goto: `/procurement/${pr}`, caption: 'Approve this purchase', say: 'They open it, check the quotes and the award, and press Approve this purchase. Above their limit, the app would refuse and send it on to the Procurement Director or the Managing Director.', do: async (d) => {
+    { goto: `/procurement/${pr}`, caption: 'Approve this purchase', say: 'They open it, check the quotes and the award, and press Approve this purchase. Above their limit, the app would refuse and send it on to the Procurement Director or the Managing Director. And when a requirement comes from an order line, the price is also checked against that order\'s price limit, which Procurement never sees: above it, the app says Above the limit, and only the Managing Director or the Executive Director can approve it or ask you to renegotiate.', do: async (d) => {
       const b = d.page.getByRole('button', { name: 'Approve this purchase' });
       await d.scrollTo(b); await d.point(d.page.getByRole('heading', { name: 'Approval' }), 1000); await d.clickNav(b); await d.point('.alert', 1800);
     } },

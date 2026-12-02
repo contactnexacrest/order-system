@@ -70,6 +70,9 @@ async function setup(demo) {
       ['description' => 'Black Galaxy Granite Tile', 'dimensions' => '60 x 60 x 1.5 cm', 'finish' => 'Natural Polish', 'quantity' => '400', 'unit' => 'sqm', 'unit_price' => '32.00', 'hs_code' => '68022390'],
     ]);
     $pdo->prepare('UPDATE orders SET port_of_discharge_text = ? WHERE id = ?')->execute(['Rotterdam, Netherlands', $order]);
+    // D-441 (2 Dec 2026): the order's country of destination (chosen from the list) — matches the Bill of Lading in A02-2 / B06-2.
+    $pdo->prepare('UPDATE orders SET country_of_destination = ? WHERE id = ?')->execute(['Netherlands', $order]);
+    $pdo->prepare('UPDATE clients SET country_of_destination = ? WHERE id = ?')->execute(['Netherlands', $client]);
     // A real (not sample) order, so the associate's first-order commission applies; the buyer stays a [SAMPLE] client.
     $pdo->prepare('UPDATE orders SET is_sample_data = 0 WHERE id = ?')->execute([$order]);
     App\\Services\\AssociateService::onOrderCreated($order);
