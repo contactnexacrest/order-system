@@ -432,7 +432,7 @@ or demoing the app.
 
 ## Background jobs
 
-Seven jobs need to run outside the request/response cycle (plus the backup scripts — see "Backups"):
+Eleven jobs need to run outside the request/response cycle (plus the backup scripts — see "Backups"):
 
 - **`src/jobs/checkAlerts.js`** — run once daily. Checks LUT/RCMC
   certificate expiry against their configured alert/escalation thresholds,
@@ -497,6 +497,13 @@ Seven jobs need to run outside the request/response cycle (plus the backup scrip
   history, but pricing uses the rate the MD typed (`pricing_fx_rate`).
   Needs outbound HTTPS to `api.frankfurter.app` and `open.er-api.com`. Safe
   to run twice a day (one row per date).
+- **`src/jobs/associateTopRate.js`** — once a day at 06:50 IST (owner decision
+  D-442, 2 Dec 2026; in-process in `scheduler.js`, or `node
+  src/jobs/associateTopRate.js` from cron): keeping the top rate — counts each
+  associate's new clients since he reached the top rate of his ladder, moves
+  his step down or up, ends the agreement after a year with no new client at
+  the lowest step, notifies "Manage associate rules" and the associate, and
+  sends the reminder before the year ends. Safe to run twice a day.
 - **`src/jobs/prospectExpiry.js`** — once a day at 06:40 IST (owner decision
   D-394, 20 Nov 2026; in-process in `scheduler.js`, or `node
   src/jobs/prospectExpiry.js` from cron): quick-quote prospects. N days before a
@@ -2014,3 +2021,43 @@ what they have.
 
 **Tutorial videos.** Several recorded screens changed; the videos are **not** re-recorded. The list is in
 `tutorials/VIDEO_PROGRESS.md` ("Also out of date after the 18 Nov 2026 build"), waiting for the owner's decision.
+
+## Follow-up (added 2026-12-02): destination markets, associate commission rules and the agreement (D-440 … D-445)
+
+Owner decisions of 26 Nov – 2 Dec 2026 (register D-440 … D-445; Handbook §7.2b, §7.3; SOP 01, 07, 22, 24, 27).
+
+- **D-440** — every commission level has the same lowest price; a price approved below it reduces the associate's
+  commission on that line only (never below 0).
+- **D-441** — prices by destination market: Pricing › Destination markets (Premium +10 / Standard 0 / Gulf −5 /
+  Value −10, each with its own margin; lowest margin allowed 5 %), Countries (220, World Bank FY2027), category and
+  product overrides, a pop-up "How price % and margin % work together"; the country of destination is chosen from the
+  list (required on the client, per order); the approval page can switch a line to a cheaper market; the purchase
+  limit is hidden from Procurement (permission **See purchase limits**, "Approve anyway" / "Ask to renegotiate");
+  the Bill of Lading asks for the country / port of discharge and consignee country (a difference is a warning only);
+  Reports › Prices by destination market.
+- **D-442** — minimum order ₹13,00,000; highest commission 10 % (MD only); 4 new clients a year to keep the top rate
+  (daily job, see below).
+- **D-443** — Gulf margin 12 %, Value margin 8 %; Value prices for Pakistan, Sri Lanka, Egypt, Nigeria, Ethiopia,
+  Kenya and Bangladesh only on an LC or the balance before shipment.
+- **D-444** — at a held market minimum an associate's price is the minimum ÷ (1 − his commission %).
+- **D-445** — the Associate Agreement template updated, a one-page Addendum, and "Download filled" on the associate page.
+
+**Updating a live site** (after `docs/checks/check_all_migrations.sql`; phpMyAdmin, in this order):
+
+```bash
+mysql -u <user> -p <database> < docs/migrations/2026-12-02a-below-lowest-commission.sql
+mysql -u <user> -p <database> < docs/migrations/2026-12-02b-associate-new-clients.sql
+mysql -u <user> -p <database> < docs/migrations/2026-12-02c-destination-markets.sql
+mysql -u <user> -p <database> < docs/migrations/2026-12-02d-purchase-price-limit.sql
+mysql -u <user> -p <database> < docs/migrations/2026-12-02e-report-destination-markets.sql
+mysql -u <user> -p <database> < docs/migrations/2026-12-02f-market-margins-secure-terms.sql
+mysql -u <user> -p <database> < docs/migrations/2026-12-02g-associate-agreement-addendum.sql
+```
+
+Upload first: `storage/assets/reference_library/associate_agreement_template.docx` (replaced) and
+`associate_agreement_addendum_template.docx` (new). The column-adding files are `PLAIN ALTER (owner D-371)`.
+The daily job `src/jobs/associateTopRate.js` (06:50 IST) runs in-process in `scheduler.js`, or from cron: `node src/jobs/associateTopRate.js` (see "Background jobs").
+
+**Tutorial videos.** Several recorded screens changed; the videos are **not** re-recorded. The list is in
+`tutorials/VIDEO_PROGRESS.md` (sections "D-440 / D-441 / D-442 built 2 Dec 2026"), waiting for the owner's decision.
+

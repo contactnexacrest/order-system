@@ -147,3 +147,6 @@ Where to look:
   payments, step by step with screenshots.
 - **Who sees which money:** SOP chapter 21; the automatic proof that no
   amount reaches a role that may not see it is `e2e/tests/12-money-matrix.spec.js`.
+- **Destination markets, associate commission rules and the agreement (2 Dec 2026, D-440 … D-445):** see the
+  "Follow-up (added 2026-12-02)" section of each stack's README, Handbook §7.2b, and `docs/research/` for the two
+  research reports (market price bands; Gulf and Value margins).
