@@ -280,7 +280,7 @@ final class ReportAccessTest extends DbTestCase
                 self::assertSame(ReportAccess::defaultsForRoleName($name), ReportAccess::roleLevels($roleId), $name);
             }
         }
-        self::assertCount(24, ReportAccess::REPORTS);
+        self::assertCount(25, ReportAccess::REPORTS); // D-441: + destination_markets
         self::assertSame(['sales', 'payments', 'disputes', 'freight', 'people', 'finance', 'management'], array_keys(ReportAccess::SECTIONS));
 
         $holders = $pdo->query("SELECT r.name FROM role_permissions rp JOIN roles r ON r.id = rp.role_id JOIN permissions p ON p.id = rp.permission_id

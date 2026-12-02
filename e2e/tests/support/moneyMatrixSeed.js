@@ -13,7 +13,7 @@
 const path = require('path');
 const fs = require('fs');
 
-const app = '/home/user/order-system/NODE_MySQL_Version/app';
+const app = path.resolve(__dirname, '../../..', 'NODE_MySQL_Version/app');
 const db = require(path.join(app, 'src/config/db'));
 const { createTestClient, createTestOrder } = require(path.join(app, 'tests/support/fixtures'));
 

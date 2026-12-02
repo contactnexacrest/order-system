@@ -218,7 +218,7 @@ final class AssociateRulesD410Test extends DbTestCase
         IncentiveRepository::setSetting('associate_payout_day', 'last', $this->md);
         IncentiveRepository::setSetting('associate_payout_holiday_rule', 'before', $this->md);
         self::assertStringContainsString('7 to 45', (string) $this->call('POST', '/associates/ladder', $form + ['associate_group_days' => '60'])['flash']);
-        self::assertStringContainsString('Give the reason for changing the minimum order value or the days', (string) $this->call('POST', '/associates/ladder', $form + ['associate_group_days' => '20'])['flash']);
+        self::assertStringContainsString('Give the reason for changing the minimum order value, the days', (string) $this->call('POST', '/associates/ladder', $form + ['associate_group_days' => '20'])['flash']);
         self::assertSame(15, AssociateRules::groupDays());
         $this->call('POST', '/associates/ladder', $form + ['associate_group_days' => '20', 'ladder_reason' => 'Buyers split container orders over three weeks']);
         self::assertSame(20, AssociateRules::groupDays());

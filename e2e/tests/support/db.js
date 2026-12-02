@@ -34,7 +34,7 @@ function runSql(sql, what) {
 function bcryptHash(password) {
   if (isNodeStack()) {
     const bcryptModulePath = require.resolve('bcrypt', {
-      paths: ['/home/user/order-system/NODE_MySQL_Version/app/node_modules'],
+      paths: [require('path').resolve(__dirname, '../../..', 'NODE_MySQL_Version/app/node_modules')],
     });
     const result = spawnSync('node', [
       '-e',

@@ -36,7 +36,7 @@ function logPath() {
   if (isNodeStack()) {
     return process.env.NODE_SERVER_LOG || '/tmp/claude-0/node-server.log';
   }
-  return process.env.PHP_ERROR_LOG || '/home/user/order-system/PHP_MySQL_Version/storage/logs/error.log';
+  return process.env.PHP_ERROR_LOG || require('path').resolve(__dirname, '../../..', 'PHP_MySQL_Version/storage/logs/error.log');
 }
 
 /** Call before the action whose email attempt you want to verify. */

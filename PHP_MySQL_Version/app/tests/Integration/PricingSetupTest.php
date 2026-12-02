@@ -96,12 +96,12 @@ final class PricingSetupTest extends DbTestCase
 
         $this->actAs($this->createTestUser('Managing Director'));
         $page = $this->render(fn () => (new ProductController())->show(['id' => (string) $productId]));
-        foreach (['Price build-up', 'USD 1,000.00', 'USD 1,250.00', 'USD 37.50', 'USD 1,287.50', 'USD 1,326.13', '1,313.78', '1,355.26', '1,395.92', "Save this product's settings"] as $s) { // D-410: the client's price includes a fixed 5% — quote 1,395.92 at every level; lowest 1,313.78 (2%) / 1,355.26 (5% and above, the rest from our margin)
+        foreach (['Price build-up', 'USD 1,000.00', 'USD 1,250.00', 'USD 37.50', 'USD 1,287.50', 'USD 1,326.13', '1,355.26', '1,395.92', "Save this product's settings"] as $s) { // D-410: the client's price includes a fixed 5% — quote 1,395.92 at every level; QA R11 (D-440): every associate has the same lowest, 1,355.26, at every level (1,313.78 is gone)
             self::assertStringContainsString($s, $page, "MD sees {$s}");
         }
         $list = $this->render(fn () => (new ProductController())->index([]));
         self::assertStringContainsString('Staff lowest', $list); // D-304: plain names
-        self::assertStringContainsString('1,313.78', $list, 'the lowest active level (2%) floor');
+        self::assertStringContainsString('1,355.26', $list, 'the associate lowest — the same at every level (D-440)');
 
         $this->actAs($this->createTestUser('Executive Director'));
         $page = $this->render(fn () => (new ProductController())->show(['id' => (string) $productId]));

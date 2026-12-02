@@ -231,7 +231,7 @@ describe('D-379: report access per role', () => {
         expect([name, await reportAccess.roleLevels(rid)]).toEqual([name, reportAccess.defaultsForRoleName(name)]);
       }
     }
-    expect(Object.keys(reportAccess.REPORTS)).toHaveLength(24);
+    expect(Object.keys(reportAccess.REPORTS)).toHaveLength(25); // D-441: + destination_markets
     expect(Object.keys(reportAccess.SECTIONS)).toEqual(['sales', 'payments', 'disputes', 'freight', 'people', 'finance', 'management']);
 
     const holders = (await db.query(
