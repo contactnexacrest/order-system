@@ -19,7 +19,7 @@
 
 1. Open **Settings › Backups**. Each job shows **OK**, **Too old**, **Failed**, **No run yet** or **Not set up**, with the time of the last run, the size, whether it is encrypted and whether the off-site copy went.
 2. If a backup is late (more than 26 hours), failed, is not encrypted, or the monthly test-restore is late or failed, the **daily digest e-mail** of everyone who manages company settings says **BACKUP WARNING** and lists the problem.
-3. Ask the server administrator to check the log of that job (`backup_db.log`, `backup_storage.log`, `backup_test_restore.log`).
+3. Ask the server administrator to check the log of that job (`backup_db.log`, `backup_storage.log`, `backup_test_restore.log`). Since 2 Dec 2026 a failed test-restore also shows MySQL's own error in Settings › Backups and in the e-mail.
 
 The page only shows what the jobs report. Nobody can start, change or delete a backup from the app.
 
@@ -41,8 +41,12 @@ Restoring is **never automatic**. It replaces live data with the copy, so decide
 4. Take a copy of the current database first (`scripts/backup_db.sh`), so the restore itself can be undone.
 5. Decrypt and load:
    ```
-   openssl enc -d -aes-256-cbc -pbkdf2 -iter 200000 -in nexacrest_db_….sql.gz.enc -pass file:/path/to/key | gunzip | mysql -u <user> -p <database>
+   openssl enc -d -aes-256-cbc -pbkdf2 -iter 200000 -in nexacrest_db_….sql.gz.enc -pass file:/path/to/key | gunzip | sed -E 's/DEFINER=`[^`]*`@`[^`]*`//g' | grep -vE '^SET @@(GLOBAL\.GTID_PURGED|SESSION\.SQL_LOG_BIN)|^SET @MYSQLDUMP_TEMP_LOG_BIN' | mysql -u <user> -p <database>
    ```
+   The `sed` and `grep` (2 Dec 2026) remove the lines only a MySQL administrator may load — the trigger "creator" (the
+   cPanel account that imported `schema.sql`) and the GTID / binary-log lines some servers add — so the app's own database
+   user can restore. The data is unchanged. A very long GTID line can run over several lines; if `mysql` still stops on
+   `GTID_PURGED`, open the file and delete that statement. The monthly test-restore does the same automatically.
 6. Restore the documents from the snapshot of the **same night** (next section), so the files match the records.
 7. Start the app again, log in as MD and open a few orders and their documents.
 
