@@ -66,7 +66,9 @@
     var p = k * (f + freight) / (1 - k);
     if (fs.getAttribute('data-ins-gst') === '1') { p *= 1.18; }
     var m = num(fs.getAttribute('data-ins-min'));
-    if (m !== null && m > 0 && p < m) { p = m; }
+    // D-447: the minimum premium is in USD and applies to USD orders only.
+    var cu = ((document.getElementById('insurance-currency-unit') || {}).textContent || '').trim().toUpperCase();
+    if (m !== null && m > 0 && p < m && cu === 'USD') { p = m; }
     p = Math.round(p * 1e6) / 1e6;
     return fs.getAttribute('data-ins-round') === '2dp' ? r2(p) : Math.ceil(p - 1e-9);
   }

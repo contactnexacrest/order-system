@@ -91,5 +91,5 @@ Source: QA_Round11_1d6ba0fd.zip (FIX_BRIEF.md, R11_Test_Report.xlsx, OWNER_QUEST
 | Crawl "icon-only buttons" | Not a defect — they are text buttons ("Generate PI Form Link", "Save Shipping Bill" …) inside locked step cards; the crawler forced every card open, the app closes locked cards again, and the browser then reports their text as empty. A user never sees them. | — |
 | Crawl "exceptions" | Not a defect — CSV downloads | — |
 | R9-N01 | Closed (definition lost; owner, Q5) | — |
-| Q1 → D-447 | **Not built yet** — needs one more owner answer: how a USD minimum becomes a EUR / GBP order's figure (see the review pack) | — |
+| Q1 → D-447 | Built — the USD minimum applies to USD orders only (owner: "will go with recommendation") | see git log |
 

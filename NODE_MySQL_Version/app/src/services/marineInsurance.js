@@ -130,12 +130,21 @@ async function orderFob(orderId) {
 }
 
 /** The calculated premium for an order, or null when it cannot be worked out yet (no priced lines or no freight). */
+/**
+ * D-447 (owner 2 Dec 2026): the minimum premium is one figure in USD, so it applies to USD orders only;
+ * an order in another currency has no minimum (prices are built in USD, D-245).
+ */
+function forCurrency(s, currency) {
+  return String(currency ?? '').trim().toUpperCase() === 'USD' ? s : { ...s, min_premium: null };
+}
+
 async function forOrder(orderId, freight) {
   const fob = await orderFob(orderId);
   if (fob === null || fob <= 0 || !isNumeric(freight)) {
     return null;
   }
-  const s = await settings();
+  const [o] = await db.query('SELECT currency_code FROM orders WHERE id = :id', { id: orderId });
+  const s = forCurrency(await settings(), o ? o.currency_code : null); // D-447: the minimum on USD orders only
   return premium(fob, parseFloat(freight), (await rateFor(await orderCategoryIds(orderId), s)).rate_pct, s);
 }
 
@@ -217,7 +226,7 @@ function recalcMessage(r, currency) {
 }
 
 /** The same for the New Order form's lines (before the order exists). */
-async function forLines(lines, freight) {
+async function forLines(lines, freight, currency = null) {
   let fob = 0;
   const cats = [];
   for (const l of lines) {
@@ -229,7 +238,7 @@ async function forLines(lines, freight) {
   if (fob <= 0 || !isNumeric(freight)) {
     return null;
   }
-  const s = await settings();
+  const s = forCurrency(await settings(), currency); // D-447: the minimum on USD orders only
   return premium(phpRound(fob, 2), parseFloat(freight), (await rateFor(cats.length === 0 ? [null] : cats, s)).rate_pct, s);
 }
 
@@ -299,6 +308,6 @@ async function formAttributeHtml(orderId = null) {
 }
 
 module.exports = {
-  DEFAULTS, LABELS, GST_PCT, settings, premium, rateFor, categories, orderCategoryIds, orderFob, forOrder, fillIfEmpty, forLines,
+  DEFAULTS, LABELS, GST_PCT, settings, forCurrency, premium, rateFor, categories, orderCategoryIds, orderFob, forOrder, fillIfEmpty, forLines,
   formAttributes, formAttributeHtml, trimRate, basis, rememberBasis, sync, recalcMessage,
 };

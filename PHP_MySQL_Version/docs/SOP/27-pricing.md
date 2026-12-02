@@ -848,7 +848,7 @@ product in it; the same the other way round after a deactivation from the list.
 | Cover (% of CIF value) | 110 | Incoterms 2020 minimum; LC banks expect 110 %. |
 | Default premium rate (%) | 0.20 | ICC (A) all risks — for categories without their own rate. |
 | Default cover wording | ICC (A) all risks | Printed on the Quotation / PI when the category has none. |
-| Minimum premium per shipment | empty (none) | Only if you buy a separate policy per shipment. |
+| Minimum premium per shipment | empty (none) | In USD. Only if you buy a separate policy per shipment. Used on USD orders only — an order in EUR, GBP or another currency has no minimum (owner decision 2 Dec 2026, D-447). |
 | Rounding | up to the next whole unit | Or 2 decimals. |
 | GST on the premium | not added | NexaCrest's own cost (input tax credit); or add 18 %. |
 
