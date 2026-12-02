@@ -188,6 +188,10 @@ FROM (
          'Report access for Prices by destination market — MD / ED (D-441)',
          IF((SELECT COUNT(*) FROM role_report_access WHERE report_key = 'destination_markets') >= 1, 'already done', 'NEEDED')
   UNION ALL
+  SELECT '2026-12-02h',
+         'Scheduled jobs check: table job_runs (owner 2 Dec 2026)',
+         IF((SELECT COUNT(*) FROM information_schema.tables WHERE table_schema = DATABASE() AND table_name = 'job_runs') = 1, 'already done', 'NEEDED')
+  UNION ALL
   SELECT '2026-12-02g',
          'Associate Agreement Addendum template in the Reference Library (D-445)',
          IF((SELECT COUNT(*) FROM reference_library_documents WHERE title = 'Associate Agreement — Addendum (D-440 / D-441 / D-442) (Template)') >= 1,

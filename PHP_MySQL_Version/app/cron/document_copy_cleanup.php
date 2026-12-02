@@ -13,6 +13,7 @@ declare(strict_types=1);
  */
 
 require __DIR__ . '/../bootstrap.php';
+\App\Services\ScheduledJobs::track('document_copy_cleanup'); // records this run for Settings › Scheduled jobs (2 Dec 2026)
 
 use App\Services\DocumentCopyCleanupService;
 

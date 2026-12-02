@@ -31,6 +31,7 @@ declare(strict_types=1);
  */
 
 require __DIR__ . '/../bootstrap.php';
+\App\Services\ScheduledJobs::track('check_alerts'); // records this run for Settings › Scheduled jobs (2 Dec 2026)
 
 use App\Config\Database;
 use App\Repositories\CompanySettingsRepository;

@@ -7056,3 +7056,14 @@ ALTER TABLE order_shipping ADD COLUMN bl_discharge_country VARCHAR(100) NULL, AD
   ADD COLUMN destination_kept_at DATETIME NULL, ADD COLUMN destination_note VARCHAR(300) NULL;
 -- D-441 point 7(b) (2 Dec 2026): the purchase price limit recorded at the award (hidden from Procurement).
 ALTER TABLE purchase_requirements ADD COLUMN price_limit_inr DECIMAL(14,2) NULL, ADD COLUMN above_price_limit TINYINT(1) NOT NULL DEFAULT 0;
+
+-- ---------------------------------------------------------------- Scheduled jobs check (owner 2 Dec 2026)
+CREATE TABLE job_runs (
+  job               VARCHAR(50) NOT NULL PRIMARY KEY,   -- ScheduledJobs::JOBS key, e.g. fetch_fx_rate
+  last_started_at   DATETIME NULL,
+  last_finished_at  DATETIME NULL,
+  last_result       VARCHAR(10) NOT NULL DEFAULT 'running', -- running / ok / failed
+  last_message      VARCHAR(500) NULL,
+  last_ok_at        DATETIME NULL,
+  updated_at        TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;

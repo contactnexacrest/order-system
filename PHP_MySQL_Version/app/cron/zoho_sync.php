@@ -21,6 +21,7 @@ declare(strict_types=1);
  */
 
 require __DIR__ . '/../bootstrap.php';
+\App\Services\ScheduledJobs::track('zoho_sync'); // records this run for Settings › Scheduled jobs (2 Dec 2026)
 
 use App\Services\CaSyncService;
 

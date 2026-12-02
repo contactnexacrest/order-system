@@ -19,9 +19,11 @@ declare(strict_types=1);
  */
 
 require __DIR__ . '/../bootstrap.php';
+\App\Services\ScheduledJobs::track('fetch_fx_rate'); // records this run for Settings › Scheduled jobs (2 Dec 2026)
 
 use App\Services\FxRateService;
 
 $result = FxRateService::fetchDaily();
 echo $result['message'] . "\n";
+\App\Services\ScheduledJobs::finish('fetch_fx_rate', $result['status'] !== 'failed', (string) $result['message']);
 exit($result['status'] === 'failed' ? 1 : 0);

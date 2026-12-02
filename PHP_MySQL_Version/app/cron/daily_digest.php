@@ -10,6 +10,7 @@ declare(strict_types=1);
  */
 
 require __DIR__ . '/../bootstrap.php';
+\App\Services\ScheduledJobs::track('daily_digest'); // records this run for Settings › Scheduled jobs (2 Dec 2026)
 
 $result = \App\Services\DailyDigestService::run();
 // QA Round 8, R8-N02: say plainly when nothing could leave.

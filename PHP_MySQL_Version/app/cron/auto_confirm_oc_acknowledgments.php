@@ -19,6 +19,7 @@ declare(strict_types=1);
  */
 
 require __DIR__ . '/../bootstrap.php';
+\App\Services\ScheduledJobs::track('auto_confirm_oc_acknowledgments'); // records this run for Settings › Scheduled jobs (2 Dec 2026)
 
 use App\Repositories\AuditLogRepository;
 use App\Repositories\OrderOcAcknowledgmentRepository;

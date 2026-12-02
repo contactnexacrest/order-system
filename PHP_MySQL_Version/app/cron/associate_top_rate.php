@@ -16,6 +16,7 @@ declare(strict_types=1);
  */
 
 require __DIR__ . '/../bootstrap.php';
+\App\Services\ScheduledJobs::track('associate_top_rate'); // records this run for Settings › Scheduled jobs (2 Dec 2026)
 
 $sent = \App\Services\AssociateTopRate::runDaily();
 echo "Associate top rate: {$sent} notice(s) sent.\n";
