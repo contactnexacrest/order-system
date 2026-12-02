@@ -1738,6 +1738,7 @@ app.get('/reports/ageing', requireAuth, requirePermission('view_reports'), requi
 // Owner decision 1 Nov 2026 (A-7 / A-9): each of these two reports needs only the money it shows.
 app.get('/reports/freight-cost', requireAuth, requirePermission('view_logistics_costs'), requireReport('freight_cost'), asyncHandler(reportController.freightCost));
 app.get('/reports/products', requireAuth, requirePermission('view_reports'), requireReport('product_sales'), asyncHandler(reportController.products));
+app.get('/reports/destination-markets', requireAuth, requirePermission('view_price_buildup'), requireReport('destination_markets'), asyncHandler(reportController.destinationMarkets)); // D-441
 app.get('/reports/suppliers', requireAuth, requirePermission('view_purchase_prices'), requireReport('supplier_performance'), asyncHandler(reportController.suppliers));
 app.get('/reports/conversion', requireAuth, requirePermission('view_reports'), requireReport('conversion'), asyncHandler(reportController.conversion));
 app.get('/reports/performance', requireAuth, requirePermission('view_reports'), requireReport('performance'), asyncHandler(reportController.performance));

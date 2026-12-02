@@ -129,6 +129,8 @@ const REPORTS = {
     description: 'The CA Financial Annexure of a financial year as CSV. Internal only — never for the client.' },
   ca_reports: { label: 'CA reports', section: 'finance', href: '/ca', all: ['ca_module_view'], any: [], money: [], orders: true,
     description: 'The CA / Accounting module: settlement register, revenue report, export benefits and the company-level CA pages.' },
+  destination_markets: { label: 'Prices by destination market', section: 'management', href: '/reports/destination-markets', all: ['view_price_buildup'], any: [], money: [], orders: false,
+    description: 'Quotes, won / lost, lines at the minimum, market switches and destination changes per destination market and per associate — the monthly review (D-441).' },
   cockpit: { label: 'Management cockpit', section: 'management', href: '/cockpit', all: ['view_cockpit'], any: [], money: [], orders: false,
     description: 'Open work per department, escalations and supplier delays.' },
   queues: { label: 'Operations queues', section: 'management', href: '/reports/queues', all: ['view_reports'], any: [], money: [], orders: true,
@@ -147,7 +149,7 @@ const MD_ROLE_NAMES = ['Managing Director', 'Founder & Managing Director', 'Exec
  * Key 'MD' = every name in MD_ROLE_NAMES. A role not listed, or a report not listed for a role: off.
  */
 const DEFAULTS = {
-  MD: { order_search: 'all', aggregate: 'all', per_client: 'all', performance: 'all', trends: 'all', conversion: 'all', product_sales: 'all', payments: 'all', todays_payments: 'all', ageing: 'all', missing_ebrc: 'all', disputes: 'all', amendments: 'all', freight_cost: 'all', supplier_performance: 'all', staff_productivity: 'all', incentives: 'all', sales_targets: 'all', profitability: 'all', cafin: 'all', ca_reports: 'all', cockpit: 'all', queues: 'all', audit_log: 'all' },
+  MD: { order_search: 'all', aggregate: 'all', per_client: 'all', performance: 'all', trends: 'all', conversion: 'all', product_sales: 'all', payments: 'all', todays_payments: 'all', ageing: 'all', missing_ebrc: 'all', disputes: 'all', amendments: 'all', freight_cost: 'all', supplier_performance: 'all', staff_productivity: 'all', incentives: 'all', sales_targets: 'all', profitability: 'all', cafin: 'all', ca_reports: 'all', cockpit: 'all', queues: 'all', audit_log: 'all', destination_markets: 'all' },
   Admin: { order_search: 'all', cockpit: 'all', queues: 'all', audit_log: 'all' },
   'System Administrator': { audit_log: 'all' },
   'Sales Director': { order_search: 'all', aggregate: 'all', per_client: 'all', performance: 'all', trends: 'all', conversion: 'all', product_sales: 'all', payments: 'all', todays_payments: 'all', ageing: 'all', disputes: 'all', amendments: 'all', staff_productivity: 'all', sales_targets: 'department', cockpit: 'all', queues: 'all' },
