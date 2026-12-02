@@ -61,6 +61,22 @@
 </div>
 {% endif %}
 
+{% if r.awarded_quote_id !== null and r.price_limit_inr !== null and r.price_limit_inr !== undefined %}{# D-441 point 7(b): the price limit — its figure only for See purchase limits #}
+<div class="card page-wide" data-price-limit>
+  <h2>Price limit for this order</h2>
+  {% if seesLimits %}{% set over = (r.awarded_unit_price_inr | float) - (r.price_limit_inr | float) %}
+    <table class="list">
+      <tr><th class="num">Negotiated (₹ per unit)</th><th class="num">Limit (₹ per unit)</th><th class="num">Over by</th></tr>
+      <tr><td class="num">{{ r.awarded_unit_price_inr | inr }}</td><td class="num">{{ r.price_limit_inr | inr }}</td>
+        <td class="num">{% if over > 0.004 %}<b class="text-danger">₹{{ over | inr }} (₹{{ (over * (r.quantity | float)) | inr }} in all)</b>{% else %}— within the limit{% endif %}</td></tr>
+    </table>
+    <p class="help-line">The limit is the highest supplier price that keeps this order line's margin (D-441). Procurement sees only whether a price is within it.</p>
+  {% else %}
+    <p data-limit-check>{% if r.above_price_limit == 1 %}<b class="text-danger">Above the limit — needs MD / ED approval before the Supplier PO.</b>{% else %}Within the limit ✓{% endif %}</p>
+  {% endif %}
+</div>
+{% endif %}
+
 {% if r.status == 'awarded' %}
 <div class="card page-wide">
   <h2>Approval</h2>

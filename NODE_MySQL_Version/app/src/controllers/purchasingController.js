@@ -139,6 +139,7 @@ async function show(req, res) {
     canWork: !!req.permissions.manage_purchasing,
     approvalRefusal: r.status === 'awarded' && awardValue !== null ? await purchasingService.approvalRefusal(req, r, awardValue) : null,
     myLimit: await purchasingService.limitFor(req, req.user.id),
+    seesLimits: !!req.permissions.see_purchase_limits, // D-441 point 7(b)
     actingLabel: m ? activeDepartmentService.label(m) : '',
     today: todayIst(),
     minReasonLength: MIN_LENGTH,
@@ -188,16 +189,27 @@ async function award(req, res) {
     return;
   }
   const value = purchasingService.awardValue(quote, r.quantity);
-  const needsApproval = await purchasingService.needsApproval(req, req.user.id, value);
+  // D-441 point 7(b): above the order's price limit the award waits for the MD / ED (procurement never sees the limit).
+  const priceCheck = await purchasingService.priceLimitCheck(r, quote.unit_price_inr);
+  const needsApproval = (await purchasingService.needsApproval(req, req.user.id, value)) || priceCheck.above;
   if (!(await purchasingRepository.award(r.id, quote.id, req.user.id, needsApproval))) {
     flash.set(req, 'error', 'This purchase has just been awarded by someone else — nothing changed.');
     res.redirect(`/procurement/${r.id}`);
     return;
   }
+  await require('../config/db').execute('UPDATE purchase_requirements SET price_limit_inr = :l, above_price_limit = :a WHERE id = :id',
+    { l: priceCheck.limit, a: priceCheck.above ? 1 : 0, id: Number(r.id) });
+  if (priceCheck.above) {
+    for (const uid of await require('../repositories/permissionRepository').usersWithPermission('see_purchase_limits')) {
+      await require('../repositories/notificationRepository').create(Number(uid), null, 'purchase_above_limit', Number(r.order_id),
+        `Purchase PR-${r.id}: ${quote.supplier_legal_name} at ₹${fmt(quote.unit_price_inr)} per unit is above the price limit (₹${fmt(priceCheck.limit)}) — it waits for your approval (D-441).`);
+    }
+  }
   await auditLogRepository.log(req.user.id, 'PURCHASE_AWARDED', 'purchase_requirements', r.id, 'awarded_quote_id', r.awarded_quote_id !== null ? String(r.awarded_quote_id) : null,
     `${quote.supplier_legal_name} ₹${fmt(value)}${needsApproval ? ' (waiting for approval)' : ''}`);
   flash.set(req, 'success', `Awarded to ${quote.supplier_legal_name} for ₹${require('../helpers/moneyFormat').regroup(fmt(value))}. `
-    + (needsApproval ? 'It is above your approval limit and waits for an approver.' : 'Approved — within your approval limit.'));
+    + (priceCheck.above ? 'Above the limit — it needs MD / ED approval before the Supplier PO.'
+      : (needsApproval ? 'It is above your approval limit and waits for an approver.' : 'Approved — within your approval limit.')));
   res.redirect(back);
 }
 
