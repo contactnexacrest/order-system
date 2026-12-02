@@ -11,6 +11,8 @@
 -- How to add a row: copy the example under the first SELECT, take out the "-- ", and put in the
 -- file's id (e.g. 2026-12-01a), what it does, and a check that is 1 once the file has run
 -- (a new column, a new table, or a new setting row). Plain SELECTs only (no variables, no PREPARE).
+SET NAMES utf8mb4; -- QA R11-N02: the titles compared below contain an em dash; a latin1 connection would not match them
+
 SELECT q.migration AS `Migration`, q.what AS `What it does`, q.status AS `Status`
 FROM (
   SELECT '2026-11-14a' AS migration,
@@ -186,7 +188,10 @@ FROM (
   UNION ALL
   SELECT '2026-12-02e',
          'Report access for Prices by destination market — MD / ED (D-441)',
-         IF((SELECT COUNT(*) FROM role_report_access WHERE report_key = 'destination_markets') >= 1, 'already done', 'NEEDED')
+         -- QA R11-N01: the rows themselves are checked in the second query below (this one must not name a table that an
+         -- earlier pending migration creates).
+         IF((SELECT COUNT(*) FROM information_schema.tables WHERE table_schema = DATABASE() AND table_name = 'role_report_access') = 1,
+            'see the second table below', 'NEEDED')
   UNION ALL
   SELECT '2026-12-02h',
          'Scheduled jobs check: table job_runs (owner 2 Dec 2026)',
@@ -199,12 +204,23 @@ FROM (
   UNION ALL
   SELECT '2026-12-02f',
          'Gulf margin 12 %, Value margin 8 %, destination_countries.secure_terms (D-443)',
-         CASE (SELECT COUNT(*) FROM information_schema.columns WHERE table_schema = DATABASE() AND table_name = 'destination_countries' AND column_name = 'secure_terms')
-            + (SELECT COUNT(*) FROM destination_markets WHERE (code = 'gulf' AND margin_pct = 12.00) OR (code = 'value' AND margin_pct = 8.00))
-              WHEN 3 THEN 'already done' WHEN 0 THEN 'NEEDED' ELSE 'PARTLY done - run it again' END
+         -- QA R11-N01: only information_schema here — naming a table a pending migration creates (destination_markets)
+         -- would stop the whole check on a database that still needs it. The margins are listed in the second query below.
+         IF((SELECT COUNT(*) FROM information_schema.columns WHERE table_schema = DATABASE() AND table_name = 'destination_countries' AND column_name = 'secure_terms') = 1,
+            'already done', 'NEEDED')
   -- UNION ALL
   -- SELECT '2026-12-01a', 'Example: new column orders.example_col',
   --        IF((SELECT COUNT(*) FROM information_schema.columns
   --            WHERE table_schema = DATABASE() AND table_name = 'orders' AND column_name = 'example_col') = 1,
   --           'already done', 'NEEDED')
 ) q;
+
+-- Second table (QA R11-N01): data checks that read tables created by a migration. Run it once the first table shows
+-- 2026-11-15b and 2026-12-02c as "already done" (before that it stops with "Table … doesn't exist", which only means
+-- those migrations are still NEEDED).
+SELECT '2026-12-02e' AS `Migration`, 'Report access rows for Prices by destination market (MD / ED)' AS `What it checks`,
+       IF((SELECT COUNT(*) FROM role_report_access WHERE report_key = 'destination_markets') >= 1, 'already done', 'NEEDED') AS `Status`
+UNION ALL
+SELECT '2026-12-02f', 'Gulf margin 12 %, Value margin 8 % (D-443)',
+       IF((SELECT COUNT(*) FROM destination_markets WHERE (code = 'gulf' AND margin_pct = 12.00) OR (code = 'value' AND margin_pct = 8.00)) = 2,
+          'already done', 'NEEDED');
