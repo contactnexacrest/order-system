@@ -2162,6 +2162,7 @@ async function show(req, res) {
       qtyMessage: quantityLimits.MESSAGE,
       approvalBar, // D-310
       destinationCheck: await require('../services/destinationCheck').status(orderId), // D-441
+      myIncentiveLoss: await require('../services/incentiveService').priceLossFor(orderId, req.user.id), // D-441 point 4
       destinationMarketNames: Object.fromEntries(Object.entries(await require('../services/destinationMarkets').markets()).map(([k, m]) => [k, m.name])),
       approvalWaiting, // D-310
       ciAnnexure: await require('../services/annexureChoice').ciStep(order), // D-336

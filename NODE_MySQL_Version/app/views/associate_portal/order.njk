@@ -12,6 +12,17 @@
   </table>
   {% if access.commission and o.commission.detail %}{% set c = o.commission.detail %}
   <h2>Commission statement</h2>
+  {# D-441 point 4 (2 Dec 2026): what a lower agreed price cost the associate — his own commission only. #}
+  {% if priceRows and priceRows.length %}
+    <table class="list" data-price-and-commission>
+      <caption><b>This order's price and your commission</b></caption>
+      <tr><th>Line</th><th class="r">Normal price</th><th class="r">Agreed price</th><th class="r">Your commission at the normal price</th><th class="r">At the agreed price</th><th class="r">Difference</th></tr>
+      {% for r in priceRows %}
+        <tr><td>{{ r.no }}</td><td class="r">{{ r.quote | money }}</td><td class="r">{{ r.price | money }}</td><td class="r">{{ r.normal | money }}</td><td class="r">{{ r.agreed | money }}</td><td class="r"><b>{{ r.diff | money }}</b></td></tr>
+      {% endfor %}
+    </table>
+    <p class="small muted">The client asked for a lower price and we agreed it to win the order. Selling at the normal price earns you more.</p>
+  {% endif %}
   {% include "associate_portal/_statement.njk" %}
   {% endif %}
   <h2>What happened</h2>
