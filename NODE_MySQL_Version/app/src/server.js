@@ -1769,6 +1769,7 @@ app.post('/admin/field-protection/:requestId/reject', requireAuth, requirePermis
 app.get('/admin/data-export', requireAuth, requirePermission('data_export_run'), asyncHandler(dataExportController.index));
 // D-260: Admin › Backups — read-only status of the nightly backup jobs.
 app.get('/admin/backups', requireAuth, requirePermission('manage_company_settings'), asyncHandler(backupController.index));
+app.get('/admin/scheduled-jobs', requireAuth, requirePermission('manage_company_settings'), asyncHandler(backupController.scheduledJobs)); // 2 Dec 2026
 app.get('/admin/data-export/schema', requireAuth, requirePermission('data_export_run'), asyncHandler(dataExportController.downloadSchema));
 app.get('/admin/data-export/data', requireAuth, requirePermission('data_export_run'), asyncHandler(dataExportController.downloadData));
 

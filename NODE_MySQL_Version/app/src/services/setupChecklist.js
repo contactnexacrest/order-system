@@ -188,6 +188,12 @@ async function items(req, today = null) {
   out.push(item('backups', 'Backups — folder, encryption and an off-site copy', backupMissing.length === 0,
     backupMissing.length === 0 ? 'Set; see the Backups page for the last runs.' : `Missing in app/.env: ${backupMissing.join(', ')}.`, '/admin/backups', 'Open Backups'));
 
+  // Owner request 2 Dec 2026: every scheduled (cron) job has run and is on time.
+  const badJobs = (await require('./scheduledJobs').status()).filter((j) => ['late', 'failed', 'never'].includes(j.state));
+  out.push(item('scheduled_jobs', 'Scheduled jobs — every cron job added and running', badJobs.length === 0,
+    badJobs.length === 0 ? 'Every job ran on time.' : `Needs attention: ${badJobs.map((j) => `${j.label} (${{ late: 'late', failed: 'failed', never: 'never run' }[j.state]})`).join('; ')}.`,
+    '/admin/scheduled-jobs', 'Open Scheduled jobs'));
+
   out.push(await tickItem('pricing_confirmed', 'Pricing confirmed by the MD — exchange rate and margins', '/products', 'Open Products › Global pricing settings', permissions));
 
   const levels = await tickItem('commission_levels_confirmed', 'Commission levels', '/pricing/commission-levels', 'Open Commission levels', permissions);

@@ -13,13 +13,18 @@ const db = require('../config/db');
 const logger = require('../helpers/logger');
 const cleanup = require('../services/documentCopyCleanupService');
 
-async function run() {
+async function runJob() {
   const result = await cleanup.run(null, 'scheduled');
   if (result.skipped_off) {
     return 'Document copies clean-up: every rule is off — nothing removed.';
   }
   return `Document copies clean-up: ${result.files} copy(ies) removed, ${cleanup.formatBytes(result.bytes)} freed`
     + `${result.missing > 0 ? ` (${result.missing} file(s) were already missing from storage)` : ''}.`;
+}
+
+/** Records each run for Settings › Scheduled jobs (owner request 2 Dec 2026). */
+function run(...args) {
+  return require('../services/scheduledJobs').track('document_copy_cleanup', () => runJob(...args));
 }
 
 if (require.main === module) {

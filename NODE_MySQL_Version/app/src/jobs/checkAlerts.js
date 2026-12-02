@@ -148,7 +148,7 @@ async function orderAssignees(orderId) {
   return runCache.assignees.get(Number(orderId)) || [];
 }
 
-async function run() {
+async function runJob() {
   runCache = { today: null, once: null, assignees: null };
   // 90-item backlog "timezone": todayIst(), not new Date().toISOString()
   // (always UTC) — this "today" drives every escalation threshold and
@@ -389,6 +389,12 @@ async function run() {
 
 // Runnable directly (`node src/jobs/checkAlerts.js`) for an external
 // OS-level cron/systemd timer, exactly like the PHP script it replaces.
+/** Records each run for Settings › Scheduled jobs (owner request 2 Dec 2026). */
+function run(...args) {
+  return require('../services/scheduledJobs').track('check_alerts', () => runJob(...args),
+    (n) => `[check_alerts] created ${n} notification(s).`); // the same line the job prints
+}
+
 if (require.main === module) {
   run()
     .then((created) => {

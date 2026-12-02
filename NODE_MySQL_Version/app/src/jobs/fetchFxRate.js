@@ -16,8 +16,13 @@ const db = require('../config/db');
 const logger = require('../helpers/logger');
 const fxRateService = require('../services/fxRateService');
 
-async function run() {
+async function runJob() {
   return fxRateService.fetchDaily();
+}
+
+/** Records each run for Settings › Scheduled jobs (owner request 2 Dec 2026). */
+function run(...args) {
+  return require('../services/scheduledJobs').track('fetch_fx_rate', () => runJob(...args));
 }
 
 if (require.main === module) {
