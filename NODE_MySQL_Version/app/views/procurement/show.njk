@@ -61,6 +61,12 @@
 </div>
 {% endif %}
 
+{% if r.awarded_quote_id !== null and (r.price_limit_inr === null or r.price_limit_inr === undefined) and r.above_price_limit == 1 %}{# D-448: no limit could be worked out #}
+<div class="card page-wide" data-price-limit data-no-limit>
+  <h2>Price limit for this order</h2>
+  <p><b class="text-danger">No price limit could be worked out for this line — needs MD / ED approval before the Supplier PO.</b>{% if seesLimits %} Check the negotiated price (₹{{ r.awarded_unit_price_inr | inr }} per unit) against the line's selling price before approving (D-448).{% endif %}</p>
+</div>
+{% endif %}
 {% if r.awarded_quote_id !== null and r.price_limit_inr !== null and r.price_limit_inr !== undefined %}{# D-441 point 7(b): the price limit — its figure only for See purchase limits #}
 <div class="card page-wide" data-price-limit>
   <h2>Price limit for this order</h2>

@@ -217,15 +217,17 @@ final class PurchasingController
         if ($priceCheck['above']) {
             foreach (\App\Repositories\PermissionRepository::usersWithPermission('see_purchase_limits') as $__uid) {
                 \App\Repositories\NotificationRepository::create((int) $__uid, null, 'purchase_above_limit', (int) $r['order_id'],
-                    "Purchase PR-{$r['id']}: {$quote['supplier_legal_name']} at ₹" . number_format((float) $quote['unit_price_inr'], 2) . ' per unit is above the price limit (₹'
-                    . number_format((float) $priceCheck['limit'], 2) . ') — it waits for your approval (D-441).');
+                    "Purchase PR-{$r['id']}: {$quote['supplier_legal_name']} at ₹" . number_format((float) $quote['unit_price_inr'], 2) . ' per unit '
+                    . ($priceCheck['no_limit'] ? 'has no price limit — none could be worked out for this order line (D-448)' : 'is above the price limit (₹' . number_format((float) $priceCheck['limit'], 2) . ')')
+                    . ' — it waits for your approval (D-441).');
             }
         }
         AuditLogRepository::log((int) $user['id'], 'PURCHASE_AWARDED', 'purchase_requirements', (int) $r['id'], 'awarded_quote_id', $r['awarded_quote_id'] !== null ? (string) $r['awarded_quote_id'] : null,
             "{$quote['supplier_legal_name']} ₹" . number_format($value, 2) . ($needsApproval ? ' (waiting for approval)' : ''));
         Flash::set('success', "Awarded to {$quote['supplier_legal_name']} for ₹" . \App\Helpers\MoneyFormat::indian($value, 2) . '. '
-            . ($priceCheck['above'] ? 'Above the limit — it needs MD / ED approval before the Supplier PO.'
-                : ($needsApproval ? 'It is above your approval limit and waits for an approver.' : 'Approved — within your approval limit.')));
+            . ($priceCheck['no_limit'] ? 'No price limit could be worked out for this line — it needs MD / ED approval before the Supplier PO.'
+                : ($priceCheck['above'] ? 'Above the limit — it needs MD / ED approval before the Supplier PO.'
+                : ($needsApproval ? 'It is above your approval limit and waits for an approver.' : 'Approved — within your approval limit.'))));
         self::back((int) $r['id']);
     }
 
@@ -297,7 +299,7 @@ final class PurchasingController
             return;
         }
         AuditLogRepository::log((int) $user['id'], $__above ? 'PURCHASE_APPROVED_ABOVE_LIMIT' : 'PURCHASE_APPROVED', 'purchase_requirements', (int) $r['id'], null, null,
-            "{$r['awarded_supplier_name']} ₹" . number_format($value, 2) . ($__above ? ' (limit ₹' . number_format((float) $r['price_limit_inr'], 2) . ' per unit)' : ''), $__above ? $__reason : null);
+            "{$r['awarded_supplier_name']} ₹" . number_format($value, 2) . ($__above ? ($r['price_limit_inr'] !== null ? ' (limit ₹' . number_format((float) $r['price_limit_inr'], 2) . ' per unit)' : ' (no price limit could be worked out, D-448)') : ''), $__above ? $__reason : null);
         if ((int) $r['awarded_by'] === (int) $user['id']) {
             // QA Round 8, R8-N09: an award approved by the person who made it.
             AuditLogRepository::log((int) $user['id'], 'PURCHASE_AWARD_SELF_APPROVED', 'purchase_requirements', (int) $r['id'], null, null, null, 'Approved a purchase award they made themselves (Admin → Self-approval rules).');
