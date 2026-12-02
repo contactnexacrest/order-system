@@ -176,7 +176,7 @@ async function liveFigures(product, ctx, selection = null, lineThicknessMm = nul
     mRule = await markets.rule(market, Number(product.id), await require('./productSpecs').categoryIdFor(product));
     const m = markets.apply({ cost: Number(b.raw.cost), minimum: Number(b.raw.minimum), staff_floor: Number(b.raw.staff_floor),
       staff_quote: Number(b.raw.staff_floor) * (1 + Number(b.raw.buffer_pct) / 100), floor: Number(floor), quote: Number(quote) },
-    Number(mRule.price_pct), mRule.margin_pct);
+    Number(mRule.price_pct), mRule.margin_pct, markets.assocCut(ctx));
     [minimum, staffFloor, staffQuote, floor, quote] = [m.minimum, m.staff_floor, m.staff_quote, m.floor, m.quote];
   }
   return {

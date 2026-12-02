@@ -184,16 +184,32 @@ final class DestinationMarkets
      * @param array{cost: float, minimum: float, staff_floor: float, staff_quote: float, floor: float, quote: float} $raw
      * @return array{minimum: float, staff_floor: float, staff_quote: float, floor: float, quote: float, held: array<string,bool>}
      */
-    public static function apply(array $raw, float $pricePct, ?float $marginPct): array
+    public static function apply(array $raw, float $pricePct, ?float $marginPct, ?array $assoc = null): array
     {
         $min = $marginPct !== null ? $raw['cost'] / (1 - $marginPct / 100) : $raw['minimum'];
+        // D-444 (2 Dec 2026, owner "option B"): an associate's price is held at the market minimum PLUS his commission
+        // (minimum ÷ (1 − commission %), or + a fixed amount), so NexaCrest keeps the full minimum after paying it.
+        $assocMin = $assoc === null ? $min : (isset($assoc['add']) ? $min + (float) $assoc['add'] : $min / (1 - (float) $assoc['pct'] / 100));
         $out = ['minimum' => PricingEngine::round2($min), 'held' => []];
         foreach (['staff_floor', 'staff_quote', 'floor', 'quote'] as $k) {
+            $hold = in_array($k, ['floor', 'quote'], true) ? $assocMin : $min;
             $moved = $raw[$k] * (1 + $pricePct / 100);
-            $out['held'][$k] = $moved < $min - 0.000001;
-            $out[$k] = PricingEngine::round2(max($moved, $min));
+            $out['held'][$k] = $moved < $hold - 0.000001;
+            $out[$k] = PricingEngine::round2(max($moved, $hold));
         }
         return $out;
+    }
+
+    /** D-444: what an associate's commission takes from the price — the % the price includes, else his %, else a fixed amount; null for staff. */
+    public static function assocCut(array $ctx): ?array
+    {
+        if (($ctx['level'] ?? null) === null) {
+            return null;
+        }
+        if (($ctx['level']['kind'] ?? 'pct') !== 'pct') {
+            return ['add' => (float) $ctx['level']['value']];
+        }
+        return ['pct' => ($ctx['included_pct'] ?? null) !== null ? (float) $ctx['included_pct'] : (float) $ctx['level']['value']];
     }
 
     /**
@@ -216,7 +232,7 @@ final class DestinationMarkets
             $r = self::rule($code, (int) $product['id'], $category);
             $x = self::apply(['cost' => (float) $raw['cost'], 'minimum' => (float) $raw['minimum'], 'staff_floor' => (float) $raw['staff_floor'],
                 'staff_quote' => $staffQuoteRaw, 'floor' => (float) ($assoc['floor'] ?? $raw['staff_floor']), 'quote' => (float) ($assoc['quote'] ?? $staffQuoteRaw)],
-                (float) $r['price_pct'], $r['margin_pct']);
+                (float) $r['price_pct'], $r['margin_pct'], $inc !== null ? ['pct' => (float) $inc] : null);
             $out[] = ['code' => $code, 'name' => (string) $m['name'], 'price_pct' => (float) $r['price_pct'], 'price_from' => $r['price_from'],
                 'margin_pct' => $r['margin_pct'], 'margin_from' => $r['margin_from'], 'minimum' => $x['minimum'],
                 'staff_quote' => $x['staff_quote'], 'staff_floor' => $x['staff_floor'],

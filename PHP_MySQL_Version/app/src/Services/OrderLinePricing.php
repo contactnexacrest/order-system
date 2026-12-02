@@ -215,7 +215,7 @@ final class OrderLinePricing
             $mRule = DestinationMarkets::rule($market, (int) $product['id'], ProductSpecs::categoryIdFor($product));
             $m = DestinationMarkets::apply(['cost' => (float) $b['raw']['cost'], 'minimum' => (float) $b['raw']['minimum'],
                 'staff_floor' => (float) $b['raw']['staff_floor'], 'staff_quote' => (float) $b['raw']['staff_floor'] * (1 + (float) $b['raw']['buffer_pct'] / 100),
-                'floor' => (float) $floor, 'quote' => (float) $quote], (float) $mRule['price_pct'], $mRule['margin_pct']);
+                'floor' => (float) $floor, 'quote' => (float) $quote], (float) $mRule['price_pct'], $mRule['margin_pct'], DestinationMarkets::assocCut($ctx));
             [$minimum, $staffFloor, $staffQuote, $floor, $quote] = [$m['minimum'], $m['staff_floor'], $m['staff_quote'], $m['floor'], $m['quote']];
         }
         return [
