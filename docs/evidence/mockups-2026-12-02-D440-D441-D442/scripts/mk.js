@@ -244,6 +244,7 @@ add({ id: 'B10', who: 'md', url: '/reports', title: 'Reports › Prices by desti
       + '<tr><td>Value</td><td>−10</td><td class="num">12</td><td class="num">6</td><td class="num">3</td><td class="num">67%</td><td class="num">5</td><td class="num">2</td><td class="num">2</td></tr></table>'
       + '<p class="help-line">Many lines at the minimum in a market = that % is too low for our costs; a low win rate = it may be too high. Per associate: share of Gulf / Value orders and destinations changed after the quote.</p>');` });
 
+const NEWB = require('./newB.js'); for (let i = 0; i < M.length; i++) if (NEWB[M[i].id]) M[i] = NEWB[M[i].id];
 module.exports = M;
 
 // ---------------- run ----------------
@@ -259,7 +260,7 @@ if (require.main === module) (async () => {
       await ctx.addCookies(cookies[m.who]); const p = await ctx.newPage();
       await p.goto(m.url, { waitUntil: 'load' });
       await p.addScriptTag({ content: HELPERS });
-      await p.evaluate(() => { MK.css(); document.querySelectorAll('details').forEach((d) => { d.open = true; }); });
+      await p.evaluate(() => { MK.css(); document.querySelectorAll('details').forEach((d) => { d.open = true; }); document.querySelectorAll('body *').forEach((e) => { const ps = getComputedStyle(e).position; if (ps === 'sticky' || ps === 'fixed') e.style.position = 'static'; }); });
       if (phase === 'after') await p.evaluate(m.after);
       await p.evaluate(`MK.crop(${m.crop})`);
       const el = p.locator('[data-mkcrop]');
