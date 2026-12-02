@@ -657,3 +657,18 @@ out of date in the places listed in the A–F check table above.
 - **F02** (what the MD and staff see) and **B09** (MD/ED): the associate page has the new "Top rate and new clients" box;
   Associates › Commission settings has "Keeping the top rate" and the highest % allowed.
 - The one-page terms sheet (docs/associates/associate-terms-sheet-2026-12.pdf) already states the new terms.
+
+## D-441 built 2 Dec 2026 — videos that no longer match (owner to decide; not re-recorded)
+
+- **Client / order forms** (any video that adds or edits a client or creates an order, e.g. the Stage 1 videos and A01): the
+  Country of Destination is now a required drop-down; New Order and Edit order details have their own country.
+- **B09-2** (MD price approval page): new "Switch line N to the … market" choice and the "If you approve this price" box.
+- **A01-2** (pricing overview) and the product pricing videos: new menu Pricing › Destination markets; the product page has a
+  "Destination markets" table and its own % / margin form; the category Rules tab has the category's market form.
+- **Procurement videos** (award and approval): an award above the order's price limit now says "Above the limit — it needs
+  MD / ED approval"; the MD / ED see "Approve anyway" (with a reason) and "Ask to renegotiate".
+- **Stage 7 video** (Confirm BL Issued): three new fields (country / port of discharge, consignee country) and the
+  destination-check notice.
+- **Associate portal order page** videos (F01 / C03): a new "This order's price and your commission" table on orders sold
+  below the normal price.
+- New report Reports › Prices by destination market (not in any video yet).
