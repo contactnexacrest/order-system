@@ -63,6 +63,14 @@ Starting limits (change them in **Users & roles › Departments → Edit**):
 | Procurement Director, MD/ED | no limit |
 | Procurement Manager with no limit set | ₹0 (waits for an approver) |
 
+**Purchase price limit (D-441, 2 Dec 2026).** A requirement raised for an order line has a **price limit**:
+the highest supplier price that keeps that line's margin at its selling price. Procurement does **not** see
+the figure. An award above it says "Above the limit — it needs MD / ED approval before the Supplier PO",
+waits for approval and notifies the MD / ED (permission **See purchase limits**); only they may approve it —
+**Approve anyway** (with a reason, kept in the Audit Log) or **Ask to renegotiate** (the award is cleared, the
+quotes stay, and whoever awarded it is told to get a lower price and record the new quote). They see the negotiated price, the limit and how much it is over on the requirement page; everyone else sees
+only "Above the limit" or "Within the limit ✓".
+
 ## 5. Receipt and quality check
 
 When the goods arrive, record the quantity received, the date and the

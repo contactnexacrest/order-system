@@ -1032,6 +1032,7 @@ app.get('/procurement/suppliers', requireAuth, requirePermission('manage_purchas
 app.get('/procurement/:id', requireAuth, requirePermissionAny(['manage_purchasing', 'approve_purchases']), asyncHandler(purchasingController.show));
 app.post('/procurement/:id/quotes', requireAuth, requirePermission('manage_purchasing'), verifyCsrf, asyncHandler(purchasingController.addQuote));
 app.post('/procurement/:id/award', requireAuth, requirePermission('manage_purchasing'), verifyCsrf, asyncHandler(purchasingController.award));
+app.post('/procurement/:id/renegotiate', requireAuth, requirePermission('see_purchase_limits'), verifyCsrf, asyncHandler(purchasingController.askRenegotiate)); // D-441
 app.post('/procurement/:id/approve', requireAuth, requirePermission('approve_purchases'), verifyCsrf, asyncHandler(purchasingController.approve));
 app.post('/procurement/:id/receive', requireAuth, requirePermission('manage_purchasing'), verifyCsrf, asyncHandler(purchasingController.receive));
 app.post('/procurement/:id/cancel', requireAuth, requirePermission('manage_purchasing'), verifyCsrf, asyncHandler(purchasingController.cancel));

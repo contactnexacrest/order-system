@@ -524,6 +524,7 @@ $router->get('/procurement/suppliers', [$purchasing, 'suppliers'], [SessionAuth:
 $router->get('/procurement/{id}', [$purchasing, 'show'], [SessionAuth::required(), PermissionCheck::requiresAny(['manage_purchasing', 'approve_purchases'])]);
 $router->post('/procurement/{id}/quotes', [$purchasing, 'addQuote'], [SessionAuth::required(), PermissionCheck::requires('manage_purchasing'), CsrfCheck::verify()]);
 $router->post('/procurement/{id}/award', [$purchasing, 'award'], [SessionAuth::required(), PermissionCheck::requires('manage_purchasing'), CsrfCheck::verify()]);
+$router->post('/procurement/{id}/renegotiate', [$purchasing, 'askRenegotiate'], [SessionAuth::required(), PermissionCheck::requires('see_purchase_limits'), CsrfCheck::verify()]); // D-441
 $router->post('/procurement/{id}/approve', [$purchasing, 'approve'], [SessionAuth::required(), PermissionCheck::requires('approve_purchases'), CsrfCheck::verify()]);
 $router->post('/procurement/{id}/receive', [$purchasing, 'receive'], [SessionAuth::required(), PermissionCheck::requires('manage_purchasing'), CsrfCheck::verify()]);
 $router->post('/procurement/{id}/cancel', [$purchasing, 'cancel'], [SessionAuth::required(), PermissionCheck::requires('manage_purchasing'), CsrfCheck::verify()]);

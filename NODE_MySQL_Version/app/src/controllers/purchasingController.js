@@ -213,6 +213,34 @@ async function award(req, res) {
   res.redirect(back);
 }
 
+/**
+ * D-441 point 7(b): the MD / ED send an award above the price limit back to procurement — "Ask to renegotiate".
+ * The award is cleared (the quotes stay), whoever awarded it is told; a lower quote can then be recorded and awarded.
+ */
+async function askRenegotiate(req, res) {
+  const r = await requirement(req, res);
+  if (!r) return;
+  const back = `/procurement/${r.id}`;
+  if (r.status !== 'awarded' || Number(r.above_price_limit || 0) !== 1) {
+    fail(req, res, 'Only an award above the price limit, still waiting for approval, can be sent back to renegotiate.', back);
+    return;
+  }
+  const note = String(req.body.note ?? '').trim();
+  if (len(note) > 300) {
+    fail(req, res, 'Keep the note under 300 characters.', back);
+    return;
+  }
+  await require('../config/db').execute(`UPDATE purchase_requirements SET status = 'quoted', awarded_quote_id = NULL, awarded_by = NULL, awarded_at = NULL, approval_needed = 0,
+          price_limit_inr = NULL, above_price_limit = 0 WHERE id = :id AND status = 'awarded'`, { id: Number(r.id) });
+  if (r.awarded_by !== null && r.awarded_by !== undefined) {
+    await require('../repositories/notificationRepository').create(Number(r.awarded_by), null, 'purchase_renegotiate', Number(r.order_id),
+      `Purchase PR-${r.id}: the price agreed with ${r.awarded_supplier_name} is above the limit for this order — please renegotiate and record the new quote.${note !== '' ? ` Note: ${note}` : ''}`);
+  }
+  await auditLogRepository.log(req.user.id, 'PURCHASE_RENEGOTIATE_ASKED', 'purchase_requirements', r.id, 'awarded_quote_id', String(r.awarded_quote_id), null, note !== '' ? note : null);
+  flash.set(req, 'success', `PR-${r.id} sent back to renegotiate — the award is cleared and procurement has been told.`);
+  res.redirect(back);
+}
+
 async function approve(req, res) {
   const r = await requirement(req, res);
   if (!r) return;
@@ -227,12 +255,20 @@ async function approve(req, res) {
     fail(req, res, refusal, back);
     return;
   }
+  // D-441 point 7(b): "Approve anyway" above the price limit needs a reason (kept in the Audit Log).
+  const above = Number(r.above_price_limit || 0) === 1;
+  const reason = String(req.body.reason ?? '').trim();
+  if (above && (len(reason) < MIN_LENGTH || len(reason) > 500)) {
+    fail(req, res, `Give the reason for approving above the price limit (at least ${MIN_LENGTH} characters) — it is kept in the Audit Log.`, back);
+    return;
+  }
   if (!(await purchasingRepository.approve(r.id, req.user.id))) {
     flash.set(req, 'error', 'This purchase has just been approved by someone else — nothing changed.');
     res.redirect(`/procurement/${r.id}`);
     return;
   }
-  await auditLogRepository.log(req.user.id, 'PURCHASE_APPROVED', 'purchase_requirements', r.id, null, null, `${r.awarded_supplier_name} ₹${fmt(value)}`);
+  await auditLogRepository.log(req.user.id, above ? 'PURCHASE_APPROVED_ABOVE_LIMIT' : 'PURCHASE_APPROVED', 'purchase_requirements', r.id, null, null,
+    `${r.awarded_supplier_name} ₹${fmt(value)}${above ? ` (limit ₹${fmt(r.price_limit_inr)} per unit)` : ''}`, above ? reason : null);
   if (Number(r.awarded_by) === Number(req.user.id)) {
     await auditLogRepository.log(req.user.id, 'PURCHASE_AWARD_SELF_APPROVED', 'purchase_requirements', r.id, null, null, null, 'Approved a purchase award they made themselves (Admin → Self-approval rules).');
   }
@@ -287,4 +323,4 @@ async function suppliers(req, res) {
   res.renderView('procurement/suppliers', { rows: await purchasingRepository.supplierPerformance() }, 'layout/base');
 }
 
-module.exports = { raise, queue, show, addQuote, award, approve, receive, cancel, suppliers };
+module.exports = { raise, queue, show, addQuote, award, askRenegotiate, approve, receive, cancel, suppliers };

@@ -80,7 +80,14 @@
 {% if r.status == 'awarded' %}
 <div class="card page-wide">
   <h2>Approval</h2>
-  {% if approvalRefusal == null %}
+  {% if approvalRefusal == null and r.above_price_limit == 1 %}{# D-441 point 7(b): above the price limit #}
+    <form method="post" action="/procurement/{{ r.id }}/approve" data-approve-anyway><input type="hidden" name="_csrf" value="{{ csrfToken }}">
+      <label>Reason for approving above the limit * <small class="muted">(Audit Log)</small><textarea name="reason" rows="2" required minlength="{{ minReasonLength }}" maxlength="500" placeholder="e.g. Only supplier with this block; the buyer's date cannot move"></textarea></label>
+      <button type="submit" class="btn-sm btn-success">Approve anyway</button></form>
+    <form method="post" action="/procurement/{{ r.id }}/renegotiate" data-ask-renegotiate><input type="hidden" name="_csrf" value="{{ csrfToken }}">
+      <label>Note for procurement <small class="muted">(optional)</small><input type="text" name="note" maxlength="300" placeholder="e.g. Ask for ₹200 less per unit"></label>
+      <button type="submit" class="btn-sm">Ask to renegotiate</button></form>
+  {% elif approvalRefusal == null %}
     <form method="post" action="/procurement/{{ r.id }}/approve"><input type="hidden" name="_csrf" value="{{ csrfToken }}"><button type="submit" class="btn-sm btn-success">Approve this purchase</button></form>
   {% else %}
     <p class="muted">{{ approvalRefusal }}</p>

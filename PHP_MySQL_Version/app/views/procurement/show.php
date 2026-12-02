@@ -83,7 +83,14 @@ $inr = static fn ($v): string => '&#8377;' . \App\Helpers\MoneyFormat::indian((f
 <?php if ($r['status'] === 'awarded'): ?>
 <div class="card page-wide">
   <h2>Approval</h2>
-  <?php if ($approvalRefusal === null): ?>
+  <?php if ($approvalRefusal === null && (int) ($r['above_price_limit'] ?? 0) === 1): // D-441 point 7(b): above the price limit ?>
+    <form method="post" action="/procurement/<?= (int) $r['id'] ?>/approve" data-approve-anyway><?= Csrf::field() ?>
+      <label>Reason for approving above the limit * <small class="muted">(Audit Log)</small><textarea name="reason" rows="2" required minlength="<?= \App\Helpers\ReasonValidator::MIN_LENGTH ?>" maxlength="500" placeholder="e.g. Only supplier with this block; the buyer's date cannot move"></textarea></label>
+      <button type="submit" class="btn-sm btn-success">Approve anyway</button></form>
+    <form method="post" action="/procurement/<?= (int) $r['id'] ?>/renegotiate" data-ask-renegotiate><?= Csrf::field() ?>
+      <label>Note for procurement <small class="muted">(optional)</small><input type="text" name="note" maxlength="300" placeholder="e.g. Ask for ₹200 less per unit"></label>
+      <button type="submit" class="btn-sm">Ask to renegotiate</button></form>
+  <?php elseif ($approvalRefusal === null): ?>
     <form method="post" action="/procurement/<?= (int) $r['id'] ?>/approve"><?= Csrf::field() ?><button type="submit" class="btn-sm btn-success">Approve this purchase</button></form>
   <?php else: ?>
     <p class="muted"><?= htmlspecialchars($approvalRefusal) ?></p>

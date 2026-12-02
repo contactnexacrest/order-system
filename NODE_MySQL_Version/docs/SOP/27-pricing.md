@@ -169,6 +169,39 @@ The D-240 reference selling price, its note settings and its order-level discoun
 are gone; a product keeps only its **selling unit** (Products → edit). Zoho items now go with
 rate 0.
 
+## Prices by destination market (D-441, 2 Dec 2026)
+
+The same product sells at different prices in different countries. Why the bands were chosen: **Pricing ›
+Destination markets › Why these %** (the research report).
+
+1. **Markets** (Pricing › Destination markets, MD / ED; changing needs "Manage pricing" and a reason):
+   **Premium +10 %**, **Standard 0**, **Gulf −5 %**, **Value −10 %**. Each market may have **its own
+   margin** (empty = the Standard margin, never below the **lowest margin allowed**, 5 %). A review moves a
+   market by at most 5 points. Click **How price % and margin % work together** for a worked example and a
+   small calculator.
+2. **Category and product.** A main category (its Rules tab) and a product (its Pricing tab) may set their
+   own % and margin per market; empty = the level above (company → category → product). A sub-category
+   follows its main category. The product page shows the product's prices in every market.
+3. **Countries** (Pricing › Destination markets › Countries): each of the 220 countries is in one market
+   (World Bank income group + the owner's lists). The MD / ED may move a country, with a reason.
+4. **Country of destination** is chosen from the list: required on the client, and each order may have its
+   own (e.g. a buyer in Pakistan shipping to the USA). The order's country decides the market of its prices;
+   an approved Quotation fixes them.
+5. **Order lines** show the price check for that market. With **Offer a market choice on quotations** on
+   (off by default), each line has a **Market** drop-down (empty = from the country).
+6. **At approval** (MD / ED): when a cheaper market's range holds the asked price, the page offers
+   **Switch line N to the <market> market** (default) — the line is then priced from that market and needs
+   no approval; make sure the line's specification states the grade / selection actually shipped. The box
+   **If you approve this price** shows the associate commission, team-incentive reserve, company profit and
+   purchase limit at the normal and at the asked price.
+7. **What a lower price costs you.** Staff see their own team-incentive share on the order (Products card);
+   the associate sees his commission at the normal and at the agreed price on the portal order page.
+8. **Purchase limit** — see [Chapter 22](./22-procurement.md) §4. **Bill of Lading check** — see
+   [Stage 7](./07-stage7-packing-bl.md) (a warning only; the order goes on).
+9. **Monthly review**: Reports › **Prices by destination market** (MD / ED): quotes, won / lost, win rate,
+   lines at the minimum, switches and destination changes per market, and Gulf / Value orders per
+   associate. Full reset every July with the new World Bank list.
+
 ## Prices in other units (D-339, 12 Nov 2026)
 
 The product page has a read-only card **Prices in other units**: for each
