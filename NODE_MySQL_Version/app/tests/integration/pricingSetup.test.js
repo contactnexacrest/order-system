@@ -212,7 +212,9 @@ describe('Pricing setup (D-245, P1)', () => {
   it('commission levels and ladder', async () => {
     const agent = await login(await user('Managing Director'));
     const from = '/pricing/commission-levels';
-    expect(await post(agent, from, '/pricing/commission-levels', { name: 'Level 5', kind: 'pct', value: '12' })).toBe('Level "Level 5" added.');
+    // D-442 (2 Dec 2026): no level above the highest commission % allowed (10 %).
+    expect(await post(agent, from, '/pricing/commission-levels', { name: 'Level 5', kind: 'pct', value: '12' })).toContain('highest commission % allowed');
+    expect(await post(agent, from, '/pricing/commission-levels', { name: 'Level 5', kind: 'pct', value: '9' })).toBe('Level "Level 5" added.');
     const id = Number((await db.queryOne("SELECT id FROM commission_levels WHERE name = 'Level 5'")).id);
     expect(await post(agent, from, '/pricing/commission-levels', { name: 'Level 5', kind: 'pct', value: '3' })).toBe('A level called "Level 5" already exists.');
     expect(await post(agent, from, '/pricing/commission-levels', { name: 'Level 6', kind: 'pct', value: '60' })).toContain('up to 50');
