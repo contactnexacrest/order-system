@@ -7049,7 +7049,8 @@ CREATE TABLE destination_market_overrides (
   UNIQUE KEY uq_destination_market_override (scope, scope_id, market)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
 -- D-441 (2 Dec 2026): the destination market used when the line's price was set (recorded like D-374, never read back).
-ALTER TABLE order_products ADD COLUMN market_code VARCHAR(20) NULL, ADD COLUMN market_price_pct DECIMAL(6,2) NULL, ADD COLUMN market_margin_pct DECIMAL(5,2) NULL;
+ALTER TABLE order_products ADD COLUMN market_code VARCHAR(20) NULL, ADD COLUMN market_price_pct DECIMAL(6,2) NULL, ADD COLUMN market_margin_pct DECIMAL(5,2) NULL,
+  ADD COLUMN market_choice VARCHAR(20) NULL; -- market_choice: chosen on the quotation or switched at approval (used); market_code/_pct: recorded only
 -- D-441: the Bill of Lading destination check (a warning only).
 ALTER TABLE order_shipping ADD COLUMN bl_discharge_country VARCHAR(100) NULL, ADD COLUMN bl_discharge_port VARCHAR(150) NULL,
   ADD COLUMN bl_consignee_country VARCHAR(100) NULL, ADD COLUMN destination_kept_by BIGINT UNSIGNED NULL,
