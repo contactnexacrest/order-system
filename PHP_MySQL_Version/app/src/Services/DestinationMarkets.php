@@ -160,6 +160,35 @@ final class DestinationMarkets
         return $out;
     }
 
+    /**
+     * D-441 (mockup B2): the product's prices in every market, worked out from its Standard build-up. Associate prices use
+     * the % the company includes in a client's price (D-410: "A fixed %" / "Starting rate"); null when that is the ladder rate.
+     *
+     * @param array<string,mixed> $build PricingEngine::build() (with 'raw')
+     * @return list<array<string,mixed>>
+     */
+    public static function productTable(array $product, array $build): array
+    {
+        $raw = $build['raw'];
+        $staffQuoteRaw = (float) $raw['staff_floor'] * (1 + (float) $raw['buffer_pct'] / 100);
+        $rule = AssociateRules::companyPriceRule();
+        $inc = $rule['rule'] === 'fixed' ? (float) $rule['pct'] : ($rule['rule'] === 'starting' ? AssociateRules::companyIncludedPct(['kind' => 'pct', 'value' => 0]) : null);
+        $assoc = $inc !== null ? PricingEngine::associateIncluded($raw, $inc, $inc) : null;
+        $category = ProductSpecs::categoryIdFor($product);
+        $out = [];
+        foreach (self::markets() as $code => $m) {
+            $r = self::rule($code, (int) $product['id'], $category);
+            $x = self::apply(['cost' => (float) $raw['cost'], 'minimum' => (float) $raw['minimum'], 'staff_floor' => (float) $raw['staff_floor'],
+                'staff_quote' => $staffQuoteRaw, 'floor' => (float) ($assoc['floor'] ?? $raw['staff_floor']), 'quote' => (float) ($assoc['quote'] ?? $staffQuoteRaw)],
+                (float) $r['price_pct'], $r['margin_pct']);
+            $out[] = ['code' => $code, 'name' => (string) $m['name'], 'price_pct' => (float) $r['price_pct'], 'price_from' => $r['price_from'],
+                'margin_pct' => $r['margin_pct'], 'margin_from' => $r['margin_from'], 'minimum' => $x['minimum'],
+                'staff_quote' => $x['staff_quote'], 'staff_floor' => $x['staff_floor'],
+                'assoc_quote' => $assoc !== null ? $x['quote'] : null, 'assoc_floor' => $assoc !== null ? $x['floor'] : null, 'held' => $x['held']];
+        }
+        return $out;
+    }
+
     /** "+10%" / "0%" / "−5%". */
     public static function pctLabel(float $pct): string
     {

@@ -109,6 +109,7 @@
         { "label": "Specifications (HS)", "href": "/products/hs-specifications", "when": { "any": ["view_price_buildup", "manage_pricing"] } },
         { "label": "Pricing", "children": [
           { "label": "Commission levels and ladder", "href": "/pricing/commission-levels", "when": { "any": ["view_price_buildup", "manage_pricing", "manage_associate_rules"] } },
+          { "label": "Destination markets", "href": "/pricing/markets", "when": { "any": ["view_price_buildup", "manage_pricing"] } },
           { "label": "Specifications", "href": "/pricing/specifications", "when": { "any": ["view_price_buildup", "manage_pricing"] } },
           { "label": "Forms of stone", "href": "/pricing/forms", "when": { "any": ["view_price_buildup", "manage_pricing"] } }
         ] },

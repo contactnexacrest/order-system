@@ -1288,6 +1288,14 @@ $router->post('/sales-targets/settings', [$salesTargets, 'saveSettings'], [Sessi
 $router->post('/sales-targets/person/{id}', [$salesTargets, 'savePerson'], [SessionAuth::required(), PermissionCheck::requires('manage_sales_targets'), ReportAccessCheck::requires('sales_targets', 'all'), CsrfCheck::verify()]);
 $router->post('/sales-targets/associate/{id}', [$salesTargets, 'saveAssociate'], [SessionAuth::required(), PermissionCheck::requires('manage_sales_targets'), ReportAccessCheck::requires('sales_targets', 'all'), CsrfCheck::verify()]);
 $router->post('/sales-targets/credit/{orderId}', [$salesTargets, 'moveCredit'], [SessionAuth::required(), PermissionCheck::requires('manage_sales_targets'), ReportAccessCheck::requires('sales_targets', 'all'), CsrfCheck::verify()]);
+// Owner decision D-441 (27 Nov / 2 Dec 2026): Pricing › Destination markets (view: MD / ED; changes: Manage pricing).
+$destMarkets = new \App\Controllers\DestinationMarketController();
+$router->get('/pricing/markets', [$destMarkets, 'index'], [SessionAuth::required(), PermissionCheck::requiresAny(['view_price_buildup', 'manage_pricing'])]);
+$router->post('/pricing/markets', [$destMarkets, 'save'], [SessionAuth::required(), PermissionCheck::requires('manage_pricing'), CsrfCheck::verify()]);
+$router->get('/pricing/markets/countries', [$destMarkets, 'countries'], [SessionAuth::required(), PermissionCheck::requiresAny(['view_price_buildup', 'manage_pricing'])]);
+$router->post('/pricing/markets/countries', [$destMarkets, 'saveCountry'], [SessionAuth::required(), PermissionCheck::requires('manage_pricing'), CsrfCheck::verify()]);
+$router->post('/pricing/markets/override', [$destMarkets, 'saveOverride'], [SessionAuth::required(), PermissionCheck::requires('manage_pricing'), CsrfCheck::verify()]);
+$router->get('/pricing/markets/research', [$destMarkets, 'research'], [SessionAuth::required(), PermissionCheck::requiresAny(['view_price_buildup', 'manage_pricing'])]);
 $router->get('/pricing/commission-levels', [$pricing, 'levels'], [SessionAuth::required(), PermissionCheck::requiresAny(['view_price_buildup', 'manage_pricing', 'manage_associate_rules'])]);
 $router->post('/pricing/commission-levels', [$pricing, 'addLevel'], [SessionAuth::required(), PermissionCheck::requires('manage_associate_rules'), CsrfCheck::verify()]);
 $router->post('/pricing/commission-levels/{id}', [$pricing, 'updateLevel'], [SessionAuth::required(), PermissionCheck::requires('manage_associate_rules'), CsrfCheck::verify()]);
