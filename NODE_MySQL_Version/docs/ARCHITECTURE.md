@@ -232,7 +232,7 @@ Names only, so nothing is missing; what each main one does is in the sections ab
 
 ## Appendix: every table in `docs/schema.sql` (checked 2 Dec 2026)
 
-The first live install creates exactly these **227 tables** from `docs/schema.sql`, then fills the reference data from `docs/seed.sql` (no migration, D-241). Grouped by the schema file's own sections; the table above explains the main ones.
+The first live install creates exactly these **228 tables** from `docs/schema.sql`, then fills the reference data from `docs/seed.sql` (no migration, D-241). Grouped by the schema file's own sections; the table above explains the main ones.
 
 - **A — CONFIGURATION / COMPANY:** `company_settings`, `ports`, `port_routes`, `incoterms`, `currencies`, `payment_presets`, `document_types`, `document_sections`, `tc_clauses`, `tc_clause_documents`, `email_templates`, `watermark_settings`, `docx_generation_settings`, `file_upload_contexts`, `dropdown_options`
 - **B — AUTH / RBAC:** `roles`, `permissions`, `role_permissions`, `users`, `user_permissions`, `password_reset_tokens`, `login_attempts`, `rate_limit_hits`
@@ -287,5 +287,5 @@ The first live install creates exactly these **227 tables** from `docs/schema.sq
 - **11 NOV 2026 BUILD (D-280–D-312; live databases: `docs/migrations/2026-11-11b` … `e`):** `email_settings`, `compliance_alert_owners`, `associate_ladder_steps`, `vendor_bank_changes`, `catalog_supplier_thickness_prices`, `catalog_supplier_price_history`, `fx_rates`, `short_payment_requests`, `setup_checklist_ticks`
 - **12–13 NOV 2026 (D-337, D-342; live databases: `docs/migrations/2026-11-12d`, `2026-11-12h`):** `order_buyer_detail_requests`, `amendment_product_lines`
 - **7 NOV 2026 (D-265 login codes, D-266 SOP access, D-267 document images):** `document_image_blobs`, `login_remembered_browsers`, `sop_chapters`, `sop_role_chapters`, `sop_user_chapters`
-- **2 DEC 2026 (D-440 … D-445; live databases: `docs/migrations/2026-12-02a` … `g`):** `destination_markets`, `destination_countries`, `destination_market_overrides`
+- **2 DEC 2026 (D-440 … D-446; live databases: `docs/migrations/2026-12-02a` … `h`):** `destination_markets`, `destination_countries`, `destination_market_overrides`, `job_runs` (Scheduled jobs check, D-446)
 - **14 NOV – 1 DEC 2026 (sales targets D-378, report access D-379, forms of stone and Specifications (HS) D-382 … D-385, Commission Payment Advice D-410, brands for divisions D-431):** `sales_target_settings`, `sales_target_company`, `sales_targets`, `sales_target_credits`, `role_report_access`, `user_report_extras`, `product_forms`, `hs_specifications`, `product_hs_specifications`, `surface_finish_forms`, `associate_payment_advices`, `associate_brands`, `associate_brand_settings`, `associate_brand_ladder_steps`
