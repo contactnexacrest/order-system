@@ -44,7 +44,10 @@
       <tr><th>Address</th><td>{{ (a.address or '—') | nl2br }}</td></tr>
       <tr><th>Reports to</th><td>{{ rm.name if rm else '—' }}</td></tr>
       <tr><th>GST on commission</th><td>{% if a.gstin %}GST-registered — GST {{ commissionNow.gstText }}% is added on top of each commission once their tax invoice is on file{% else %}Not GST-registered — no GST on commission{% endif %}</td></tr>
-      <tr><th>Agreement</th><td>signed {{ (a.agreement_signed_on | shortDate) if a.agreement_signed_on else '—' }}, ends {{ (a.agreement_ends_on | shortDate) if a.agreement_ends_on else '—' }}{% if a.agreement_file_id %} · <a href="/associates/{{ id }}/agreement" class="small">Signed copy</a>{% endif %}</td></tr>
+      <tr><th>Agreement</th><td>signed {{ (a.agreement_signed_on | shortDate) if a.agreement_signed_on else '—' }}, ends {{ (a.agreement_ends_on | shortDate) if a.agreement_ends_on else '—' }}{% if a.agreement_file_id %} · <a href="/associates/{{ id }}/agreement" class="small">Signed copy</a>{% endif %}
+        {% if canPricing %}{# D-445: the Agreement / Addendum filled with this associate's details and commission terms #}
+          <br><span class="small" data-agreement-filled>Download filled: <a href="/associates/{{ id }}/agreement-filled?kind=agreement">Agreement</a> · <a href="/associates/{{ id }}/agreement-filled?kind=addendum">Addendum</a> <span class="muted">(Word — his ladder, highest rate, new-client target and minimum order filled in; other yellow fields at signing)</span></span>
+        {% endif %}</td></tr>
       <tr><th>Commission</th><td>
         {% if a.no_commission == 1 %}<b>No commission</b> (introductions only){% else %}
           On the FOB value of the goods, line by line, at the level fixed on each order when its Proforma Invoice is issued; earned once the buyer has paid in full,

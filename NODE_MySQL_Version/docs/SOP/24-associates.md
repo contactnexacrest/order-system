@@ -50,6 +50,11 @@ the same links, filters and actions, and switch to each other.
    foreign tax ID, address, **Reports to** (the staff member the associate
    reports to — for visibility only; it changes no commission), agreement dates and the
    signed agreement (PDF, with its signing date).
+   **The agreement to sign (D-445, 2 Dec 2026):** on the associate's page, **Download filled › Agreement**
+   (or **Addendum** for an associate who signed the earlier agreement) gives the Word file with his name,
+   contact, code, his commission ladder, the highest rate (10 %), his new-client target and the ₹13 lakh
+   minimum already filled in. Complete the remaining yellow fields (agreement no., dates, ID), print, sign,
+   and upload the signed PDF here. Only "Manage associate rules" (MD) sees the download; each download is logged.
 2. **Commission** (owner decision D-245 P3). Choose **Ladder** (the
    level follows the associate's counting orders) or **Fixed level** (one
    of the levels in Associates › Commission › Commission levels, e.g. 5 %). There

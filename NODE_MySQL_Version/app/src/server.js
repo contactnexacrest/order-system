@@ -1312,6 +1312,7 @@ app.post('/associates/:id/portal/invite', requireAuth, requirePermission('manage
 app.post('/associates/:id/portal/disable', requireAuth, requirePermission('manage_associates'), verifyCsrf, asyncHandler(associateAdminController.disablePortal));
 app.post('/associates/:id/code', requireAuth, requirePermission('manage_associates'), verifyCsrf, asyncHandler(associateAdminController.setCode));
 app.get('/associates/:id/view-as', requireAuth, requirePermission('manage_associates'), asyncHandler(associateAdminController.viewAs));
+app.get('/associates/:id/agreement-filled', requireAuth, requirePermission('manage_associates'), asyncHandler(associateAdminController.downloadFilledAgreement)); // D-445
 app.get('/associates/:id/agreement', requireAuth, requirePermission('manage_associates'), asyncHandler(associateAdminController.downloadAgreement));
 app.post('/associates/:id/clients', requireAuth, requirePermission('manage_associates'), verifyCsrf, asyncHandler(associateAdminController.linkClient));
 app.post('/associates/:id/clients/:clientId/unlink', requireAuth, requirePermission('manage_associates'), verifyCsrf, asyncHandler(associateAdminController.unlinkClient));
