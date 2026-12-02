@@ -99,7 +99,7 @@ final class DestinationMarkets
         if (!self::needsSecureTerms($country) || self::secureTerms($order)) {
             return null;
         }
-        return 'Value prices for ' . $country . ' need secure payment terms — an LC, or the balance paid before shipment (D-443). This order\'s payment terms are not, so its lines are priced as Standard. Change the payment terms to use Value prices.';
+        return 'Value prices for ' . $country . ' need secure payment terms — an LC, or the balance paid before shipment (D-443). This order\'s payment terms are not, so its lines are priced as Standard. To use Value prices, change the payment terms with a Payment Terms Amendment (balance before shipment, or an LC).';
     }
 
     /** The lowest margin any market may have (MD), default 5 %. */

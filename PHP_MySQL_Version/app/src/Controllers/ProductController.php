@@ -705,7 +705,7 @@ final class ProductController
         }
 
         if (!isset($_FILES['image']) || $_FILES['image']['error'] !== UPLOAD_ERR_OK) {
-            Flash::set('error', 'No file was uploaded, or the upload failed.');
+            Flash::set('error', \App\Services\FileUploadService::missingFileMessage('image')); // QA R11-N13: Node's wording for a file under another field
             header("Location: /products/{$productId}");
             return;
         }
