@@ -54,6 +54,26 @@ $__ref = (string) ($order['order_reference'] ?? ('#' . (int) $order['id']));
     <?php elseif (in_array($check['status'], OrderLinePricing::APPROVABLE, true)): ?>
       <form method="post" action="/orders/<?= (int) $order['id'] ?>/products/<?= (int) $line['id'] ?>/price-approval">
         <?= Csrf::field() ?>
+        <?php $__sw = $switch ?? null; $__l = $loss ?? null; // D-441 (mockup B6) ?>
+        <?php if ($__sw !== null): ?>
+          <fieldset data-market-switch><legend>How to approve</legend>
+            <label class="checkbox-label"><input type="radio" name="how" value="switch" checked> <b>Switch line <?= (int) $line['line_no'] ?> to the <?= htmlspecialchars($__sw['name']) ?> market</b> — its range (lowest <?= number_format($__sw['floor'], 2) ?> · quote <?= number_format($__sw['quote'], 2) ?> · minimum <?= number_format($__sw['minimum'], 2) ?>) holds the asked <?= number_format((float) $line['unit_price'], 2) ?>; commission and team incentive are then worked out from that market.</label>
+            <input type="hidden" name="switch_market" value="<?= htmlspecialchars($__sw['code']) ?>">
+            <label class="checkbox-label"><input type="radio" name="how" value="approve"> Keep this market and approve below the lowest price (D-440: the difference comes out of the commission on this line)</label>
+            <p class="help-line">A cheaper market goes with the grade / selection actually shipped — set it in the line's specification so the documents state it as shipped (D-441).</p>
+          </fieldset>
+        <?php endif; ?>
+        <?php if ($__l !== null): ?>
+          <table class="list" data-loss-box>
+            <caption><b>If you approve this price</b> <small class="muted">(line <?= (int) $line['line_no'] ?>, USD)</small></caption>
+            <tr><th></th><th class="num">At the normal price (<?= number_format($__l['normal_price'], 2) ?>)</th><th class="num">At <?= number_format($__l['asked_price'], 2) ?><?= $__l['switched'] ? ' (' . htmlspecialchars($__sw['name']) . ')' : '' ?></th><th class="num">Difference</th></tr>
+            <?php if ($__l['commission'] !== null): ?><tr><td>Associate commission</td><td class="num"><?= number_format($__l['commission'][0], 2) ?></td><td class="num"><?= number_format($__l['commission'][1], 2) ?></td><td class="num"><?= number_format($__l['commission'][1] - $__l['commission'][0], 2) ?></td></tr><?php endif; ?>
+            <tr><td>Team incentive reserve</td><td class="num"><?= number_format($__l['reserve'][0], 2) ?></td><td class="num"><?= number_format($__l['reserve'][1], 2) ?></td><td class="num"><?= number_format($__l['reserve'][1] - $__l['reserve'][0], 2) ?></td></tr>
+            <tr><td>Company profit</td><td class="num"><?= number_format($__l['profit'][0], 2) ?></td><td class="num"><?= number_format($__l['profit'][1], 2) ?></td><td class="num"><?= number_format($__l['profit'][1] - $__l['profit'][0], 2) ?></td></tr>
+            <?php if ($__l['limit_inr'] !== null): ?><tr><td>Purchase limit <small class="muted">(₹ per unit; MD / ED only)</small></td><td class="num"><?= $__l['supplier_inr'] !== null ? '₹' . \App\Helpers\MoneyFormat::indian($__l['supplier_inr'], 2) . ' normal' : '—' ?></td><td class="num">₹<?= \App\Helpers\MoneyFormat::indian($__l['limit_inr'], 2) ?></td><td class="num small">keeps the <?= htmlspecialchars(rtrim(rtrim(number_format($__l['limit_margin'], 2, '.', ''), '0'), '.')) ?>% margin</td></tr><?php endif; ?>
+          </table>
+          <p class="help-line">Each person sees only their own line: the associate his commission, staff their incentive share. Procurement does not see the limit — only "above the limit" if it buys above it.</p>
+        <?php endif; ?>
         <label>Reason *<textarea name="reason" rows="2" required minlength="10" maxlength="500" placeholder="e.g. Second container for a repeat buyer; matched a competitor offer"></textarea></label>
         <p class="notice notice-warning">
           <?php if ($check['status'] === OrderLinePricing::NO_PRICE): ?>

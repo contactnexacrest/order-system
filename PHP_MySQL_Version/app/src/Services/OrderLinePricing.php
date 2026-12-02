@@ -1081,7 +1081,109 @@ final class OrderLinePricing
                 'associate' => $assoc,
             ];
         }
+        // D-441 (2 Dec 2026, mockup B6): a cheaper destination market whose range holds the asked price, and what the
+        // price costs each person (the approval page is MD / ED only, so the purchase limit is shown here).
+        if ($f !== null && $view['effect'] !== null) {
+            $view['switch'] = self::switchCandidate($line, $ctx, (float) $line['unit_price']);
+            $view['loss'] = self::lossBox($view, $f);
+        }
         return $view;
+    }
+
+    /**
+     * D-441: the highest of the cheaper destination markets whose lowest price is at or below the asked price (and above
+     * its minimum), or null. Switching to it prices the line from that market.
+     *
+     * @return array<string,mixed>|null
+     */
+    public static function switchCandidate(array $line, array $ctx, float $price): ?array
+    {
+        $product = !empty($line['catalog_product_id']) ? ProductRepository::find((int) $line['catalog_product_id']) : null;
+        if ($product === null) {
+            return null;
+        }
+        $markets = DestinationMarkets::markets();
+        $current = (string) (self::lineContext($line, $ctx)['market'] ?? DestinationMarkets::STANDARD);
+        $sort = (int) ($markets[$current]['sort_order'] ?? 0);
+        $t = self::lineSize($line)[2];
+        foreach ($markets as $code => $m) { // highest first
+            if ((int) $m['sort_order'] >= $sort) {
+                continue;
+            }
+            $f = self::liveFigures($product, ['market' => $code] + $ctx, self::lineSelection($line), $t !== null ? $t * 10 : null);
+            if (isset($f['missing'])) {
+                return null;
+            }
+            if ($price + 0.000001 >= (float) $f['floor'] && $price + 0.000001 >= (float) $f['minimum']) {
+                return ['code' => $code, 'name' => (string) $m['name'], 'pct' => (float) $f['market_pct'], 'margin_pct' => $f['market_margin_pct'],
+                    'floor' => (float) $f['floor'], 'quote' => (float) $f['quote'], 'minimum' => (float) $f['minimum']];
+            }
+        }
+        return null;
+    }
+
+    /**
+     * D-441 (point 4): "If you approve this price" — commission, team-incentive reserve, company profit and the purchase
+     * limit at the normal price and at the asked price (with the switch when there is one), per line, USD; limit ₹ per unit.
+     *
+     * @return array<string,mixed>
+     */
+    private static function lossBox(array $view, array $f): array
+    {
+        $line = $view['line'];
+        $ctx = $view['ctx'];
+        $e = $view['effect'];
+        $qty = $line['quantity'] !== null ? (float) $line['quantity'] : 1.0;
+        $price = (float) $line['unit_price'];
+        $normal = (float) $f['quote'];
+        $sw = $view['switch'] ?? null;
+        $rate = $ctx['level'] !== null && ($ctx['level']['kind'] ?? 'pct') === 'pct' ? (float) $ctx['level']['value'] : null;
+        $commNormal = $rate !== null ? $normal * $rate / 100 * $qty : 0.0;
+        $commAsked = $rate === null ? 0.0 : ($sw !== null ? $price * $rate / 100 * $qty : (float) ($e['associate']['after_line'] ?? 0.0));
+        $reserveNormal = (float) ($e['reserve_line'] ?? $e['reserve_per_unit'] * $qty);
+        $reserveAsked = $sw !== null ? $reserveNormal : (float) ($e['after_line'] ?? ($e['reserve_per_unit'] - $e['cut_per_unit']) * $qty);
+        $cost = (float) $f['cost'];
+        $profit = static fn (float $p, float $comm, float $res): float => ($p - $cost) * $qty - $comm - $res;
+        $margin = $sw !== null ? ($sw['margin_pct'] ?? (float) $f['margin_pct']) : ($f['market_margin_pct'] ?? (float) $f['margin_pct']);
+        $fx = (float) ($f['fx_rate'] ?? 0);
+        $other = $fx > 0 && $f['supplier_inr'] !== null ? $cost - (float) $f['supplier_inr'] / $fx : 0.0;
+        $limitInr = $fx > 0 ? max(0.0, ($price * (1 - (float) $margin / 100) - $other) * $fx) : null;
+        return [
+            'normal_price' => $normal, 'asked_price' => $price, 'switched' => $sw !== null, 'qty' => $qty,
+            'commission' => $rate !== null ? [PricingEngine::round2($commNormal), PricingEngine::round2($commAsked)] : null,
+            'reserve' => [PricingEngine::round2($reserveNormal), PricingEngine::round2($reserveAsked)],
+            'profit' => [PricingEngine::round2($profit($normal, $commNormal, $reserveNormal)), PricingEngine::round2($profit($price, $commAsked, $reserveAsked))],
+            'supplier_inr' => $f['supplier_inr'] !== null ? (float) $f['supplier_inr'] : null,
+            'limit_inr' => $limitInr !== null ? PricingEngine::round2($limitInr) : null, 'limit_margin' => (float) $margin,
+        ];
+    }
+
+    /**
+     * D-441 (point 3): the approver switches a line to a cheaper destination market whose range holds its price; the
+     * line is then priced from that market (order_products.market_choice) and needs no approval. Null on success.
+     */
+    public static function switchMarket(int $orderId, int $lineId, int $userId, string $market, string $reason): ?string
+    {
+        $reason = trim($reason);
+        if (mb_strlen($reason) < 10 || mb_strlen($reason) > 500) {
+            return 'Give a reason of at least 10 characters for switching the market.';
+        }
+        $view = self::approvalView($orderId, $lineId);
+        if ($view === null) {
+            return 'Order line not found.';
+        }
+        $sw = $view['switch'] ?? null;
+        if ($sw === null || $sw['code'] !== $market) {
+            return 'No cheaper destination market holds this price — approve it below the lowest price instead, or raise the price.';
+        }
+        $line = $view['line'];
+        Database::connection()->prepare('UPDATE order_products SET market_choice = :m, price_approval_requested_at = NULL, price_approval_requested_by = NULL WHERE id = :id')
+            ->execute(['m' => $market, 'id' => $lineId]);
+        OrderProductRepository::setMarket($lineId, $market, (float) $sw['pct'], $sw['margin_pct']);
+        AuditLogRepository::log($userId, 'LINE_MARKET_SWITCHED', 'order_products', $lineId, 'market_choice',
+            DestinationMarkets::name((string) (self::lineContext($line, $view['ctx'])['market'] ?? 'standard')), $sw['name'],
+            'Order line ' . (int) $line['line_no'] . ': USD ' . number_format((float) $line['unit_price'], 2) . ' priced from the ' . $sw['name'] . ' market — reason: ' . $reason);
+        return null;
     }
 
     /** The MD approves a line's price. Null on success, else the refusal text. */
