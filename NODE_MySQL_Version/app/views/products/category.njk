@@ -109,6 +109,26 @@
 
   {% elif tab == 'rules' %}
     {% include "products/_price_rules.njk" %}
+    {# D-441 (mockup B3): the category's own destination-market % and margin (company → category → product). #}
+    {% if c.parent_id %}
+      <p class="muted small" id="destination-markets" data-market-follows>Destination markets: a sub-category follows its main category (D-435) — set them on {{ main.name if main else 'the main category' }}.</p>
+    {% else %}
+      {% set ro2 = '' if canManagePricing else ' disabled' %}
+      <form method="post" action="/pricing/markets/override" id="destination-markets" data-market-overrides>
+        <input type="hidden" name="_csrf" value="{{ csrfToken }}"><input type="hidden" name="scope" value="category"><input type="hidden" name="scope_id" value="{{ c.id }}">
+        <h3>Destination markets for this category <small class="muted">(empty = the company's; a product may set its own)</small></h3>
+        <table class="list" style="max-width:640px">
+          <tr><th></th>{% for m in marketList %}<th>{{ m.name }}</th>{% endfor %}</tr>
+          {% for k in [['price_pct', 'Price %'], ['margin_pct', 'Margin %']] %}
+            <tr><td>{{ k[1] }}</td>{% for m in marketList %}{% set v = marketOwn[m.code][k[0]] if marketOwn[m.code] else null %}
+              <td><input type="number" name="{{ k[0] }}[{{ m.code }}]" step="0.01" min="{{ '-50' if k[0] == 'price_pct' else '0' }}" max="{{ '50' if k[0] == 'price_pct' else '99.99' }}" value="{{ pricingFmt.trim(v) if (v !== null and v !== undefined) else '' }}" placeholder="{{ m.ph[k[0]] }}" aria-label="{{ m.name }} {{ k[1] }}" style="width:120px"{{ ro2 }}></td>
+            {% endfor %}</tr>
+          {% endfor %}
+        </table>
+        <p class="help-line">Example: a quartz category could set Premium +5 because of US duties. Not below the lowest margin allowed ({{ lowestMargin }}%).</p>
+        {% if canManagePricing %}<label>Reason for the change * <small class="muted">(Audit Log)</small><input type="text" name="reason" required minlength="10" maxlength="300" placeholder="e.g. quartz to the USA: US duties, Premium +5"></label><button type="submit" class="btn-sm">Save destination markets</button>{% endif %}
+      </form>
+    {% endif %}
 
   {% else %}
     <table class="list">

@@ -326,7 +326,16 @@ async function show(req, res) {
   let pricingStaff = null;
   if (canBuildup || canStaffPrice) {
     const pr = await pricingService.forProduct(details.product);
-    if (canBuildup) pricingFull = pr;
+    if (canBuildup) {
+      pricingFull = pr;
+      // D-441 (mockup B2): the prices in every destination market, this product's own market values and the pop-up's numbers.
+      const markets = require('../services/destinationMarkets');
+      if (pr.build) pricingFull.marketTable = await markets.productTable(details.product, pr.build);
+      pricingFull.marketOwn = await markets.overrides('product', Number(details.product.id));
+      pricingFull.marketList = Object.entries(await markets.markets()).filter(([c]) => c !== 'standard').map(([code, m]) => ({ code, name: m.name }));
+      pricingFull.explainer = await require('./destinationMarketController').explainerData(pr.build ? { cost: pr.build.cost, margin: Number(pr.effective.margin_pct),
+        reserve: Number(pr.effective.incentive_value ?? 15), buffer: Number(pr.effective.buffer_pct) } : null);
+    }
     else pricingStaff = { build: pr.build === null ? null : { staff_quote: pr.build.staff_quote, staff_floor: pr.build.staff_floor } };
   }
   // Supplier prices are the cost the selling price is built from — only people who may see

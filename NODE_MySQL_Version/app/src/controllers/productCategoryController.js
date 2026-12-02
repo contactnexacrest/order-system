@@ -244,6 +244,14 @@ async function show(req, res) {
       },
     };
   }
+  if (tab === 'rules') { // D-441 (mockup B3): the category's own destination-market % and margin
+    const markets = require('../services/destinationMarkets');
+    const all = await markets.markets();
+    data.marketList = Object.entries(all).filter(([c]) => c !== 'standard').map(([code, m]) => ({ code, name: m.name,
+      ph: { price_pct: `empty = ${markets.pctLabel(Number(m.price_pct))}`, margin_pct: m.margin_pct !== null && m.margin_pct !== undefined ? `empty = ${String(Number(m.margin_pct).toFixed(2)).replace(/\.?0+$/, '')}` : 'empty = Standard' } }));
+    data.marketOwn = await markets.overrides('category', Number(category.id));
+    data.lowestMargin = String((await markets.lowestMargin()).toFixed(2)).replace(/\.?0+$/, '');
+  }
   res.renderView('products/category', data, 'layout/base');
 }
 
