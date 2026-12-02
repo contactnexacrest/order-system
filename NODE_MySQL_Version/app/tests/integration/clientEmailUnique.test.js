@@ -42,7 +42,7 @@ describe('One email per client (QA Round 5, R5-02)', () => {
     await createTestClient(email);
     const before = await clientCount();
 
-    const req = fakeReq({ company_legal_name: 'Second Buyer Ltd', email: `  ${email.toUpperCase()} ` });
+    const req = fakeReq({country_of_destination: 'United Kingdom',  company_legal_name: 'Second Buyer Ltd', email: `  ${email.toUpperCase()} ` });
     await clientsController.store(req, fakeRes());
 
     expect(await clientCount()).toBe(before);
@@ -52,7 +52,7 @@ describe('One email per client (QA Round 5, R5-02)', () => {
   it('accepts a different email', async () => {
     await createTestClient(uniqueEmail());
     const before = await clientCount();
-    await clientsController.store(fakeReq({ company_legal_name: 'Third Buyer Ltd', email: uniqueEmail() }), fakeRes());
+    await clientsController.store(fakeReq({country_of_destination: 'United Kingdom',  company_legal_name: 'Third Buyer Ltd', email: uniqueEmail() }), fakeRes());
     expect(await clientCount()).toBe(before + 1);
   });
 
@@ -62,12 +62,12 @@ describe('One email per client (QA Round 5, R5-02)', () => {
     const ownEmail = uniqueEmail();
     const clientId = await createTestClient(ownEmail);
 
-    const refused = fakeReq({ company_legal_name: 'Edited Buyer Ltd', email: takenEmail }, { id: String(clientId) });
+    const refused = fakeReq({country_of_destination: 'United Kingdom',  company_legal_name: 'Edited Buyer Ltd', email: takenEmail }, { id: String(clientId) });
     await clientsController.update(refused, fakeRes());
     expect((await clientRepository.find(clientId)).email).toBe(ownEmail);
     expect(flash.pull(refused)[0].message).toContain('already uses the email');
 
-    await clientsController.update(fakeReq({ company_legal_name: 'Edited Buyer Ltd', email: ownEmail }, { id: String(clientId) }), fakeRes());
+    await clientsController.update(fakeReq({country_of_destination: 'United Kingdom',  company_legal_name: 'Edited Buyer Ltd', email: ownEmail }, { id: String(clientId) }), fakeRes());
     expect((await clientRepository.find(clientId)).company_legal_name).toBe('Edited Buyer Ltd');
   });
 });
