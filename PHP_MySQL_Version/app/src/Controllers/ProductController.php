@@ -897,6 +897,11 @@ final class ProductController
             header("Location: /products/{$productId}");
             return;
         }
+        if (abs((float) $amountRaw) > 999999999999.99) { // QA R11 (R10-N03): DECIMAL(14,2) — a plain message, never a database error
+            Flash::set('error', 'The amount is too large — the most allowed is 999,999,999,999.99.');
+            header("Location: /products/{$productId}");
+            return;
+        }
 
         $user = AuthService::currentUser();
         $notes = trim((string) ($_POST['notes'] ?? ''));

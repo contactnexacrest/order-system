@@ -56,6 +56,10 @@ async function add(req, res) {
     back(req, res, orderId, 'error', 'Enter the amount (₹).');
     return;
   }
+  if (Number(amount) > 999999999999.99) { // QA R11 (R10-N03): DECIMAL(14,2) — a plain message, never a database error
+    back(req, res, orderId, 'error', 'The amount is too large — the most allowed is 999,999,999,999.99.');
+    return;
+  }
   const paidBy = str(req.body.paid_by);
   if (!orderExpenseRepository.PAID_BY[paidBy]) {
     back(req, res, orderId, 'error', 'Choose who paid.');

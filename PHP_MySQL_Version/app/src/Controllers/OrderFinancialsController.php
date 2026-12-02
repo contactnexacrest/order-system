@@ -428,6 +428,11 @@ final class OrderFinancialsController
             header("Location: /orders/{$orderId}");
             return;
         }
+        if ((float) $amount > 999999999999.99) { // QA R11 (R10-N03): DECIMAL(14,2) — a plain message, never a database error
+            Flash::set('error', 'The amount is too large — the most allowed is 999,999,999,999.99.');
+            header("Location: /orders/{$orderId}");
+            return;
+        }
         $incurredAt = trim((string) ($_POST['incurred_at'] ?? '')) ?: date('Y-m-d');
         if (!preg_match('/^\d{4}-\d{2}-\d{2}$/', $incurredAt)) {
             Flash::set('error', 'Enter a valid date.');

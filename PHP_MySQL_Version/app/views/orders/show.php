@@ -4216,7 +4216,7 @@ $renderPaymentActionLink = function (string $leg, string $anchor) use ($order, $
                 <?php foreach (\App\Repositories\OrderExpenseRepository::CATEGORIES as $__key => $__label): ?><option value="<?= htmlspecialchars($__key) ?>"><?= htmlspecialchars($__label) ?></option><?php endforeach; ?>
               </select>
             </label>
-            <label>Amount (&#8377;) *<input type="number" step="0.01" min="0.01" name="amount_inr" required placeholder="e.g. 25000.00"></label>
+            <label>Amount (&#8377;) *<input type="number" step="0.01" min="0.01" max="999999999999.99" name="amount_inr" required placeholder="e.g. 25000.00"></label>
             <label>Paid by *
               <?php // Owner decision UI-013 (13 Nov 2026, replaces the 3 Nov default "Company account"): chosen, never preselected. ?>
               <select name="paid_by" required>
@@ -4273,7 +4273,7 @@ $renderPaymentActionLink = function (string $leg, string $anchor) use ($order, $
                 <?php endforeach; ?>
               </select>
             </label>
-            <label>Amount (INR) *<input type="text" name="amount_inr" required placeholder="e.g. 25000.00"></label>
+            <label>Amount (INR) *<input type="text" inputmode="decimal" name="amount_inr" required data-max-decimals="2" data-max-value="999999999999.99" placeholder="e.g. 25000.00"></label>
             <label>Date<input type="date" name="incurred_at" value="<?= date('Y-m-d') ?>"></label>
             <label>Description * <small class="muted">(who was paid and for what — their invoice / receipt no.)</small><input type="text" name="description" required minlength="10" maxlength="255" placeholder="e.g. Agent commission — Demo Traders, their invoice DT/45 dated 20 Oct"></label>
             <?php // Owner decision 2026-10-29: real paid costs go to Zoho Books as expenses, paid from here. ?>
