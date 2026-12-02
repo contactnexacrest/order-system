@@ -200,6 +200,12 @@ async function setPricedRate(id, rate) {
   await db.execute('UPDATE order_products SET priced_fx_rate = :r, priced_at = NOW() WHERE id = :id', { r: rate, id });
 }
 
+/** D-441: the destination market, its % and margin in use when this line's price was set (recorded, never read back). */
+async function setMarket(id, market, pricePct, marginPct) {
+  await db.execute('UPDATE order_products SET market_code = :m, market_price_pct = :p, market_margin_pct = :g WHERE id = :id',
+    { m: market, p: Number(pricePct).toFixed(2), g: marginPct !== null && marginPct !== undefined ? Number(marginPct).toFixed(2) : null, id });
+}
+
 async function setPriceSetBy(id, userId, executor = db) {
   await executor.execute('UPDATE order_products SET price_set_by = :u WHERE id = :id', { u: userId, id });
 }
@@ -255,4 +261,4 @@ async function orderedQuantitySummary(orderId) {
   return { total, unit: [...units][0], comparable: true };
 }
 
-module.exports = { LINE_TYPES, forOrder, add, find, nextLineNo, update, softDelete, renumber, duplicate, setUnitPrice, setPricedRate, setPieceSize, setPieces, setAsPerAnnexure, copiedFromLineNo, setLineType, totalServiceValue, totalFobValue, orderedQuantitySummary, setCatalogProduct, setPriceSetBy };
+module.exports = { LINE_TYPES, forOrder, add, find, nextLineNo, update, softDelete, renumber, duplicate, setUnitPrice, setPricedRate, setMarket, setPieceSize, setPieces, setAsPerAnnexure, copiedFromLineNo, setLineType, totalServiceValue, totalFobValue, orderedQuantitySummary, setCatalogProduct, setPriceSetBy };

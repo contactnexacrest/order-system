@@ -113,7 +113,9 @@ async function context(order) {
   const ctx = { associate: null, level: null, key: 'staff', label: 'Staff', ladder_count: null, included_pct: null,
     usd: String((order && order.currency_code) || '').toUpperCase() === 'USD',
     // D-342: once the Quotation is approved, prices are worked out at the rate fixed then — never today's.
-    fixed_fx: require('./priceLock').fixedRate(order || {}) };
+    fixed_fx: require('./priceLock').fixedRate(order || {}),
+    // D-441: the order's destination market (from its country of destination; a line may have its own).
+    market: await require('./destinationMarkets').forCountry(order ? order.country_of_destination : null) };
   const client = order && order.client_id ? await require('../repositories/clientRepository').find(Number(order.client_id)) : null;
   if (!client || !client.associate_id) return ctx;
   const associate = await require('../repositories/associateRepository').find(Number(client.associate_id));
@@ -148,17 +150,35 @@ async function liveFigures(product, ctx, selection = null, lineThicknessMm = nul
   const b = p.build;
   let floor = b.staff_floor;
   let quote = b.staff_quote;
+  let a = null;
   if (ctx.level) {
-    const a = ctx.included_pct !== null && ctx.included_pct !== undefined && (ctx.level.kind || 'pct') === 'pct'
+    a = ctx.included_pct !== null && ctx.included_pct !== undefined && (ctx.level.kind || 'pct') === 'pct'
       ? pricingEngine.associateIncluded(b.raw, Number(ctx.level.value), Number(ctx.included_pct))
       : pricingEngine.associate(b.raw, String(ctx.level.kind), Number(ctx.level.value));
     floor = a.floor;
     quote = a.quote;
   }
+  // D-441 (2 Dec 2026): the destination market moves the prices by its % but never below ITS minimum price
+  // (cost ÷ (1 − the market's margin)); Standard leaves them as they are.
+  const markets = require('./destinationMarkets');
+  let minimum = b.minimum;
+  let staffFloor = b.staff_floor;
+  let staffQuote = b.staff_quote;
+  const market = String(ctx.market || markets.STANDARD);
+  let mRule = { price_pct: 0, margin_pct: null };
+  if (market !== markets.STANDARD) {
+    mRule = await markets.rule(market, Number(product.id), await require('./productSpecs').categoryIdFor(product));
+    const m = markets.apply({ cost: Number(b.raw.cost), minimum: Number(b.raw.minimum), staff_floor: Number(b.raw.staff_floor),
+      staff_quote: Number(b.raw.staff_floor) * (1 + Number(b.raw.buffer_pct) / 100), floor: Number(floor), quote: Number(quote) },
+    Number(mRule.price_pct), mRule.margin_pct);
+    [minimum, staffFloor, staffQuote, floor, quote] = [m.minimum, m.staff_floor, m.staff_quote, m.floor, m.quote];
+  }
   return {
-    cost: b.cost, minimum: b.minimum, reserve: b.reserve,
-    staff_floor: b.staff_floor, staff_quote: b.staff_quote,
+    cost: b.cost, minimum, reserve: b.reserve,
+    staff_floor: staffFloor, staff_quote: staffQuote,
     floor, quote,
+    market, market_pct: Number(mRule.price_pct), market_margin_pct: mRule.margin_pct,
+    standard_quote: market !== markets.STANDARD ? (ctx.level ? a.quote : b.staff_quote) : quote,
     sold_by: ctx.key, sold_by_label: ctx.label,
     associate_id: ctx.associate ? Number(ctx.associate.id) : null,
     level_id: ctx.level ? Number(ctx.level.id) : null,
@@ -425,6 +445,16 @@ function pricedAtText(line) {
   return `Priced at ₹${rate} per USD on ${d} ${MONTHS[m - 1]} ${y}`;
 }
 
+/**
+ * D-441: a line's own destination market (chosen on the quotation or switched at approval, market_choice) replaces the
+ * order's. market_code / market_price_pct only RECORD what was used (like D-374) and are never read back here.
+ */
+async function lineContext(line, ctx) {
+  const own = String(line.market_choice || '');
+  if (own !== '' && (await require('./destinationMarkets').markets())[own]) return { ...ctx, market: own };
+  return ctx;
+}
+
 async function checkLine(line, ctx, product = null) {
   const out = { status: UNCHECKED, figures: null, fixed: false, note: null, approval: null, requested: Boolean(line.price_approval_requested_at), reference: null, conversion: null };
   const reason = scope(line, ctx);
@@ -449,7 +479,7 @@ async function checkLine(line, ctx, product = null) {
     } else {
       product = product || await require('../repositories/productRepository').find(Number(line.catalog_product_id));
       const t = lineSize(line)[2];
-      figures = product ? await liveFigures(product, ctx, lineSelection(line), t !== null ? t * 10 : null) : { missing: 'The product is no longer in Products.' };
+      figures = product ? await liveFigures(product, await lineContext(line, ctx), lineSelection(line), t !== null ? t * 10 : null) : { missing: 'The product is no longer in Products.' };
     }
   }
   if (approvalHolds(line)) {
@@ -731,6 +761,13 @@ async function afterSave(lineId, before, userId) {
     const ord = await require('../repositories/orderRepository').find(orderId);
     if (ord && !require('./priceLock').isFixed(ord)) {
       await orderProductRepository.setPricedRate(lineId, await require('./fxRateService').rate(await pricingRepository.settings()));
+      // D-441: and the destination market, its % and margin in use (recorded like D-374; never read back for a calculation).
+      const markets = require('./destinationMarkets');
+      const mctx = await lineContext(line, await context(ord));
+      const prod = line.catalog_product_id ? await require('../repositories/productRepository').find(Number(line.catalog_product_id)) : null;
+      const mr = mctx.market === markets.STANDARD || !prod ? { price_pct: 0, margin_pct: null }
+        : await markets.rule(mctx.market, Number(prod.id), await require('./productSpecs').categoryIdFor(prod));
+      await orderProductRepository.setMarket(lineId, mctx.market, Number(mr.price_pct), mr.margin_pct);
       line = (await orderProductRepository.find(lineId)) || line;
     }
   }
@@ -992,6 +1029,7 @@ async function clientKeys(clients) {
 }
 
 module.exports = {
+  lineContext,
   OK, BELOW, BELOW_MINIMUM, NO_PRICE, APPROVED, UNCHECKED, NEEDS_SIZE, BLOCKING,
   CBM_CALCULATED, APPROVABLE, annexureSizeMessage, cbmCalculatedReason,
   weightPerCbm, lineSize, optionThicknessMm, syncThickness, conversionFor, scaleFigures, optionChips, summary, totals,
