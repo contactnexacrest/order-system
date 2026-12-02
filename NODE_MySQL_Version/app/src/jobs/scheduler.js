@@ -9,6 +9,7 @@ const dailyDigest = require('./dailyDigest');
 const documentCopyCleanup = require('./documentCopyCleanup');
 const fetchFxRate = require('./fetchFxRate');
 const prospectExpiry = require('./prospectExpiry');
+const associateTopRate = require('./associateTopRate');
 const logger = require('../helpers/logger');
 
 /**
@@ -115,7 +116,15 @@ function start() {
     }, { timezone: 'Asia/Kolkata' })
   );
 
-  console.log('[scheduler] in-process background jobs started (checkAlerts daily @ 06:00 IST, dispatchDeferredEmails every 10 min, autoConfirmOcAcknowledgments every 15 min, zohoSync hourly, dailyDigest daily @ 08:15 incl. associate reminders, documentCopyCleanup daily @ 02:15, fetchFxRate daily @ 07:05, prospectExpiry daily @ 06:40).');
+  // Daily at 06:50 IST — owner decision D-442 (2 Dec 2026): keeping the top rate — a change of an associate's step is
+  // sent to the people with "Manage associate rules" and the associate; a reminder before the year ends. Same time as PHP.
+  tasks.push(
+    cron.schedule('50 6 * * *', () => {
+      associateTopRate.run().catch((e) => logger.error('scheduler:associateTopRate', e));
+    }, { timezone: 'Asia/Kolkata' })
+  );
+
+  console.log('[scheduler] in-process background jobs started (checkAlerts daily @ 06:00 IST, dispatchDeferredEmails every 10 min, autoConfirmOcAcknowledgments every 15 min, zohoSync hourly, dailyDigest daily @ 08:15 incl. associate reminders, documentCopyCleanup daily @ 02:15, fetchFxRate daily @ 07:05, prospectExpiry daily @ 06:40, associateTopRate daily @ 06:50).');
   return tasks;
 }
 

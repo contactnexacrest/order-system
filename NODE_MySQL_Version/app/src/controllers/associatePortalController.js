@@ -260,6 +260,7 @@ async function home(req, res) {
     events: await associateEventRepository.forAssociate(id, null, 10),
     invitations,
     openInvitations: invitations.filter((i) => ['created', 'opened', 'registered'].includes(i.status)).length,
+    topRate: await require('../services/associateTopRate').viewModel(a), // D-442
     // D-252 / D-253: after the first login the associate completes the profile and the KYC documents.
     kycMissing: await associateKyc.missing(a),
     addressGrace: await associateKyc.addressGraceNote(a), // D-290

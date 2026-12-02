@@ -3,6 +3,18 @@
 <div class="card page-wide">
   <h1>Welcome, {{ me.name }}</h1>
   <p class="alert alert-info small" data-buyer-tip>{{ buyerTip }}</p>{# D-431 #}
+  {# D-442 (owner 2 Dec 2026): once at the top rate of his ladder, the associate always sees where he stands. #}
+  {% if topRate and topRate.reached %}
+    <div class="card" data-new-clients>
+      <h2>Your rate and new clients</h2>
+      {% if topRate.ended_on %}
+        <p>No new client in a year at the lowest step: your agreement ends on <b>{{ topRate.ended_on | shortDate }}</b>.</p>
+      {% else %}
+        <p>{% if access.commission %}Your rate now: <b>{{ topRate.now_rate }}</b> · {% endif %}New clients this year: <b>{{ topRate.count }} of {{ topRate.target }}</b> — by <b>{{ topRate.year_end | shortDate }}</b></p>
+        <p class="small muted">{% if topRate.count < topRate.target %}Bring {{ topRate.more }} more new client{{ '' if topRate.more == 1 else 's' }} by then. {% endif %}A year with fewer new clients moves your rate down one step; a year with none takes it to the lowest step. Reach {{ topRate.target }} again and it goes back up one step straight away.</p>
+      {% endif %}
+    </div>
+  {% endif %}
   {% if me.status != 'active' %}<div class="alert alert-warning">Your account is {{ (statuses[me.status] or me.status) | lower }}. {{ 'It becomes active once NexaCrest has checked your documents and bank details — add them under Profile.' if me.status == 'invited' else 'Contact your relationship manager.' }}</div>{% endif %}
   {% if kycMissing.length or not me.address %}
     {# Owner decision D-253 / D-252: after the first login the associate completes the profile and the KYC documents. #}

@@ -64,7 +64,7 @@ async function settings() {
     last_day: lastDay,
     holiday_rule: (s.associate_payout_holiday_rule || 'before') === 'after' ? 'after' : 'before',
     day: run === 'weekly' ? Math.max(1, Math.min(7, day)) : (lastDay ? 0 : Math.max(1, Math.min(28, day))),
-    threshold_inr: Number(s.associate_counting_threshold_inr ?? 500000),
+    threshold_inr: Number(s.associate_counting_threshold_inr ?? 1300000),
     gst_pct: Number(s.associate_gst_pct ?? 18),
     zoho_gst_tax_id: String(s.zoho_gst_commission_tax_id ?? '').trim(),
     // D-264: the Zoho Books account the associate payout costs go to (empty = they are not sent).
@@ -286,7 +286,8 @@ async function levelForAssociate(associate, excludeOrderId, orderInRangeInr = nu
   const position = (orderInRangeInr === null || orderInRangeInr >= (await rules().minOrderInr(Number(associate.id)))) ? count + 1 : Math.max(count, 1); // D-431: the brand's minimum
   for (const step of await ladderFor(associate)) { // D-291: their own ladder overrides the standard one
     if (position >= Number(step.from_order) && (step.to_order === null || position <= Number(step.to_order))) {
-      return [await pricingRepository.findLevel(Number(step.level_id)), count];
+      // D-442: at the top step the associate's new-client record may lower the rate (or end it).
+      return [await require('./associateTopRate').applyTo(associate, await pricingRepository.findLevel(Number(step.level_id))), count];
     }
   }
   return [null, count];

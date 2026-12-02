@@ -175,6 +175,7 @@ async function levels(req, res) {
     sample,
     floors,
     canManage: can(req, 'manage_associate_rules'), // D-411: the levels and the ladder are associate rules
+    maxCommissionPct: String((await require('../services/associateTopRate').maxPct()).toFixed(2)).replace(/\.?0+$/, ''), // D-442
   }, 'layout/base');
 }
 
@@ -189,6 +190,11 @@ async function readLevel(req, exceptId) {
   const max = kind === 'pct' ? 50 : 100000;
   if (Number.isNaN(Number(value)) || !/^\d+(\.\d{1,4})?$/.test(value) || Number(value) <= 0 || Number(value) > max) {
     return [null, kind === 'pct' ? 'Enter the commission as a % above 0 and up to 50, with at most 4 decimals.' : 'Enter the commission as a USD amount per unit above 0, with at most 4 decimals.'];
+  }
+  // D-442 (a): no level above the highest commission % allowed (Associates › Commission settings, MD only).
+  const cap = await require('../services/associateTopRate').maxPct();
+  if (kind === 'pct' && Number(value) > cap + 0.00001) {
+    return [null, `A level above ${String(cap.toFixed(2)).replace(/\.?0+$/, '')}% cannot be saved — the highest commission % allowed (Associates › Commission settings, D-442).`];
   }
   return [{ name, kind, value: Number(value).toFixed(4) }, null];
 }

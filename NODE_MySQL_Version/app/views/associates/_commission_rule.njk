@@ -20,6 +20,25 @@
         <tr><th>Ladder steps so far <span class="help" title="Orders of ₹{{ minOrderInr | inr0 }} or more count as one step each once the advance has cleared. Orders of the same client within {{ groupDays }} days of the first are one step.">ℹ</span></th><td><b>{{ rule.count }}{% if rule.of !== null %} of {{ rule.of }}{% endif %}</b>{% if rule.next_rate !== null %} — {{ rule.more }} more counting order{{ '' if rule.more == 1 else 's' }} to reach {{ rule.next_rate }}{% else %} — the top step{% endif %}</td></tr>
         {% endif %}
       </table>
+      {# D-442 (owner 2 Dec 2026): the top rate and the new clients — only once the associate has a ladder. #}
+      {% if topRate and rule.mode != 'fixed' %}
+        <h3 id="top-rate">Top rate and new clients (D-442)</h3>
+        <table class="kv" data-top-rate>
+          {% if not topRate.reached %}
+            <tr><th>Top rate</th><td>{{ topRate.top_rate }} from order {{ topRate.top_from }} — not reached yet. From then on: {{ topRate.target }} new clients a year ({{ topRate.target_from }}).</td></tr>
+          {% else %}
+            <tr><th>Rate earned on the ladder</th><td><b>{{ topRate.top_rate }}</b> (order {{ topRate.top_from }} reached on {{ topRate.reached_on | shortDate }})</td></tr>
+            {% if topRate.ended_on %}
+              <tr><th>Agreement</th><td><b class="text-danger">Ends {{ topRate.ended_on | shortDate }}</b> — no new client in a year at the lowest step; orders whose PI is issued after it earn no commission.</td></tr>
+            {% else %}
+              <tr><th>Rate now</th><td><b>{{ topRate.now_rate }}</b>{% if topRate.slipped %} — down from {{ topRate.top_rate }}{% endif %}</td></tr>
+              <tr><th>New clients this year</th><td><b>{{ topRate.count }} of {{ topRate.target }}</b> — year ends {{ topRate.year_end | shortDate }}</td></tr>
+            {% endif %}
+            <tr><th>Target</th><td>{{ topRate.target }} ({{ topRate.target_from }}){% if canPricing %} · <a href="/associates/{{ a.id }}/commission-rule">change for this associate</a>{% endif %}</td></tr>
+            <tr><th>History</th><td><small>{% for e in topRate.events %}{{ e.date | shortDate }} {{ e.text }} ({{ e.rate }}){% if not loop.last %} · {% endif %}{% endfor %}</small></td></tr>
+          {% endif %}
+        </table>
+      {% endif %}
       {% if rule.mode != 'fixed' %}
         <div class="stat-row" data-ladder-steps>
           {% for s in rule.steps %}
