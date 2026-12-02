@@ -24,6 +24,7 @@ declare(strict_types=1);
  */
 
 require __DIR__ . '/../bootstrap.php';
+\App\Services\ScheduledJobs::track('dispatch_deferred_emails'); // records this run for Settings › Scheduled jobs (2 Dec 2026)
 
 use App\Repositories\EmailLogRepository;
 use App\Services\EmailDispatchService;
