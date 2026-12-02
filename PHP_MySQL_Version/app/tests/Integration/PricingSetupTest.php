@@ -217,7 +217,11 @@ final class PricingSetupTest extends DbTestCase
     {
         $md = $this->createTestUser('Managing Director');
         $this->actAs($md);
+        // D-442 (2 Dec 2026): no level above the highest commission % allowed (10 %).
         $_POST = ['name' => 'Level 5', 'kind' => 'pct', 'value' => '12'];
+        $this->render(fn () => (new PricingController())->addLevel([]));
+        self::assertStringContainsString('highest commission % allowed', (string) $this->flash());
+        $_POST = ['name' => 'Level 5', 'kind' => 'pct', 'value' => '9'];
         $this->render(fn () => (new PricingController())->addLevel([]));
         self::assertSame('Level "Level 5" added.', $this->flash());
         $id = (int) Database::connection()->query("SELECT id FROM commission_levels WHERE name = 'Level 5'")->fetchColumn();

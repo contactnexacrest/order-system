@@ -33,7 +33,7 @@ describe('D-320: the short left menu, the section menu bars and the order action
     // Reached before only from links inside pages (the TDS register had no link at all).
     '/associates/tds', '/associates/registrations', '/associates/price-requests', '/associates/ladder', '/associates/access-levels',
     '/associates/new', '/reports/associates', '/products/categories', '/pricing/commission-levels',
-    '/pricing/specifications', '/products/fix-hs-codes', '/procurement/suppliers', '/admin/sop-access',
+    '/pricing/specifications', '/pricing/markets', '/products/fix-hs-codes', '/procurement/suppliers', '/admin/sop-access',
     '/settings/document-cleanup', '/port-routes', '/settings/remittance-reasons', '/settings/associate-tds', '/clients/create',
   ];
   // Decided bar (D-320 register): Procurement & suppliers has no "+ Add" entry; + Add supplier stays a button on the
