@@ -135,8 +135,14 @@ $incotermIsOther = $incotermValue !== '' && !in_array($incotermValue, array_colu
         <label>Port where the goods arrive *
           <input type="text" name="port_of_discharge_text" value="<?= htmlspecialchars($submission['port_of_discharge_text'] ?? '') ?>" placeholder="e.g. Rotterdam" required maxlength="150">
         </label>
+        <?php // D-441 (2 Dec 2026): chosen from the one country list. A free-text value from before stays selectable. ?>
+        <?php $__cod = (string) ($submission['country_of_destination'] ?? ''); $__codList = \App\Helpers\CountryList::names(); ?>
         <label>Country of Final Destination *
-          <input type="text" name="country_of_destination" value="<?= htmlspecialchars($submission['country_of_destination'] ?? '') ?>" placeholder="e.g., Hungary / UK / France" required maxlength="100">
+          <select name="country_of_destination" required>
+            <option value="">Choose…</option>
+            <?php if ($__cod !== '' && !in_array($__cod, $__codList, true)): ?><option value="<?= htmlspecialchars($__cod) ?>" selected><?= htmlspecialchars($__cod) ?></option><?php endif; ?>
+            <?php foreach ($__codList as $__cn): ?><option value="<?= htmlspecialchars($__cn) ?>"<?= $__cod === $__cn ? ' selected' : '' ?>><?= htmlspecialchars($__cn) ?></option><?php endforeach; ?>
+          </select>
         </label>
         <label>Delivery terms (Incoterm) *
           <select id="incoterm_select" required>

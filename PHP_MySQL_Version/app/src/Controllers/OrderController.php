@@ -754,6 +754,11 @@ final class OrderController
             if ($testModeEnabled) {
                 OrderRepository::markTest($orderId);
             }
+            // D-441 (2 Dec 2026): the order's own country of destination (empty = the client's, copied above).
+            $__cod = trim((string) ($_POST['country_of_destination'] ?? ''));
+            if ($__cod !== '' && in_array($__cod, \App\Helpers\CountryList::names(), true)) {
+                \App\Config\Database::connection()->prepare('UPDATE orders SET country_of_destination = :c WHERE id = :id')->execute(['c' => $__cod, 'id' => $orderId]);
+            }
 
             OrderStageRepository::initializeForOrder($orderId);
             OrderPaymentStatusRepository::initializeForOrder($orderId);
@@ -992,6 +997,13 @@ final class OrderController
             \App\Services\MarineInsurance::rememberBasis($orderId);
         } else {
             $__recalc = \App\Services\MarineInsurance::sync($orderId, (int) $user['id'], $__freightChanged);
+        }
+        // D-441 (2 Dec 2026): the order's country of destination (chosen from the list) — it decides the destination market
+        // of prices not yet fixed by an approved Quotation.
+        $__cod = trim((string) ($_POST['country_of_destination'] ?? ''));
+        if ($__cod !== '' && $__cod !== (string) ($order['country_of_destination'] ?? '') && in_array($__cod, \App\Helpers\CountryList::names(), true)) {
+            \App\Config\Database::connection()->prepare('UPDATE orders SET country_of_destination = :c WHERE id = :id')->execute(['c' => $__cod, 'id' => $orderId]);
+            AuditLogRepository::log((int) $user['id'], 'ORDER_COUNTRY_OF_DESTINATION_CHANGED', 'orders', $orderId, 'country_of_destination', $order['country_of_destination'] ?? null, $__cod);
         }
         AuditLogRepository::log((int) $user['id'], 'ORDER_DETAILS_UPDATED', 'orders', $orderId);
         Flash::set('success', 'Order details updated.'

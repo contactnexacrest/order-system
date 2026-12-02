@@ -83,6 +83,12 @@ final class ClientController
             return;
         }
 
+        if ($countryError = self::countryError()) {
+            Flash::set('error', $countryError);
+            Flash::setOld($_POST);
+            header('Location: /clients/create');
+            return;
+        }
         $data = self::collectClientFields($companyLegalName, $billingAddress);
         if ($emailError = self::clientEmailError($data)) {
             Flash::set('error', $emailError);
@@ -161,6 +167,12 @@ final class ClientController
             return;
         }
 
+        if ($countryError = self::countryError((string) ($source['country_of_destination'] ?? ''))) {
+            Flash::set('error', $countryError);
+            Flash::setOld($_POST);
+            header("Location: /clients/{$source['id']}/duplicate");
+            return;
+        }
         $data = self::collectClientFields($companyLegalName, $billingAddress);
 
         if (self::isIdenticalToSource($data, $source)) {
@@ -193,6 +205,22 @@ final class ClientController
 
         Flash::set('success', "Client created as a duplicate of \"{$source['company_legal_name']}\" — Buyer Inquiry Ref {$clientUniqueNumber}.");
         header("Location: /clients/{$clientId}");
+    }
+
+    /**
+     * D-441 (2 Dec 2026): the country of destination is required and chosen from the one country list (it decides the
+     * destination market). A value already on the client from before (free text) may stay as it is on an edit.
+     */
+    private static function countryError(?string $current = null): ?string
+    {
+        $c = trim((string) ($_POST['country_of_destination'] ?? ''));
+        if ($c === '') {
+            return 'Country of Destination is required — choose it from the list (it decides the destination market, D-441).';
+        }
+        if (!in_array($c, \App\Helpers\CountryList::names(), true) && $c !== (string) $current) {
+            return 'Choose the Country of Destination from the list.';
+        }
+        return null;
     }
 
     /** D-346: shown when the company name or a required billing-address part is missing. */
@@ -356,6 +384,12 @@ final class ClientController
             }
         }
 
+        if ($countryError = self::countryError((string) ($client['country_of_destination'] ?? ''))) {
+            Flash::set('error', $countryError);
+            Flash::setOld($_POST);
+            header("Location: /clients/{$clientId}/edit");
+            return;
+        }
         $data = array_merge([
             'company_legal_name'    => $companyLegalName,
             'billing_address'       => $billingAddress,
