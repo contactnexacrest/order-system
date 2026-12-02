@@ -649,3 +649,11 @@ out of date in the places listed in the A–F check table above.
 - **F04** (Profit and the associate's P&L): says a line approved below the lowest price earns no commission; now the
   extra discount comes out of that line's commission (never below 0).
 - Check when re-recording: B09-2 (MD price approval page) and A01-2 (pricing overview), which show the approval page.
+
+## D-442 built 2 Dec 2026 — videos that no longer match (owner to decide; not re-recorded)
+
+- **H01** (hiring): says ₹5 lakh minimum; now ₹13 lakh. Says nothing about the 4-new-clients rule from the top rate.
+- **F01** and **C03 (part of C05)**: the ₹5 lakh minimum wording; the Home page now has "Your rate and new clients" at the top rate.
+- **F02** (what the MD and staff see) and **B09** (MD/ED): the associate page has the new "Top rate and new clients" box;
+  Associates › Commission settings has "Keeping the top rate" and the highest % allowed.
+- The one-page terms sheet (docs/associates/associate-terms-sheet-2026-12.pdf) already states the new terms.

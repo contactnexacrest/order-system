@@ -6989,6 +6989,10 @@ CREATE TABLE associate_brand_ladder_steps (
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
 
 ALTER TABLE associates ADD COLUMN brand_id BIGINT UNSIGNED NULL;
+-- D-442 (2 Dec 2026): the associate's own number of new clients a year (empty = brand / company) and what the daily job last recorded.
+ALTER TABLE associates ADD COLUMN new_client_target INT NULL;
+ALTER TABLE associates ADD COLUMN top_rate_state VARCHAR(10) NULL, ADD COLUMN top_rate_band_pct DECIMAL(6,2) NULL,
+  ADD COLUMN top_rate_checked_on DATE NULL, ADD COLUMN top_rate_reminded_for DATE NULL;
 ALTER TABLE associates ADD CONSTRAINT fk_associates_brand FOREIGN KEY (brand_id) REFERENCES associate_brands(id);
 -- The brand an applicant joins through: chosen by the MD on the associate registration link.
 ALTER TABLE associate_registration_links ADD COLUMN brand_id BIGINT UNSIGNED NULL;

@@ -104,7 +104,10 @@ and people with Manage associate rules (`manage_associate_rules`, D-411) set, an
   run, the day or the Sunday/holiday rule needs a **reason** (Audit Log).
 - **Hold while a buyer claim is open** (default on): a claim raised on or
   before the due date holds the payout until it is settled.
-- **Counting order threshold** (default ₹5,00,000 of invoiced FOB).
+- **Counting order threshold** (default ₹13,00,000 of invoiced FOB since D-442, 2 Dec 2026).
+- **Keeping the top rate** (D-442): **new clients a year** (default 4), the **reminder** months before the
+  associate's year ends (default 3) and the **highest commission % allowed** (default 10, MD only). See
+  "Keeping the top rate" below.
 - **Buyer registration valid** for N months with no order (default 6).
 - **GST on commission** % (default 18 %), added for GST-registered
   associates once their tax invoice is on file.
@@ -152,7 +155,7 @@ was issued.
 ED, Finance Director, Finance Manager) see the rule (who set it, when, why),
 "Next order earns 5% — Level 2", "Ladder steps so far 3 of 5 — 2 more
 to reach 7%", the step boxes, the counting rule (D-410: "An order of
-₹5,00,000 or more counts as one ladder step once its advance has cleared …
+₹13,00,000 or more counts as one ladder step once its advance has cleared …
 Orders of the same client within 15 days of the first order of the group
 are one step"), the "Ladder step" column on the orders table, **Commission
 in the client's price** (company setting or this associate's own choice —
@@ -253,8 +256,8 @@ Owner decision D-245 P3 (4 Nov 2026) replaces the client numbering
 
 - **Which orders** (D-410, 24 Nov 2026): **every order** of the client while
   the agreement is active, when the value of the goods (FOB) is at least
-  **₹5,00,000**; the client's **first order always earns**, whatever its
-  size. The MD can still set "associate: yes" (the ₹5,00,000 minimum still
+  **₹13,00,000** (D-442, 2 Dec 2026; was ₹5,00,000); the client's **first order always earns**, whatever its
+  size. The MD can still set "associate: yes" (the minimum still
   applies) or "associate: no" on an order, with a written reason (10–300
   characters); it is recorded in the audit log. Orders whose Proforma
   Invoice was issued before the change keep the old rule (the client's
@@ -264,12 +267,26 @@ Owner decision D-245 P3 (4 Nov 2026) replaces the client numbering
   floor** earns **0**. Only an **agreed discount** or a **settled buyer
   claim** lowers the basis; bank charges never do.
 - **Level**: the level fixed on the order at the PI. On the ladder the step
-  is set by the associate's **ladder steps**: an order of ₹5 lakh or more
+  is set by the associate's **ladder steps**: an order of ₹13 lakh or more
   counts once its **advance has cleared** (LC orders: once the LC is
   confirmed; no advance and no LC: once paid in full). Orders of the same
   client within **15 days** (Associates › Settings, 7–45, reason needed) of
   the first order of the group are **one step** and share its level. A
   cancelled order loses its step.
+- **Keeping the top rate (D-442, 2 Dec 2026).** Once the associate reaches the top rate of
+  his ladder (order 21 on the company ladder; his own or his brand's ladder may differ), he
+  keeps it by bringing **4 new clients a year** (clients, not orders; his own number or his
+  brand's may differ — set on the commission rule page / the brand page). A year with 1–3 new
+  clients moves him **down one step** of his ladder (10 → 7 → 5 → 2); at the lowest step he
+  stays. A year with **no new client** takes him **straight to the lowest step**; a year with
+  no new client while at the lowest step **ends the agreement** (no commission on orders whose
+  PI is issued after that day). Reaching the number again during the year moves him **up one
+  step** straight away. The associate page › Commission shows "Top rate and new clients"; the
+  associate sees "Your rate and new clients" on the portal Home; a reminder goes out the set
+  months before his year ends, and every change is notified to the people with "Manage
+  associate rules". No level, ladder or own ladder may pay more than the **highest commission %
+  allowed** (10%, MD only). A negotiated start (e.g. 5 → 7 → 10%) is set once as his **own
+  ladder**; the order count never restarts.
 - **Price** (D-410): the client's price includes a set % of commission
   (Admin › Pricing › Settings › "Associate commission in the client's
   price": Starting rate / A fixed %, default 5 % / Ladder rate). An

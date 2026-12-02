@@ -78,7 +78,7 @@ async function companyGroupDays() {
 /** The minimum value of the goods (FOB, ₹) an order needs to earn commission and to count on the ladder. D-431: the associate's brand first. */
 async function minOrderInr(associateId = null) {
   const brand = await brands().rule(associateId, 'min_order_inr');
-  return brand !== null ? Number(brand) : Number((await incentiveRepository.settings()).associate_counting_threshold_inr ?? 500000);
+  return brand !== null ? Number(brand) : Number((await incentiveRepository.settings()).associate_counting_threshold_inr ?? 1300000);
 }
 
 /** The associate an order earns for: the order's own, else the client's. */

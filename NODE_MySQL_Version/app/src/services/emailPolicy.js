@@ -111,6 +111,7 @@ const ASSOCIATE_EVENT_KINDS = {
   message: 'associate_kyc_price_message', bank_rejected: 'associate_kyc_price_message',
   code_changed: 'associate_code_status', status_changed: 'associate_code_status', lock_ending: 'associate_code_status',
   registration_lapsed: 'associate_code_status', agreement_ending: 'associate_code_status',
+  rate_changed: 'associate_commission', new_client_reminder: 'associate_commission', // D-442
   portal_invite: 'set_password_invite',
 };
 

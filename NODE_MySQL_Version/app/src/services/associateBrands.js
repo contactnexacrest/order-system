@@ -25,6 +25,7 @@ const RULES = {
   price_fixed_pct: ["The fixed % in the client's price", 0, 50, 'pct'],
   price_requests_per_day: ['Price requests per day', 0, 1000, 'int'],
   price_valid_days: ['A price stays valid for (days)', 1, 365, 'int'],
+  new_client_target: ['New clients a year to keep the top rate (D-442)', 1, 50, 'int'],
 };
 
 /** D-431 (owner 26 Nov 2026): the reminder on the associate's Home and My clients pages. */
@@ -74,12 +75,13 @@ async function companyValues() {
   const raw = { ...pricingService.DEFAULTS, ...(await require('../repositories/pricingRepository').settings()) };
   const num = (v) => String(Number(v));
   return {
-    min_order_inr: num(inc.associate_counting_threshold_inr ?? 500000),
+    min_order_inr: num(inc.associate_counting_threshold_inr ?? 1300000),
     group_days: String(await rules().companyGroupDays()),
     price_rule: price.rule,
     price_fixed_pct: num(raw.associate_price_fixed_pct ?? 5),
     price_requests_per_day: String(parseInt(ps.price_request_daily_limit, 10)),
     price_valid_days: String(parseInt(ps.price_request_valid_days, 10)),
+    new_client_target: String(await require('./associateTopRate').companyTarget()),
   };
 }
 

@@ -426,6 +426,7 @@ async function show(req, res) {
     });
   }
   data.agreementCard = await require('./agreementController').partyCard(req, 'associate', a.id);
+  data.topRate = await require('../services/associateTopRate').viewModel(a); // D-442
   res.renderView('associates/show', data, 'layout/base');
 }
 
@@ -798,6 +799,10 @@ async function commissionRule(req, res) {
   res.renderView('associates/commission_rule', {
     a, chosen, rows: [...rows, blank, { ...blank }], levels, ruleLabels: associateCommission.RULE_LABELS,
     currentRule: associateCommission.RULE_LABELS[a.commission_mode] || 'Standard ladder', standardSummary: associateCommission.ladderSummary(standard),
+    // D-442: the associate's own number of new clients a year, and the highest % allowed.
+    targetInfo: await (async () => { const tr = require('../services/associateTopRate'); const [t, from] = await tr.targetFor(a);
+      return { own: a.new_client_target ?? '', placeholder: `empty = ${from === 'associate' ? 'company' : from} (${from === 'associate' ? await tr.companyTarget() : t})`,
+        maxPct: String((await tr.maxPct()).toFixed(2)).replace(/\.?0+$/, '') }; })(),
   }, 'layout/base');
 }
 
@@ -891,6 +896,27 @@ async function saveCommissionRule(req, res) {
     if (errors.length) return fail(`Own ladder: ${errors.join(' ')}`);
     steps = parsed;
   }
+  // D-442 (a): no level above the highest commission % allowed.
+  const topRate = require('../services/associateTopRate');
+  const cap = await topRate.maxPct();
+  const used = mode === 'fixed' ? [levelId] : (mode === 'own_ladder' ? steps.map((st) => Number(st.level_id)) : []);
+  for (const lid of used) {
+    const l = levelsById[Number(lid)];
+    if (l && (l.kind || 'pct') === 'pct' && Number(l.value) > cap + 0.00001) {
+      return fail(`Level "${l.name}" is above the highest commission % allowed (${String(cap.toFixed(2)).replace(/\.?0+$/, '')}%, D-442).`);
+    }
+  }
+  // D-442: the associate's own number of new clients a year to keep his top rate (empty = brand / company).
+  const rawTarget = String(body.new_client_target ?? '').trim();
+  const target = rawTarget === '' ? null : (/^\d+$/.test(rawTarget) ? parseInt(rawTarget, 10) : NaN);
+  if (Number.isNaN(target) || (target !== null && (target < 1 || target > 50))) return fail('New clients a year: 1 to 50, or empty to follow the brand / company number.');
+  const oldTarget = a.new_client_target !== undefined && a.new_client_target !== null ? Number(a.new_client_target) : null;
+  if (target !== oldTarget) {
+    await associateRepository.setFields(Number(a.id), { new_client_target: target });
+    await auditLogRepository.log(req.user.id, 'ASSOCIATE_NEW_CLIENT_TARGET_CHANGED', 'associates', Number(a.id), 'new_client_target',
+      oldTarget === null ? 'company' : String(oldTarget), target === null ? 'company' : String(target), reason);
+    a.new_client_target = target;
+  }
   const describe = (m, lid, rows) => {
     if (m === 'fixed') {
       const l = levelsById[Number(lid)];
@@ -905,7 +931,7 @@ async function saveCommissionRule(req, res) {
   const before = describe(oldMode, a.commission_level_id, oldMode === 'own_ladder' ? await pricingRepository.ownLadder(Number(a.id)) : []);
   const after = describe(mode, levelId, steps);
   if (before === after) {
-    flash.set(req, 'success', 'Nothing changed.');
+    flash.set(req, 'success', target !== oldTarget ? `New clients a year saved: ${target ?? 'follows the brand / company number'}.` : 'Nothing changed.');
     res.redirect(`/associates/${Number(a.id)}#commission-rule`);
     return undefined;
   }
@@ -1179,6 +1205,10 @@ async function ladder(req, res) {
     groupDaysMin: require('../services/associateRules').GROUP_DAYS_MIN,
     groupDaysMax: require('../services/associateRules').GROUP_DAYS_MAX,
     canPricing: can(req, 'manage_associate_rules'), // D-411
+    canMd: can(req, 'manage_pricing'), // D-442 (a): the highest commission % allowed is the MD's
+    newClientTarget: await require('../services/associateTopRate').companyTarget(), // D-442
+    newClientReminder: await require('../services/associateTopRate').reminderMonths(),
+    maxCommissionPct: (await require('../services/associateTopRate').maxPct()).toFixed(2),
     // D-421: the "How it works with these settings" table and the holidays its live preview needs.
     payExamples: await associateCommission.payExamples(commission),
     payHolidays: await (async () => {
@@ -1293,16 +1323,40 @@ async function saveLadder(req, res) {
       res.redirect('/associates/ladder');
       return;
     }
-    const ladderChanged = Math.abs(Number(now.associate_counting_threshold_inr ?? 500000) - threshold) > 0.004
-      || parseInt(now.associate_group_days ?? '15', 10) !== groupDays;
+    const topRate = require('../services/associateTopRate');
+    const ladderChanged = Math.abs(Number(now.associate_counting_threshold_inr ?? 1300000) - threshold) > 0.004
+      || parseInt(now.associate_group_days ?? '15', 10) !== groupDays
+      || (body.associate_new_client_target !== undefined && parseInt(body.associate_new_client_target, 10) !== await topRate.companyTarget())
+      || (body.associate_max_commission_pct !== undefined && can(req, 'manage_pricing') && Math.abs(Number(body.associate_max_commission_pct) - await topRate.maxPct()) > 0.004);
     const ladderReason = String(body.ladder_reason || '').trim();
     if (ladderChanged && (len(ladderReason) < 10 || len(ladderReason) > 300)) {
-      flash.set(req, 'error', 'Give the reason for changing the minimum order value or the days (10 to 300 characters) — it is kept in the Audit Log.');
+      flash.set(req, 'error', 'Give the reason for changing the minimum order value, the days, the new clients a year or the highest % (10 to 300 characters) — it is kept in the Audit Log.');
       res.redirect('/associates/ladder');
       return;
     }
     values.associate_group_days = String(groupDays);
     values.associate_counting_threshold_inr = threshold.toFixed(2);
+    // D-442: new clients a year to keep the top rate, and the reminder before the year ends (left as they are when not on the form).
+    const target = int(body.associate_new_client_target ?? await topRate.companyTarget());
+    const remind = int(body.associate_new_client_reminder_months ?? await topRate.reminderMonths());
+    if (target === null || target < 1 || target > 50 || remind === null || remind < 0 || remind > 11) {
+      flash.set(req, 'error', 'New clients a year to keep the top rate: 1 to 50; the reminder: 0 to 11 months before the year ends.');
+      res.redirect('/associates/ladder');
+      return;
+    }
+    values.associate_new_client_target = String(target);
+    values.associate_new_client_reminder_months = String(remind);
+    // D-442 (a): the highest commission % allowed — the MD only ("Manage pricing"); posted by others it is ignored.
+    if (can(req, 'manage_pricing') && body.associate_max_commission_pct !== undefined) {
+      const capRaw = String(body.associate_max_commission_pct).trim();
+      const cap = /^\d+(\.\d+)?$/.test(capRaw) ? Number(capRaw) : NaN;
+      if (Number.isNaN(cap) || cap <= 0 || cap > 50) {
+        flash.set(req, 'error', 'Enter the highest commission % allowed as more than 0 and up to 50.');
+        res.redirect('/associates/ladder');
+        return;
+      }
+      values.associate_max_commission_pct = cap.toFixed(2);
+    }
     values.associate_protection_months = String(months);
     values.associate_gst_pct = gst.toFixed(2);
     values.associate_portal_commission_months = String(portalMonths);
@@ -1331,7 +1385,7 @@ async function saveLadder(req, res) {
       await incentiveRepository.setSetting(k, v, req.user.id);
       await auditLogRepository.log(req.user.id, 'ASSOCIATE_SETTING_CHANGED', 'incentive_settings', null, k, before[k] ?? null, v,
         ['associate_payout_run', 'associate_payout_day', 'associate_payout_holiday_rule'].includes(k) ? (String(body.payout_reason || '').trim() || null)
-          : (['associate_counting_threshold_inr', 'associate_group_days'].includes(k) ? (String(body.ladder_reason || '').trim() || null) : null));
+          : (['associate_counting_threshold_inr', 'associate_group_days', 'associate_new_client_target', 'associate_max_commission_pct'].includes(k) ? (String(body.ladder_reason || '').trim() || null) : null));
     }
   }
   flash.set(req, 'success', 'Saved. The commission rules apply to orders whose buyer pays in full from now on; payouts already worked out keep their dates.');
