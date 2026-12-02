@@ -81,6 +81,13 @@ async function store(req, res) {
     return;
   }
 
+  const countryErr = countryError(req);
+  if (countryErr) {
+    flash.set(req, 'error', countryErr);
+    flash.setOld(req, req.body);
+    res.redirect('/clients/create');
+    return;
+  }
   const data = await collectClientFields(req, companyLegalName, billingAddress);
   const emailError = clientEmailError(data);
   if (emailError) {
@@ -157,6 +164,13 @@ async function duplicateStore(req, res) {
     return;
   }
 
+  const countryErr = countryError(req, source.country_of_destination);
+  if (countryErr) {
+    flash.set(req, 'error', countryErr);
+    flash.setOld(req, req.body);
+    res.redirect(`/clients/${source.id}/duplicate`);
+    return;
+  }
   const data = await collectClientFields(req, companyLegalName, billingAddress);
 
   if (isIdenticalToSource(data, source)) {
@@ -219,6 +233,17 @@ function composedBillingAddress(req) {
 
 /** Every field store()/duplicateStore() can set, shared so both build it identically. */
 /** QA Round 5, R5-28: the server refuses a malformed e-mail the browser would have stopped. */
+/**
+ * D-441 (2 Dec 2026): the country of destination is required and chosen from the one country list (it decides the
+ * destination market). A value already on the client from before (free text) may stay as it is on an edit.
+ */
+function countryError(req, current = null) {
+  const c = String((req.body || {}).country_of_destination || '').trim();
+  if (c === '') return 'Country of Destination is required — choose it from the list (it decides the destination market, D-441).';
+  if (!require('../helpers/countryList').names().includes(c) && c !== String(current ?? '')) return 'Choose the Country of Destination from the list.';
+  return null;
+}
+
 function clientEmailError(data) {
   for (const [field, label] of [['email', 'Email'], ['consignee_email', 'Consignee email'], ['notify_party_email', 'Notify party email']]) {
     const error = fieldValidator.email(String(data[field] || ''), label);
@@ -385,6 +410,13 @@ async function update(req, res) {
     overrideReason = String(req.body.override_reason).trim();
   }
 
+  const countryErr = countryError(req, client.country_of_destination);
+  if (countryErr) {
+    flash.set(req, 'error', countryErr);
+    flash.setOld(req, req.body);
+    res.redirect(`/clients/${clientId}/edit`);
+    return;
+  }
   const data = {
     company_legal_name: companyLegalName,
     billing_address: billingAddress,

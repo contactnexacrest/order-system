@@ -85,6 +85,15 @@
             {% endfor %}
           </select>
         </label>
+        {# D-441 (2 Dec 2026): each order has its own country of destination (it decides the destination market of its prices). #}
+        {% set cod = old.country_of_destination or '' %}{% set codList = countryNames() %}
+        <label>Country of destination <small class="muted">(e.g. a buyer in Pakistan shipping to the USA)</small>
+          <select name="country_of_destination">
+            <option value="">Same as the client</option>
+            {% if cod and cod not in codList %}<option value="{{ cod }}" selected>{{ cod }}</option>{% endif %}
+            {% for cn in codList %}<option value="{{ cn }}"{{ ' selected' if cod == cn }}>{{ cn }}</option>{% endfor %}
+          </select>
+        </label>
         <label>Port of Discharge <small class="muted">(select if it's a repeat port, or type a new one below)</small>
           <select name="port_of_discharge_id" id="port-of-discharge-select" onchange="lookupSailingLeadTime()">
             <option value="">— Type below instead —</option>
