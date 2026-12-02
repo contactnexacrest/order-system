@@ -245,6 +245,7 @@ add({ id: 'B10', who: 'md', url: '/reports', title: 'Reports › Prices by desti
       + '<p class="help-line">Many lines at the minimum in a market = that % is too low for our costs; a low win rate = it may be too high. Per associate: share of Gulf / Value orders and destinations changed after the quote.</p>');` });
 
 const NEWB = require('./newB.js'); for (let i = 0; i < M.length; i++) if (NEWB[M[i].id]) M[i] = NEWB[M[i].id];
+M.push(require('./b11.js'));
 module.exports = M;
 
 // ---------------- run ----------------
