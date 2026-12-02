@@ -744,7 +744,7 @@ async function afterSave(lineId, before, userId) {
   if (line.price_approved_at && (!approvalHolds(line) || optionsChanged)) {
     await db.execute(
       `UPDATE order_products SET price_approved_by = NULL, price_approved_at = NULL, price_approval_reason = NULL, price_approved_unit_price = NULL, price_approved_selection = NULL,
-              price_approval_commission_zero = 0, price_approval_incentive_cut = NULL WHERE id = :id`, { id: lineId }
+              price_approval_commission_zero = 0, price_approval_incentive_cut = NULL, price_approval_assoc_floor = NULL WHERE id = :id`, { id: lineId }
     );
     await auditLog(userId, 'LINE_PRICE_APPROVAL_VOIDED', 'order_products', lineId, 'unit_price',
       n2(line.price_approved_unit_price), String(line.unit_price),
@@ -776,8 +776,29 @@ async function approvalView(orderId, lineId) {
     const price = Number(line.unit_price);
     const qty = line.quantity !== null && line.quantity !== undefined ? Number(line.quantity) : null;
     const reservePerUnit = Number(f.reserve);
-    const cutPerUnit = Math.min(reservePerUnit, Math.max(0, Number(f.staff_floor) - price));
+    let cutPerUnit = Math.min(reservePerUnit, Math.max(0, Number(f.staff_floor) - price));
     const r2 = (v) => round2(v);
+    const r4 = (v) => Math.round(v * 10000) / 10000;
+    let assoc = null;
+    if (ctx.associate && ctx.level) {
+      // D-440 (26 Nov 2026): below the associate's lowest price the extra discount comes out of the associate's
+      // commission on this line first (never below 0); only what the whole commission cannot cover comes out of
+      // the team incentive, after what NexaCrest keeps above the staff floor at the associate's lowest price.
+      const assocFloor = Number(f.floor);
+      const atFloorUnit = (ctx.level.kind || 'pct') === 'pct' ? assocFloor * Number(ctx.level.value) / 100 : Number(ctx.level.value);
+      const extraUnit = Math.max(0, assocFloor - price);
+      const afterUnit = Math.max(0, atFloorUnit - extraUnit);
+      const leftover = Math.max(0, extraUnit - atFloorUnit);
+      const cushion = Math.max(0, (assocFloor - atFloorUnit) - Number(f.staff_floor));
+      cutPerUnit = Math.min(reservePerUnit, Math.max(0, leftover - cushion));
+      assoc = {
+        floor: r2(assocFloor),
+        at_floor_unit: r4(atFloorUnit), extra_unit: r4(extraUnit), after_unit: r4(afterUnit),
+        at_floor_line: qty !== null ? r2(atFloorUnit * qty) : null,
+        extra_line: qty !== null ? r2(Math.min(extraUnit, atFloorUnit) * qty) : null,
+        after_line: qty !== null ? r2(afterUnit * qty) : null,
+      };
+    }
     view.effect = {
       margin_pct: price > 0 ? Math.round((price - Number(f.cost)) / price * 1000) / 10 : null,
       short_per_unit: r2(Math.max(0, Number(f.floor) - price)),
@@ -787,7 +808,8 @@ async function approvalView(orderId, lineId) {
       reserve_line: qty !== null ? r2(reservePerUnit * qty) : null,
       after_line: qty !== null ? r2((reservePerUnit - cutPerUnit) * qty) : null,
       cut_line: qty !== null ? r2(cutPerUnit * qty) : null,
-      commission_zero: ctx.associate !== null,
+      commission_zero: false, // D-440: no longer 0 — see associate
+      associate: assoc,
     };
   }
   return view;
@@ -821,9 +843,9 @@ async function approve(orderId, lineId, userId, reason) {
   const effect = view.effect || {};
   await db.execute(
     `UPDATE order_products SET price_approved_by = :u, price_approved_at = NOW(), price_approval_reason = :r, price_approved_unit_price = :p, price_approved_selection = :sel,
-            price_approval_commission_zero = :cz, price_approval_incentive_cut = :ic, price_approval_requested_at = NULL, price_approval_requested_by = NULL
+            price_approval_commission_zero = :cz, price_approval_incentive_cut = :ic, price_approval_assoc_floor = :af, price_approval_requested_at = NULL, price_approval_requested_by = NULL
      WHERE id = :id`,
-    { u: userId, r: reason, p: n2(line.unit_price), sel: approvalSelectionKey(line), cz: effect.commission_zero ? 1 : 0, ic: effect.cut_line !== undefined && effect.cut_line !== null ? n2(effect.cut_line) : null, id: lineId }
+    { u: userId, r: reason, p: n2(line.unit_price), sel: approvalSelectionKey(line), cz: effect.commission_zero ? 1 : 0, ic: effect.cut_line !== undefined && effect.cut_line !== null ? n2(effect.cut_line) : null, af: effect.associate ? Number(effect.associate.floor).toFixed(4) : null, id: lineId }
   );
   const what = status === NO_PRICE ? 'no price set for its product'
     : (status === CBM_CALCULATED ? `USD ${money(line.unit_price)} — ${view.check.cbm_reason}`
@@ -847,10 +869,10 @@ async function approveByAmendment(lineId, mdUserId, reason) {
   const effect = (view && view.effect) || {};
   await db.execute(
     `UPDATE order_products SET price_approved_by = :u, price_approved_at = NOW(), price_approval_reason = :r, price_approved_unit_price = :p, price_approved_selection = :sel,
-            price_approval_commission_zero = :cz, price_approval_incentive_cut = :ic, price_approval_requested_at = NULL, price_approval_requested_by = NULL
+            price_approval_commission_zero = :cz, price_approval_incentive_cut = :ic, price_approval_assoc_floor = :af, price_approval_requested_at = NULL, price_approval_requested_by = NULL
      WHERE id = :id`,
     { u: mdUserId, r: String(reason).slice(0, 500), p: n2(line.unit_price), sel: approvalSelectionKey(line), cz: effect.commission_zero ? 1 : 0,
-      ic: effect.cut_line !== undefined && effect.cut_line !== null ? n2(effect.cut_line) : null, id: lineId }
+      ic: effect.cut_line !== undefined && effect.cut_line !== null ? n2(effect.cut_line) : null, af: effect.associate ? Number(effect.associate.floor).toFixed(4) : null, id: lineId }
   );
   await auditLog(mdUserId, 'LINE_PRICE_APPROVED', 'order_products', lineId, 'unit_price', null, String(line.unit_price), `Order line ${Number(line.line_no)}: ${reason}`);
 }

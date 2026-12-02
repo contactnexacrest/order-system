@@ -159,6 +159,10 @@ FROM (
          'Associate Agreement template in the Reference Library; Price Answer valid 30 days (D-437, D-438)',
          IF((SELECT COUNT(*) FROM reference_library_documents WHERE title = 'Associate Agreement — Commission Structure (Template)') >= 1,
             'already done', 'NEEDED')
+  UNION ALL
+  SELECT '2026-12-02a',
+         'Below the associate''s lowest price the extra discount comes out of the commission: order_products.price_approval_assoc_floor (D-440)',
+         IF((SELECT COUNT(*) FROM information_schema.columns WHERE table_schema = DATABASE() AND table_name = 'order_products' AND column_name = 'price_approval_assoc_floor') = 1, 'already done', 'NEEDED')
   -- UNION ALL
   -- SELECT '2026-12-01a', 'Example: new column orders.example_col',
   --        IF((SELECT COUNT(*) FROM information_schema.columns

@@ -311,8 +311,9 @@ Owner decision D-245 P3 (4 Nov 2026) replaces the client numbering
   staff only; the associate's statement has no counts row at all (D-393,
   19 Nov 2026, following D-292 — it replaced the D-263 "yes / no").
 - **Plain words for the associate (D-330, 11 Nov 2026).** The statement's columns and rows read
-  **Invoice value of the goods · Price within range? (Yes / Sold below the lowest price (we agreed
-  to it) — no commission on this line) · Your commission rate · Agreed discount or settled claim ·
+  **Invoice value of the goods · Price within range? (Yes / Sold below your lowest price (we agreed
+  to it), with "Commission at your lowest price USD x − extra discount USD y" (D-440, 26 Nov 2026) —
+  a line approved before D-440 still reads "… — no commission on this line") · Your commission rate · Agreed discount or settled claim ·
   Commission worked out on · When we pay ("due <date>, paid on <date>")** (staff also see "Counts
   toward the ladder" and the rupee basis; the associate's "Counts toward your next commission rate"
   row was removed by D-393, 19 Nov 2026). Notices and

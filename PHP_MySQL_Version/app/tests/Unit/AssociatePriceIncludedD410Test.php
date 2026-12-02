@@ -10,7 +10,7 @@ use PHPUnit\Framework\TestCase;
 
 /**
  * Owner decision D-410 (24 Nov 2026): what the client's price includes for an associate.
- *  - Quote = staff floor ÷ (1 − included %) × (1 + buffer); lowest = staff floor ÷ (1 − min(rate, included %)).
+ *  - Quote = staff floor ÷ (1 − included %) × (1 + buffer); lowest = staff floor ÷ (1 − included %) at every level (D-440).
  *  - The staff price and the old associate formula do not change (owner: "the existing price calculation must not
  *    get disturbed for any other part apart from the associate changes").
  * Node twin: tests/unit/associatePriceIncludedD410.test.js.
@@ -28,9 +28,10 @@ final class AssociatePriceIncludedD410Test extends TestCase
         self::assertSame([1084.21, 1084.21, 1084.21, 1084.21], $quotes, '1000 ÷ 0.95 × 1.03');
     }
 
-    public function testTheLowestPriceUsesTheSmallerOfTheRateAndTheIncludedPercent(): void
+    /** D-440 (26 Nov 2026): the same lowest price at every level — staff floor ÷ (1 − included %). */
+    public function testTheLowestPriceIsTheSameAtEveryLevel(): void
     {
-        self::assertSame(1020.41, PricingEngine::associateIncluded(self::RAW, 2.0, 5.0)['floor'], 'below 5 %: room to negotiate (1000 ÷ 0.98)');
+        self::assertSame(1052.63, PricingEngine::associateIncluded(self::RAW, 2.0, 5.0)['floor'], 'below 5 %: the same lowest; we keep the difference (1000 ÷ 0.95)');
         self::assertSame(1052.63, PricingEngine::associateIncluded(self::RAW, 7.0, 5.0)['floor'], 'above 5 %: never above the quote basis (1000 ÷ 0.95)');
         self::assertSame(1052.63, PricingEngine::associateIncluded(self::RAW, 10.0, 5.0)['floor']);
     }

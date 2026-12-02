@@ -492,10 +492,27 @@ final class AssociateCommission
         return $orderRate > 0 ? $inRange * $orderRate : null;
     }
 
-    /** Whether the MD approved this line below the floor (no commission, not in range). */
+    /**
+     * Whether the MD approved this line below the floor before D-440 (no commission, not in range). Lines approved
+     * since D-440 store the associate's lowest price (price_approval_assoc_floor) and earn a reduced commission instead.
+     */
     public static function belowFloorApproved(array $line): bool
     {
-        return (int) ($line['price_approval_commission_zero'] ?? 0) === 1 && !empty($line['price_approved_by']);
+        return (int) ($line['price_approval_commission_zero'] ?? 0) === 1 && !empty($line['price_approved_by'])
+            && ($line['price_approval_assoc_floor'] ?? null) === null;
+    }
+
+    /**
+     * D-440 (26 Nov 2026): the associate's lowest price (per unit, order currency) when the MD/ED approved this line
+     * below it; null otherwise. The extra discount below it comes out of the commission on this line (never below 0).
+     */
+    public static function belowLowestFloor(array $line): ?float
+    {
+        if (empty($line['price_approved_by']) || ($line['price_approval_assoc_floor'] ?? null) === null || $line['unit_price'] === null) {
+            return null;
+        }
+        $floor = (float) $line['price_approval_assoc_floor'];
+        return (float) $line['unit_price'] < $floor - 0.00001 ? $floor : null;
     }
 
     /** @return list<array<string,mixed>> the active goods lines */
@@ -634,15 +651,26 @@ final class AssociateCommission
             $value = (float) $l['fob_value'];
             $total += $value;
             $zero = self::belowFloorApproved($l);
+            $lowest = $zero ? null : self::belowLowestFloor($l);
+            $below = null;
             $commission = 0.0;
             if (!$zero && $level !== null) {
                 $commission = $level['kind'] === 'pct' ? $value * (float) $level['value'] / 100 : (float) $l['quantity'] * (float) $level['value'] * $usdToFc;
+                if ($lowest !== null) {
+                    // D-440: commission at the associate's lowest price, less the extra discount below it — never below 0.
+                    $qty = (float) $l['quantity'];
+                    $atFloor = $level['kind'] === 'pct' ? $qty * $lowest * (float) $level['value'] / 100 : $qty * (float) $level['value'] * $usdToFc;
+                    $extra = $qty * ($lowest - (float) $l['unit_price']) * ($level['kind'] === 'pct' ? 1.0 : $usdToFc);
+                    $commission = max(0.0, $atFloor - $extra);
+                    $below = ['lowest' => round($lowest, 2), 'at_floor' => round($atFloor, 2), 'extra' => round(min($extra, $atFloor), 2)];
+                }
                 $inRange += $value;
             } elseif (!$zero) {
                 $inRange += $value;
             }
             $linesCommission += $commission;
-            $lines[] = ['line_no' => (int) $l['line_no'], 'description' => (string) $l['description'], 'fob' => round($value, 2), 'in_range' => !$zero, 'commission' => round($commission, 2)];
+            $lines[] = ['line_no' => (int) $l['line_no'], 'description' => (string) $l['description'], 'fob' => round($value, 2),
+                'in_range' => !$zero && $below === null, 'commission' => round($commission, 2), 'below_lowest' => $below];
         }
         $settle = self::settlements($orderId);
         $basis = max(0.0, $inRange - $settle['reduction']);

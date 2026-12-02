@@ -3,7 +3,8 @@ use App\Helpers\Csrf;
 use App\Services\OrderLinePricing;
 
 /**
- * Owner decision D-245 P2: the MD approves one order line's price below the floor
+ * Owner decision D-245 P2: the MD approves one order line's price below the floor (D-440: an associate's extra
+ * discount comes out of their commission on this line, never below 0)
  * (never below the minimum price). In: $order, $line, $ctx, $check, $effect.
  * Node twin: views/orders/price_approval.njk.
  */
@@ -33,8 +34,15 @@ $__ref = (string) ($order['order_reference'] ?? ('#' . (int) $order['id']));
             USD <?= number_format((float) $effect['reserve_per_unit'], 2) ?> → <strong>USD <?= number_format((float) $effect['reserve_per_unit'] - (float) $effect['cut_per_unit'], 2) ?></strong> per unit
           <?php endif; ?>
         </td></tr>
-        <?php if ($effect['commission_zero']): ?>
-          <tr><td>Associate commission on this line</td><td><strong>0</strong> — <?= htmlspecialchars((string) $ctx['associate']['name']) ?> earns nothing on a line approved below their floor.</td></tr>
+        <?php if (!empty($effect['associate'])): $__a = $effect['associate']; // D-440 ?>
+          <tr data-commission-effect><td>Associate commission on this line</td><td>
+            <?php if ($__a['at_floor_line'] !== null): ?>
+              USD <?= number_format((float) $__a['at_floor_line'], 2) ?> at the lowest price − USD <?= number_format((float) $__a['extra_line'], 2) ?> extra discount → <strong>USD <?= number_format((float) $__a['after_line'], 2) ?></strong>
+            <?php else: ?>
+              USD <?= number_format((float) $__a['at_floor_unit'], 2) ?> → <strong>USD <?= number_format((float) $__a['after_unit'], 2) ?></strong> per unit
+            <?php endif; ?>
+            <span class="muted">(never below 0; only this line of this order)</span>
+          </td></tr>
         <?php endif; ?>
       <?php else: ?>
         <tr><td>Price check</td><td><?= htmlspecialchars((string) $check['note']) ?></td></tr>
@@ -53,7 +61,11 @@ $__ref = (string) ($order['order_reference'] ?? ('#' . (int) $order['id']));
           <?php elseif ($check['status'] === OrderLinePricing::CBM_CALCULATED): ?>
             The price is at or above the floor, but the supplier quoted no <?= (int) ($__f['cbm_from_mm'] ?? 50) ?> mm+ price — the per-CBM price was worked out from a thinner one. Approving lets the line go on the Quotation and Proforma Invoice at USD <?= number_format((float) $line['unit_price'], 2) ?>.
           <?php else: ?>
-            The USD <?= number_format((float) $effect['short_per_unit'], 2) ?> per unit below the floor comes out of the team incentive first<?= $effect['commission_zero'] ? '; the associate\'s commission on this line becomes 0' : '' ?>.
+            <?php if (!empty($effect['associate'])): ?>
+              The USD <?= number_format((float) $effect['short_per_unit'], 2) ?> per unit below the associate's lowest price comes out of the associate's commission on this line first (never below 0); only what the commission cannot cover comes out of the team incentive (D-440).
+            <?php else: ?>
+              The USD <?= number_format((float) $effect['short_per_unit'], 2) ?> per unit below the floor comes out of the team incentive.
+            <?php endif; ?>
           <?php endif; ?>
           The approval holds while the line keeps this price; it is logged with your name, the time and the reason.
         </p>

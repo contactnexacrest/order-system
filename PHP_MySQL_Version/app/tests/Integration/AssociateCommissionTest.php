@@ -81,10 +81,10 @@ final class AssociateCommissionTest extends DbTestCase
     }
 
     /**
-     * A USD order for $client with goods lines [fob, qty, below-floor approved?], paid in full at ₹83.00
+     * A USD order for $client with goods lines [fob, qty, below-floor approved before D-440?, associate's lowest (D-440)?], paid in full at ₹83.00
      * (advance and balance receipts with the INR credited), balance cleared on $cleared (null = not yet).
      *
-     * @param list<array{0: float, 1: float, 2?: bool}> $lines
+     * @param list<array{0: float, 1: float, 2?: bool, 3?: float}> $lines
      */
     private function order(int $client, array $lines, ?string $cleared = '2026-10-25', float $rate = 83.0): int
     {
@@ -92,9 +92,11 @@ final class AssociateCommissionTest extends DbTestCase
         $orderId = $this->createTestOrder($client, 'FOB', 'Standard — New Buyer', 'USD');
         $total = 0.0;
         foreach ($lines as $i => $l) {
-            $pdo->prepare("INSERT INTO order_products (order_id, line_no, description, quantity, unit, unit_price, fob_value, line_type, price_approval_commission_zero, price_approved_by)
-                           VALUES (:o, :n, 'Granite', :q, 'CBM', :p, :f, 'goods', :z, :by)")
-                ->execute(['o' => $orderId, 'n' => $i + 1, 'q' => $l[1], 'p' => round($l[0] / $l[1], 2), 'f' => $l[0], 'z' => !empty($l[2]) ? 1 : 0, 'by' => !empty($l[2]) ? $this->admin : null]);
+            // $l[3] (D-440): the associate's lowest price when the line was approved below it.
+            $pdo->prepare("INSERT INTO order_products (order_id, line_no, description, quantity, unit, unit_price, fob_value, line_type, price_approval_commission_zero, price_approved_by, price_approval_assoc_floor)
+                           VALUES (:o, :n, 'Granite', :q, 'CBM', :p, :f, 'goods', :z, :by, :af)")
+                ->execute(['o' => $orderId, 'n' => $i + 1, 'q' => $l[1], 'p' => round($l[0] / $l[1], 2), 'f' => $l[0], 'z' => !empty($l[2]) ? 1 : 0,
+                    'by' => !empty($l[2]) || isset($l[3]) ? $this->admin : null, 'af' => $l[3] ?? null]);
             $total += $l[0];
         }
         $advance = round($total * 0.4, 2);
@@ -140,6 +142,26 @@ final class AssociateCommissionTest extends DbTestCase
             IncentiveRepository::costEntries($orderId)['associate']['description']);
         $row = IncentiveRepository::forOrder($orderId);
         self::assertSame(['1', '11905.00', '988115.00', '2026-11-24'], [(string) $row['associate_counts'], $row['associate_basis_fc'], $row['associate_basis_inr'], $row['associate_due_on']]);
+    }
+
+    /**
+     * D-440 (26 Nov 2026): a line approved below the associate's lowest price earns the commission at the lowest price
+     * less the extra discount, never below 0 — on that line only; the payout description names each line.
+     */
+    public function testBelowTheLowestPriceTheExtraDiscountComesOutOfTheCommission(): void
+    {
+        [, $client] = $this->associate('fixed', 'Level 2');
+        $orderId = $this->order($client, [[7525.0, 500.0], [1460.0, 100.0, false, 15.30], [1300.0, 100.0, false, 15.30]]);
+        $c = AssociateCommission::forOrder($orderId);
+        self::assertSame([376.25, 6.5, 0.0], array_column($c['lines'], 'commission'), '5% of 15.30 × 100 = 76.50 − 70.00 extra; the third line: never below 0');
+        self::assertSame([true, false, false], array_column($c['lines'], 'in_range'));
+        self::assertSame([null, ['lowest' => 15.3, 'at_floor' => 76.5, 'extra' => 70.0], ['lowest' => 15.3, 'at_floor' => 76.5, 'extra' => 76.5]], array_column($c['lines'], 'below_lowest'));
+        self::assertSame([10285.0, 10285.0, 382.75, 31768.25], [$c['goods_fc'], $c['in_range_fc'], $c['amount_fc'], $c['amount_inr']], 'the line still counts at its value');
+        self::assertStringEndsWith("USD 10,285.00; the extra discount below the associate's lowest price on line 2 taken off the commission: USD 70.00"
+            . "; the extra discount below the associate's lowest price on line 3 taken off the commission: USD 76.50", IncentiveService::associateCostDescription($c));
+        // A line approved before D-440 (no lowest price stored) keeps its old result: no commission.
+        $old = $this->order($client, [[2840.0, 200.0, true]]);
+        self::assertSame([0.0], array_column(AssociateCommission::forOrder($old)['lines'], 'commission'));
     }
 
     public function testBankChargesNeverReduceTheBasis(): void

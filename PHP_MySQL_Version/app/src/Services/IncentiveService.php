@@ -806,7 +806,21 @@ final class IncentiveService
     {
         return 'Associate commission — ' . $a['name'] . ' (' . $a['level_label'] . ') on the invoiced FOB of the goods, ' . $a['currency'] . ' ' . number_format((float) $a['basis_fc'], 2)
             . ((float) $a['reduction_fc'] > 0 ? ' (after agreed discount / settled claim of ' . $a['currency'] . ' ' . number_format((float) $a['reduction_fc'], 2) . ')' : '')
-            . ((float) $a['in_range_fc'] < (float) $a['goods_fc'] ? '; lines the MD approved below the floor earn nothing' : '');
+            . ((float) $a['in_range_fc'] < (float) $a['goods_fc'] ? '; lines the MD approved below the floor earn nothing' : '')
+            . self::belowLowestClause($a);
+    }
+
+    /** D-440 (D-212 wording): each line approved below the associate's lowest price, and what came off its commission. */
+    public static function belowLowestClause(array $a): string
+    {
+        $out = '';
+        foreach ($a['lines'] ?? [] as $l) {
+            if (!empty($l['below_lowest']) && (float) $l['below_lowest']['extra'] > 0) {
+                $out .= "; the extra discount below the associate's lowest price on line " . (int) $l['line_no'] . ' taken off the commission: '
+                    . $a['currency'] . ' ' . number_format((float) $l['below_lowest']['extra'], 2);
+            }
+        }
+        return $out;
     }
 
     /** Unlocks the order so its incentive can change again; needs a reason; refused once anything is paid. Returns an error or null. */

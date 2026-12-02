@@ -47,7 +47,7 @@ $__usd = static fn (float $v): string => 'USD ' . number_format($v, 2);
         <?php foreach ($__p['levels'] as $l): ?>
           <?php $__room = ($l['included_pct'] ?? null) !== null && preg_match('/^([\d.]+)%/', (string) $l['label'], $__m) && (float) $l['included_pct'] > (float) $__m[1] ? (float) $l['included_pct'] - (float) $__m[1] : 0.0; ?>
           <tr><td><?= View::e($l['name']) ?></td><td><?= View::e($l['label']) ?></td><td class="num"><?= number_format($l['floor'], 2) ?></td><td class="num"><strong><?= number_format($l['quote'], 2) ?></strong></td>
-            <td><?= ($l['margin_pct'] ?? 0) > 0 ? View::e(PricingService::pct($l['margin_pct'])) : ($__room > 0 ? '— (' . View::e(PricingService::pct($__room)) . ' room to negotiate)' : '—') ?></td></tr>
+            <td><?= ($l['margin_pct'] ?? 0) > 0 ? View::e(PricingService::pct($l['margin_pct'])) : ($__room > 0 ? '— (we keep ' . View::e(PricingService::pct($__room)) . ')' : '—') ?></td></tr>
         <?php endforeach; ?>
       </table>
       <p class="help-line">&#8505; <?= View::e(\App\Services\AssociateRules::PRICE_RULE_TEXT[$__rule['rule']]) ?> Staff see only the staff floor and quote. An associate sees only their own quote and lowest price (Get price).</p>

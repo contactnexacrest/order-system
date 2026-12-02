@@ -8,7 +8,7 @@
     <tr><th>Line</th>{% if showFob %}<th class="r">FOB value of the goods ({{ c.currency }})</th>{% endif %}<th>Price within range?</th><th class="r">Commission ({{ c.currency }})</th></tr>
     {% for l in c.lines %}
       <tr><td>{{ l.line_no }} · {{ l.description | truncate(60, true, '') }}</td>{% if showFob %}<td class="r">{{ l.fob | money }}</td>{% endif %}
-        <td>{% if l.in_range %}<span class="badge badge-active">Yes</span>{% else %}<span class="badge badge-pending">Sold below the lowest price (we agreed to it) — no commission on this line</span>{% endif %}</td><td class="r">{{ l.commission | money }}</td></tr>
+        <td>{% if l.below_lowest %}{# D-440 #}<span class="badge badge-pending" data-below-lowest>Sold below your lowest price (we agreed to it)</span><br><small class="muted">Commission at your lowest price USD {{ l.below_lowest.at_floor | money }} − extra discount USD {{ l.below_lowest.extra | money }}</small>{% elif l.in_range %}<span class="badge badge-active">Yes</span>{% else %}<span class="badge badge-pending">Sold below the lowest price (we agreed to it) — no commission on this line</span>{% endif %}</td><td class="r">{{ l.commission | money }}</td></tr>
     {% endfor %}
     {% if c.lines.length == 0 %}<tr><td colspan="4" class="muted">No products on this order yet.</td></tr>{% endif %}
     <tr><td><b>Total</b></td>{% if showFob %}<td class="r"><b>{{ c.goods_fc | money }}</b></td>{% endif %}<td></td><td class="r"><b>{{ c.amount_fc | money }}</b></td></tr>

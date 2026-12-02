@@ -939,7 +939,7 @@ final class OrderLinePricing
         }
         if (!empty($line['price_approved_at']) && (!self::approvalHolds($line) || $optionsChanged)) {
             $pdo->prepare('UPDATE order_products SET price_approved_by = NULL, price_approved_at = NULL, price_approval_reason = NULL, price_approved_unit_price = NULL, price_approved_selection = NULL,
-                                  price_approval_commission_zero = 0, price_approval_incentive_cut = NULL WHERE id = :id')->execute(['id' => $lineId]);
+                                  price_approval_commission_zero = 0, price_approval_incentive_cut = NULL, price_approval_assoc_floor = NULL WHERE id = :id')->execute(['id' => $lineId]);
             AuditLogRepository::log($userId, 'LINE_PRICE_APPROVAL_VOIDED', 'order_products', $lineId, 'unit_price',
                 number_format((float) $line['price_approved_unit_price'], 2, '.', ''), (string) $line['unit_price'],
                 $optionsChanged && $line['unit_price'] !== null && abs((float) $line['unit_price'] - (float) $line['price_approved_unit_price']) < 0.005
@@ -1011,6 +1011,26 @@ final class OrderLinePricing
             $qty = $line['quantity'] !== null ? (float) $line['quantity'] : null;
             $reservePerUnit = (float) $f['reserve'];
             $cutPerUnit = min($reservePerUnit, max(0.0, (float) $f['staff_floor'] - $price));
+            $assoc = null;
+            if ($ctx['associate'] !== null && $ctx['level'] !== null) {
+                // D-440 (26 Nov 2026): below the associate's lowest price the extra discount comes out of the associate's
+                // commission on this line first (never below 0); only what the whole commission cannot cover comes out of
+                // the team incentive, after what NexaCrest keeps above the staff floor at the associate's lowest price.
+                $assocFloor = (float) $f['floor'];
+                $atFloorUnit = ($ctx['level']['kind'] ?? 'pct') === 'pct' ? $assocFloor * (float) $ctx['level']['value'] / 100 : (float) $ctx['level']['value'];
+                $extraUnit = max(0.0, $assocFloor - $price);
+                $afterUnit = max(0.0, $atFloorUnit - $extraUnit);
+                $leftover = max(0.0, $extraUnit - $atFloorUnit);
+                $cushion = max(0.0, ($assocFloor - $atFloorUnit) - (float) $f['staff_floor']);
+                $cutPerUnit = min($reservePerUnit, max(0.0, $leftover - $cushion));
+                $assoc = [
+                    'floor' => PricingEngine::round2($assocFloor),
+                    'at_floor_unit' => round($atFloorUnit, 4), 'extra_unit' => round($extraUnit, 4), 'after_unit' => round($afterUnit, 4),
+                    'at_floor_line' => $qty !== null ? PricingEngine::round2($atFloorUnit * $qty) : null,
+                    'extra_line' => $qty !== null ? PricingEngine::round2(min($extraUnit, $atFloorUnit) * $qty) : null,
+                    'after_line' => $qty !== null ? PricingEngine::round2($afterUnit * $qty) : null,
+                ];
+            }
             $view['effect'] = [
                 'margin_pct' => $price > 0 ? round(($price - (float) $f['cost']) / $price * 100, 1) : null,
                 'short_per_unit' => round(max(0.0, (float) $f['floor'] - $price), 2),
@@ -1020,7 +1040,8 @@ final class OrderLinePricing
                 'reserve_line' => $qty !== null ? round($reservePerUnit * $qty, 2) : null,
                 'after_line' => $qty !== null ? round(($reservePerUnit - $cutPerUnit) * $qty, 2) : null,
                 'cut_line' => $qty !== null ? round($cutPerUnit * $qty, 2) : null,
-                'commission_zero' => $ctx['associate'] !== null,
+                'commission_zero' => false, // D-440: no longer 0 — see 'associate'
+                'associate' => $assoc,
             ];
         }
         return $view;
@@ -1064,12 +1085,13 @@ final class OrderLinePricing
         $effect = $view['effect'];
         Database::connection()->prepare(
             'UPDATE order_products SET price_approved_by = :u, price_approved_at = NOW(), price_approval_reason = :r, price_approved_unit_price = :p, price_approved_selection = :sel,
-                    price_approval_commission_zero = :cz, price_approval_incentive_cut = :ic, price_approval_requested_at = NULL, price_approval_requested_by = NULL
+                    price_approval_commission_zero = :cz, price_approval_incentive_cut = :ic, price_approval_assoc_floor = :af, price_approval_requested_at = NULL, price_approval_requested_by = NULL
              WHERE id = :id'
         )->execute([
             'u' => $userId, 'r' => $reason, 'p' => number_format((float) $line['unit_price'], 2, '.', ''), 'sel' => self::approvalSelectionKey($line),
             'cz' => ($effect['commission_zero'] ?? false) ? 1 : 0,
             'ic' => isset($effect['cut_line']) ? number_format((float) $effect['cut_line'], 2, '.', '') : null,
+            'af' => isset($effect['associate']['floor']) ? number_format((float) $effect['associate']['floor'], 4, '.', '') : null, // D-440
             'id' => $lineId,
         ]);
         $what = $status === self::NO_PRICE ? 'no price set for its product'
@@ -1097,13 +1119,14 @@ final class OrderLinePricing
         $effect = self::approvalView((int) $line['order_id'], $lineId)['effect'] ?? null;
         Database::connection()->prepare(
             'UPDATE order_products SET price_approved_by = :u, price_approved_at = NOW(), price_approval_reason = :r, price_approved_unit_price = :p, price_approved_selection = :sel,
-                    price_approval_commission_zero = :cz, price_approval_incentive_cut = :ic, price_approval_requested_at = NULL, price_approval_requested_by = NULL
+                    price_approval_commission_zero = :cz, price_approval_incentive_cut = :ic, price_approval_assoc_floor = :af, price_approval_requested_at = NULL, price_approval_requested_by = NULL
              WHERE id = :id'
         )->execute([
             'u' => $mdUserId, 'r' => mb_substr($reason, 0, 500), 'p' => number_format((float) $line['unit_price'], 2, '.', ''),
             'sel' => self::approvalSelectionKey($line),
             'cz' => ($effect['commission_zero'] ?? false) ? 1 : 0,
             'ic' => isset($effect['cut_line']) ? number_format((float) $effect['cut_line'], 2, '.', '') : null,
+            'af' => isset($effect['associate']['floor']) ? number_format((float) $effect['associate']['floor'], 4, '.', '') : null, // D-440
             'id' => $lineId,
         ]);
         AuditLogRepository::log($mdUserId, 'LINE_PRICE_APPROVED', 'order_products', $lineId, 'unit_price', null, (string) $line['unit_price'],

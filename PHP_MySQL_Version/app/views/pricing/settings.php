@@ -188,7 +188,7 @@ $__ro = $canManage ? '' : ' disabled';
       <div class="choice-group"><label><input type="radio" name="associate_price_rule" value="ladder"<?= $__ar === 'ladder' ? ' checked' : '' ?><?= $__roA ?>> Ladder rate <span class="muted">(each associate's current %)</span></label>
         <span class="choice-help"><?= View::e(\App\Services\AssociateRules::PRICE_RULE_TEXT['ladder']) ?></span></div>
       <p class="small" style="border:1px solid #C9962B;padding:6px 8px" data-testid="associate-price-right-now"><strong>Right now:</strong>
-        <?php if ($__ar === 'fixed'): ?>every client price includes <strong><?= View::e(PricingService::pct($__ap)) ?></strong>. Associates above it are paid the rest from our margin; associates below it have room to negotiate.
+        <?php if ($__ar === 'fixed'): ?>every client price includes <strong><?= View::e(PricingService::pct($__ap)) ?></strong>. Associates above it are paid the rest from our margin; below it we keep the difference. Every associate has the same lowest price at every level (D-440).
         <?php elseif ($__ar === 'starting'): ?>every client price includes the first ladder step. Associates above it are paid the rest from our margin.
         <?php else: ?>every client price includes the associate's current %; nothing comes from our margin, and the price rises as the associate climbs.<?php endif; ?>
         <?= (int) ($ownRuleCount ?? 0) > 0 ? View::e((string) (int) $ownRuleCount) . ' associate(s) follow their own choice (associate page › Commission).' : '' ?></p>

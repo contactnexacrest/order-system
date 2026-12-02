@@ -43,7 +43,7 @@
           {% set __lp = (l.label | string).match(r/^([\d.]+)%/) %}
           {% set __room = ((l.included_pct | float) - (__lp[1] | float)) if (l.included_pct !== null and l.included_pct !== undefined and __lp and (l.included_pct | float) > (__lp[1] | float)) else 0 %}
           <tr><td>{{ l.name }}</td><td>{{ l.label }}</td><td class="num">{{ l.floor | money }}</td><td class="num"><strong>{{ l.quote | money }}</strong></td>
-            <td>{% if (l.margin_pct | float) > 0 %}{{ pricingFmt.pct(l.margin_pct) }}{% elif __room > 0 %}— ({{ pricingFmt.pct(__room) }} room to negotiate){% else %}—{% endif %}</td></tr>
+            <td>{% if (l.margin_pct | float) > 0 %}{{ pricingFmt.pct(l.margin_pct) }}{% elif __room > 0 %}— (we keep {{ pricingFmt.pct(__room) }}){% else %}—{% endif %}</td></tr>
         {% endfor %}
       </table>
       <p class="help-line">&#8505; {{ associatePriceRules.text[__rule.rule] }} Staff see only the staff floor and quote. An associate sees only their own quote and lowest price (Get price).</p>

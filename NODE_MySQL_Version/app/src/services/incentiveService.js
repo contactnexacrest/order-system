@@ -784,7 +784,19 @@ async function lock(orderId, paidOn, userId, calc = null, note = null) {
 function associateCostDescription(a) {
   return `Associate commission — ${a.name} (${a.level_label}) on the invoiced FOB of the goods, ${a.currency} ${fmt2(a.basis_fc)}`
     + (Number(a.reduction_fc) > 0 ? ` (after agreed discount / settled claim of ${a.currency} ${fmt2(a.reduction_fc)})` : '')
-    + (Number(a.in_range_fc) < Number(a.goods_fc) ? '; lines the MD approved below the floor earn nothing' : '');
+    + (Number(a.in_range_fc) < Number(a.goods_fc) ? '; lines the MD approved below the floor earn nothing' : '')
+    + belowLowestClause(a);
+}
+
+/** D-440 (D-212 wording): each line approved below the associate's lowest price, and what came off its commission. */
+function belowLowestClause(a) {
+  let out = '';
+  for (const l of a.lines || []) {
+    if (l.below_lowest && Number(l.below_lowest.extra) > 0) {
+      out += `; the extra discount below the associate's lowest price on line ${Number(l.line_no)} taken off the commission: ${a.currency} ${fmt2(l.below_lowest.extra)}`;
+    }
+  }
+  return out;
 }
 
 /** PHP rtrim(rtrim(number_format($v, 2), '0'), '.') */
@@ -923,7 +935,7 @@ function paidNote(rows) {
 
 module.exports = {
   productRate,
-  associateCostDescription,
+  associateCostDescription, belowLowestClause,
   round2,
   fmt2,
   settings,

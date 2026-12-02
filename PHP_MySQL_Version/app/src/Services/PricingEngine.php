@@ -103,7 +103,7 @@ final class PricingEngine
      * Owner decision D-410 (24 Nov 2026): an associate's prices when the client's price includes a chosen %
      * (company setting or the associate's own: starting rate / a fixed % / ladder rate), not their own rate.
      *   quote  = staff floor ÷ (1 − included %) × (1 + buffer %)   — the same at every ladder step
-     *   lowest = staff floor ÷ (1 − min(rate, included %))         — below the included % the associate has room to negotiate
+     *   lowest = staff floor ÷ (1 − included %)         — D-440: the same at every level; below the included % NexaCrest keeps the difference
      * Commission above the included % is paid from the margin (never lowers the price below the minimum price).
      *
      * @param array{staff_floor: float, buffer_pct: float} $raw  build()['raw']
@@ -117,7 +117,7 @@ final class PricingEngine
             }
         }
         $quoteFloor = $raw['staff_floor'] / (1 - $includedPct / 100);
-        $floor = $raw['staff_floor'] / (1 - min($ratePct, $includedPct) / 100);
+        $floor = $quoteFloor; // D-440: one lowest price for every level
         return ['floor' => self::round2($floor), 'quote' => self::round2($quoteFloor * (1 + $raw['buffer_pct'] / 100))];
     }
 
