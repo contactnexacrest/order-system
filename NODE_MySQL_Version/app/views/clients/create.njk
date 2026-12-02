@@ -45,8 +45,15 @@
         <label>VAT / EORI / Tax Reg. No.
           <input type="text" name="vat_eori_tax_no" value="{{ old.vat_eori_tax_no or '' }}" placeholder="UK: EORI No. | Others: Tax Reg. No." maxlength="100">
         </label>
-        <label>Country of Destination
-          <input type="text" name="country_of_destination" value="{{ old.country_of_destination or '' }}" placeholder="e.g., Hungary / UK / France" maxlength="100" data-required-if-ticked="is_prospect">
+        {# D-441 (2 Dec 2026): required, chosen from the one country list — it decides the destination market. A free-text value from before stays selectable. #}
+        {% set cod = old.country_of_destination or '' %}{% set codList = countryNames() %}
+        <label>Country of Destination *
+          <select name="country_of_destination" required>
+            <option value="">Choose…</option>
+            {% if cod and cod not in codList %}<option value="{{ cod }}" selected>{{ cod }} (as entered before — choose from the list)</option>{% endif %}
+            {% for cn in codList %}<option value="{{ cn }}"{{ ' selected' if cod == cn }}>{{ cn }}</option>{% endfor %}
+          </select>
+          <span class="help-line">The usual destination for this client; each order can have its own. It decides the destination market (prices).</span>
         </label>
         <label>Certificate of Origin Type
           <select name="coo_type">

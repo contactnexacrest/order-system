@@ -129,8 +129,14 @@
         <label>Port where the goods arrive *
           <input type="text" name="port_of_discharge_text" value="{{ submission.port_of_discharge_text or '' }}" placeholder="e.g. Rotterdam" required maxlength="150">
         </label>
+        {# D-441 (2 Dec 2026): chosen from the one country list. A free-text value from before stays selectable. #}
+        {% set cod = submission.country_of_destination or '' %}{% set codList = countryNames() %}
         <label>Country of Final Destination *
-          <input type="text" name="country_of_destination" value="{{ submission.country_of_destination or '' }}" placeholder="e.g., Hungary / UK / France" required maxlength="100">
+          <select name="country_of_destination" required>
+            <option value="">Choose…</option>
+            {% if cod and cod not in codList %}<option value="{{ cod }}" selected>{{ cod }}</option>{% endif %}
+            {% for cn in codList %}<option value="{{ cn }}"{{ ' selected' if cod == cn }}>{{ cn }}</option>{% endfor %}
+          </select>
         </label>
         <label>Delivery terms (Incoterm) *
           <select id="incoterm_select" required>

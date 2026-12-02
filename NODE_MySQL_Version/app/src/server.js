@@ -249,6 +249,7 @@ njkEnv.addFilter('inr0', (v) => require('./helpers/moneyFormat').indian(Number(v
 njkEnv.addFilter('docAmount', (v, currency) => require('./helpers/moneyFormat').amount(Number(v) || 0, currency));
 // D-410 (24 Nov 2026): the choices for what the client's price includes, with their owner-approved texts.
 njkEnv.addGlobal('associatePriceRules', { labels: require('./services/associateRules').PRICE_RULES, text: require('./services/associateRules').PRICE_RULE_TEXT });
+njkEnv.addGlobal('countryNames', () => require('./helpers/countryList').names()); // D-441: the one country list
 njkEnv.addGlobal('pricingFmt', {
   pct: (v) => require('./services/pricingService').pct(v),
   modeLabel: (m, v) => require('./services/pricingService').modeLabel(m, v),

@@ -797,6 +797,11 @@ async function store(req, res) {
     if (testModeEnabled) {
       await orderRepository.markTest(orderId, trx);
     }
+    // D-441 (2 Dec 2026): the order's own country of destination (empty = the client's, copied above).
+    const codNew = String(req.body.country_of_destination || '').trim();
+    if (codNew !== '' && require('../helpers/countryList').names().includes(codNew)) {
+      await trx.execute('UPDATE orders SET country_of_destination = :c WHERE id = :id', { c: codNew, id: orderId });
+    }
 
     await orderStageRepository.initializeForOrder(orderId, trx);
     await orderPaymentStatusRepository.initializeForOrder(orderId, trx);
@@ -1043,6 +1048,13 @@ async function updateDetails(req, res) {
     await ins.rememberBasis(orderId);
   } else {
     recalc = await ins.sync(orderId, req.user ? req.user.id : null, freightChanged);
+  }
+  // D-441 (2 Dec 2026): the order's country of destination (chosen from the list) — it decides the destination market
+  // of prices not yet fixed by an approved Quotation.
+  const codNew = String(body.country_of_destination || '').trim();
+  if (codNew !== '' && codNew !== String(order.country_of_destination ?? '') && require('../helpers/countryList').names().includes(codNew)) {
+    await db.execute('UPDATE orders SET country_of_destination = :c WHERE id = :id', { c: codNew, id: orderId });
+    await auditLogRepository.log(req.user ? req.user.id : null, 'ORDER_COUNTRY_OF_DESTINATION_CHANGED', 'orders', orderId, 'country_of_destination', order.country_of_destination ?? null, codNew);
   }
   await auditLogRepository.log(req.user ? req.user.id : null, 'ORDER_DETAILS_UPDATED', 'orders', orderId);
   flash.set(req, 'success', 'Order details updated.'
