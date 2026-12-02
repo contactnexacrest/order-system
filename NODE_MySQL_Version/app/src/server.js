@@ -258,6 +258,8 @@ njkEnv.addGlobal('pricingFmt', {
   signed: (v) => require('./services/fxRateService').signed(Number(v)),
   // D-402: a stored insurance rate without trailing zeros ("0.3000" → "0.3") — PHP rtrim(rtrim($v, '0'), '.').
   trimRate: (v) => require('./services/marineInsurance').trimRate(v),
+  // D-441: a % or margin without trailing zeros ("10.00" → "10", "-5.50" → "-5.5") — PHP rtrim(rtrim(number_format($v, 2), '0'), '.').
+  trim: (v) => (v === null || v === undefined || v === '' ? '' : String(Number(v).toFixed(2)).replace(/\.?0+$/, '')),
 });
 // Mirrors PHP's number_format($v, 4) — used for CA exchange rates, which
 // are recorded and displayed to 4 decimal places (e.g. "88.5000"), not
@@ -1582,6 +1584,14 @@ app.post('/sales-targets/settings', requireAuth, requirePermission('manage_sales
 app.post('/sales-targets/person/:id', requireAuth, requirePermission('manage_sales_targets'), requireReport('sales_targets', 'all'), verifyCsrf, asyncHandler(salesTargetController.savePerson));
 app.post('/sales-targets/associate/:id', requireAuth, requirePermission('manage_sales_targets'), requireReport('sales_targets', 'all'), verifyCsrf, asyncHandler(salesTargetController.saveAssociate));
 app.post('/sales-targets/credit/:orderId', requireAuth, requirePermission('manage_sales_targets'), requireReport('sales_targets', 'all'), verifyCsrf, asyncHandler(salesTargetController.moveCredit));
+// Owner decision D-441 (27 Nov / 2 Dec 2026): Pricing › Destination markets (view: MD / ED; changes: Manage pricing).
+const destinationMarketController = require('./controllers/destinationMarketController');
+app.get('/pricing/markets', requireAuth, requirePermissionAny(['view_price_buildup', 'manage_pricing']), asyncHandler(destinationMarketController.index));
+app.post('/pricing/markets', requireAuth, requirePermission('manage_pricing'), verifyCsrf, asyncHandler(destinationMarketController.save));
+app.get('/pricing/markets/countries', requireAuth, requirePermissionAny(['view_price_buildup', 'manage_pricing']), asyncHandler(destinationMarketController.countries));
+app.post('/pricing/markets/countries', requireAuth, requirePermission('manage_pricing'), verifyCsrf, asyncHandler(destinationMarketController.saveCountry));
+app.post('/pricing/markets/override', requireAuth, requirePermission('manage_pricing'), verifyCsrf, asyncHandler(destinationMarketController.saveOverride));
+app.get('/pricing/markets/research', requireAuth, requirePermissionAny(['view_price_buildup', 'manage_pricing']), asyncHandler(destinationMarketController.research));
 app.get('/pricing/commission-levels', requireAuth, requirePermissionAny(['view_price_buildup', 'manage_pricing', 'manage_associate_rules']), asyncHandler(pricingController.levels));
 app.post('/pricing/commission-levels', requireAuth, requirePermission('manage_associate_rules'), verifyCsrf, asyncHandler(pricingController.addLevel));
 app.post('/pricing/commission-levels/:id', requireAuth, requirePermission('manage_associate_rules'), verifyCsrf, asyncHandler(pricingController.updateLevel));

@@ -33,6 +33,23 @@
       <tr><td><strong>Staff floor</strong> — staff lowest (lowest price your sales staff may agree)</td><td class="num"><strong>USD {{ B.staff_floor | money }}</strong></td></tr>
       <tr><td>Staff quote price (+ {{ pricingFmt.pct(E.buffer_pct) }} buffer)</td><td class="num"><strong>USD {{ B.staff_quote | money }}</strong></td></tr>
     </table>
+    {# D-441 (mockup B2): the prices in every destination market, worked out at once from the Standard price. #}
+    {% macro __hold(h) %}{% if h %} <span class="muted small">held at minimum</span>{% endif %}{% endmacro %}
+    <h3 id="destination-markets">Prices by destination market <small class="muted">(worked out automatically)</small>
+      <button type="button" class="btn-sm" data-open-dialog="market-explainer" aria-label="How price % and margin % work together">?</button></h3>
+    <table class="list" style="max-width:980px" data-market-prices>
+      <tr><th>Market</th><th class="num">Margin</th><th class="num">Minimum</th><th class="num">Staff quote</th><th class="num">Staff lowest</th><th class="num">Associate quote</th><th class="num">Associate lowest</th></tr>
+      {% for r in P.marketTable %}
+        <tr data-market="{{ r.code }}"><td><b>{{ r.name }}</b> ({{ r.price_label }}){% if r.price_from != 'company' %} <small class="muted">{{ r.price_from }}</small>{% endif %}</td>
+          <td class="num">{{ pricingFmt.pct(r.margin_pct if r.margin_pct !== null else E.margin_pct) }}{% if r.margin_from != 'company' %} <small class="muted">{{ r.margin_from }}</small>{% endif %}</td>
+          <td class="num">{{ r.minimum | money }}</td>
+          <td class="num">{{ r.staff_quote | money }}{{ __hold(r.held.staff_quote) }}</td>
+          <td class="num">{{ r.staff_floor | money }}{{ __hold(r.held.staff_floor) }}</td>
+          <td class="num">{% if r.assoc_quote !== null %}{{ r.assoc_quote | money }}{{ __hold(r.held.quote) }}{% else %}—{% endif %}</td>
+          <td class="num">{% if r.assoc_floor !== null %}{{ r.assoc_floor | money }}{{ __hold(r.held.floor) }}{% else %}—{% endif %}</td></tr>
+      {% endfor %}
+    </table>
+    <p class="help-line">Per {{ unitLabel }}, FOB, USD. Each market's minimum = cost ÷ (1 − its margin) — nobody goes below it. The % and margins come from Pricing › <a href="/pricing/markets">Destination markets</a>, this product's category or this product (below).</p>
     {% if P.levels.length %}
       {% set __rule = P.price_rule or { rule: 'fixed', pct: 5 } %}{# D-410 #}
       <h3>Associates <small class="muted">(lowest and quote price per ladder level)</small></h3>
@@ -71,6 +88,22 @@
     <p class="muted small full">Empty = uses the global value (Admin → Pricing). Fill in to override for this product only.{% if P.overrides.length %} Overridden now: {{ P.overrides | join(', ') }}.{% endif %}</p>
     {% if canManagePricing %}<div><button type="submit" class="btn-sm">Save this product's settings</button></div>{% endif %}
   </form>
+  {# D-441: this product's own destination-market % and margin (empty = the category's, else the company's). #}
+  {% set ro2 = '' if canManagePricing else ' disabled' %}
+  <form method="post" action="/pricing/markets/override" data-market-overrides>
+    <input type="hidden" name="_csrf" value="{{ csrfToken }}"><input type="hidden" name="scope" value="product"><input type="hidden" name="scope_id" value="{{ product.id }}">
+    <h4>Destination markets for this product <small class="muted">(empty = the category's, else the company's)</small></h4>
+    <table class="list" style="max-width:640px">
+      <tr><th></th>{% for m in P.marketList %}<th>{{ m.name }}</th>{% endfor %}</tr>
+      {% for k in [['price_pct', 'Price %'], ['margin_pct', 'Margin %']] %}
+        <tr><td>{{ k[1] }}</td>{% for m in P.marketList %}{% set v = P.marketOwn[m.code][k[0]] if P.marketOwn[m.code] else null %}
+          <td><input type="number" name="{{ k[0] }}[{{ m.code }}]" step="0.01" min="{{ '-50' if k[0] == 'price_pct' else '0' }}" max="{{ '50' if k[0] == 'price_pct' else '99.99' }}" value="{{ pricingFmt.trim(v) if (v !== null and v !== undefined) else '' }}" placeholder="empty" aria-label="{{ m.name }} {{ k[1] }}" style="width:90px"{{ ro2 }}></td>
+        {% endfor %}</tr>
+      {% endfor %}
+    </table>
+    {% if canManagePricing %}<label>Reason for the change * <small class="muted">(Audit Log)</small><input type="text" name="reason" required minlength="10" maxlength="300" placeholder="e.g. quartz to the USA: US duties, Premium +5"></label><button type="submit" class="btn-sm">Save destination markets</button>{% endif %}
+  </form>
+  {% set explainer = P.explainer %}{% include "pricing/_market_explainer.njk" %}
 </div>
 {% elif pricingStaff %}
 <div class="section" id="pricing">

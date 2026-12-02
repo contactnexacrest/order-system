@@ -1,0 +1,31 @@
+{# Owner decision D-441: Pricing › Destination markets › Countries. Port of PHP views/pricing/market_countries.php. #}
+<div class="card page-wide" data-market-countries>
+  <p><a href="/pricing/markets" data-focus-link>&larr; Destination markets</a></p>
+  <h1>Pricing › Destination markets › Countries</h1>
+  <p class="muted">Every country is in one market. The starting list follows the World Bank income list (FY2027, July 2026) with the Gulf list and a short list of named exceptions (D-441). A change needs a reason and is kept in the Audit Log.</p>
+  <form method="get" action="/pricing/markets/countries" class="filter-row">
+    <input type="search" name="q" value="{{ q }}" placeholder="Search a country, e.g. Germany" aria-label="Search a country">
+    <select name="market" aria-label="Market"><option value="">All markets</option>{% for m in markets %}<option value="{{ m.code }}"{% if market == m.code %} selected{% endif %}>{{ m.name }}</option>{% endfor %}</select>
+    <label class="checkbox-label"><input type="checkbox" name="changed" value="1"{% if changed %} checked{% endif %}> Only moved from the start</label>
+    <button type="submit" class="btn-sm">Show</button>
+  </form>
+  <div class="table-scroll"><table class="list">
+    <tr><th>Country</th><th>World Bank group (FY2027)</th><th>Market</th><th>Why</th>{% if canManage %}<th>Change</th>{% endif %}</tr>
+    {% for r in rows %}
+      <tr data-country="{{ r.country }}">
+        <td>{{ r.country }}</td>
+        <td>{{ r.wb_label }}</td>
+        <td><b>{{ r.market_name }}</b>{% if r.market != r.start_market %} <small class="muted">(was {{ r.start_name }})</small>{% endif %}</td>
+        <td class="small">{{ r.reason }}</td>
+        {% if canManage %}
+          <td><form method="post" action="/pricing/markets/countries" class="inline-form">
+            <input type="hidden" name="_csrf" value="{{ csrfToken }}"><input type="hidden" name="country" value="{{ r.country }}">
+            <select name="market" aria-label="New market for {{ r.country }}">{% for m in markets %}<option value="{{ m.code }}"{% if r.market == m.code %} selected{% endif %}>{{ m.name }}</option>{% endfor %}</select>
+            <input type="text" name="reason" required minlength="10" maxlength="255" placeholder="Reason, e.g. buys premium marble for projects" aria-label="Reason for moving {{ r.country }}">
+            <button type="submit" class="btn-sm">Move</button></form></td>
+        {% endif %}
+      </tr>
+    {% endfor %}
+  </table></div>
+  <p class="small muted">{{ rows.length }} countries shown. A country not in the list (or none chosen) is priced as Standard.</p>
+</div>

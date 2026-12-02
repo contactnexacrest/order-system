@@ -66,6 +66,10 @@ async function mainCategoryId(categoryId) {
 
 /** The % and margin a market uses for a product: product → category → company; from = where each came from. */
 async function rule(market, productId, categoryId) {
+  return rule_(market, productId, categoryId);
+}
+
+async function rule_(market, productId, categoryId) {
   const all = await markets();
   if (market === STANDARD) return { price_pct: 0, margin_pct: null, price_from: 'company', margin_from: 'company' };
   const company = all[market] || all[STANDARD] || { price_pct: 0, margin_pct: null };
@@ -98,6 +102,31 @@ function apply(raw, pricePct, marginPct) {
   return out;
 }
 
+/**
+ * D-441 (mockup B2): the product's prices in every market, worked out from its Standard build-up. Associate prices use
+ * the % the company includes in a client's price (D-410: "A fixed %" / "Starting rate"); null when that is the ladder rate.
+ */
+async function productTable(product, build) {
+  const pricingEngine = require('./pricingEngine');
+  const rules = require('./associateRules');
+  const raw = build.raw;
+  const staffQuoteRaw = Number(raw.staff_floor) * (1 + Number(raw.buffer_pct) / 100);
+  const rule = await rules.companyPriceRule();
+  const inc = rule.rule === 'fixed' ? Number(rule.pct) : (rule.rule === 'starting' ? await rules.companyIncludedPct({ kind: 'pct', value: 0 }) : null);
+  const assoc = inc !== null && inc !== undefined ? pricingEngine.associateIncluded(raw, inc, inc) : null;
+  const category = await require('./productSpecs').categoryIdFor(product);
+  const out = [];
+  for (const [code, m] of Object.entries(await markets())) {
+    const r = await rule_(code, Number(product.id), category);
+    const x = apply({ cost: Number(raw.cost), minimum: Number(raw.minimum), staff_floor: Number(raw.staff_floor), staff_quote: staffQuoteRaw,
+      floor: Number(assoc ? assoc.floor : raw.staff_floor), quote: Number(assoc ? assoc.quote : staffQuoteRaw) }, Number(r.price_pct), r.margin_pct);
+    out.push({ code, name: String(m.name), price_pct: Number(r.price_pct), price_label: pctLabel(Number(r.price_pct)), price_from: r.price_from,
+      margin_pct: r.margin_pct, margin_from: r.margin_from, minimum: x.minimum, staff_quote: x.staff_quote, staff_floor: x.staff_floor,
+      assoc_quote: assoc ? x.quote : null, assoc_floor: assoc ? x.floor : null, held: x.held });
+  }
+  return out;
+}
+
 /** "+10%" / "0%" / "−5%". */
 function pctLabel(pct) {
   const t = Math.abs(Number(pct)).toFixed(2).replace(/\.?0+$/, '');
@@ -119,4 +148,4 @@ async function validate(price, margin, label) {
   return null;
 }
 
-module.exports = { STANDARD, markets, name, forCountry, lowestMargin, quoteChoice, overrides, rule, apply, pctLabel, validate };
+module.exports = { STANDARD, markets, name, forCountry, lowestMargin, quoteChoice, overrides, rule, apply, pctLabel, validate, productTable };
