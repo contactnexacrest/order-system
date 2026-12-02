@@ -3029,6 +3029,24 @@
 
   <details class="step-card" id="step-10f-bl-issued"{{ flow.subCardOpen('s10', '10f') }}>
     <summary>{{ stepStatusIcon(flow.subStepStatus('s10', '10f')) }}<h2>Step 10f &middot; Confirm BL Issued <small class="muted">(after the CHA draft-review loop)</small></h2></summary>
+    {# D-441 (2 Dec 2026): the Bill of Lading destination check — a warning only; the order always goes on. #}
+    {% set dc = destinationCheck %}
+    {% if dc %}{% set dcSees = permissions.view_price_buildup %}
+      <div class="{{ 'notice notice-success' if dc.matches else 'notice notice-warning' }}" data-destination-check>
+        {% if dc.matches %}
+          Destination check: the Bill of Lading matches the quote ({{ dc.quoted }}) ✓
+        {% else %}
+          ⚠ Destination check: quoted <b>{{ dc.quoted }}</b>{{ (' (' + destinationMarketNames[dc.quoted_market] + ')') if dcSees else '' }}, Bill of Lading <b>{{ dc.bl }}</b>{{ (' (' + destinationMarketNames[dc.bl_market] + ')') if dcSees else '' }} — the MD / ED have been told. The order goes on and the associate's commission is paid as usual.
+          {% if dc.kept %}<br><small>Quoted price kept{{ (': ' + dc.kept_note) if dc.kept_note !== null else '' }}.</small>
+          {% elif dcSees %}
+            <form method="post" action="/orders/{{ order.id }}/destination-kept" class="inline-form"><input type="hidden" name="_csrf" value="{{ csrfToken }}">
+              <input type="text" name="note" maxlength="300" placeholder="Optional note, e.g. agreed with the buyer" aria-label="Note for keeping the quoted price">
+              <button type="submit" class="btn-sm">Keep the quoted price</button>
+              <span class="small muted">or re-price through a Products &amp; prices amendment (optional — nothing waits)</span></form>
+          {% endif %}
+        {% endif %}
+      </div>
+    {% endif %}
     {% if packingLocked %}
       <p class="muted">{{ 'Confirm the Supplier PO is signed first' if isFob else 'Clear the freight payment first' }} to unlock this gate.</p>
     {% else %}
@@ -3097,6 +3115,11 @@
           <input type="hidden" name="_csrf" value="{{ csrfToken }}">
           <label>BL Number *<input type="text" name="bl_number" required placeholder="e.g. MAEU123456789" maxlength="60"></label>
           <label>BL Date<input type="date" name="bl_date"></label>
+          {# D-441 (2 Dec 2026): the destination as on the Bill of Lading — checked against the quoted country (a warning only). #}
+          {% set blq = order.country_of_destination or '' %}
+          <label>Country of discharge (as on the BL) *<select name="bl_discharge_country" required><option value="">Choose…</option>{% for cn in countryNames() %}<option value="{{ cn }}"{{ ' selected' if blq == cn }}>{{ cn }}</option>{% endfor %}</select></label>
+          <label>Port of discharge (as on the BL) *<input type="text" name="bl_discharge_port" required maxlength="150" placeholder="e.g. Newark, NJ" value="{{ order.port_of_discharge_name or order.port_of_discharge_text or '' }}"></label>
+          <label>Consignee country (as on the BL) *<select name="bl_consignee_country" required><option value="">Choose…</option>{% for cn in countryNames() %}<option value="{{ cn }}"{{ ' selected' if blq == cn }}>{{ cn }}</option>{% endfor %}</select></label>
           <label>Scanned BL Copy <small class="muted">(optional — can be attached later)</small><input type="file" name="bl_copy" accept=".pdf,.doc,.docx,.xls,.xlsx,.odt,.ods,.rtf,.txt,.csv,.jpg,.jpeg,.png,.gif,.webp,.bmp,.tif,.tiff,.heic,.eml,.msg,.zip"></label>
           {% if shipmentGateBlockers.length and canOverrideShipmentGates %}
             <label>Reason for releasing the Bill of Lading step *<textarea name="gate_override_reason" rows="2" required minlength="10" maxlength="500" placeholder="Why may the goods ship before this is done?"></textarea></label>

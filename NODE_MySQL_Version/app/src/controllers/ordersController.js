@@ -2161,6 +2161,8 @@ async function show(req, res) {
       qtyLevels: await quantityLimits.browserLevels(), // item 10a
       qtyMessage: quantityLimits.MESSAGE,
       approvalBar, // D-310
+      destinationCheck: await require('../services/destinationCheck').status(orderId), // D-441
+      destinationMarketNames: Object.fromEntries(Object.entries(await require('../services/destinationMarkets').markets()).map(([k, m]) => [k, m.name])),
       approvalWaiting, // D-310
       ciAnnexure: await require('../services/annexureChoice').ciStep(order), // D-336
       associateLine: await require('../repositories/associateRepository').lineForClient(Number(order.client_id), req.permissions),
@@ -4519,6 +4521,10 @@ async function recordBlIssued(req, res) {
   await orderShippingRepository.recordBl(orderId, blNumber, blDate);
   // External QA report L-23: BL issuance was never audit-logged.
   await auditLogRepository.log(user.id, 'BL_ISSUED', 'orders', orderId, 'bl_number', null, blNumber);
+  // D-441 (2 Dec 2026): the destination on the Bill of Lading, checked against the quoted country — a warning only,
+  // the order always goes on; the MD / ED are told when it differs.
+  const blWarning = await require('../services/destinationCheck').recordFromBl(orderId, String(req.body.bl_discharge_country || ''),
+    String(req.body.bl_discharge_port || ''), String(req.body.bl_consignee_country || ''), user.id);
 
   if (req.file && req.file.buffer) {
     const order = await orderRepository.find(orderId);
@@ -4544,8 +4550,16 @@ async function recordBlIssued(req, res) {
   }
 
   await stageGateService.passAndUnlockNext(orderId, 7, user.id);
-  flash.set(req, 'success', `Bill of Lading recorded (${blNumber}). Stage 8 (Commercial Invoice) unlocked.`);
+  flash.set(req, 'success', `Bill of Lading recorded (${blNumber}). Stage 8 (Commercial Invoice) unlocked.${blWarning !== null ? ` ${blWarning}` : ''}`);
   res.redirect(`/orders/${orderId}`);
+}
+
+/** D-441: the MD / ED keep the quoted price although the Bill of Lading shows another destination (optional; nothing waits). */
+async function keepQuotedDestination(req, res) {
+  const orderId = parseInt(req.params.id, 10);
+  const error = await require('../services/destinationCheck').keep(orderId, req.user.id, String(req.body.note || ''));
+  flash.set(req, error === null ? 'success' : 'error', error ?? 'Recorded: the quoted price stays for this order.');
+  res.redirect(`/orders/${orderId}#step-10f-bl-issued`);
 }
 
 /**
@@ -5871,6 +5885,7 @@ async function completeCancellationRefund(req, res) {
 
 module.exports = {
   markOcSentToBuyer,
+  keepQuotedDestination, // D-441
   annexureLineInput, // D-336 (exported for its test)
   lineRefusalText, // D-338 (exported for its test)
   recordInspectionResult,
