@@ -143,6 +143,12 @@ final class SetupChecklist
         $items[] = self::item('backups', 'Backups — folder, encryption and an off-site copy', $backupMissing === [],
             $backupMissing === [] ? 'Set; see the Backups page for the last runs.' : 'Missing in app/.env: ' . implode(', ', $backupMissing) . '.', '/admin/backups', 'Open Backups');
 
+        // Owner request 2 Dec 2026: every scheduled (cron) job has run and is on time.
+        $badJobs = array_values(array_filter(ScheduledJobs::status(), static fn (array $j): bool => in_array($j['state'], ['late', 'failed', 'never'], true)));
+        $items[] = self::item('scheduled_jobs', 'Scheduled jobs — every cron job added and running', $badJobs === [],
+            $badJobs === [] ? 'Every job ran on time.' : 'Needs attention: ' . implode('; ', array_map(static fn (array $j): string => $j['label'] . ' (' . ['late' => 'late', 'failed' => 'failed', 'never' => 'never run'][$j['state']] . ')', $badJobs)) . '.',
+            '/admin/scheduled-jobs', 'Open Scheduled jobs');
+
         $items[] = self::tickItem('pricing_confirmed', 'Pricing confirmed by the MD — exchange rate and margins', '/products', 'Open Products › Global pricing settings', $userId, $roleId);
 
         $activeLevels = (int) Database::connection()->query('SELECT COUNT(*) FROM commission_levels WHERE is_active = 1')->fetchColumn();

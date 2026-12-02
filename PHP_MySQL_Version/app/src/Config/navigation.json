@@ -226,6 +226,7 @@
         { "label": "Holidays", "href": "/holidays", "when": { "any": ["manage_company_settings"] } },
         { "label": "Document clean-up", "href": "/settings/document-cleanup", "when": { "any": ["manage_company_settings"] } },
         { "label": "Backups", "href": "/admin/backups", "when": { "any": ["manage_company_settings"] } },
+        { "label": "Scheduled jobs", "href": "/admin/scheduled-jobs", "when": { "any": ["manage_company_settings"] } },
         { "label": "Zoho", "href": "/settings#settings-zoho", "when": { "any": ["manage_company_settings"] } },
         { "label": "Documents", "children": [
           { "label": "Email templates", "href": "/email-templates", "when": { "any": ["manage_email_templates"] } },

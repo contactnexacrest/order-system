@@ -41,13 +41,17 @@ final class DailyDigestService
         // D-260: a missing, failed or too-old backup goes to whoever manages company settings (MD / Admin).
         // (The person's permissions are only looked up when there is a backup problem to tell.)
         $problems = \App\Services\BackupStatusService::problems();
-        if ($problems !== []) {
+        $jobProblems = \App\Services\ScheduledJobs::problems(); // owner request 2 Dec 2026
+        if ($problems !== [] || $jobProblems !== []) {
             $roleId = Database::connection()->prepare('SELECT role_id FROM users WHERE id = :id');
             $roleId->execute(['id' => $userId]);
             $role = $roleId->fetchColumn();
             if (\App\Services\PermissionService::can($userId, $role !== false && $role !== null ? (int) $role : null, 'manage_company_settings')) {
                 foreach ($problems as $problem) {
                     $items[] = ['kind' => 'backup', 'text' => $problem];
+                }
+                foreach ($jobProblems as $problem) {
+                    $items[] = ['kind' => 'jobs', 'text' => $problem];
                 }
             }
         }
@@ -62,7 +66,8 @@ final class DailyDigestService
         $count = static fn (int $n, string $one): string => $n . ' ' . $one . ($n === 1 ? '' : 's');
         $backups = array_values(array_filter($items, static fn (array $i): bool => $i['kind'] === 'backup'));
         $subject = 'NexaCrest — your day ' . date('j M Y', strtotime($date)) . ': ' . $count(count($tasks), 'task') . ', ' . $count(count($reviews), 'review')
-            . ($backups !== [] ? ' — BACKUP WARNING' : '');
+            . ($backups !== [] ? ' — BACKUP WARNING' : '')
+            . (array_filter($items, static fn (array $i): bool => $i['kind'] === 'jobs') !== [] ? ' — SCHEDULED JOBS WARNING' : '');
         $body = "Good morning {$name},\n\nThis is what waits on you today.\n";
         if ($tasks !== []) {
             $body .= "\nTasks (My tasks):\n" . implode("\n", array_map(static fn (array $i): string => '- ' . $i['text'], $tasks)) . "\n";
@@ -72,6 +77,10 @@ final class DailyDigestService
         }
         if ($backups !== []) {
             $body .= "\nBackups need attention (Admin › Backups):\n" . implode("\n", array_map(static fn (array $i): string => '- ' . $i['text'], $backups)) . "\n";
+        }
+        $jobs = array_values(array_filter($items, static fn (array $i): bool => $i['kind'] === 'jobs'));
+        if ($jobs !== []) {
+            $body .= "\nScheduled jobs need attention (Settings › Scheduled jobs):\n" . implode("\n", array_map(static fn (array $i): string => '- ' . $i['text'], $jobs)) . "\n";
         }
         $body .= "\nOpen the app to act on them. You get this e-mail once a day, only when something waits on you.\n";
         return ['subject' => $subject, 'body' => $body];
