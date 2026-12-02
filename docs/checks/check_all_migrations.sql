@@ -170,6 +170,13 @@ FROM (
                 AND column_name IN ('new_client_target', 'top_rate_state', 'top_rate_band_pct', 'top_rate_checked_on', 'top_rate_reminded_for'))
               + (SELECT COUNT(*) FROM incentive_settings WHERE setting_key IN ('associate_new_client_target', 'associate_new_client_reminder_months', 'associate_max_commission_pct'))
               WHEN 8 THEN 'already done' WHEN 0 THEN 'NEEDED' ELSE 'PARTLY done - run it again' END
+  UNION ALL
+  SELECT '2026-12-02c',
+         'Prices by destination market: destination_markets / destination_countries / destination_market_overrides, order_products.market_*, order_shipping BL destination (D-441)',
+         CASE (SELECT COUNT(*) FROM information_schema.tables WHERE table_schema = DATABASE() AND table_name IN ('destination_markets', 'destination_countries', 'destination_market_overrides'))
+            + (SELECT COUNT(*) FROM information_schema.columns WHERE table_schema = DATABASE() AND table_name = 'order_products' AND column_name IN ('market_code', 'market_price_pct', 'market_margin_pct'))
+            + (SELECT COUNT(*) FROM information_schema.columns WHERE table_schema = DATABASE() AND table_name = 'order_shipping' AND column_name IN ('bl_discharge_country', 'bl_discharge_port', 'bl_consignee_country', 'destination_kept_by', 'destination_kept_at', 'destination_note'))
+              WHEN 12 THEN 'already done' WHEN 0 THEN 'NEEDED' ELSE 'PARTLY done - run it again' END
   -- UNION ALL
   -- SELECT '2026-12-01a', 'Example: new column orders.example_col',
   --        IF((SELECT COUNT(*) FROM information_schema.columns

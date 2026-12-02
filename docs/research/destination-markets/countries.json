@@ -1,0 +1,1542 @@
+[
+{
+"name": "Afghanistan",
+"iso3": "AFG",
+"wb_group": "low",
+"market": "value",
+"reason": "Low income"
+},
+{
+"name": "Albania",
+"iso3": "ALB",
+"wb_group": "upper_middle",
+"market": "standard",
+"reason": "Upper-middle income"
+},
+{
+"name": "Algeria",
+"iso3": "DZA",
+"wb_group": "upper_middle",
+"market": "standard",
+"reason": "Upper-middle income"
+},
+{
+"name": "American Samoa",
+"iso3": "ASM",
+"wb_group": "high",
+"market": "standard",
+"reason": "High income, not on the Premium list"
+},
+{
+"name": "Andorra",
+"iso3": "AND",
+"wb_group": "high",
+"market": "standard",
+"reason": "High income, not on the Premium list"
+},
+{
+"name": "Angola",
+"iso3": "AGO",
+"wb_group": "lower_middle",
+"market": "value",
+"reason": "Lower-middle income"
+},
+{
+"name": "Antigua and Barbuda",
+"iso3": "ATG",
+"wb_group": "high",
+"market": "standard",
+"reason": "High income, not on the Premium list"
+},
+{
+"name": "Argentina",
+"iso3": "ARG",
+"wb_group": "upper_middle",
+"market": "standard",
+"reason": "Upper-middle income"
+},
+{
+"name": "Armenia",
+"iso3": "ARM",
+"wb_group": "upper_middle",
+"market": "standard",
+"reason": "Upper-middle income"
+},
+{
+"name": "Aruba",
+"iso3": "ABW",
+"wb_group": "high",
+"market": "standard",
+"reason": "High income, not on the Premium list"
+},
+{
+"name": "Australia",
+"iso3": "AUS",
+"wb_group": "high",
+"market": "premium",
+"reason": "Established rich buyer market"
+},
+{
+"name": "Austria",
+"iso3": "AUT",
+"wb_group": "high",
+"market": "premium",
+"reason": "Established rich buyer market"
+},
+{
+"name": "Azerbaijan",
+"iso3": "AZE",
+"wb_group": "upper_middle",
+"market": "standard",
+"reason": "Upper-middle income"
+},
+{
+"name": "Bahamas",
+"iso3": "BHS",
+"wb_group": "high",
+"market": "standard",
+"reason": "High income, not on the Premium list"
+},
+{
+"name": "Bahrain",
+"iso3": "BHR",
+"wb_group": "high",
+"market": "gulf",
+"reason": "GCC state"
+},
+{
+"name": "Bangladesh",
+"iso3": "BGD",
+"wb_group": "lower_middle",
+"market": "value",
+"reason": "Lower-middle income"
+},
+{
+"name": "Barbados",
+"iso3": "BRB",
+"wb_group": "high",
+"market": "standard",
+"reason": "High income, not on the Premium list"
+},
+{
+"name": "Belarus",
+"iso3": "BLR",
+"wb_group": "upper_middle",
+"market": "standard",
+"reason": "Upper-middle income"
+},
+{
+"name": "Belgium",
+"iso3": "BEL",
+"wb_group": "high",
+"market": "premium",
+"reason": "Established rich buyer market"
+},
+{
+"name": "Belize",
+"iso3": "BLZ",
+"wb_group": "upper_middle",
+"market": "standard",
+"reason": "Upper-middle income"
+},
+{
+"name": "Benin",
+"iso3": "BEN",
+"wb_group": "lower_middle",
+"market": "value",
+"reason": "Lower-middle income"
+},
+{
+"name": "Bermuda",
+"iso3": "BMU",
+"wb_group": "high",
+"market": "standard",
+"reason": "High income, not on the Premium list"
+},
+{
+"name": "Bhutan",
+"iso3": "BTN",
+"wb_group": "lower_middle",
+"market": "value",
+"reason": "Lower-middle income"
+},
+{
+"name": "Bolivia",
+"iso3": "BOL",
+"wb_group": "lower_middle",
+"market": "value",
+"reason": "Lower-middle income"
+},
+{
+"name": "Bosnia and Herzegovina",
+"iso3": "BIH",
+"wb_group": "upper_middle",
+"market": "standard",
+"reason": "Upper-middle income"
+},
+{
+"name": "Botswana",
+"iso3": "BWA",
+"wb_group": "upper_middle",
+"market": "standard",
+"reason": "Upper-middle income"
+},
+{
+"name": "Brazil",
+"iso3": "BRA",
+"wb_group": "upper_middle",
+"market": "standard",
+"reason": "Stone-producing rival (D-441)"
+},
+{
+"name": "British Virgin Islands",
+"iso3": "VGB",
+"wb_group": "high",
+"market": "standard",
+"reason": "High income, not on the Premium list"
+},
+{
+"name": "Brunei",
+"iso3": "BRN",
+"wb_group": "high",
+"market": "standard",
+"reason": "High income, not on the Premium list"
+},
+{
+"name": "Bulgaria",
+"iso3": "BGR",
+"wb_group": "high",
+"market": "standard",
+"reason": "High income, not on the Premium list"
+},
+{
+"name": "Burkina Faso",
+"iso3": "BFA",
+"wb_group": "low",
+"market": "value",
+"reason": "Low income"
+},
+{
+"name": "Burundi",
+"iso3": "BDI",
+"wb_group": "low",
+"market": "value",
+"reason": "Low income"
+},
+{
+"name": "Cambodia",
+"iso3": "KHM",
+"wb_group": "lower_middle",
+"market": "value",
+"reason": "Lower-middle income"
+},
+{
+"name": "Cameroon",
+"iso3": "CMR",
+"wb_group": "lower_middle",
+"market": "value",
+"reason": "Lower-middle income"
+},
+{
+"name": "Canada",
+"iso3": "CAN",
+"wb_group": "high",
+"market": "premium",
+"reason": "Established rich buyer market"
+},
+{
+"name": "Cape Verde",
+"iso3": "CPV",
+"wb_group": "upper_middle",
+"market": "standard",
+"reason": "Upper-middle income"
+},
+{
+"name": "Cayman Islands",
+"iso3": "CYM",
+"wb_group": "high",
+"market": "standard",
+"reason": "High income, not on the Premium list"
+},
+{
+"name": "Central African Republic",
+"iso3": "CAF",
+"wb_group": "low",
+"market": "value",
+"reason": "Low income"
+},
+{
+"name": "Chad",
+"iso3": "TCD",
+"wb_group": "low",
+"market": "value",
+"reason": "Low income"
+},
+{
+"name": "Chile",
+"iso3": "CHL",
+"wb_group": "high",
+"market": "standard",
+"reason": "High income, not on the Premium list"
+},
+{
+"name": "China",
+"iso3": "CHN",
+"wb_group": "upper_middle",
+"market": "standard",
+"reason": "Stone-producing rival (D-441)"
+},
+{
+"name": "Colombia",
+"iso3": "COL",
+"wb_group": "upper_middle",
+"market": "standard",
+"reason": "Upper-middle income"
+},
+{
+"name": "Comoros",
+"iso3": "COM",
+"wb_group": "lower_middle",
+"market": "value",
+"reason": "Lower-middle income"
+},
+{
+"name": "Congo",
+"iso3": "COG",
+"wb_group": "lower_middle",
+"market": "value",
+"reason": "Lower-middle income"
+},
+{
+"name": "Costa Rica",
+"iso3": "CRI",
+"wb_group": "high",
+"market": "standard",
+"reason": "High income, not on the Premium list"
+},
+{
+"name": "Croatia",
+"iso3": "HRV",
+"wb_group": "high",
+"market": "standard",
+"reason": "High income, not on the Premium list"
+},
+{
+"name": "Cuba",
+"iso3": "CUB",
+"wb_group": "upper_middle",
+"market": "standard",
+"reason": "Upper-middle income"
+},
+{
+"name": "Curacao",
+"iso3": "CUW",
+"wb_group": "high",
+"market": "standard",
+"reason": "High income, not on the Premium list"
+},
+{
+"name": "Cyprus",
+"iso3": "CYP",
+"wb_group": "high",
+"market": "standard",
+"reason": "High income, not on the Premium list"
+},
+{
+"name": "Czech Republic",
+"iso3": "CZE",
+"wb_group": "high",
+"market": "standard",
+"reason": "High income, not on the Premium list"
+},
+{
+"name": "DR Congo",
+"iso3": "COD",
+"wb_group": "low",
+"market": "value",
+"reason": "Low income"
+},
+{
+"name": "Denmark",
+"iso3": "DNK",
+"wb_group": "high",
+"market": "premium",
+"reason": "Established rich buyer market"
+},
+{
+"name": "Djibouti",
+"iso3": "DJI",
+"wb_group": "lower_middle",
+"market": "value",
+"reason": "Lower-middle income"
+},
+{
+"name": "Dominica",
+"iso3": "DMA",
+"wb_group": "upper_middle",
+"market": "standard",
+"reason": "Upper-middle income"
+},
+{
+"name": "Dominican Republic",
+"iso3": "DOM",
+"wb_group": "upper_middle",
+"market": "standard",
+"reason": "Upper-middle income"
+},
+{
+"name": "Ecuador",
+"iso3": "ECU",
+"wb_group": "upper_middle",
+"market": "standard",
+"reason": "Upper-middle income"
+},
+{
+"name": "Egypt",
+"iso3": "EGY",
+"wb_group": "lower_middle",
+"market": "value",
+"reason": "Lower-middle income"
+},
+{
+"name": "El Salvador",
+"iso3": "SLV",
+"wb_group": "upper_middle",
+"market": "standard",
+"reason": "Upper-middle income"
+},
+{
+"name": "Equatorial Guinea",
+"iso3": "GNQ",
+"wb_group": "upper_middle",
+"market": "standard",
+"reason": "Upper-middle income"
+},
+{
+"name": "Eritrea",
+"iso3": "ERI",
+"wb_group": "low",
+"market": "value",
+"reason": "Low income"
+},
+{
+"name": "Estonia",
+"iso3": "EST",
+"wb_group": "high",
+"market": "standard",
+"reason": "High income, not on the Premium list"
+},
+{
+"name": "Eswatini",
+"iso3": "SWZ",
+"wb_group": "lower_middle",
+"market": "value",
+"reason": "Lower-middle income"
+},
+{
+"name": "Ethiopia",
+"iso3": "ETH",
+"wb_group": "low",
+"market": "value",
+"reason": "Low income"
+},
+{
+"name": "Faroe Islands",
+"iso3": "FRO",
+"wb_group": "high",
+"market": "standard",
+"reason": "High income, not on the Premium list"
+},
+{
+"name": "Fiji",
+"iso3": "FJI",
+"wb_group": "upper_middle",
+"market": "standard",
+"reason": "Upper-middle income"
+},
+{
+"name": "Finland",
+"iso3": "FIN",
+"wb_group": "high",
+"market": "premium",
+"reason": "Established rich buyer market"
+},
+{
+"name": "France",
+"iso3": "FRA",
+"wb_group": "high",
+"market": "premium",
+"reason": "Established rich buyer market"
+},
+{
+"name": "French Polynesia",
+"iso3": "PYF",
+"wb_group": "high",
+"market": "standard",
+"reason": "High income, not on the Premium list"
+},
+{
+"name": "Gabon",
+"iso3": "GAB",
+"wb_group": "upper_middle",
+"market": "standard",
+"reason": "Upper-middle income"
+},
+{
+"name": "Gambia",
+"iso3": "GMB",
+"wb_group": "low",
+"market": "value",
+"reason": "Low income"
+},
+{
+"name": "Georgia",
+"iso3": "GEO",
+"wb_group": "upper_middle",
+"market": "standard",
+"reason": "Upper-middle income"
+},
+{
+"name": "Germany",
+"iso3": "DEU",
+"wb_group": "high",
+"market": "premium",
+"reason": "Established rich buyer market"
+},
+{
+"name": "Ghana",
+"iso3": "GHA",
+"wb_group": "lower_middle",
+"market": "value",
+"reason": "Lower-middle income"
+},
+{
+"name": "Gibraltar",
+"iso3": "GIB",
+"wb_group": "high",
+"market": "standard",
+"reason": "High income, not on the Premium list"
+},
+{
+"name": "Greece",
+"iso3": "GRC",
+"wb_group": "high",
+"market": "standard",
+"reason": "High income, not on the Premium list"
+},
+{
+"name": "Greenland",
+"iso3": "GRL",
+"wb_group": "high",
+"market": "standard",
+"reason": "High income, not on the Premium list"
+},
+{
+"name": "Grenada",
+"iso3": "GRD",
+"wb_group": "upper_middle",
+"market": "standard",
+"reason": "Upper-middle income"
+},
+{
+"name": "Guam",
+"iso3": "GUM",
+"wb_group": "high",
+"market": "standard",
+"reason": "High income, not on the Premium list"
+},
+{
+"name": "Guatemala",
+"iso3": "GTM",
+"wb_group": "upper_middle",
+"market": "standard",
+"reason": "Upper-middle income"
+},
+{
+"name": "Guernsey",
+"iso3": "CHI",
+"wb_group": "high",
+"market": "standard",
+"reason": "High income, not on the Premium list"
+},
+{
+"name": "Guinea",
+"iso3": "GIN",
+"wb_group": "lower_middle",
+"market": "value",
+"reason": "Lower-middle income"
+},
+{
+"name": "Guinea-Bissau",
+"iso3": "GNB",
+"wb_group": "low",
+"market": "value",
+"reason": "Low income"
+},
+{
+"name": "Guyana",
+"iso3": "GUY",
+"wb_group": "high",
+"market": "standard",
+"reason": "High income, not on the Premium list"
+},
+{
+"name": "Haiti",
+"iso3": "HTI",
+"wb_group": "lower_middle",
+"market": "value",
+"reason": "Lower-middle income"
+},
+{
+"name": "Honduras",
+"iso3": "HND",
+"wb_group": "lower_middle",
+"market": "value",
+"reason": "Lower-middle income"
+},
+{
+"name": "Hong Kong",
+"iso3": "HKG",
+"wb_group": "high",
+"market": "premium",
+"reason": "Established rich buyer market"
+},
+{
+"name": "Hungary",
+"iso3": "HUN",
+"wb_group": "high",
+"market": "standard",
+"reason": "High income, not on the Premium list"
+},
+{
+"name": "Iceland",
+"iso3": "ISL",
+"wb_group": "high",
+"market": "premium",
+"reason": "Established rich buyer market"
+},
+{
+"name": "India",
+"iso3": "IND",
+"wb_group": "lower_middle",
+"market": "value",
+"reason": "Lower-middle income"
+},
+{
+"name": "Indonesia",
+"iso3": "IDN",
+"wb_group": "upper_middle",
+"market": "standard",
+"reason": "Upper-middle income"
+},
+{
+"name": "Iran",
+"iso3": "IRN",
+"wb_group": "upper_middle",
+"market": "standard",
+"reason": "Stone-producing rival (D-441)"
+},
+{
+"name": "Iraq",
+"iso3": "IRQ",
+"wb_group": "upper_middle",
+"market": "standard",
+"reason": "Upper-middle income"
+},
+{
+"name": "Ireland",
+"iso3": "IRL",
+"wb_group": "high",
+"market": "premium",
+"reason": "Established rich buyer market"
+},
+{
+"name": "Isle of Man",
+"iso3": "IMN",
+"wb_group": "high",
+"market": "standard",
+"reason": "High income, not on the Premium list"
+},
+{
+"name": "Israel",
+"iso3": "ISR",
+"wb_group": "high",
+"market": "premium",
+"reason": "Established rich buyer market"
+},
+{
+"name": "Italy",
+"iso3": "ITA",
+"wb_group": "high",
+"market": "standard",
+"reason": "Stone-producing rival (D-441)"
+},
+{
+"name": "Ivory Coast",
+"iso3": "CIV",
+"wb_group": "lower_middle",
+"market": "value",
+"reason": "Lower-middle income"
+},
+{
+"name": "Jamaica",
+"iso3": "JAM",
+"wb_group": "upper_middle",
+"market": "standard",
+"reason": "Upper-middle income"
+},
+{
+"name": "Japan",
+"iso3": "JPN",
+"wb_group": "high",
+"market": "premium",
+"reason": "Established rich buyer market"
+},
+{
+"name": "Jersey",
+"iso3": "CHI",
+"wb_group": "high",
+"market": "standard",
+"reason": "High income, not on the Premium list"
+},
+{
+"name": "Jordan",
+"iso3": "JOR",
+"wb_group": "upper_middle",
+"market": "standard",
+"reason": "Upper-middle income"
+},
+{
+"name": "Kazakhstan",
+"iso3": "KAZ",
+"wb_group": "upper_middle",
+"market": "standard",
+"reason": "Upper-middle income"
+},
+{
+"name": "Kenya",
+"iso3": "KEN",
+"wb_group": "lower_middle",
+"market": "value",
+"reason": "Lower-middle income"
+},
+{
+"name": "Kiribati",
+"iso3": "KIR",
+"wb_group": "lower_middle",
+"market": "value",
+"reason": "Lower-middle income"
+},
+{
+"name": "Kosovo",
+"iso3": "XKX",
+"wb_group": "upper_middle",
+"market": "standard",
+"reason": "Upper-middle income"
+},
+{
+"name": "Kuwait",
+"iso3": "KWT",
+"wb_group": "high",
+"market": "gulf",
+"reason": "GCC state"
+},
+{
+"name": "Kyrgyzstan",
+"iso3": "KGZ",
+"wb_group": "lower_middle",
+"market": "value",
+"reason": "Lower-middle income"
+},
+{
+"name": "Laos",
+"iso3": "LAO",
+"wb_group": "lower_middle",
+"market": "value",
+"reason": "Lower-middle income"
+},
+{
+"name": "Latvia",
+"iso3": "LVA",
+"wb_group": "high",
+"market": "standard",
+"reason": "High income, not on the Premium list"
+},
+{
+"name": "Lebanon",
+"iso3": "LBN",
+"wb_group": "lower_middle",
+"market": "value",
+"reason": "Lower-middle income"
+},
+{
+"name": "Lesotho",
+"iso3": "LSO",
+"wb_group": "lower_middle",
+"market": "value",
+"reason": "Lower-middle income"
+},
+{
+"name": "Liberia",
+"iso3": "LBR",
+"wb_group": "low",
+"market": "value",
+"reason": "Low income"
+},
+{
+"name": "Libya",
+"iso3": "LBY",
+"wb_group": "upper_middle",
+"market": "standard",
+"reason": "Upper-middle income"
+},
+{
+"name": "Liechtenstein",
+"iso3": "LIE",
+"wb_group": "high",
+"market": "standard",
+"reason": "High income, not on the Premium list"
+},
+{
+"name": "Lithuania",
+"iso3": "LTU",
+"wb_group": "high",
+"market": "standard",
+"reason": "High income, not on the Premium list"
+},
+{
+"name": "Luxembourg",
+"iso3": "LUX",
+"wb_group": "high",
+"market": "premium",
+"reason": "Established rich buyer market"
+},
+{
+"name": "Macau",
+"iso3": "MAC",
+"wb_group": "high",
+"market": "standard",
+"reason": "High income, not on the Premium list"
+},
+{
+"name": "Madagascar",
+"iso3": "MDG",
+"wb_group": "low",
+"market": "value",
+"reason": "Low income"
+},
+{
+"name": "Malawi",
+"iso3": "MWI",
+"wb_group": "low",
+"market": "value",
+"reason": "Low income"
+},
+{
+"name": "Malaysia",
+"iso3": "MYS",
+"wb_group": "upper_middle",
+"market": "standard",
+"reason": "Upper-middle income"
+},
+{
+"name": "Maldives",
+"iso3": "MDV",
+"wb_group": "upper_middle",
+"market": "standard",
+"reason": "Upper-middle income"
+},
+{
+"name": "Mali",
+"iso3": "MLI",
+"wb_group": "low",
+"market": "value",
+"reason": "Low income"
+},
+{
+"name": "Malta",
+"iso3": "MLT",
+"wb_group": "high",
+"market": "standard",
+"reason": "High income, not on the Premium list"
+},
+{
+"name": "Marshall Islands",
+"iso3": "MHL",
+"wb_group": "upper_middle",
+"market": "standard",
+"reason": "Upper-middle income"
+},
+{
+"name": "Mauritania",
+"iso3": "MRT",
+"wb_group": "lower_middle",
+"market": "value",
+"reason": "Lower-middle income"
+},
+{
+"name": "Mauritius",
+"iso3": "MUS",
+"wb_group": "upper_middle",
+"market": "standard",
+"reason": "Upper-middle income"
+},
+{
+"name": "Mexico",
+"iso3": "MEX",
+"wb_group": "upper_middle",
+"market": "standard",
+"reason": "Upper-middle income"
+},
+{
+"name": "Micronesia",
+"iso3": "FSM",
+"wb_group": "upper_middle",
+"market": "standard",
+"reason": "Upper-middle income"
+},
+{
+"name": "Moldova",
+"iso3": "MDA",
+"wb_group": "upper_middle",
+"market": "standard",
+"reason": "Upper-middle income"
+},
+{
+"name": "Monaco",
+"iso3": "MCO",
+"wb_group": "high",
+"market": "standard",
+"reason": "High income, not on the Premium list"
+},
+{
+"name": "Mongolia",
+"iso3": "MNG",
+"wb_group": "upper_middle",
+"market": "standard",
+"reason": "Upper-middle income"
+},
+{
+"name": "Montenegro",
+"iso3": "MNE",
+"wb_group": "upper_middle",
+"market": "standard",
+"reason": "Upper-middle income"
+},
+{
+"name": "Morocco",
+"iso3": "MAR",
+"wb_group": "lower_middle",
+"market": "value",
+"reason": "Lower-middle income"
+},
+{
+"name": "Mozambique",
+"iso3": "MOZ",
+"wb_group": "low",
+"market": "value",
+"reason": "Low income"
+},
+{
+"name": "Myanmar",
+"iso3": "MMR",
+"wb_group": "lower_middle",
+"market": "value",
+"reason": "Lower-middle income"
+},
+{
+"name": "Namibia",
+"iso3": "NAM",
+"wb_group": "lower_middle",
+"market": "value",
+"reason": "Lower-middle income"
+},
+{
+"name": "Nauru",
+"iso3": "NRU",
+"wb_group": "high",
+"market": "standard",
+"reason": "High income, not on the Premium list"
+},
+{
+"name": "Nepal",
+"iso3": "NPL",
+"wb_group": "lower_middle",
+"market": "value",
+"reason": "Lower-middle income"
+},
+{
+"name": "Netherlands",
+"iso3": "NLD",
+"wb_group": "high",
+"market": "premium",
+"reason": "Established rich buyer market"
+},
+{
+"name": "New Caledonia",
+"iso3": "NCL",
+"wb_group": "high",
+"market": "standard",
+"reason": "High income, not on the Premium list"
+},
+{
+"name": "New Zealand",
+"iso3": "NZL",
+"wb_group": "high",
+"market": "premium",
+"reason": "Established rich buyer market"
+},
+{
+"name": "Nicaragua",
+"iso3": "NIC",
+"wb_group": "lower_middle",
+"market": "value",
+"reason": "Lower-middle income"
+},
+{
+"name": "Niger",
+"iso3": "NER",
+"wb_group": "low",
+"market": "value",
+"reason": "Low income"
+},
+{
+"name": "Nigeria",
+"iso3": "NGA",
+"wb_group": "lower_middle",
+"market": "value",
+"reason": "Lower-middle income"
+},
+{
+"name": "North Korea",
+"iso3": "PRK",
+"wb_group": "low",
+"market": "value",
+"reason": "Low income"
+},
+{
+"name": "North Macedonia",
+"iso3": "MKD",
+"wb_group": "upper_middle",
+"market": "standard",
+"reason": "Upper-middle income"
+},
+{
+"name": "Northern Mariana Islands",
+"iso3": "MNP",
+"wb_group": "high",
+"market": "standard",
+"reason": "High income, not on the Premium list"
+},
+{
+"name": "Norway",
+"iso3": "NOR",
+"wb_group": "high",
+"market": "premium",
+"reason": "Established rich buyer market"
+},
+{
+"name": "Oman",
+"iso3": "OMN",
+"wb_group": "high",
+"market": "gulf",
+"reason": "GCC state"
+},
+{
+"name": "Pakistan",
+"iso3": "PAK",
+"wb_group": "lower_middle",
+"market": "value",
+"reason": "Lower-middle income"
+},
+{
+"name": "Palau",
+"iso3": "PLW",
+"wb_group": "high",
+"market": "standard",
+"reason": "High income, not on the Premium list"
+},
+{
+"name": "Palestine",
+"iso3": "PSE",
+"wb_group": "lower_middle",
+"market": "value",
+"reason": "Lower-middle income"
+},
+{
+"name": "Panama",
+"iso3": "PAN",
+"wb_group": "high",
+"market": "standard",
+"reason": "High income, not on the Premium list"
+},
+{
+"name": "Papua New Guinea",
+"iso3": "PNG",
+"wb_group": "lower_middle",
+"market": "value",
+"reason": "Lower-middle income"
+},
+{
+"name": "Paraguay",
+"iso3": "PRY",
+"wb_group": "upper_middle",
+"market": "standard",
+"reason": "Upper-middle income"
+},
+{
+"name": "Peru",
+"iso3": "PER",
+"wb_group": "upper_middle",
+"market": "standard",
+"reason": "Upper-middle income"
+},
+{
+"name": "Philippines",
+"iso3": "PHL",
+"wb_group": "upper_middle",
+"market": "standard",
+"reason": "Upper-middle income"
+},
+{
+"name": "Poland",
+"iso3": "POL",
+"wb_group": "high",
+"market": "standard",
+"reason": "High income, not on the Premium list"
+},
+{
+"name": "Portugal",
+"iso3": "PRT",
+"wb_group": "high",
+"market": "standard",
+"reason": "Stone-producing rival (D-441)"
+},
+{
+"name": "Puerto Rico",
+"iso3": "PRI",
+"wb_group": "high",
+"market": "standard",
+"reason": "High income, not on the Premium list"
+},
+{
+"name": "Qatar",
+"iso3": "QAT",
+"wb_group": "high",
+"market": "gulf",
+"reason": "GCC state"
+},
+{
+"name": "Romania",
+"iso3": "ROU",
+"wb_group": "high",
+"market": "standard",
+"reason": "High income, not on the Premium list"
+},
+{
+"name": "Russia",
+"iso3": "RUS",
+"wb_group": "high",
+"market": "standard",
+"reason": "High income, not on the Premium list"
+},
+{
+"name": "Rwanda",
+"iso3": "RWA",
+"wb_group": "low",
+"market": "value",
+"reason": "Low income"
+},
+{
+"name": "Saint Kitts and Nevis",
+"iso3": "KNA",
+"wb_group": "high",
+"market": "standard",
+"reason": "High income, not on the Premium list"
+},
+{
+"name": "Saint Lucia",
+"iso3": "LCA",
+"wb_group": "upper_middle",
+"market": "standard",
+"reason": "Upper-middle income"
+},
+{
+"name": "Saint Martin",
+"iso3": "MAF",
+"wb_group": "high",
+"market": "standard",
+"reason": "High income, not on the Premium list"
+},
+{
+"name": "Saint Vincent and the Grenadines",
+"iso3": "VCT",
+"wb_group": "upper_middle",
+"market": "standard",
+"reason": "Upper-middle income"
+},
+{
+"name": "Samoa",
+"iso3": "WSM",
+"wb_group": "upper_middle",
+"market": "standard",
+"reason": "Upper-middle income"
+},
+{
+"name": "San Marino",
+"iso3": "SMR",
+"wb_group": "high",
+"market": "standard",
+"reason": "High income, not on the Premium list"
+},
+{
+"name": "Sao Tome and Principe",
+"iso3": "STP",
+"wb_group": "lower_middle",
+"market": "value",
+"reason": "Lower-middle income"
+},
+{
+"name": "Saudi Arabia",
+"iso3": "SAU",
+"wb_group": "high",
+"market": "gulf",
+"reason": "GCC state"
+},
+{
+"name": "Senegal",
+"iso3": "SEN",
+"wb_group": "lower_middle",
+"market": "value",
+"reason": "Lower-middle income"
+},
+{
+"name": "Serbia",
+"iso3": "SRB",
+"wb_group": "upper_middle",
+"market": "standard",
+"reason": "Upper-middle income"
+},
+{
+"name": "Seychelles",
+"iso3": "SYC",
+"wb_group": "high",
+"market": "standard",
+"reason": "High income, not on the Premium list"
+},
+{
+"name": "Sierra Leone",
+"iso3": "SLE",
+"wb_group": "low",
+"market": "value",
+"reason": "Low income"
+},
+{
+"name": "Singapore",
+"iso3": "SGP",
+"wb_group": "high",
+"market": "premium",
+"reason": "Established rich buyer market"
+},
+{
+"name": "Sint Maarten",
+"iso3": "SXM",
+"wb_group": "high",
+"market": "standard",
+"reason": "High income, not on the Premium list"
+},
+{
+"name": "Slovakia",
+"iso3": "SVK",
+"wb_group": "high",
+"market": "standard",
+"reason": "High income, not on the Premium list"
+},
+{
+"name": "Slovenia",
+"iso3": "SVN",
+"wb_group": "high",
+"market": "standard",
+"reason": "High income, not on the Premium list"
+},
+{
+"name": "Solomon Islands",
+"iso3": "SLB",
+"wb_group": "lower_middle",
+"market": "value",
+"reason": "Lower-middle income"
+},
+{
+"name": "Somalia",
+"iso3": "SOM",
+"wb_group": "low",
+"market": "value",
+"reason": "Low income"
+},
+{
+"name": "South Africa",
+"iso3": "ZAF",
+"wb_group": "upper_middle",
+"market": "standard",
+"reason": "Upper-middle income"
+},
+{
+"name": "South Korea",
+"iso3": "KOR",
+"wb_group": "high",
+"market": "premium",
+"reason": "Established rich buyer market"
+},
+{
+"name": "South Sudan",
+"iso3": "SSD",
+"wb_group": "low",
+"market": "value",
+"reason": "Low income"
+},
+{
+"name": "Spain",
+"iso3": "ESP",
+"wb_group": "high",
+"market": "standard",
+"reason": "Stone-producing rival (D-441)"
+},
+{
+"name": "Sri Lanka",
+"iso3": "LKA",
+"wb_group": "upper_middle",
+"market": "value",
+"reason": "Moved up in July 2026; kept in Value (D-441)"
+},
+{
+"name": "Sudan",
+"iso3": "SDN",
+"wb_group": "low",
+"market": "value",
+"reason": "Low income"
+},
+{
+"name": "Suriname",
+"iso3": "SUR",
+"wb_group": "upper_middle",
+"market": "standard",
+"reason": "Upper-middle income"
+},
+{
+"name": "Sweden",
+"iso3": "SWE",
+"wb_group": "high",
+"market": "premium",
+"reason": "Established rich buyer market"
+},
+{
+"name": "Switzerland",
+"iso3": "CHE",
+"wb_group": "high",
+"market": "premium",
+"reason": "Established rich buyer market"
+},
+{
+"name": "Syria",
+"iso3": "SYR",
+"wb_group": "low",
+"market": "value",
+"reason": "Low income"
+},
+{
+"name": "Taiwan",
+"iso3": "TWN",
+"wb_group": "high",
+"market": "premium",
+"reason": "Established rich buyer market"
+},
+{
+"name": "Tajikistan",
+"iso3": "TJK",
+"wb_group": "lower_middle",
+"market": "value",
+"reason": "Lower-middle income"
+},
+{
+"name": "Tanzania",
+"iso3": "TZA",
+"wb_group": "lower_middle",
+"market": "value",
+"reason": "Lower-middle income"
+},
+{
+"name": "Thailand",
+"iso3": "THA",
+"wb_group": "upper_middle",
+"market": "standard",
+"reason": "Upper-middle income"
+},
+{
+"name": "Timor-Leste",
+"iso3": "TLS",
+"wb_group": "lower_middle",
+"market": "value",
+"reason": "Lower-middle income"
+},
+{
+"name": "Togo",
+"iso3": "TGO",
+"wb_group": "lower_middle",
+"market": "value",
+"reason": "Lower-middle income"
+},
+{
+"name": "Tonga",
+"iso3": "TON",
+"wb_group": "upper_middle",
+"market": "standard",
+"reason": "Upper-middle income"
+},
+{
+"name": "Trinidad and Tobago",
+"iso3": "TTO",
+"wb_group": "high",
+"market": "standard",
+"reason": "High income, not on the Premium list"
+},
+{
+"name": "Tunisia",
+"iso3": "TUN",
+"wb_group": "lower_middle",
+"market": "value",
+"reason": "Lower-middle income"
+},
+{
+"name": "Turkey",
+"iso3": "TUR",
+"wb_group": "upper_middle",
+"market": "standard",
+"reason": "Stone-producing rival (D-441)"
+},
+{
+"name": "Turkmenistan",
+"iso3": "TKM",
+"wb_group": "upper_middle",
+"market": "standard",
+"reason": "Upper-middle income"
+},
+{
+"name": "Turks and Caicos Islands",
+"iso3": "TCA",
+"wb_group": "high",
+"market": "standard",
+"reason": "High income, not on the Premium list"
+},
+{
+"name": "Tuvalu",
+"iso3": "TUV",
+"wb_group": "upper_middle",
+"market": "standard",
+"reason": "Upper-middle income"
+},
+{
+"name": "US Virgin Islands",
+"iso3": "VIR",
+"wb_group": "high",
+"market": "standard",
+"reason": "High income, not on the Premium list"
+},
+{
+"name": "Uganda",
+"iso3": "UGA",
+"wb_group": "low",
+"market": "value",
+"reason": "Low income"
+},
+{
+"name": "Ukraine",
+"iso3": "UKR",
+"wb_group": "upper_middle",
+"market": "standard",
+"reason": "Upper-middle income"
+},
+{
+"name": "United Arab Emirates",
+"iso3": "ARE",
+"wb_group": "high",
+"market": "gulf",
+"reason": "GCC state"
+},
+{
+"name": "United Kingdom",
+"iso3": "GBR",
+"wb_group": "high",
+"market": "premium",
+"reason": "Established rich buyer market"
+},
+{
+"name": "United States",
+"iso3": "USA",
+"wb_group": "high",
+"market": "premium",
+"reason": "Established rich buyer market"
+},
+{
+"name": "Uruguay",
+"iso3": "URY",
+"wb_group": "high",
+"market": "standard",
+"reason": "High income, not on the Premium list"
+},
+{
+"name": "Uzbekistan",
+"iso3": "UZB",
+"wb_group": "lower_middle",
+"market": "value",
+"reason": "Lower-middle income"
+},
+{
+"name": "Vanuatu",
+"iso3": "VUT",
+"wb_group": "lower_middle",
+"market": "value",
+"reason": "Lower-middle income"
+},
+{
+"name": "Vatican City",
+"iso3": "VAT",
+"wb_group": "high",
+"market": "standard",
+"reason": "High income, not on the Premium list"
+},
+{
+"name": "Venezuela",
+"iso3": "VEN",
+"wb_group": "lower_middle",
+"market": "value",
+"reason": "Lower-middle income"
+},
+{
+"name": "Vietnam",
+"iso3": "VNM",
+"wb_group": "upper_middle",
+"market": "value",
+"reason": "Moved up in July 2026; kept in Value (D-441)"
+},
+{
+"name": "Yemen",
+"iso3": "YEM",
+"wb_group": "low",
+"market": "value",
+"reason": "Low income"
+},
+{
+"name": "Zambia",
+"iso3": "ZMB",
+"wb_group": "lower_middle",
+"market": "value",
+"reason": "Lower-middle income"
+},
+{
+"name": "Zimbabwe",
+"iso3": "ZWE",
+"wb_group": "lower_middle",
+"market": "value",
+"reason": "Lower-middle income"
+}
+]

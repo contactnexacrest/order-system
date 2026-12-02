@@ -1,0 +1,1309 @@
+{
+ "source": "https://api.worldbank.org/v2/country?format=json&per_page=400",
+ "fetched": "2026-12-02",
+ "note": "World Bank income groups, FY2027 (1 July 2026)",
+ "economies": [
+  {
+   "id": "ABW",
+   "iso2": "AW",
+   "name": "Aruba",
+   "income": "High income"
+  },
+  {
+   "id": "AFG",
+   "iso2": "AF",
+   "name": "Afghanistan",
+   "income": "Low income"
+  },
+  {
+   "id": "AGO",
+   "iso2": "AO",
+   "name": "Angola",
+   "income": "Lower middle income"
+  },
+  {
+   "id": "ALB",
+   "iso2": "AL",
+   "name": "Albania",
+   "income": "Upper middle income"
+  },
+  {
+   "id": "AND",
+   "iso2": "AD",
+   "name": "Andorra",
+   "income": "High income"
+  },
+  {
+   "id": "ARE",
+   "iso2": "AE",
+   "name": "United Arab Emirates",
+   "income": "High income"
+  },
+  {
+   "id": "ARG",
+   "iso2": "AR",
+   "name": "Argentina",
+   "income": "Upper middle income"
+  },
+  {
+   "id": "ARM",
+   "iso2": "AM",
+   "name": "Armenia",
+   "income": "Upper middle income"
+  },
+  {
+   "id": "ASM",
+   "iso2": "AS",
+   "name": "American Samoa",
+   "income": "High income"
+  },
+  {
+   "id": "ATG",
+   "iso2": "AG",
+   "name": "Antigua and Barbuda",
+   "income": "High income"
+  },
+  {
+   "id": "AUS",
+   "iso2": "AU",
+   "name": "Australia",
+   "income": "High income"
+  },
+  {
+   "id": "AUT",
+   "iso2": "AT",
+   "name": "Austria",
+   "income": "High income"
+  },
+  {
+   "id": "AZE",
+   "iso2": "AZ",
+   "name": "Azerbaijan",
+   "income": "Upper middle income"
+  },
+  {
+   "id": "BDI",
+   "iso2": "BI",
+   "name": "Burundi",
+   "income": "Low income"
+  },
+  {
+   "id": "BEL",
+   "iso2": "BE",
+   "name": "Belgium",
+   "income": "High income"
+  },
+  {
+   "id": "BEN",
+   "iso2": "BJ",
+   "name": "Benin",
+   "income": "Lower middle income"
+  },
+  {
+   "id": "BFA",
+   "iso2": "BF",
+   "name": "Burkina Faso",
+   "income": "Low income"
+  },
+  {
+   "id": "BGD",
+   "iso2": "BD",
+   "name": "Bangladesh",
+   "income": "Lower middle income"
+  },
+  {
+   "id": "BGR",
+   "iso2": "BG",
+   "name": "Bulgaria",
+   "income": "High income"
+  },
+  {
+   "id": "BHR",
+   "iso2": "BH",
+   "name": "Bahrain",
+   "income": "High income"
+  },
+  {
+   "id": "BHS",
+   "iso2": "BS",
+   "name": "Bahamas, The",
+   "income": "High income"
+  },
+  {
+   "id": "BIH",
+   "iso2": "BA",
+   "name": "Bosnia and Herzegovina",
+   "income": "Upper middle income"
+  },
+  {
+   "id": "BLR",
+   "iso2": "BY",
+   "name": "Belarus",
+   "income": "Upper middle income"
+  },
+  {
+   "id": "BLZ",
+   "iso2": "BZ",
+   "name": "Belize",
+   "income": "Upper middle income"
+  },
+  {
+   "id": "BMU",
+   "iso2": "BM",
+   "name": "Bermuda",
+   "income": "High income"
+  },
+  {
+   "id": "BOL",
+   "iso2": "BO",
+   "name": "Bolivia",
+   "income": "Lower middle income"
+  },
+  {
+   "id": "BRA",
+   "iso2": "BR",
+   "name": "Brazil",
+   "income": "Upper middle income"
+  },
+  {
+   "id": "BRB",
+   "iso2": "BB",
+   "name": "Barbados",
+   "income": "High income"
+  },
+  {
+   "id": "BRN",
+   "iso2": "BN",
+   "name": "Brunei Darussalam",
+   "income": "High income"
+  },
+  {
+   "id": "BTN",
+   "iso2": "BT",
+   "name": "Bhutan",
+   "income": "Lower middle income"
+  },
+  {
+   "id": "BWA",
+   "iso2": "BW",
+   "name": "Botswana",
+   "income": "Upper middle income"
+  },
+  {
+   "id": "CAF",
+   "iso2": "CF",
+   "name": "Central African Republic",
+   "income": "Low income"
+  },
+  {
+   "id": "CAN",
+   "iso2": "CA",
+   "name": "Canada",
+   "income": "High income"
+  },
+  {
+   "id": "CHE",
+   "iso2": "CH",
+   "name": "Switzerland",
+   "income": "High income"
+  },
+  {
+   "id": "CHI",
+   "iso2": "JG",
+   "name": "Channel Islands",
+   "income": "High income"
+  },
+  {
+   "id": "CHL",
+   "iso2": "CL",
+   "name": "Chile",
+   "income": "High income"
+  },
+  {
+   "id": "CHN",
+   "iso2": "CN",
+   "name": "China",
+   "income": "Upper middle income"
+  },
+  {
+   "id": "CIV",
+   "iso2": "CI",
+   "name": "Cote d'Ivoire",
+   "income": "Lower middle income"
+  },
+  {
+   "id": "CMR",
+   "iso2": "CM",
+   "name": "Cameroon",
+   "income": "Lower middle income"
+  },
+  {
+   "id": "COD",
+   "iso2": "CD",
+   "name": "Congo, Dem. Rep.",
+   "income": "Low income"
+  },
+  {
+   "id": "COG",
+   "iso2": "CG",
+   "name": "Congo, Rep.",
+   "income": "Lower middle income"
+  },
+  {
+   "id": "COL",
+   "iso2": "CO",
+   "name": "Colombia",
+   "income": "Upper middle income"
+  },
+  {
+   "id": "COM",
+   "iso2": "KM",
+   "name": "Comoros",
+   "income": "Lower middle income"
+  },
+  {
+   "id": "CPV",
+   "iso2": "CV",
+   "name": "Cabo Verde",
+   "income": "Upper middle income"
+  },
+  {
+   "id": "CRI",
+   "iso2": "CR",
+   "name": "Costa Rica",
+   "income": "High income"
+  },
+  {
+   "id": "CUB",
+   "iso2": "CU",
+   "name": "Cuba",
+   "income": "Upper middle income"
+  },
+  {
+   "id": "CUW",
+   "iso2": "CW",
+   "name": "Curacao",
+   "income": "High income"
+  },
+  {
+   "id": "CYM",
+   "iso2": "KY",
+   "name": "Cayman Islands",
+   "income": "High income"
+  },
+  {
+   "id": "CYP",
+   "iso2": "CY",
+   "name": "Cyprus",
+   "income": "High income"
+  },
+  {
+   "id": "CZE",
+   "iso2": "CZ",
+   "name": "Czechia",
+   "income": "High income"
+  },
+  {
+   "id": "DEU",
+   "iso2": "DE",
+   "name": "Germany",
+   "income": "High income"
+  },
+  {
+   "id": "DJI",
+   "iso2": "DJ",
+   "name": "Djibouti",
+   "income": "Lower middle income"
+  },
+  {
+   "id": "DMA",
+   "iso2": "DM",
+   "name": "Dominica",
+   "income": "Upper middle income"
+  },
+  {
+   "id": "DNK",
+   "iso2": "DK",
+   "name": "Denmark",
+   "income": "High income"
+  },
+  {
+   "id": "DOM",
+   "iso2": "DO",
+   "name": "Dominican Republic",
+   "income": "Upper middle income"
+  },
+  {
+   "id": "DZA",
+   "iso2": "DZ",
+   "name": "Algeria",
+   "income": "Upper middle income"
+  },
+  {
+   "id": "ECU",
+   "iso2": "EC",
+   "name": "Ecuador",
+   "income": "Upper middle income"
+  },
+  {
+   "id": "EGY",
+   "iso2": "EG",
+   "name": "Egypt, Arab Rep.",
+   "income": "Lower middle income"
+  },
+  {
+   "id": "ERI",
+   "iso2": "ER",
+   "name": "Eritrea",
+   "income": "Low income"
+  },
+  {
+   "id": "ESP",
+   "iso2": "ES",
+   "name": "Spain",
+   "income": "High income"
+  },
+  {
+   "id": "EST",
+   "iso2": "EE",
+   "name": "Estonia",
+   "income": "High income"
+  },
+  {
+   "id": "ETH",
+   "iso2": "ET",
+   "name": "Ethiopia",
+   "income": "Low income"
+  },
+  {
+   "id": "FIN",
+   "iso2": "FI",
+   "name": "Finland",
+   "income": "High income"
+  },
+  {
+   "id": "FJI",
+   "iso2": "FJ",
+   "name": "Fiji",
+   "income": "Upper middle income"
+  },
+  {
+   "id": "FRA",
+   "iso2": "FR",
+   "name": "France",
+   "income": "High income"
+  },
+  {
+   "id": "FRO",
+   "iso2": "FO",
+   "name": "Faroe Islands",
+   "income": "High income"
+  },
+  {
+   "id": "FSM",
+   "iso2": "FM",
+   "name": "Micronesia, Fed. Sts.",
+   "income": "Upper middle income"
+  },
+  {
+   "id": "GAB",
+   "iso2": "GA",
+   "name": "Gabon",
+   "income": "Upper middle income"
+  },
+  {
+   "id": "GBR",
+   "iso2": "GB",
+   "name": "United Kingdom",
+   "income": "High income"
+  },
+  {
+   "id": "GEO",
+   "iso2": "GE",
+   "name": "Georgia",
+   "income": "Upper middle income"
+  },
+  {
+   "id": "GHA",
+   "iso2": "GH",
+   "name": "Ghana",
+   "income": "Lower middle income"
+  },
+  {
+   "id": "GIB",
+   "iso2": "GI",
+   "name": "Gibraltar",
+   "income": "High income"
+  },
+  {
+   "id": "GIN",
+   "iso2": "GN",
+   "name": "Guinea",
+   "income": "Lower middle income"
+  },
+  {
+   "id": "GMB",
+   "iso2": "GM",
+   "name": "Gambia, The",
+   "income": "Low income"
+  },
+  {
+   "id": "GNB",
+   "iso2": "GW",
+   "name": "Guinea-Bissau",
+   "income": "Low income"
+  },
+  {
+   "id": "GNQ",
+   "iso2": "GQ",
+   "name": "Equatorial Guinea",
+   "income": "Upper middle income"
+  },
+  {
+   "id": "GRC",
+   "iso2": "GR",
+   "name": "Greece",
+   "income": "High income"
+  },
+  {
+   "id": "GRD",
+   "iso2": "GD",
+   "name": "Grenada",
+   "income": "Upper middle income"
+  },
+  {
+   "id": "GRL",
+   "iso2": "GL",
+   "name": "Greenland",
+   "income": "High income"
+  },
+  {
+   "id": "GTM",
+   "iso2": "GT",
+   "name": "Guatemala",
+   "income": "Upper middle income"
+  },
+  {
+   "id": "GUM",
+   "iso2": "GU",
+   "name": "Guam",
+   "income": "High income"
+  },
+  {
+   "id": "GUY",
+   "iso2": "GY",
+   "name": "Guyana",
+   "income": "High income"
+  },
+  {
+   "id": "HKG",
+   "iso2": "HK",
+   "name": "Hong Kong SAR, China",
+   "income": "High income"
+  },
+  {
+   "id": "HND",
+   "iso2": "HN",
+   "name": "Honduras",
+   "income": "Lower middle income"
+  },
+  {
+   "id": "HRV",
+   "iso2": "HR",
+   "name": "Croatia",
+   "income": "High income"
+  },
+  {
+   "id": "HTI",
+   "iso2": "HT",
+   "name": "Haiti",
+   "income": "Lower middle income"
+  },
+  {
+   "id": "HUN",
+   "iso2": "HU",
+   "name": "Hungary",
+   "income": "High income"
+  },
+  {
+   "id": "IDN",
+   "iso2": "ID",
+   "name": "Indonesia",
+   "income": "Upper middle income"
+  },
+  {
+   "id": "IMN",
+   "iso2": "IM",
+   "name": "Isle of Man",
+   "income": "High income"
+  },
+  {
+   "id": "IND",
+   "iso2": "IN",
+   "name": "India",
+   "income": "Lower middle income"
+  },
+  {
+   "id": "IRL",
+   "iso2": "IE",
+   "name": "Ireland",
+   "income": "High income"
+  },
+  {
+   "id": "IRN",
+   "iso2": "IR",
+   "name": "Iran, Islamic Rep.",
+   "income": "Upper middle income"
+  },
+  {
+   "id": "IRQ",
+   "iso2": "IQ",
+   "name": "Iraq",
+   "income": "Upper middle income"
+  },
+  {
+   "id": "ISL",
+   "iso2": "IS",
+   "name": "Iceland",
+   "income": "High income"
+  },
+  {
+   "id": "ISR",
+   "iso2": "IL",
+   "name": "Israel",
+   "income": "High income"
+  },
+  {
+   "id": "ITA",
+   "iso2": "IT",
+   "name": "Italy",
+   "income": "High income"
+  },
+  {
+   "id": "JAM",
+   "iso2": "JM",
+   "name": "Jamaica",
+   "income": "Upper middle income"
+  },
+  {
+   "id": "JOR",
+   "iso2": "JO",
+   "name": "Jordan",
+   "income": "Upper middle income"
+  },
+  {
+   "id": "JPN",
+   "iso2": "JP",
+   "name": "Japan",
+   "income": "High income"
+  },
+  {
+   "id": "KAZ",
+   "iso2": "KZ",
+   "name": "Kazakhstan",
+   "income": "Upper middle income"
+  },
+  {
+   "id": "KEN",
+   "iso2": "KE",
+   "name": "Kenya",
+   "income": "Lower middle income"
+  },
+  {
+   "id": "KGZ",
+   "iso2": "KG",
+   "name": "Kyrgyz Republic",
+   "income": "Lower middle income"
+  },
+  {
+   "id": "KHM",
+   "iso2": "KH",
+   "name": "Cambodia",
+   "income": "Lower middle income"
+  },
+  {
+   "id": "KIR",
+   "iso2": "KI",
+   "name": "Kiribati",
+   "income": "Lower middle income"
+  },
+  {
+   "id": "KNA",
+   "iso2": "KN",
+   "name": "St. Kitts and Nevis",
+   "income": "High income"
+  },
+  {
+   "id": "KOR",
+   "iso2": "KR",
+   "name": "Korea, Rep.",
+   "income": "High income"
+  },
+  {
+   "id": "KWT",
+   "iso2": "KW",
+   "name": "Kuwait",
+   "income": "High income"
+  },
+  {
+   "id": "LAO",
+   "iso2": "LA",
+   "name": "Lao PDR",
+   "income": "Lower middle income"
+  },
+  {
+   "id": "LBN",
+   "iso2": "LB",
+   "name": "Lebanon",
+   "income": "Lower middle income"
+  },
+  {
+   "id": "LBR",
+   "iso2": "LR",
+   "name": "Liberia",
+   "income": "Low income"
+  },
+  {
+   "id": "LBY",
+   "iso2": "LY",
+   "name": "Libya",
+   "income": "Upper middle income"
+  },
+  {
+   "id": "LCA",
+   "iso2": "LC",
+   "name": "St. Lucia",
+   "income": "Upper middle income"
+  },
+  {
+   "id": "LIE",
+   "iso2": "LI",
+   "name": "Liechtenstein",
+   "income": "High income"
+  },
+  {
+   "id": "LKA",
+   "iso2": "LK",
+   "name": "Sri Lanka",
+   "income": "Upper middle income"
+  },
+  {
+   "id": "LSO",
+   "iso2": "LS",
+   "name": "Lesotho",
+   "income": "Lower middle income"
+  },
+  {
+   "id": "LTU",
+   "iso2": "LT",
+   "name": "Lithuania",
+   "income": "High income"
+  },
+  {
+   "id": "LUX",
+   "iso2": "LU",
+   "name": "Luxembourg",
+   "income": "High income"
+  },
+  {
+   "id": "LVA",
+   "iso2": "LV",
+   "name": "Latvia",
+   "income": "High income"
+  },
+  {
+   "id": "MAC",
+   "iso2": "MO",
+   "name": "Macao SAR, China",
+   "income": "High income"
+  },
+  {
+   "id": "MAF",
+   "iso2": "MF",
+   "name": "St. Martin (French part)",
+   "income": "High income"
+  },
+  {
+   "id": "MAR",
+   "iso2": "MA",
+   "name": "Morocco",
+   "income": "Lower middle income"
+  },
+  {
+   "id": "MCO",
+   "iso2": "MC",
+   "name": "Monaco",
+   "income": "High income"
+  },
+  {
+   "id": "MDA",
+   "iso2": "MD",
+   "name": "Moldova",
+   "income": "Upper middle income"
+  },
+  {
+   "id": "MDG",
+   "iso2": "MG",
+   "name": "Madagascar",
+   "income": "Low income"
+  },
+  {
+   "id": "MDV",
+   "iso2": "MV",
+   "name": "Maldives",
+   "income": "Upper middle income"
+  },
+  {
+   "id": "MEX",
+   "iso2": "MX",
+   "name": "Mexico",
+   "income": "Upper middle income"
+  },
+  {
+   "id": "MHL",
+   "iso2": "MH",
+   "name": "Marshall Islands",
+   "income": "Upper middle income"
+  },
+  {
+   "id": "MKD",
+   "iso2": "MK",
+   "name": "North Macedonia",
+   "income": "Upper middle income"
+  },
+  {
+   "id": "MLI",
+   "iso2": "ML",
+   "name": "Mali",
+   "income": "Low income"
+  },
+  {
+   "id": "MLT",
+   "iso2": "MT",
+   "name": "Malta",
+   "income": "High income"
+  },
+  {
+   "id": "MMR",
+   "iso2": "MM",
+   "name": "Myanmar",
+   "income": "Lower middle income"
+  },
+  {
+   "id": "MNE",
+   "iso2": "ME",
+   "name": "Montenegro",
+   "income": "Upper middle income"
+  },
+  {
+   "id": "MNG",
+   "iso2": "MN",
+   "name": "Mongolia",
+   "income": "Upper middle income"
+  },
+  {
+   "id": "MNP",
+   "iso2": "MP",
+   "name": "Northern Mariana Islands",
+   "income": "High income"
+  },
+  {
+   "id": "MOZ",
+   "iso2": "MZ",
+   "name": "Mozambique",
+   "income": "Low income"
+  },
+  {
+   "id": "MRT",
+   "iso2": "MR",
+   "name": "Mauritania",
+   "income": "Lower middle income"
+  },
+  {
+   "id": "MUS",
+   "iso2": "MU",
+   "name": "Mauritius",
+   "income": "Upper middle income"
+  },
+  {
+   "id": "MWI",
+   "iso2": "MW",
+   "name": "Malawi",
+   "income": "Low income"
+  },
+  {
+   "id": "MYS",
+   "iso2": "MY",
+   "name": "Malaysia",
+   "income": "Upper middle income"
+  },
+  {
+   "id": "NAM",
+   "iso2": "NA",
+   "name": "Namibia",
+   "income": "Lower middle income"
+  },
+  {
+   "id": "NCL",
+   "iso2": "NC",
+   "name": "New Caledonia",
+   "income": "High income"
+  },
+  {
+   "id": "NER",
+   "iso2": "NE",
+   "name": "Niger",
+   "income": "Low income"
+  },
+  {
+   "id": "NGA",
+   "iso2": "NG",
+   "name": "Nigeria",
+   "income": "Lower middle income"
+  },
+  {
+   "id": "NIC",
+   "iso2": "NI",
+   "name": "Nicaragua",
+   "income": "Lower middle income"
+  },
+  {
+   "id": "NLD",
+   "iso2": "NL",
+   "name": "Netherlands",
+   "income": "High income"
+  },
+  {
+   "id": "NOR",
+   "iso2": "NO",
+   "name": "Norway",
+   "income": "High income"
+  },
+  {
+   "id": "NPL",
+   "iso2": "NP",
+   "name": "Nepal",
+   "income": "Lower middle income"
+  },
+  {
+   "id": "NRU",
+   "iso2": "NR",
+   "name": "Naoero",
+   "income": "High income"
+  },
+  {
+   "id": "NZL",
+   "iso2": "NZ",
+   "name": "New Zealand",
+   "income": "High income"
+  },
+  {
+   "id": "OMN",
+   "iso2": "OM",
+   "name": "Oman",
+   "income": "High income"
+  },
+  {
+   "id": "PAK",
+   "iso2": "PK",
+   "name": "Pakistan",
+   "income": "Lower middle income"
+  },
+  {
+   "id": "PAN",
+   "iso2": "PA",
+   "name": "Panama",
+   "income": "High income"
+  },
+  {
+   "id": "PER",
+   "iso2": "PE",
+   "name": "Peru",
+   "income": "Upper middle income"
+  },
+  {
+   "id": "PHL",
+   "iso2": "PH",
+   "name": "Philippines",
+   "income": "Upper middle income"
+  },
+  {
+   "id": "PLW",
+   "iso2": "PW",
+   "name": "Palau",
+   "income": "High income"
+  },
+  {
+   "id": "PNG",
+   "iso2": "PG",
+   "name": "Papua New Guinea",
+   "income": "Lower middle income"
+  },
+  {
+   "id": "POL",
+   "iso2": "PL",
+   "name": "Poland",
+   "income": "High income"
+  },
+  {
+   "id": "PRI",
+   "iso2": "PR",
+   "name": "Puerto Rico (US)",
+   "income": "High income"
+  },
+  {
+   "id": "PRK",
+   "iso2": "KP",
+   "name": "Korea, Dem. People's Rep.",
+   "income": "Low income"
+  },
+  {
+   "id": "PRT",
+   "iso2": "PT",
+   "name": "Portugal",
+   "income": "High income"
+  },
+  {
+   "id": "PRY",
+   "iso2": "PY",
+   "name": "Paraguay",
+   "income": "Upper middle income"
+  },
+  {
+   "id": "PSE",
+   "iso2": "PS",
+   "name": "West Bank and Gaza",
+   "income": "Lower middle income"
+  },
+  {
+   "id": "PYF",
+   "iso2": "PF",
+   "name": "French Polynesia",
+   "income": "High income"
+  },
+  {
+   "id": "QAT",
+   "iso2": "QA",
+   "name": "Qatar",
+   "income": "High income"
+  },
+  {
+   "id": "ROU",
+   "iso2": "RO",
+   "name": "Romania",
+   "income": "High income"
+  },
+  {
+   "id": "RUS",
+   "iso2": "RU",
+   "name": "Russian Federation",
+   "income": "High income"
+  },
+  {
+   "id": "RWA",
+   "iso2": "RW",
+   "name": "Rwanda",
+   "income": "Low income"
+  },
+  {
+   "id": "SAU",
+   "iso2": "SA",
+   "name": "Saudi Arabia",
+   "income": "High income"
+  },
+  {
+   "id": "SDN",
+   "iso2": "SD",
+   "name": "Sudan",
+   "income": "Low income"
+  },
+  {
+   "id": "SEN",
+   "iso2": "SN",
+   "name": "Senegal",
+   "income": "Lower middle income"
+  },
+  {
+   "id": "SGP",
+   "iso2": "SG",
+   "name": "Singapore",
+   "income": "High income"
+  },
+  {
+   "id": "SLB",
+   "iso2": "SB",
+   "name": "Solomon Islands",
+   "income": "Lower middle income"
+  },
+  {
+   "id": "SLE",
+   "iso2": "SL",
+   "name": "Sierra Leone",
+   "income": "Low income"
+  },
+  {
+   "id": "SLV",
+   "iso2": "SV",
+   "name": "El Salvador",
+   "income": "Upper middle income"
+  },
+  {
+   "id": "SMR",
+   "iso2": "SM",
+   "name": "San Marino",
+   "income": "High income"
+  },
+  {
+   "id": "SOM",
+   "iso2": "SO",
+   "name": "Somalia, Fed. Rep.",
+   "income": "Low income"
+  },
+  {
+   "id": "SRB",
+   "iso2": "RS",
+   "name": "Serbia",
+   "income": "Upper middle income"
+  },
+  {
+   "id": "SSD",
+   "iso2": "SS",
+   "name": "South Sudan",
+   "income": "Low income"
+  },
+  {
+   "id": "STP",
+   "iso2": "ST",
+   "name": "Sao Tome and Principe",
+   "income": "Lower middle income"
+  },
+  {
+   "id": "SUR",
+   "iso2": "SR",
+   "name": "Suriname",
+   "income": "Upper middle income"
+  },
+  {
+   "id": "SVK",
+   "iso2": "SK",
+   "name": "Slovak Republic",
+   "income": "High income"
+  },
+  {
+   "id": "SVN",
+   "iso2": "SI",
+   "name": "Slovenia",
+   "income": "High income"
+  },
+  {
+   "id": "SWE",
+   "iso2": "SE",
+   "name": "Sweden",
+   "income": "High income"
+  },
+  {
+   "id": "SWZ",
+   "iso2": "SZ",
+   "name": "Eswatini",
+   "income": "Lower middle income"
+  },
+  {
+   "id": "SXM",
+   "iso2": "SX",
+   "name": "Sint Maarten (Dutch part)",
+   "income": "High income"
+  },
+  {
+   "id": "SYC",
+   "iso2": "SC",
+   "name": "Seychelles",
+   "income": "High income"
+  },
+  {
+   "id": "SYR",
+   "iso2": "SY",
+   "name": "Syrian Arab Republic",
+   "income": "Low income"
+  },
+  {
+   "id": "TCA",
+   "iso2": "TC",
+   "name": "Turks and Caicos Islands",
+   "income": "High income"
+  },
+  {
+   "id": "TCD",
+   "iso2": "TD",
+   "name": "Chad",
+   "income": "Low income"
+  },
+  {
+   "id": "TGO",
+   "iso2": "TG",
+   "name": "Togo",
+   "income": "Lower middle income"
+  },
+  {
+   "id": "THA",
+   "iso2": "TH",
+   "name": "Thailand",
+   "income": "Upper middle income"
+  },
+  {
+   "id": "TJK",
+   "iso2": "TJ",
+   "name": "Tajikistan",
+   "income": "Lower middle income"
+  },
+  {
+   "id": "TKM",
+   "iso2": "TM",
+   "name": "Turkmenistan",
+   "income": "Upper middle income"
+  },
+  {
+   "id": "TLS",
+   "iso2": "TL",
+   "name": "Timor-Leste",
+   "income": "Lower middle income"
+  },
+  {
+   "id": "TON",
+   "iso2": "TO",
+   "name": "Tonga",
+   "income": "Upper middle income"
+  },
+  {
+   "id": "TTO",
+   "iso2": "TT",
+   "name": "Trinidad and Tobago",
+   "income": "High income"
+  },
+  {
+   "id": "TUN",
+   "iso2": "TN",
+   "name": "Tunisia",
+   "income": "Lower middle income"
+  },
+  {
+   "id": "TUR",
+   "iso2": "TR",
+   "name": "Turkiye",
+   "income": "Upper middle income"
+  },
+  {
+   "id": "TUV",
+   "iso2": "TV",
+   "name": "Tuvalu",
+   "income": "Upper middle income"
+  },
+  {
+   "id": "TZA",
+   "iso2": "TZ",
+   "name": "Tanzania",
+   "income": "Lower middle income"
+  },
+  {
+   "id": "UGA",
+   "iso2": "UG",
+   "name": "Uganda",
+   "income": "Low income"
+  },
+  {
+   "id": "UKR",
+   "iso2": "UA",
+   "name": "Ukraine",
+   "income": "Upper middle income"
+  },
+  {
+   "id": "URY",
+   "iso2": "UY",
+   "name": "Uruguay",
+   "income": "High income"
+  },
+  {
+   "id": "USA",
+   "iso2": "US",
+   "name": "United States",
+   "income": "High income"
+  },
+  {
+   "id": "UZB",
+   "iso2": "UZ",
+   "name": "Uzbekistan",
+   "income": "Lower middle income"
+  },
+  {
+   "id": "VCT",
+   "iso2": "VC",
+   "name": "St. Vincent and the Grenadines",
+   "income": "Upper middle income"
+  },
+  {
+   "id": "VEN",
+   "iso2": "VE",
+   "name": "Venezuela, RB",
+   "income": "Lower middle income"
+  },
+  {
+   "id": "VGB",
+   "iso2": "VG",
+   "name": "British Virgin Islands",
+   "income": "High income"
+  },
+  {
+   "id": "VIR",
+   "iso2": "VI",
+   "name": "Virgin Islands (U.S.)",
+   "income": "High income"
+  },
+  {
+   "id": "VNM",
+   "iso2": "VN",
+   "name": "Viet Nam",
+   "income": "Upper middle income"
+  },
+  {
+   "id": "VUT",
+   "iso2": "VU",
+   "name": "Vanuatu",
+   "income": "Lower middle income"
+  },
+  {
+   "id": "WSM",
+   "iso2": "WS",
+   "name": "Samoa",
+   "income": "Upper middle income"
+  },
+  {
+   "id": "XKX",
+   "iso2": "XK",
+   "name": "Kosovo",
+   "income": "Upper middle income"
+  },
+  {
+   "id": "YEM",
+   "iso2": "YE",
+   "name": "Yemen, Rep.",
+   "income": "Low income"
+  },
+  {
+   "id": "ZAF",
+   "iso2": "ZA",
+   "name": "South Africa",
+   "income": "Upper middle income"
+  },
+  {
+   "id": "ZMB",
+   "iso2": "ZM",
+   "name": "Zambia",
+   "income": "Lower middle income"
+  },
+  {
+   "id": "ZWE",
+   "iso2": "ZW",
+   "name": "Zimbabwe",
+   "income": "Lower middle income"
+  }
+ ]
+}
