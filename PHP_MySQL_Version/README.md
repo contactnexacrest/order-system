@@ -111,7 +111,7 @@ correctly once the password is changed.
 > **Installing on Bluehost (cPanel)?** Follow `docs/guides/DEPLOYMENT_GUIDE_BLUEHOST.md` from top to bottom. It is the click-by-click
 > version of everything below, written from the live installation of 13–14 Nov 2026: folder layout, cPanel Git, subdomain and SSL,
 > databases (including the restore-test database), phpMyAdmin import, `app/.env` line by line, the web lock and its tests, the server
-> clock and the eleven cron jobs, the backup folders, key and first test run, the final check, the routine checks, updating a live site
+> clock and the twelve cron jobs, the backup folders, key and first test run, the final check, the routine checks, updating a live site
 > (Git pull + `docs/checks/check_all_migrations.sql`) and troubleshooting.
 >
 > **Go-live day:** work through `docs/guides/GO_LIVE_CHECKLIST.md`. It is the business view of these steps, with the settings, people, prices and dry run, in order.

@@ -47,7 +47,7 @@ Menu paths follow the menus of 11 Nov 2026 (D-320): the left menu has 13 entries
   - [ ] `ZOHO_EINVOICE_ENABLED=false`.
 - [ ] **PHP only:** the folder `storage/sessions/` exists and the web server can write to it (D-283). Without it staff are signed out after about 24 minutes.
 - [ ] Point the web root at `public_html/` (PHP), or start the Node service.
-- [ ] Set up the scheduled jobs (README: "Bluehost cron setup" or "Background jobs"), in Indian time: deferred e-mails, OC auto-confirm, alerts at 06:00, Zoho sync, digest at 08:15, document clean-up at 02:15, **exchange rate at 07:05** (`app/cron/fetch_fx_rate.php` / `src/jobs/fetchFxRate.js`, D-301), **quick-quote prospects at 06:40** (`app/cron/prospect_expiry.php` / `src/jobs/prospectExpiry.js`, D-394), backups.
+- [ ] Set up the scheduled jobs (README: "Bluehost cron setup" or "Background jobs"), in Indian time: deferred e-mails, OC auto-confirm, alerts at 06:00, Zoho sync, digest at 08:15, document clean-up at 02:15, **exchange rate at 07:05** (`app/cron/fetch_fx_rate.php` / `src/jobs/fetchFxRate.js`, D-301), **quick-quote prospects at 06:40** (`app/cron/prospect_expiry.php` / `src/jobs/prospectExpiry.js`, D-394), **associate top rate at 06:50** (`app/cron/associate_top_rate.php` / `src/jobs/associateTopRate.js`, D-442), backups.
   - [ ] **Bluehost:** cPanel has no `CRON_TZ`: first find the server's clock with a one-time `date > <home>/servertime.txt` job (usually **MST**, India = MST + 12 h 30 min), then type the server hours from the deployment guide, section 10 (eleven jobs; the test-restore row has **Day = 1**). Delete the one-time job;
   - [ ] create `<home>/logs` before adding the jobs; set the **Cron Email** to an admin address;
   - [ ] if a log says `php: command not found`, use `/usr/local/bin/php`.
@@ -99,13 +99,16 @@ Menu paths follow the menus of 11 Nov 2026 (D-320): the left menu has 13 entries
   - [ ] team incentive 15% of profit;
   - [ ] stale after 60 days;
   - [ ] "goods lines picked from Products" left ON.
+- [ ] **Pricing › Destination markets** (D-441, D-443): Premium +10 / Standard 0 / Gulf −5 / Value −10; margins Gulf **12 %**, Value **8 %**; lowest margin allowed 5 %; "Offer a market choice on quotations" off. **Countries:** check the markets and that Pakistan, Sri Lanka, Egypt, Nigeria, Ethiopia, Kenya and Bangladesh are ticked "Value only on secure terms". Permission **See purchase limits** only for the MD / ED (Users & roles).
+- [ ] **Associates — the agreement** (D-445): the Reference Library has the updated "Associate Agreement — Commission Structure (Template)" and the "Addendum"; the associate page offers **Download filled**. Have the lawyer's review of the new clauses before the first signature (`docs/external/Lawyer_questions.md`, question 1).
 - [ ] **Products › Category price rules** (Natural Stone, D-300, D-362; applies to every product in the category unless the product changes it): 30 mm +35 %, 40 mm +70 %, 50 mm+ per CBM = 20 mm price per SQM × 40, a container holds 8 CBM / at most 27 t, stone weight 2.7 t per CBM; margin, other costs and buffer empty = follow Global pricing settings (D-359). Only the MD changes them, with a reason. A product's own thickness % is set on its **Configure › Thickness rules** (D-363).
 - [ ] **Products › Categories › Natural Stone:** the line units CBM, SQM, SQFT, PCS, Ton and RMT (D-270, D-364); add Set or Lot only if needed (those lines go to the MD).
 - [ ] **Settings › Lists › surface_finish** (D-357): the one list of surface-finish names (Natural Polish, Honed, Flamed, Sandblasted, Leather, Brushed, Rock-Pitched, Bush-Hammered). Rename or switch off a finish here; its price change stays on Products › Pricing › Specifications › Surface finish.
 - [ ] **Associates › Commission › Commission settings and ladder:**
   - [ ] paid 30 days after full payment, with claim hold on;
   - [ ] **payout day: last day of the month**; a Sunday or holiday moves to the **working day before** (D-292);
-  - [ ] counting order ₹5 lakh, registration 6 months, GST 18%; personal code changes a year; upgrade after N orders;
+  - [ ] counting order **₹13 lakh** (D-442; was ₹5 lakh), registration 6 months, GST 18%; personal code changes a year; upgrade after N orders;
+  - [ ] **Keeping the top rate** (D-442): 4 new clients a year, reminder 3 months before the year ends; **highest commission 10 %** (MD only);
   - [ ] Zoho GST tax for commission;
   - [ ] TDS settings;
   - [ ] **transfer charges abroad: OUR** (NexaCrest pays all bank charges; the associate receives the full amount) and **minimum payout abroad USD 100** (D-264);
@@ -165,6 +168,6 @@ The live site was installed fresh from `schema.sql` + `seed.sql` on 14 Nov 2026 
 
 1. [ ] **Back up:** Settings › Backups shows last night's database and documents backups OK (or run `scripts/backup_db.sh` once with a one-time cron job).
 2. [ ] **Code:** cPanel › Git Version Control › Manage › Pull or Deploy › **Update from Remote**. Never edit Git files by hand on the server. Node: replace the app folder and `pm2 restart nexacrest` after step 3.
-3. [ ] **Database:** run `docs/checks/check_all_migrations.sql` in phpMyAdmin (read-only). Run every file in `docs/migrations/` whose row says **NEEDED** or **PARTLY done**, in date order (today: `2026-11-14a`, `2026-11-15a`, `2026-11-15b`, `2026-11-18a`, `2026-11-18b`, `2026-11-18c`, `2026-11-20a`, `2026-11-20b`, `2026-11-21a`, `2026-11-22a`, `2026-11-24a`, `2026-11-24b`, `2026-11-24c`); "#1060 Duplicate column name" on a `PLAIN ALTER (owner D-371)` file is harmless. Run the check again until every row says **already done** (or "nothing to run").
+3. [ ] **Database:** run `docs/checks/check_all_migrations.sql` in phpMyAdmin (read-only). Run every file in `docs/migrations/` whose row says **NEEDED** or **PARTLY done**, in date order (today: `2026-11-14a`, `2026-11-15a`, `2026-11-15b`, `2026-11-18a`, `2026-11-18b`, `2026-11-18c`, `2026-11-20a`, `2026-11-20b`, `2026-11-21a`, `2026-11-22a`, `2026-11-24a`, `2026-11-24b`, `2026-11-24c`, `2026-11-25a`, `2026-11-25b`, `2026-11-25c`, `2026-11-26a`, `2026-11-26b`, `2026-11-26c`, `2026-11-26d`, `2026-12-02a` … `2026-12-02g`; for 2026-11-26d and 2026-12-02g upload the Word templates in `storage/assets/reference_library/` first); "#1060 Duplicate column name" on a `PLAIN ALTER (owner D-371)` file is harmless. Run the check again until every row says **already done** (or "nothing to run").
 4. [ ] **After the update:** `scripts/*.sh` still 0700, `app/.env` still 0600, the web-lock tests still answer 403 / Not Acceptable, the cron jobs match the README; log in and open an order.
 5. [ ] **Release notes:** read the README "Follow-up" section of that date for settings to check, and tell staff what changed.
