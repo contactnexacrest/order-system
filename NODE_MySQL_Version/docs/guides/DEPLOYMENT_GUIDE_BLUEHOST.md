@@ -474,6 +474,8 @@ and every backup made with it, and run 11.5 again.
 - [ ] `<site>/login` shows the sign-in page over **https**; the MD logged in with the e-mailed code.
 - [ ] Every address in sections 7.5 and 11.6 gives the expected answer.
 - [ ] `check_all_migrations.sql` shows every row **already done** (or "nothing to run").
+- [ ] The next morning: **Settings › Scheduled jobs** (or `docs/checks/check_cron_jobs.sql` in phpMyAdmin) shows every
+      job **OK** — a job still "Never run" has no cron line yet (section 10, the row shown).
 - [ ] Twelve cron jobs are listed, with row 10 Day = `1`; the one-time jobs (server time, key, test
       runs) are deleted; the Cron Email is set.
 - [ ] `<backupfolder>/db/` holds an encrypted backup with its `.sha256`; Settings › Backups shows
@@ -549,6 +551,10 @@ harmless.
    - phpMyAdmin refuses `PREPARE` with information_schema (**#1044**); migrations are written
      without it (rule D-371). If a file ever stops with #1044, stop and ask the developer.
    - Run the check again until **every** row says **already done**.
+   - **Cron jobs (2 Dec 2026):** the release notes say when a new cron job comes with the update — add its line
+     (section 10). The next morning open **Settings › Scheduled jobs** (or run `docs/checks/check_cron_jobs.sql`):
+     every job must say **OK**; "Never run" = its cron line is missing, "Late" = it stopped, "Failed" = see its message
+     and its log in `<home>/logs/`. The morning e-mail also warns ("SCHEDULED JOBS WARNING").
 5. **Read the release notes** (the README "Follow-up" section of that date, and GO_LIVE_CHECKLIST
    section H) for settings to check after the update.
 6. **Permissions after the pull:** `<app>/scripts/*.sh` still **0700** (set them again if a pull

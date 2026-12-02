@@ -2061,3 +2061,15 @@ The daily job `src/jobs/associateTopRate.js` (06:50 IST) runs in-process in `sch
 **Tutorial videos.** Several recorded screens changed; the videos are **not** re-recorded. The list is in
 `tutorials/VIDEO_PROGRESS.md` (sections "D-440 / D-441 / D-442 built 2 Dec 2026"), waiting for the owner's decision.
 
+## Follow-up (added 2026-12-02): Scheduled jobs check and the test-restore fix
+
+- **Settings › Scheduled jobs** (`/admin/scheduled-jobs`, MD / Admin): every cron job with **OK / Late / Failed / Never
+  run / Running** and its last good run; warnings also in the morning e-mail and on the Setup checklist. The same check in
+  phpMyAdmin: `docs/checks/check_cron_jobs.sql` (read only). Run migration `2026-12-02h-scheduled-jobs.sql` (table
+  `job_runs`). After every update that adds a cron job, the next morning this page must show every job **OK**.
+- **Monthly test-restore:** it failed on the live server ("Loading … into the scratch database failed"). The dump names the
+  cPanel account as the creator of the triggers (and may carry GTID lines), which only a MySQL administrator may load. The
+  test now loads it without those lines (`portable_sql` in `scripts/backup_lib.sh`; data unchanged) and records MySQL's own
+  error if it still fails. After the update run `scripts/backup_test_restore.sh` once (one-time cron job, deployment guide
+  11.5) and check Settings › Backups says **OK**.
+

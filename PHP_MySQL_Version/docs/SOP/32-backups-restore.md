@@ -23,6 +23,16 @@
 
 The page only shows what the jobs report. Nobody can start, change or delete a backup from the app.
 
+## Checking the other scheduled jobs (MD / Admin, 2 Dec 2026)
+
+1. Open **Settings › Scheduled jobs**. Every job the server runs by itself (e-mails, alerts, exchange rate, morning
+   e-mail, Zoho sync, clean-up, quick-quote prospects, associate top rate) shows **OK**, **Late**, **Failed**,
+   **Never run** or **Running**, with its last good run and its last message.
+2. **Never run** right after an update = its cron line was not added yet: the server administrator adds it (deployment
+   guide, section 10 — the page shows the row). **Late** = it stopped. **Failed** = the message says why.
+3. Anything not OK is also in the **morning e-mail** ("SCHEDULED JOBS WARNING") and on Settings › Setup checklist.
+4. The same check without the app: paste `docs/checks/check_cron_jobs.sql` into phpMyAdmin (read only).
+
 ## Restoring (server administrator, on the MD's instruction)
 
 Restoring is **never automatic**. It replaces live data with the copy, so decide first **what** to restore and **from which date**, and write it in the audit note.
