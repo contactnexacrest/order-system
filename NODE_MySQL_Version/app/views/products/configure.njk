@@ -24,7 +24,7 @@
     <div class="configure-grid">
       <div class="configure-box">
         <label>Base price ({{ baseLabel }}) *
-          <input type="text" inputmode="decimal" name="base_price" class="base-price-input" required data-max-decimals="2" data-max-value="999999999999"
+          <input type="text" inputmode="decimal" name="base_price" class="base-price-input" required data-max-decimals="2" data-min-value="0.01" data-max-value="999999999999"
             value="{{ basePrice }}" placeholder="e.g. 190000.00"
             {% if lowest %}data-warn-below="{{ lowest.base.inr }}" data-warn-target="below-lowest"{% endif %}></label>
         <p class="muted small">
@@ -58,7 +58,7 @@
               <td>{{ r.label }}</td>
               <td>{{ r.global }}</td>
               <td>{{ r.category if r.category !== '' else '—' }}</td>
-              <td><input type="text" inputmode="decimal" name="level[{{ r.key }}]" value="{{ v }}" data-level-input data-inherit="{{ r.inherit }}" data-inherit-from="{{ r.inherit_from }}"
+              <td><input type="text" inputmode="decimal" name="level[{{ r.key }}]" data-min-value="0" value="{{ v }}" data-level-input data-inherit="{{ r.inherit }}" data-inherit-from="{{ r.inherit_from }}"
                   data-max-decimals="{{ r.decimals }}" placeholder="e.g. {{ r.inherit if r.inherit !== '' else '0' }}" aria-label="{{ r.label }} — this product">
                 {% if r.mode !== null %}
                   <select name="other_cost_mode" data-level-mode aria-label="Other costs — % or USD per unit">
@@ -106,7 +106,7 @@
               <td>{{ tr.category }}</td>
               <td><input type="hidden" name="offered[{{ tr.id }}]" value="1">
                 {% if tr.editable and tsEdit %}
-                  <input type="text" inputmode="decimal" name="value[{{ tr.id }}]" value="{{ tr.value }}" data-level-input data-inherit="{{ tr.category_value }}" data-inherit-from="category"
+                  <input type="text" inputmode="decimal" name="value[{{ tr.id }}]" data-min-value="0" value="{{ tr.value }}" data-level-input data-inherit="{{ tr.category_value }}" data-inherit-from="category"
                     pattern="-?[0-9]+([.][0-9]{1,4})?" data-max-decimals="4" placeholder="e.g. {{ tr.category_value if tr.category_value !== '' else '0' }}" aria-label="{{ tr.label }} — % for this product"> %
                 {% else %}{{ tr.value_label }}{% if tr.editable and tr.from == 'product' %}<input type="hidden" name="value[{{ tr.id }}]" value="{{ tr.value }}">{% endif %}{% endif %}</td>
               <td>{% if not tr.base %}<span class="badge level-from level-from-{{ tr.from }}" data-level-from>{{ 'this product' if tr.from == 'product' else 'category' }}</span>{% endif %}</td>

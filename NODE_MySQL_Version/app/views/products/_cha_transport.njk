@@ -10,7 +10,7 @@
   <legend class="legend-sentence">CHA + transport (one price per container)</legend>
   <div class="field-grid">
     <label>CHA + transport per container (₹)
-      <input type="text" inputmode="decimal" name="cha_transport_per_container" data-max-decimals="2" data-max-value="9999999999.99" value="{{ cha.value }}"
+      <input type="text" inputmode="decimal" name="cha_transport_per_container" data-max-decimals="2" data-min-value="0" data-max-value="9999999999.99" value="{{ cha.value }}"
         placeholder="{{ cha.placeholder }}"></label>
     <div><span class="muted small">Container holds</span><br><b>{{ cha.containerCbm }} CBM · max {{ cha.containerMaxT }} t</b>
       <br><small class="muted">{{ "this product's own figures" if cha.ownContainer else 'from the category; a product can override' }}</small></div>
