@@ -4780,6 +4780,10 @@ About **section 195** (payments to non-residents): the code has **no section-195
 
 **Other rules.** Forcing "associate: yes" on an order is MD only with a 10–300 character reason. A buyer registration with no order within `associate_protection_months` (6) lapses in the daily job. The order's cost is always the **gross** commission; GST on commission is input credit (not a cost) and TDS is a liability.
 
+#### Associate Agreement — filled download and Addendum (D-445, 2 Dec 2026)
+
+The Associate Agreement template (D-438) states the D-440 / D-441 / D-442 rules (clauses 5.3, 5.4, 6.3, 6.3A, 6.6 (c), 13.3A; Schedule A: the associate's ladder, Highest Commission Rate, New-Client Target, Minimum Order Value). A one-page **Addendum** with the same clauses is for associates who signed the earlier template. On the associate page, holders of "Manage associate rules" see **Download filled: Agreement · Addendum** (`/associates/{id}/agreement-filled?kind=agreement|addendum`): `AssociateAgreementFill` / `associateAgreementFill.js` opens the Word file from the Reference Library (`associate_agreement_template.docx`, `associate_agreement_addendum_template.docx`), fills the associate's name, address, country, PAN, GSTIN, e-mail, phone, code, his ladder as one line (own → brand → company, or "Fixed rate: x%"), the highest rate (`associate_max_commission_pct`), his new-client target and the minimum order value, and removes their yellow; every other placeholder stays yellow for signing. Nothing is stored; Audit Log `ASSOCIATE_AGREEMENT_FILLED_DOWNLOADED`. Both files are built by `docs/legal/associate_agreement/build_associate_agreement.py` (`--addendum` for the Addendum). Migration 2026-12-02g (Reference Library row). Tests `AssociateAgreementFillD445Test` / `associateAgreementFillD445.test.js`.
+
 ### 7.3a Brands for divisions — associate side only (D-431)
 
 **What it is.** A **Brand** is the name of a division as associates see it

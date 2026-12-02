@@ -571,6 +571,31 @@ async function downloadAgreement(req, res) {
   sendFile(res, file.server_path, file.original_filename, 'application/pdf');
 }
 
+/**
+ * D-445 (2 Dec 2026): the Agreement or the Addendum filled with this associate's details, ladder, highest rate,
+ * new-client target and minimum order value (other placeholders stay yellow). "Manage associate rules" only.
+ */
+async function downloadFilledAgreement(req, res) {
+  const a = await found(req, res);
+  if (!a) return;
+  if (!can(req, 'manage_associate_rules')) {
+    res.status(403).send('Downloading a filled agreement needs "Manage associate rules".');
+    return;
+  }
+  const fill = require('../services/associateAgreementFill');
+  const kind = req.query.kind === 'addendum' ? 'addendum' : 'agreement';
+  const buf = await fill.build(a, kind);
+  if (!buf) {
+    res.status(404).send(`The template is missing from the Reference Library (upload ${fill.FILES[kind]}).`);
+    return;
+  }
+  const name = `${kind === 'addendum' ? 'Associate Agreement Addendum - ' : 'Associate Agreement - '}${String(a.name).replace(/[^\p{L}\p{N} .-]/gu, '')}.docx`;
+  await auditLogRepository.log(req.user.id, 'ASSOCIATE_AGREEMENT_FILLED_DOWNLOADED', 'associates', Number(a.id), null, null, name);
+  res.setHeader('Content-Type', 'application/vnd.openxmlformats-officedocument.wordprocessingml.document');
+  res.setHeader('Content-Disposition', `attachment; filename="${name.replace(/"/g, '')}"`);
+  res.send(buf);
+}
+
 // ------------------------------------------------------------ client links (guarantee 3)
 
 /** A staff link: a client already on file that the associate introduced (manage_associates); the lock starts now. */
@@ -1458,6 +1483,7 @@ async function report(req, res) {
 }
 
 module.exports = {
+  downloadFilledAgreement, // D-445
   abroadCurrencyCodes,
   reviewDocument,
   recordVideoKyc,
