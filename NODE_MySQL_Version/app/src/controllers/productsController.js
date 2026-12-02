@@ -17,6 +17,7 @@ const productService = require('../services/productService');
 const productDuplicateService = require('../services/productDuplicateService');
 const pricingService = require('../services/pricingService');
 const pricingRepository = require('../repositories/pricingRepository');
+const { round2 } = require('../helpers/money'); // HNT-L01: PHP round() (QA R11-N16)
 
 /**
  * Port of App\Controllers\ProductController — the product catalogue
@@ -235,7 +236,7 @@ async function fobFormView(product, categoryId) {
   if (pr.k !== null && pr.k !== undefined) rows.push({ rule: `${pr.cbm_from} mm and above, per CBM`, value: `${pr.base_mm} mm price per SQM × ${tp.fmt(pr.k)}`, own: has('thick_k_factor') });
   rows.push({ rule: 'Container', value: `${tp.fmt(pr.container_cbm)} CBM · max ${tp.fmt(pr.container_max_t)} t`, own: has('container_cbm') || has('container_max_t') });
   return {
-    chaHint: `÷ ${tp.fmt(Math.round(fit.fits_cbm * 100) / 100)} CBM per container${fit.per_cbm !== null ? ` = ₹${fmt2(fit.per_cbm)} per CBM` : ''}${fit.by_weight ? ' (the weight limit is reached first)' : ''}`,
+    chaHint: `÷ ${tp.fmt(round2(fit.fits_cbm))} CBM per container${fit.per_cbm !== null ? ` = ₹${fmt2(fit.per_cbm)} per CBM` : ''}${fit.by_weight ? ' (the weight limit is reached first)' : ''}`,
     packV: has('default_packing_cost') || has('default_loading_cost') ? (Number(product.default_packing_cost || 0) + Number(product.default_loading_cost || 0)).toFixed(2) : '',
     rows, hasOwn: has('thick_k_factor') || has('container_cbm') || has('container_max_t'),
     cbmFrom: pr.cbm_from, baseMm: pr.base_mm,

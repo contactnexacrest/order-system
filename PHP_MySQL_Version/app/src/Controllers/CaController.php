@@ -766,7 +766,7 @@ final class CaController
     {
         $user = AuthService::currentUser();
         if (empty($_FILES['statement']) || $_FILES['statement']['error'] !== UPLOAD_ERR_OK) {
-            Flash::set('error', 'No file was uploaded, or the upload failed.');
+            Flash::set('error', \App\Services\FileUploadService::missingFileMessage('statement')); // QA R11-N13: Node's wording for a file under another field
             header('Location: /ca/bank-statement');
             return;
         }

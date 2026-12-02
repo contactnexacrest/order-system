@@ -12,6 +12,7 @@ const thicknessPrices = require('../services/thicknessPrices');
 const priceRules = require('../services/priceRules');
 const supplierRepository = require('../repositories/supplierRepository');
 const lookupRepository = require('../repositories/lookupRepository');
+const { round2 } = require('../helpers/money'); // HNT-L01: PHP round() (QA R11-N16)
 
 /**
  * Port of App\Controllers\PricingController — owner decision D-245 (4 Nov 2026), P1:
@@ -442,7 +443,7 @@ async function priceCard(req, product, row, rules, s, grid) {
   return {
     lines, base_mm: baseMm, base_label: thicknessPrices.label(baseMm, cbmFrom), base_price: basePrice,
     base_unit: baseMm === thicknessPrices.CBM ? 'CBM' : 'SQM', base_chosen: thicknessPrices.rowBase(row) !== null,
-    cha_per_cbm: cha.per_cbm, fits_cbm: thicknessPrices.fmt(Math.round(cha.fits_cbm * 100) / 100), cha_per_container: perContainer,
+    cha_per_cbm: cha.per_cbm, fits_cbm: thicknessPrices.fmt(round2(cha.fits_cbm)), cha_per_container: perContainer,
     // D-381: where the CHA comes from (this price / supplier · port / product default), or "already inside".
     cha_source_tag: thicknessPrices.chaSourceTag(thicknessPrices.chaSource(row, product)),
     cha_inside: thicknessPrices.chaSource(row, product).computed,
@@ -592,7 +593,7 @@ function chaView(rules, product, row) {
     containerCbm: thicknessPrices.fmt(rules.container_cbm), containerMaxT: thicknessPrices.fmt(rules.container_max_t),
     ownContainer: rules.own.includes('container'), fitsCbm: fit.fits_cbm.toFixed(4),
     perCbm: fit.per_cbm !== null ? `₹${require("../helpers/moneyFormat").indian(fit.per_cbm)} / CBM` : '—',
-    weightLine: rules.t_per_cbm !== null ? `Weight check: ${thicknessPrices.fmt(rules.container_cbm)} CBM × ${thicknessPrices.fmt(rules.t_per_cbm)} t = ${thicknessPrices.fmt(Math.round(fit.weight_t * 100) / 100)} t ${fit.by_weight
+    weightLine: rules.t_per_cbm !== null ? `Weight check: ${thicknessPrices.fmt(rules.container_cbm)} CBM × ${thicknessPrices.fmt(rules.t_per_cbm)} t = ${thicknessPrices.fmt(round2(fit.weight_t))} t ${fit.by_weight
       ? `— over ${thicknessPrices.fmt(rules.container_max_t)} t, so only ${fmt2(fit.fits_cbm)} CBM fit and the price per CBM is worked out from that.`
       : `≤ ${thicknessPrices.fmt(rules.container_max_t)} t ✓`}` : null,
     rows: rules.grid ? rules.rows.map((r) => {

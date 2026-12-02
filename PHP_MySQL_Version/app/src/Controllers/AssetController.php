@@ -70,7 +70,7 @@ final class AssetController
         }
 
         if (!isset($_FILES['file']) || $_FILES['file']['error'] !== UPLOAD_ERR_OK) {
-            Flash::set('error', 'No file was uploaded, or the upload failed.');
+            Flash::set('error', \App\Services\FileUploadService::missingFileMessage('file')); // QA R11-N13: Node's wording for a file under another field
             header('Location: /company-assets');
             return;
         }

@@ -106,7 +106,7 @@ final class FileUploadService
         ?string $documentTypeLabel = null
     ): int {
         if (empty($_FILES[$formFieldName]) || $_FILES[$formFieldName]['error'] !== UPLOAD_ERR_OK) {
-            throw new \RuntimeException('No file was uploaded, or the upload failed.');
+            throw new \RuntimeException(self::missingFileMessage($formFieldName));
         }
         $upload = $_FILES[$formFieldName];
         $originalName = $originalFilenameOverride ?? $upload['name'];
@@ -197,6 +197,23 @@ final class FileUploadService
             throw new \RuntimeException('No file was uploaded, or the upload failed.');
         }
         self::checkFile((string) $upload['tmp_name'], (int) $upload['size'], (string) $upload['name'], $contextKey);
+    }
+
+    /** Node multer's answer to a file sent under a field this form does not have (LIMIT_UNEXPECTED_FILE). */
+    public const UNEXPECTED_FILE_MESSAGE = 'We could not accept that file, so nothing was saved. Please add the file with the "Choose file" button on this form and try again.';
+
+    /**
+     * QA Round 11, R11-N13: a file that came under another field name (not the form's own file box) gets the same
+     * message as on Node, where multer refuses it; an empty file box keeps "No file was uploaded".
+     */
+    public static function missingFileMessage(string $formFieldName): string
+    {
+        foreach ($_FILES as $name => $f) {
+            if ($name !== $formFieldName && is_array($f) && is_int($f['error'] ?? null) && $f['error'] !== UPLOAD_ERR_NO_FILE) {
+                return self::UNEXPECTED_FILE_MESSAGE;
+            }
+        }
+        return 'No file was uploaded, or the upload failed.';
     }
 
     /** D-341: the largest file the upload context accepts, in bytes (null when the context is unknown). */

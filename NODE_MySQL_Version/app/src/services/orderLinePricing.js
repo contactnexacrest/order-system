@@ -645,7 +645,7 @@ function totals(lines, checks) {
   }
   out.amount = round2(out.amount);
   out.containers = lineUnits.containers(out.cbm);
-  out.cbm = Math.round(out.cbm * 100) / 100;
+  out.cbm = round2(out.cbm); // HNT-L01 (QA R11-N16)
   return out;
 }
 

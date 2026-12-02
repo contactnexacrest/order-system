@@ -1579,7 +1579,7 @@ if (PermissionService::can((int) $currentUser['id'], $currentUser['role_id'] !==
       <p class="notice notice-info" data-my-incentive-loss>Your team incentive share on this order: at the normal prices about <b>₹<?= \App\Helpers\MoneyFormat::indian($__myLoss['normal'], 0) ?></b> · at these prices <b>₹<?= \App\Helpers\MoneyFormat::indian($__myLoss['now'], 0) ?></b> (−₹<?= \App\Helpers\MoneyFormat::indian($__myLoss['normal'] - $__myLoss['now'], 0) ?>). Selling at the normal price earns everyone more.</p>
     <?php endif; ?>
     <?php if (!empty($sees['selling']) && !empty($linePricing['ctx']['value_held'])): // D-443 ?>
-      <p class="notice notice-warning" data-value-hold><?= htmlspecialchars((string) $linePricing['ctx']['value_hold']) ?></p>
+      <p class="notice notice-warning" data-value-hold><?= htmlspecialchars((string) $linePricing['ctx']['value_hold']) ?><?php if ($canManageOrders): // QA R11-N08 (D-022) ?> <a href="/orders/<?= (int) $order['id'] ?>/amendments">Open Amendments</a><?php endif; ?></p>
     <?php endif; ?>
     <?php // Owner decision D-273 (point 17): one compact products table, summary bar, totals and side-panel editing. ?>
     <?php include __DIR__ . '/_products_table.php'; ?>
