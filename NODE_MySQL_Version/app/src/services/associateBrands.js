@@ -160,6 +160,13 @@ function scopeSql(column = 'a.brand_id') {
   return b === null ? '' : ` AND ${column} = ${b}`;
 }
 
+/** QA Round 11, R11-N18: the associates a brand manager may see (ids), or null = every associate. */
+async function associateIds() {
+  const b = userBrandId();
+  if (b === null) return null;
+  return (await require('../config/db').query('SELECT id FROM associates WHERE brand_id = :b', { b })).map((r) => Number(r.id));
+}
+
 /** Whether the signed-in staff member may see this associate (always, unless they manage another brand). */
 function inScope(associate, user = null) {
   const b = userBrandId(user);
@@ -293,5 +300,5 @@ async function loginBrand(req) {
 module.exports = {
   STATUSES, RULES, BUYER_TIP, DEFAULT_TAGLINE, RESERVED_CODES, SESSION_KEY, COOKIE,
   reset, forAssociateId, forAssociate, settings, rule, companyValues, ladderFor, displayName, tagline, legalLine,
-  validateRules, email, validCode, rememberLoginBrand, loginBrand, userBrandId, scopeSql, inScope, refusalForPath,
+  validateRules, email, validCode, rememberLoginBrand, loginBrand, userBrandId, scopeSql, associateIds, inScope, refusalForPath,
 };

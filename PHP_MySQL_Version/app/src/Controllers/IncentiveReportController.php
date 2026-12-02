@@ -47,6 +47,12 @@ final class IncentiveReportController
      */
     private static function scoped(array $rows): array
     {
+        // QA Round 11, R11-N18 (D-432): a brand manager sees only their brand's associates.
+        $brand = \App\Services\AssociateBrands::associateIds();
+        if ($brand !== null) {
+            $mine = array_flip($brand);
+            $rows = array_values(array_filter($rows, static fn (array $r): bool => ($r['payee_kind'] ?? '') !== 'associate' || isset($mine[(int) ($r['associate_id'] ?? 0)])));
+        }
         $people = ReportAccess::peopleScope('incentives');
         if ($people === null) {
             return $rows;
@@ -59,6 +65,10 @@ final class IncentiveReportController
     private static function payees(): array
     {
         $payees = IncentiveReportService::payeeOptions();
+        $brand = \App\Services\AssociateBrands::associateIds(); // QA R11-N18 (D-432)
+        if ($brand !== null) {
+            $payees['associates'] = array_intersect_key($payees['associates'], array_flip($brand));
+        }
         $people = ReportAccess::peopleScope('incentives');
         if ($people === null) {
             return $payees;
@@ -66,9 +76,24 @@ final class IncentiveReportController
         return ['people' => array_intersect_key($payees['people'], array_flip($people)), 'associates' => []];
     }
 
+    /** QA Round 11, R11-N18 (D-432): another brand's associate answers "Not found." for a brand manager. */
+    private static function refuseOtherBrand(int $associateId): bool
+    {
+        $brand = $associateId > 0 ? \App\Services\AssociateBrands::associateIds() : null;
+        if ($brand === null || in_array($associateId, $brand, true)) {
+            return false;
+        }
+        http_response_code(404);
+        echo 'Not found.';
+        return true;
+    }
+
     public function register(array $params): void
     {
         $f = self::filters();
+        if (self::refuseOtherBrand((int) $f['associate_id'])) {
+            return;
+        }
         // D-259: the register also lists what the company kept from people who were not eligible.
         $rows = self::scoped(IncentiveReportService::rows($f + ['with_kept' => true]));
         if (($_GET['format'] ?? '') === 'csv') {
@@ -117,6 +142,9 @@ final class IncentiveReportController
     {
         $userId = max(0, (int) ($_GET['user_id'] ?? 0));
         $associateId = $userId > 0 ? 0 : max(0, (int) ($_GET['associate_id'] ?? 0));
+        if (self::refuseOtherBrand($associateId)) {
+            return;
+        }
         $payees = self::payees();
         // D-379: only a payee the person's level covers (Own: themselves).
         if ($userId > 0 && !isset($payees['people'][$userId]) && ReportAccess::peopleScope('incentives') !== null) {

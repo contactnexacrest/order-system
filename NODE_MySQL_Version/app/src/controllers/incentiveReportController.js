@@ -13,9 +13,24 @@
 const csv = require('../helpers/csv');
 const svc = require('../services/incentiveReportService');
 const reportAccess = require('../services/reportAccess');
+const associateBrands = require('../services/associateBrands');
+
+/** QA Round 11, R11-N18 (D-432): another brand's associate answers "Not found." for a brand manager. */
+async function refuseOtherBrand(res, associateId) {
+  const brand = associateId > 0 ? await associateBrands.associateIds() : null;
+  if (brand === null || brand.includes(associateId)) return false;
+  res.status(404).send('Not found.');
+  return true;
+}
 
 /** D-379: the rows the person's level shows. */
 async function scoped(rows) {
+  // QA Round 11, R11-N18 (D-432): a brand manager sees only their brand's associates.
+  const brand = await associateBrands.associateIds();
+  if (brand !== null) {
+    const mine = new Set(brand);
+    rows = rows.filter((r) => (r.payee_kind || '') !== 'associate' || mine.has(Number(r.associate_id || 0)));
+  }
   const people = await reportAccess.peopleScope('incentives');
   if (people === null) return rows;
   const keep = new Set(people.map(Number));
@@ -25,6 +40,8 @@ async function scoped(rows) {
 /** D-379: the payees the person's level may pick ({people, associates}). */
 async function payees() {
   const p = await svc.payeeOptions();
+  const brand = await associateBrands.associateIds(); // QA R11-N18 (D-432)
+  if (brand !== null) p.associates = p.associates.filter((x) => brand.includes(Number(x.id)));
   const people = await reportAccess.peopleScope('incentives');
   if (people === null) return p;
   const keep = new Set(people.map(Number));
@@ -60,6 +77,7 @@ function query(obj) {
 
 async function register(req, res) {
   const f = filters(req.query || {});
+  if (await refuseOtherBrand(res, f.associate_id)) return;
   // D-259: the register also lists what the company kept from people who were not eligible.
   const rows = await scoped(await svc.rows({ ...f, with_kept: true }));
   if (req.query.format === 'csv') {
@@ -105,6 +123,7 @@ async function owed(req, res) {
 async function statement(req, res) {
   let userId = Math.max(0, parseInt(req.query.user_id, 10) || 0);
   let associateId = userId > 0 ? 0 : Math.max(0, parseInt(req.query.associate_id, 10) || 0);
+  if (await refuseOtherBrand(res, associateId)) return;
   const p = await payees();
   // D-379: only a payee the person's level covers (Own: themselves).
   const limited = (await reportAccess.peopleScope('incentives')) !== null;

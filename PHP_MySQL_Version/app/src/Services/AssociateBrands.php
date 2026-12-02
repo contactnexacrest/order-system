@@ -215,6 +215,21 @@ final class AssociateBrands
         return $b === null ? '' : " AND {$column} = {$b}";
     }
 
+    /**
+     * QA Round 11, R11-N18: the associates a brand manager may see (ids), or null = every associate.
+     * @return list<int>|null
+     */
+    public static function associateIds(): ?array
+    {
+        $b = self::userBrandId();
+        if ($b === null) {
+            return null;
+        }
+        $stmt = Database::connection()->prepare('SELECT id FROM associates WHERE brand_id = :b');
+        $stmt->execute(['b' => $b]);
+        return array_map('intval', $stmt->fetchAll(\PDO::FETCH_COLUMN));
+    }
+
     /** Whether the signed-in staff member may see this associate (always, unless they manage another brand). */
     public static function inScope(?array $associate): bool
     {
