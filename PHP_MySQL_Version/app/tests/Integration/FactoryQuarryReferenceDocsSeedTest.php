@@ -68,6 +68,6 @@ final class FactoryQuarryReferenceDocsSeedTest extends DbTestCase
             $checked++;
         }
 
-        self::assertSame(10, $checked, 'expected exactly 10 seeded reference-library documents backed by a committed file');
+        self::assertSame(11, $checked, 'expected exactly 11 seeded (D-445: + the Associate Agreement Addendum) reference-library documents backed by a committed file');
     }
 }

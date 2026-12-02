@@ -5,9 +5,9 @@
   "reference_stack": "PHP_MySQL_Version",
   "node_route_parity": "835/835 PHP routes also in Node",
   "counts": {
-   "routes": 848,
-   "routes_get": 274,
-   "routes_post": 574,
+   "routes": 892,
+   "routes_get": 288,
+   "routes_post": 604,
    "permissions": 98,
    "staff_roles": 24,
    "payment_presets": 5,
@@ -25,7 +25,8 @@
    "Path params use {name} (PHP); Node uses :name with the same names.",
    "specific_test_files: tests that name the route path or call the controller action directly; sweep tests (RouteMatrix, UngatedRoutes, NavLinks) are listed in sweep_coverage instead.",
    "Form fields come from static parsing of PHP views; fields rendered by helpers (Csrf, EditFingerprint) are not listed.",
-   "D-379 (15 Nov 2026): report access per role — routes behind ReportAccessCheck carry report_access {report, min_level} (min_level null = the level that opens the report's page; report 'any' = at least one report, the /reports gate); every staff role carries report_access = its seeded default level per report (no key = Off). GET /reports and GET /sales-targets no longer require a permission of their own. php_line refreshed from index.php."
+   "D-379 (15 Nov 2026): report access per role — routes behind ReportAccessCheck carry report_access {report, min_level} (min_level null = the level that opens the report's page; report 'any' = at least one report, the /reports gate); every staff role carries report_access = its seeded default level per report (no key = Off). GET /reports and GET /sales-targets no longer require a permission of their own. php_line refreshed from index.php.",
+   "2 Dec 2026 (QA Round 11): 12 routes added from index.php / server.js — /pricing/markets… (D-441), /reports/destination-markets, /orders/{id}/destination-kept, /procurement/{id}/renegotiate (D-441 7b), /associates/{id}/agreement-filled (D-445), /admin/scheduled-jobs, /sop-guides/{file} (R11-N11). specific_test_files not listed for them."
   ]
  },
  "roles": [
@@ -37850,6 +37851,346 @@
    },
    "money_route": false,
    "cafin_route": false
+  },
+  {
+   "method": "GET",
+   "path": "/sop-guides/{file}",
+   "controller": "SopController",
+   "action": "guide",
+   "requires_all": [],
+   "requires_any": [],
+   "guards": [
+    "session"
+   ],
+   "php_line": 466,
+   "node_line": 976,
+   "node_handler": "sopController.guide",
+   "node_difference": null,
+   "sweep_coverage": [
+    "RouteMatrix: 403 for zero-permission user (both stacks)"
+   ],
+   "php_file": "PHP_MySQL_Version/public_html/index.php",
+   "node_file": "NODE_MySQL_Version/app/src/server.js",
+   "public": false,
+   "actor": "staff",
+   "money_route": false,
+   "cafin_route": false,
+   "added": "2026-12-02 (QA Round 11: D-441 / D-442 / D-445 / scheduled jobs / R11-N11)"
+  },
+  {
+   "method": "POST",
+   "path": "/procurement/{id}/renegotiate",
+   "controller": "PurchasingController",
+   "action": "askRenegotiate",
+   "requires_all": [
+    "see_purchase_limits"
+   ],
+   "requires_any": [],
+   "guards": [
+    "session",
+    "csrf"
+   ],
+   "php_line": 528,
+   "node_line": 1037,
+   "node_handler": "purchasingController.askRenegotiate",
+   "node_difference": null,
+   "sweep_coverage": [
+    "RouteMatrix: 403 for zero-permission user (both stacks)",
+    "UngatedRoutes: CSRF required"
+   ],
+   "php_file": "PHP_MySQL_Version/public_html/index.php",
+   "node_file": "NODE_MySQL_Version/app/src/server.js",
+   "public": false,
+   "actor": "staff",
+   "money_route": true,
+   "cafin_route": false,
+   "added": "2026-12-02 (QA Round 11: D-441 / D-442 / D-445 / scheduled jobs / R11-N11)"
+  },
+  {
+   "method": "GET",
+   "path": "/associates/{id}/agreement-filled",
+   "controller": "AssociateAdminController",
+   "action": "downloadFilledAgreement",
+   "requires_all": [
+    "manage_associates"
+   ],
+   "requires_any": [],
+   "guards": [
+    "session"
+   ],
+   "php_line": 804,
+   "node_line": 1317,
+   "node_handler": "associateAdminController.downloadFilledAgreement",
+   "node_difference": null,
+   "sweep_coverage": [
+    "RouteMatrix: 403 for zero-permission user (both stacks)"
+   ],
+   "php_file": "PHP_MySQL_Version/public_html/index.php",
+   "node_file": "NODE_MySQL_Version/app/src/server.js",
+   "public": false,
+   "actor": "staff",
+   "money_route": false,
+   "cafin_route": false,
+   "added": "2026-12-02 (QA Round 11: D-441 / D-442 / D-445 / scheduled jobs / R11-N11)"
+  },
+  {
+   "method": "POST",
+   "path": "/orders/{id}/destination-kept",
+   "controller": "OrderController",
+   "action": "keepQuotedDestination",
+   "requires_all": [
+    "view_price_buildup"
+   ],
+   "requires_any": [],
+   "guards": [
+    "session",
+    "order_lock",
+    "csrf"
+   ],
+   "php_line": 972,
+   "node_line": 1467,
+   "node_handler": "ordersController.keepQuotedDestination",
+   "node_difference": null,
+   "sweep_coverage": [
+    "RouteMatrix: 403 for zero-permission user (both stacks)",
+    "UngatedRoutes: CSRF required"
+   ],
+   "php_file": "PHP_MySQL_Version/public_html/index.php",
+   "node_file": "NODE_MySQL_Version/app/src/server.js",
+   "public": false,
+   "actor": "staff",
+   "money_route": true,
+   "cafin_route": false,
+   "added": "2026-12-02 (QA Round 11: D-441 / D-442 / D-445 / scheduled jobs / R11-N11)"
+  },
+  {
+   "method": "GET",
+   "path": "/reports/destination-markets",
+   "controller": "ReportController",
+   "action": "destinationMarkets",
+   "requires_all": [
+    "view_price_buildup"
+   ],
+   "requires_any": [],
+   "guards": [
+    "session"
+   ],
+   "php_line": 1106,
+   "node_line": 1745,
+   "node_handler": "reportController.destinationMarkets",
+   "node_difference": null,
+   "sweep_coverage": [
+    "RouteMatrix: 403 for zero-permission user (both stacks)"
+   ],
+   "php_file": "PHP_MySQL_Version/public_html/index.php",
+   "node_file": "NODE_MySQL_Version/app/src/server.js",
+   "public": false,
+   "actor": "staff",
+   "money_route": true,
+   "cafin_route": false,
+   "added": "2026-12-02 (QA Round 11: D-441 / D-442 / D-445 / scheduled jobs / R11-N11)",
+   "report_access": {
+    "report": "destination_markets",
+    "min_level": null
+   }
+  },
+  {
+   "method": "GET",
+   "path": "/admin/scheduled-jobs",
+   "controller": "BackupController",
+   "action": "scheduledJobs",
+   "requires_all": [
+    "manage_company_settings"
+   ],
+   "requires_any": [],
+   "guards": [
+    "session"
+   ],
+   "php_line": 1138,
+   "node_line": 1774,
+   "node_handler": "backupController.scheduledJobs",
+   "node_difference": null,
+   "sweep_coverage": [
+    "RouteMatrix: 403 for zero-permission user (both stacks)"
+   ],
+   "php_file": "PHP_MySQL_Version/public_html/index.php",
+   "node_file": "NODE_MySQL_Version/app/src/server.js",
+   "public": false,
+   "actor": "staff",
+   "money_route": false,
+   "cafin_route": false,
+   "added": "2026-12-02 (QA Round 11: D-441 / D-442 / D-445 / scheduled jobs / R11-N11)"
+  },
+  {
+   "method": "GET",
+   "path": "/pricing/markets",
+   "controller": "DestinationMarketController",
+   "action": "index",
+   "requires_all": [],
+   "requires_any": [
+    "view_price_buildup",
+    "manage_pricing"
+   ],
+   "guards": [
+    "session"
+   ],
+   "php_line": 1299,
+   "node_line": 1595,
+   "node_handler": "destinationMarketController.index",
+   "node_difference": null,
+   "sweep_coverage": [
+    "RouteMatrix: 403 for zero-permission user (both stacks)"
+   ],
+   "php_file": "PHP_MySQL_Version/public_html/index.php",
+   "node_file": "NODE_MySQL_Version/app/src/server.js",
+   "public": false,
+   "actor": "staff",
+   "money_route": true,
+   "cafin_route": false,
+   "added": "2026-12-02 (QA Round 11: D-441 / D-442 / D-445 / scheduled jobs / R11-N11)"
+  },
+  {
+   "method": "POST",
+   "path": "/pricing/markets",
+   "controller": "DestinationMarketController",
+   "action": "save",
+   "requires_all": [
+    "manage_pricing"
+   ],
+   "requires_any": [],
+   "guards": [
+    "session",
+    "csrf"
+   ],
+   "php_line": 1300,
+   "node_line": 1596,
+   "node_handler": "destinationMarketController.save",
+   "node_difference": null,
+   "sweep_coverage": [
+    "RouteMatrix: 403 for zero-permission user (both stacks)",
+    "UngatedRoutes: CSRF required"
+   ],
+   "php_file": "PHP_MySQL_Version/public_html/index.php",
+   "node_file": "NODE_MySQL_Version/app/src/server.js",
+   "public": false,
+   "actor": "staff",
+   "money_route": true,
+   "cafin_route": false,
+   "added": "2026-12-02 (QA Round 11: D-441 / D-442 / D-445 / scheduled jobs / R11-N11)"
+  },
+  {
+   "method": "GET",
+   "path": "/pricing/markets/countries",
+   "controller": "DestinationMarketController",
+   "action": "countries",
+   "requires_all": [],
+   "requires_any": [
+    "view_price_buildup",
+    "manage_pricing"
+   ],
+   "guards": [
+    "session"
+   ],
+   "php_line": 1301,
+   "node_line": 1597,
+   "node_handler": "destinationMarketController.countries",
+   "node_difference": null,
+   "sweep_coverage": [
+    "RouteMatrix: 403 for zero-permission user (both stacks)"
+   ],
+   "php_file": "PHP_MySQL_Version/public_html/index.php",
+   "node_file": "NODE_MySQL_Version/app/src/server.js",
+   "public": false,
+   "actor": "staff",
+   "money_route": true,
+   "cafin_route": false,
+   "added": "2026-12-02 (QA Round 11: D-441 / D-442 / D-445 / scheduled jobs / R11-N11)"
+  },
+  {
+   "method": "POST",
+   "path": "/pricing/markets/countries",
+   "controller": "DestinationMarketController",
+   "action": "saveCountry",
+   "requires_all": [
+    "manage_pricing"
+   ],
+   "requires_any": [],
+   "guards": [
+    "session",
+    "csrf"
+   ],
+   "php_line": 1302,
+   "node_line": 1598,
+   "node_handler": "destinationMarketController.saveCountry",
+   "node_difference": null,
+   "sweep_coverage": [
+    "RouteMatrix: 403 for zero-permission user (both stacks)",
+    "UngatedRoutes: CSRF required"
+   ],
+   "php_file": "PHP_MySQL_Version/public_html/index.php",
+   "node_file": "NODE_MySQL_Version/app/src/server.js",
+   "public": false,
+   "actor": "staff",
+   "money_route": true,
+   "cafin_route": false,
+   "added": "2026-12-02 (QA Round 11: D-441 / D-442 / D-445 / scheduled jobs / R11-N11)"
+  },
+  {
+   "method": "POST",
+   "path": "/pricing/markets/override",
+   "controller": "DestinationMarketController",
+   "action": "saveOverride",
+   "requires_all": [
+    "manage_pricing"
+   ],
+   "requires_any": [],
+   "guards": [
+    "session",
+    "csrf"
+   ],
+   "php_line": 1303,
+   "node_line": 1599,
+   "node_handler": "destinationMarketController.saveOverride",
+   "node_difference": null,
+   "sweep_coverage": [
+    "RouteMatrix: 403 for zero-permission user (both stacks)",
+    "UngatedRoutes: CSRF required"
+   ],
+   "php_file": "PHP_MySQL_Version/public_html/index.php",
+   "node_file": "NODE_MySQL_Version/app/src/server.js",
+   "public": false,
+   "actor": "staff",
+   "money_route": true,
+   "cafin_route": false,
+   "added": "2026-12-02 (QA Round 11: D-441 / D-442 / D-445 / scheduled jobs / R11-N11)"
+  },
+  {
+   "method": "GET",
+   "path": "/pricing/markets/research",
+   "controller": "DestinationMarketController",
+   "action": "research",
+   "requires_all": [],
+   "requires_any": [
+    "view_price_buildup",
+    "manage_pricing"
+   ],
+   "guards": [
+    "session"
+   ],
+   "php_line": 1304,
+   "node_line": 1600,
+   "node_handler": "destinationMarketController.research",
+   "node_difference": null,
+   "sweep_coverage": [
+    "RouteMatrix: 403 for zero-permission user (both stacks)"
+   ],
+   "php_file": "PHP_MySQL_Version/public_html/index.php",
+   "node_file": "NODE_MySQL_Version/app/src/server.js",
+   "public": false,
+   "actor": "staff",
+   "money_route": true,
+   "cafin_route": false,
+   "added": "2026-12-02 (QA Round 11: D-441 / D-442 / D-445 / scheduled jobs / R11-N11)"
   }
  ],
  "payment_presets": [

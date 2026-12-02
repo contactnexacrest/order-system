@@ -320,7 +320,8 @@ final class AssociateOwnerDecisionsNov11Test extends DbTestCase
         self::assertStringContainsString('name="associate_upgrade_after_orders"', $form);
         self::assertStringContainsString('name="bank_details_check_people"', $form);
         $fields = ['associate_tds_pct' => '2', 'associate_commission_due_days' => '30', 'associate_payout_run' => 'monthly', 'associate_payout_day' => '20', 'associate_payout_cutoff_day' => '15', 'associate_payout_holiday_rule' => 'after',
-            'associate_counting_threshold_inr' => '500000', 'associate_protection_months' => '6', 'associate_gst_pct' => '18', 'associate_portal_commission_months' => '12',
+            'associate_counting_threshold_inr' => (string) (\App\Repositories\IncentiveRepository::settings()['associate_counting_threshold_inr'] ?? '1300000'), // QA R11: the current minimum is sent, so the save does not ask for a ladder reason (D-442)
+            'associate_protection_months' => '6', 'associate_gst_pct' => '18', 'associate_portal_commission_months' => '12',
             'associate_code_changes_per_year' => '4', 'associate_upgrade_after_orders' => '5', 'bank_details_check_people' => 'one',
             'associate_bank_wait_first_days' => '0', 'associate_bank_wait_change_days' => '15'];
         self::assertSame('Give the reason for changing the payment run (10 to 300 characters) — it is kept in the Audit Log.', $this->call('POST', '/associates/ladder', $fields)['flash']);

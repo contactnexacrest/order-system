@@ -177,7 +177,7 @@ describe('Associate commission rules (D-410)', () => {
     for (const [k, v] of Object.entries({ associate_payout_run: 'monthly', associate_payout_day: 'last', associate_payout_holiday_rule: 'before' })) await incentiveRepository.setSetting(k, v, md);
     const agent = await staff();
     expect((await post(agent, '/associates/ladder', '/associates/ladder', { ...form, associate_group_days: '60' })).message).toContain('7 to 45');
-    expect((await post(agent, '/associates/ladder', '/associates/ladder', { ...form, associate_group_days: '20' })).message).toContain('Give the reason for changing the minimum order value or the days');
+    expect((await post(agent, '/associates/ladder', '/associates/ladder', { ...form, associate_group_days: '20' })).message).toContain('Give the reason for changing the minimum order value, the days');
     expect(await associateRules.groupDays()).toBe(15);
     await post(agent, '/associates/ladder', '/associates/ladder', { ...form, associate_group_days: '20', ladder_reason: 'Buyers split container orders over three weeks' });
     expect(await associateRules.groupDays()).toBe(20);

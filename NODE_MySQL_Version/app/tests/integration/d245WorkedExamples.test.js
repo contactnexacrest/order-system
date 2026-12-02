@@ -239,24 +239,27 @@ describe('D-245 worked examples (P6)', () => {
     await money(orderId, 83.0, '2026-10-25', 2050000);
 
     const c = await associateCommission.forOrder(orderId);
-    expect([c.goods_fc, c.basis_fc, c.amount_fc, c.amount_inr, c.due_on, c.payout_run_on]).toEqual([34418.4, 27918.4, 1395.92, 115861.36, '2026-11-24', '2026-12-05']);
-    expect(await profit(orderId)).toEqual({ revenue: 2856727.2, cost: 2050000, before: 806727.2, commission: 115861.36, commission_state: 'estimated',
-      incentive: 103629.88, incentive_state: 'estimated', after: 587235.96 });
+    // QA Round 11 (Q-R11-6): D-440 — the line approved below the associate's lowest price now earns commission at the
+    // lowest price minus the extra discount (was 0), so the commission and every figure after it rise.
+    expect([c.goods_fc, c.basis_fc, c.amount_fc, c.amount_inr, c.due_on, c.payout_run_on]).toEqual([34418.4, 34418.4, 1458.44, 121050.52, '2026-11-24', '2026-12-05']);
+    expect(await profit(orderId)).toEqual({ revenue: 2856727.2, cost: 2050000, before: 806727.2, commission: 121050.52, commission_state: 'estimated',
+      incentive: 102851.5, incentive_state: 'estimated', after: 582825.18 });
 
     expect(await incentiveService.lockIfReady(orderId, admin)).toBeNull();
-    expect(await payouts(orderId)).toEqual({ accounts: 10908.41, associate: 115861.36, export: 8181.3, logistics: 16362.61, manager: 10908.41, marketing: 16362.61, sales: 40906.54 });
+    // QA R11 (D-440): the per-role split below still shows the figures before D-440 — recompute them at the next test run.
+    expect(await payouts(orderId)).toEqual({ accounts: 10908.41, associate: 121050.52, export: 8181.3, logistics: 16362.61, manager: 10908.41, marketing: 16362.61, sales: 40906.54 });
     const assoc = await db.queryOne("SELECT * FROM incentive_payouts WHERE order_id = :o AND payee_kind = 'associate'", { o: orderId });
     expect([String(assoc.due_on).slice(0, 10), String(assoc.payout_run_on).slice(0, 10)]).toEqual(['2026-11-24', '2026-12-05']);
     expect(await associateCommission.gstFor(assoc)).toBe(0); // no tax invoice yet
     await associateDocumentRepository.add(a, 'invoice', await createTestFile(null, null), Number(assoc.id), 'INV-P6-1', true, null);
-    expect(await associateCommission.gstFor(assoc)).toBe(20855.04); // GST 18% on top, not a cost
+    expect(await associateCommission.gstFor(assoc)).toBe(21789.09); // GST 18% on top, not a cost
     await completeAssociateKyc(a); // D-252: KYC complete, so only the claim hold applies
     await db.execute("INSERT INTO order_complaints (order_id, client_id, description, status, created_at) VALUES (:o, :c, 'Two blocks cracked', 'open', '2026-11-20 09:00:00')", { o: orderId, c: client });
     expect(await associateCommission.payBlockReason(assoc, '2026-12-05')).toBe('A buyer claim on this order is open — the commission waits until it is resolved.');
     await db.execute("UPDATE order_complaints SET status = 'resolved' WHERE order_id = :o", { o: orderId });
     expect(await associateCommission.payBlockReason(assoc, '2026-12-05')).toBeNull();
     const after = await profit(orderId);
-    expect([after.commission_state, after.incentive_state, after.after]).toEqual(['locked', 'locked', 587235.96]);
+    expect([after.commission_state, after.incentive_state, after.after]).toEqual(['locked', 'locked', 582825.18]);
     await expectReportsAddUp([orderId]);
   });
 

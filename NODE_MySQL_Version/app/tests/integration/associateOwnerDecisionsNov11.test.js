@@ -264,7 +264,8 @@ describe('Associates — owner decisions 11 Nov 2026 (D-290 … D-294)', () => {
     expect(form).toContain('name="associate_upgrade_after_orders"');
     expect(form).toContain('name="bank_details_check_people"');
     const fields = { associate_tds_pct: '2', associate_commission_due_days: '30', associate_payout_run: 'monthly', associate_payout_day: '20', associate_payout_cutoff_day: '15', associate_payout_holiday_rule: 'after',
-      associate_counting_threshold_inr: '500000', associate_protection_months: '6', associate_gst_pct: '18', associate_portal_commission_months: '12',
+      associate_counting_threshold_inr: String((await require('../../src/repositories/incentiveRepository').settings()).associate_counting_threshold_inr ?? '1300000'), // QA R11: the current minimum is sent, so the save does not ask for a ladder reason (D-442)
+      associate_protection_months: '6', associate_gst_pct: '18', associate_portal_commission_months: '12',
       associate_code_changes_per_year: '4', associate_upgrade_after_orders: '5', bank_details_check_people: 'one', associate_bank_wait_first_days: '0', associate_bank_wait_change_days: '15' };
     expect((await post(md, '/associates/ladder', '/associates/ladder', fields)).message).toBe('Give the reason for changing the payment run (10 to 300 characters) — it is kept in the Audit Log.');
     expect((await post(md, '/associates/ladder', '/associates/ladder', { ...fields, payout_reason: 'Finance pays vendors on the 20th.' })).message.startsWith('Saved.')).toBe(true);

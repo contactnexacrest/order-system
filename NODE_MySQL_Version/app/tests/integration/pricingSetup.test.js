@@ -94,12 +94,12 @@ describe('Pricing setup (D-245, P1)', () => {
 
     const md = await login(await user('Managing Director'));
     let page = (await md.get(`/products/${productId}`)).text;
-    for (const s of ['Price build-up', 'USD 1,000.00', 'USD 1,250.00', 'USD 37.50', 'USD 1,287.50', 'USD 1,326.13', '1,313.78', '1,355.26', '1,395.92', "Save this product's settings"]) { // D-410: the client's price includes a fixed 5% — quote 1,395.92 at every level; lowest 1,313.78 (2%) / 1,355.26 (5% and above, the rest from our margin)
+    for (const s of ['Price build-up', 'USD 1,000.00', 'USD 1,250.00', 'USD 37.50', 'USD 1,287.50', 'USD 1,326.13', '1,355.26', '1,395.92', "Save this product's settings"]) { // D-410: the client's price includes a fixed 5% — quote 1,395.92 at every level; QA R11 (D-440): every associate has the same lowest, 1,355.26, at every level (1,313.78 is gone)
       expect([s, page.includes(s)]).toEqual([s, true]);
     }
     let list = (await md.get('/products')).text;
     expect(list).toContain('Staff lowest'); // D-304: plain names
-    expect(list).toContain('1,313.78');
+    expect(list).toContain('1,355.26'); // QA R11 (D-440): the associate lowest is the same at every level
 
     const ed = await login(await user('Executive Director'));
     page = (await ed.get(`/products/${productId}`)).text;

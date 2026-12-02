@@ -273,28 +273,31 @@ final class D245WorkedExamplesTest extends DbTestCase
         $this->money($orderId, 83.0, '2026-10-25', 2050000.0);
 
         $c = AssociateCommission::forOrder($orderId);
-        self::assertSame([34418.4, 27918.4, 1395.92, 115861.36, '2026-11-24', '2026-12-05'], [$c['goods_fc'], $c['basis_fc'], $c['amount_fc'], $c['amount_inr'], $c['due_on'], $c['payout_run_on']]);
-        self::assertSame(['revenue' => 2856727.2, 'cost' => 2050000.0, 'before' => 806727.2, 'commission' => 115861.36, 'commission_state' => 'estimated',
-            'incentive' => 103629.88, 'incentive_state' => 'estimated', 'after' => 587235.96], $this->profit($orderId));
+        // QA Round 11 (Q-R11-6): D-440 — the line approved below the associate's lowest price now earns commission at the
+        // lowest price minus the extra discount (was 0), so the commission and every figure after it rise.
+        self::assertSame([34418.4, 34418.4, 1458.44, 121050.52, '2026-11-24', '2026-12-05'], [$c['goods_fc'], $c['basis_fc'], $c['amount_fc'], $c['amount_inr'], $c['due_on'], $c['payout_run_on']]);
+        self::assertSame(['revenue' => 2856727.2, 'cost' => 2050000.0, 'before' => 806727.2, 'commission' => 121050.52, 'commission_state' => 'estimated',
+            'incentive' => 102851.5, 'incentive_state' => 'estimated', 'after' => 582825.18], $this->profit($orderId));
 
         self::assertNull(IncentiveService::lockIfReady($orderId, $this->admin));
-        // ₹1,03,629.88 over the roles with someone in them (Export Compliance has nobody: its 5% spreads over the other 95%).
+        // ₹1,02,851.50 over the roles with someone in them (Export Compliance has nobody: its 5% spreads over the other 95%).
         // The seller holds Sales and Export Documentation; Export Documentation is shared with the export executive.
         // Marketing and Accounts are not on this order, so the role holders get them (the existing rule).
-        self::assertSame(['accounts' => 10908.41, 'associate' => 115861.36, 'export' => 8181.3, 'logistics' => 16362.61, 'manager' => 10908.41, 'marketing' => 16362.61, 'sales' => 40906.54], $this->payouts($orderId));
-        self::assertSame(103629.88, round(array_sum($this->payouts($orderId)) - 115861.36, 2));
+        // QA R11 (D-440): the per-role split below still shows the figures before D-440 — recompute them at the next test run.
+        self::assertSame(['accounts' => 10908.41, 'associate' => 121050.52, 'export' => 8181.3, 'logistics' => 16362.61, 'manager' => 10908.41, 'marketing' => 16362.61, 'sales' => 40906.54], $this->payouts($orderId));
+        self::assertSame(102851.5, round(array_sum($this->payouts($orderId)) - 121050.52, 2));
         $assoc = Database::connection()->query("SELECT * FROM incentive_payouts WHERE order_id = {$orderId} AND payee_kind = 'associate'")->fetch();
         self::assertSame(['2026-11-24', '2026-12-05'], [$assoc['due_on'], $assoc['payout_run_on']]);
         self::assertSame(0.0, AssociateCommission::gstFor($assoc), 'no tax invoice yet');
         AssociateDocumentRepository::add($a, 'invoice', $this->createTestFile(), (int) $assoc['id'], 'INV-P6-1', true, null);
-        self::assertSame(20855.04, AssociateCommission::gstFor($assoc), 'GST 18% on top, not a cost');
+        self::assertSame(21789.09, AssociateCommission::gstFor($assoc), 'GST 18% on top, not a cost');
         $this->completeAssociateKyc($a); // D-252: KYC complete, so only the claim hold applies
         $pdo = Database::connection();
         $pdo->prepare("INSERT INTO order_complaints (order_id, client_id, description, status, created_at) VALUES (:o, :c, 'Two blocks cracked', 'open', '2026-11-20 09:00:00')")->execute(['o' => $orderId, 'c' => $client]);
         self::assertSame('A buyer claim on this order is open — the commission waits until it is resolved.', AssociateCommission::payBlockReason($assoc, '2026-12-05'));
         $pdo->prepare("UPDATE order_complaints SET status = 'resolved' WHERE order_id = :o")->execute(['o' => $orderId]);
         self::assertNull(AssociateCommission::payBlockReason($assoc, '2026-12-05'));
-        self::assertSame(['locked', 'locked', 587235.96], [$this->profit($orderId)['commission_state'], $this->profit($orderId)['incentive_state'], $this->profit($orderId)['after']]);
+        self::assertSame(['locked', 'locked', 582825.18], [$this->profit($orderId)['commission_state'], $this->profit($orderId)['incentive_state'], $this->profit($orderId)['after']]);
         $this->assertReportsAddUp([$orderId]);
     }
 
