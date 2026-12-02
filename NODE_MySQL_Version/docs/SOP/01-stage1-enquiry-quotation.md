@@ -114,6 +114,10 @@ Then from that client's page, **Add Order** to create the order shell
 New Order form's client drop-down offers **only that client** (D-375, 14 Nov 2026); open
 Orders → New Order to pick any client.
 
+**Country of destination (D-441, 2 Dec 2026).** On the client it is **required** and chosen from the
+list (it decides the destination market of the prices). An order may have its own country — on New Order
+choose it, or leave "Same as the client"; Edit order details changes it (logged).
+
 **Billing address in parts (D-346, owner decision 12 Nov 2026).** The Add
 Client, Edit Client and Duplicate Client forms have no single "Billing
 Address" box any more. Fill in **Billing Address Line 1 \***, Line 2,

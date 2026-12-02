@@ -229,6 +229,41 @@ final class PurchasingController
         self::back((int) $r['id']);
     }
 
+    /**
+     * D-441 point 7(b): the MD / ED send an award above the price limit back to procurement — "Ask to renegotiate".
+     * The award is cleared (the quotes stay), whoever awarded it is told; a lower quote can then be recorded and awarded.
+     */
+    public function askRenegotiate(array $params): void
+    {
+        $r = self::requirement($params);
+        if ($r === null) {
+            return;
+        }
+        $user = AuthService::currentUser();
+        if ($r['status'] !== 'awarded' || (int) ($r['above_price_limit'] ?? 0) !== 1) {
+            Flash::set('error', 'Only an award above the price limit, still waiting for approval, can be sent back to renegotiate.');
+            self::back((int) $r['id']);
+            return;
+        }
+        $note = trim((string) ($_POST['note'] ?? ''));
+        if (mb_strlen($note) > 300) {
+            Flash::set('error', 'Keep the note under 300 characters.');
+            self::back((int) $r['id']);
+            return;
+        }
+        \App\Config\Database::connection()->prepare(
+            "UPDATE purchase_requirements SET status = 'quoted', awarded_quote_id = NULL, awarded_by = NULL, awarded_at = NULL, approval_needed = 0,
+                    price_limit_inr = NULL, above_price_limit = 0 WHERE id = :id AND status = 'awarded'"
+        )->execute(['id' => (int) $r['id']]);
+        if ($r['awarded_by'] !== null) {
+            \App\Repositories\NotificationRepository::create((int) $r['awarded_by'], null, 'purchase_renegotiate', (int) $r['order_id'],
+                "Purchase PR-{$r['id']}: the price agreed with {$r['awarded_supplier_name']} is above the limit for this order — please renegotiate and record the new quote." . ($note !== '' ? " Note: {$note}" : ''));
+        }
+        AuditLogRepository::log((int) $user['id'], 'PURCHASE_RENEGOTIATE_ASKED', 'purchase_requirements', (int) $r['id'], 'awarded_quote_id', (string) $r['awarded_quote_id'], null, $note !== '' ? $note : null);
+        Flash::set('success', "PR-{$r['id']} sent back to renegotiate — the award is cleared and procurement has been told.");
+        self::back((int) $r['id']);
+    }
+
     public function approve(array $params): void
     {
         $r = self::requirement($params);
@@ -248,12 +283,21 @@ final class PurchasingController
             self::back((int) $r['id']);
             return;
         }
+        // D-441 point 7(b): "Approve anyway" above the price limit needs a reason (kept in the Audit Log).
+        $__above = (int) ($r['above_price_limit'] ?? 0) === 1;
+        $__reason = trim((string) ($_POST['reason'] ?? ''));
+        if ($__above && (mb_strlen($__reason) < \App\Helpers\ReasonValidator::MIN_LENGTH || mb_strlen($__reason) > 500)) {
+            Flash::set('error', 'Give the reason for approving above the price limit (at least ' . \App\Helpers\ReasonValidator::MIN_LENGTH . ' characters) — it is kept in the Audit Log.');
+            self::back((int) $r['id']);
+            return;
+        }
         if (!PurchasingRepository::approve((int) $r['id'], (int) $user['id'])) {
             Flash::set('error', 'This purchase has just been approved by someone else — nothing changed.');
             self::back((int) $r['id']);
             return;
         }
-        AuditLogRepository::log((int) $user['id'], 'PURCHASE_APPROVED', 'purchase_requirements', (int) $r['id'], null, null, "{$r['awarded_supplier_name']} ₹" . number_format($value, 2));
+        AuditLogRepository::log((int) $user['id'], $__above ? 'PURCHASE_APPROVED_ABOVE_LIMIT' : 'PURCHASE_APPROVED', 'purchase_requirements', (int) $r['id'], null, null,
+            "{$r['awarded_supplier_name']} ₹" . number_format($value, 2) . ($__above ? ' (limit ₹' . number_format((float) $r['price_limit_inr'], 2) . ' per unit)' : ''), $__above ? $__reason : null);
         if ((int) $r['awarded_by'] === (int) $user['id']) {
             // QA Round 8, R8-N09: an award approved by the person who made it.
             AuditLogRepository::log((int) $user['id'], 'PURCHASE_AWARD_SELF_APPROVED', 'purchase_requirements', (int) $r['id'], null, null, null, 'Approved a purchase award they made themselves (Admin → Self-approval rules).');

@@ -658,6 +658,8 @@ challans →** opens `/associates/tds` (D-235).
    "Paid" counts what was paid out (after TDS) by the payment date; "Waiting"
    and "On hold" are everything still unpaid, whatever its month. The portal
    never shows a count or total of orders or of business (owner rule, D-263).
+   On an order sold below its normal price, the order page shows **This order's price and your
+   commission**: the normal and the agreed price per line and his commission at each (D-441).
 4. **My clients**: create buyer registration links, see and copy the
    personal code and the quotation link (with the code), change the code
    (D-254, below), registered clients with how they came ("came via"),

@@ -122,6 +122,11 @@ which runs alongside and never locks anything. Then:
    whichever is outstanding. If the scanned copy isn't in hand yet,
    confirm with just the number and attach the copy afterward (**Attach
    Scanned BL Copy**, same step) once it arrives.
+   **Destination as on the BL (D-441, 2 Dec 2026):** the same form asks for the **Country of discharge**,
+   **Port of discharge** and **Consignee country** exactly as printed on the BL. If the country differs
+   from the order's country of destination, the app shows a **warning only** — the BL is recorded, Stage 8
+   unlocks and the associate's commission is paid as usual. The MD / ED are told; on the order page they may
+   click **Keep the quoted price** (optional note) or re-price through a Products & prices amendment.
 
    **What the BL waits for (gap list G-1 / G-3, owner 1 Nov 2026).** The
    step also refuses, and says so above the form, while:
