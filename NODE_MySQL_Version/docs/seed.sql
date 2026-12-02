@@ -3498,3 +3498,9 @@ INSERT IGNORE INTO destination_countries (country, iso3, wb_group, start_market,
   ('Yemen', 'YEM', 'low', 'value', 'value', 'Low income'),
   ('Zambia', 'ZMB', 'lower_middle', 'value', 'value', 'Lower-middle income'),
   ('Zimbabwe', 'ZWE', 'lower_middle', 'value', 'value', 'Lower-middle income');
+-- D-441 point 7(b) (2 Dec 2026): "See purchase limits" — MD and ED.
+INSERT IGNORE INTO permissions (permission_key, name, description, category) VALUES
+  ('see_purchase_limits', 'See purchase limits', 'See the price limit of a purchase (the highest supplier price that keeps the order''s margin) beside the negotiated price, and approve an award above it. D-441: MD, ED.', 'procurement');
+INSERT IGNORE INTO role_permissions (role_id, permission_id, is_enabled)
+SELECT r.id, p.id, 1 FROM roles r CROSS JOIN permissions p
+WHERE p.permission_key = 'see_purchase_limits' AND r.name IN ('Managing Director', 'Executive Director');

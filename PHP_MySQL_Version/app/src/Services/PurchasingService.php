@@ -68,9 +68,29 @@ final class PurchasingService
         return $limit !== null && $value > $limit;
     }
 
+    /**
+     * D-441 point 7(b): the price limit of a requirement linked to an order line (₹ per unit) and whether a quote's price
+     * is above it. Procurement never sees the limit — only "above the limit".
+     *
+     * @return array{limit: ?float, above: bool}
+     */
+    public static function priceLimitCheck(array $requirement, float $unitPriceInr): array
+    {
+        if (empty($requirement['order_product_id'])) {
+            return ['limit' => null, 'above' => false];
+        }
+        $limit = OrderLinePricing::purchaseLimitInr((int) $requirement['order_product_id']);
+        return ['limit' => $limit, 'above' => $limit !== null && $unitPriceInr > $limit + 0.004];
+    }
+
     /** @return string|null why this person may not approve this award, or null when they may */
     public static function approvalRefusal(int $userId, ?int $roleId, array $requirement, float $value): ?string
     {
+        // D-441 point 7(b): an award above the price limit is approved only by someone who sees the limit (MD / ED).
+        if ((int) ($requirement['above_price_limit'] ?? 0) === 1) {
+            return PermissionService::can($userId, $roleId, 'see_purchase_limits') ? null
+                : 'This award is above the price limit for this order — the MD / ED (See purchase limits) must approve it.';
+        }
         if (!PermissionService::can($userId, $roleId, 'approve_purchases')) {
             return 'Approving a purchase needs the "Approve purchases" permission.';
         }
