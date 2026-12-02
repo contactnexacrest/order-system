@@ -47,6 +47,12 @@ use App\Services\PricingService;
       </table>
     </fieldset>
 
+    <?php // D-442 (owner 2 Dec 2026): this associate's own number of new clients a year to keep his top rate; levels above the highest % allowed are refused.
+      [$__t, $__tFrom] = \App\Services\AssociateTopRate::targetFor($a); ?>
+    <fieldset data-new-client-target><legend>Keeping the top rate (D-442)</legend>
+      <label>New clients a year to keep his top rate<input type="number" name="new_client_target" min="1" max="50" step="1" value="<?= isset($a['new_client_target']) && $a['new_client_target'] !== null ? (int) $a['new_client_target'] : '' ?>" placeholder="empty = <?= $__tFrom === 'associate' ? 'company' : $__tFrom ?> (<?= $__tFrom === 'associate' ? \App\Services\AssociateTopRate::companyTarget() : $__t ?>)"></label>
+      <p class="help-line">For example 2 or 3 for a part-time associate. It counts from the day he reaches the top rate of his ladder: a year with fewer new clients moves him down one step of his ladder, a year with none to its lowest step; reaching the number again moves him up one step. Levels above <?= htmlspecialchars(rtrim(rtrim(number_format(\App\Services\AssociateTopRate::maxPct(), 2, '.', ''), '0'), '.')) ?>% (the highest % allowed) cannot be used.</p>
+    </fieldset>
     <label>Reason * <small class="muted">(kept in the Audit Log)</small><input type="text" name="reason" required minlength="10" maxlength="300" placeholder="e.g. Strong partner in UAE — agreed 10 Nov"></label>
     <div class="btn-row"><button type="submit">Save the rule</button> <a href="/associates/<?= (int) $a['id'] ?>#commission-rule">Cancel</a></div>
   </form>

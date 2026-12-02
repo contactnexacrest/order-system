@@ -63,7 +63,7 @@ final class AssociateCommission
             'claim_hold' => ($s['associate_claim_hold'] ?? '1') === '1',
             'run' => $run,
             'day' => $run === 'weekly' ? max(1, min(7, $day > 0 ? $day : 5)) : ($last ? 0 : max(1, min(28, $day > 0 ? $day : 5))),
-            'threshold_inr' => (float) ($s['associate_counting_threshold_inr'] ?? 500000),
+            'threshold_inr' => (float) ($s['associate_counting_threshold_inr'] ?? 1300000),
             'gst_pct' => (float) ($s['associate_gst_pct'] ?? 18),
             'zoho_gst_tax_id' => trim((string) ($s['zoho_gst_commission_tax_id'] ?? '')),
             // D-264: the Zoho Books account the associate payout costs go to (empty = they are not sent).
@@ -319,7 +319,8 @@ final class AssociateCommission
         $position = ($orderInRangeInr === null || $orderInRangeInr >= AssociateRules::minOrderInr((int) $associate['id'])) ? $count + 1 : max($count, 1); // D-431: the brand's minimum
         foreach (self::ladderFor($associate) as $step) { // D-291: their own ladder overrides the standard one
             if ($position >= (int) $step['from_order'] && ($step['to_order'] === null || $position <= (int) $step['to_order'])) {
-                return [PricingRepository::findLevel((int) $step['level_id']), $count];
+                // D-442: at the top step the associate's new-client record may lower the rate (or end it).
+                return [AssociateTopRate::applyTo($associate, PricingRepository::findLevel((int) $step['level_id'])), $count];
             }
         }
         return [null, $count];

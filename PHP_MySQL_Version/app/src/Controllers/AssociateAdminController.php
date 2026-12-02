@@ -500,6 +500,30 @@ final class AssociateAdminController
                 return;
             }
         }
+        // D-442 (a): no level above the highest commission % allowed.
+        $cap = \App\Services\AssociateTopRate::maxPct();
+        $used = $mode === 'fixed' ? [$levelId] : ($mode === 'own_ladder' ? array_map(static fn (array $st): int => (int) $st['level_id'], $steps) : []);
+        foreach ($used as $lid) {
+            $l = $levelsById[(int) $lid] ?? null;
+            if ($l !== null && ($l['kind'] ?? 'pct') === 'pct' && (float) $l['value'] > $cap + 0.00001) {
+                $back('Level "' . $l['name'] . '" is above the highest commission % allowed (' . rtrim(rtrim(number_format($cap, 2, '.', ''), '0'), '.') . '%, D-442).');
+                return;
+            }
+        }
+        // D-442: the associate's own number of new clients a year to keep his top rate (empty = brand / company).
+        $rawTarget = trim((string) ($_POST['new_client_target'] ?? ''));
+        $target = $rawTarget === '' ? null : filter_var($rawTarget, FILTER_VALIDATE_INT);
+        if ($target === false || ($target !== null && ($target < 1 || $target > 50))) {
+            $back('New clients a year: 1 to 50, or empty to follow the brand / company number.');
+            return;
+        }
+        $oldTarget = isset($a['new_client_target']) && $a['new_client_target'] !== null ? (int) $a['new_client_target'] : null;
+        if ($target !== $oldTarget) {
+            AssociateRepository::setFields((int) $a['id'], ['new_client_target' => $target]);
+            AuditLogRepository::log((int) $user['id'], 'ASSOCIATE_NEW_CLIENT_TARGET_CHANGED', 'associates', (int) $a['id'], 'new_client_target',
+                $oldTarget === null ? 'company' : (string) $oldTarget, $target === null ? 'company' : (string) $target, $reason);
+            $a['new_client_target'] = $target;
+        }
         $describe = static function (string $m, ?int $lid, array $rows) use ($levelsById): string {
             if ($m === 'fixed') {
                 $l = $levelsById[(int) $lid] ?? null;
@@ -515,7 +539,7 @@ final class AssociateAdminController
         $before = $describe($oldMode, isset($a['commission_level_id']) ? (int) $a['commission_level_id'] : null, $oldMode === 'own_ladder' ? \App\Repositories\PricingRepository::ownLadder((int) $a['id']) : []);
         $after = $describe($mode, $levelId, $steps);
         if ($before === $after) {
-            Flash::set('success', 'Nothing changed.');
+            Flash::set('success', $target !== $oldTarget ? 'New clients a year saved: ' . ($target ?? 'follows the brand / company number') . '.' : 'Nothing changed.');
             header('Location: /associates/' . (int) $a['id'] . '#commission-rule');
             return;
         }
@@ -1213,6 +1237,7 @@ final class AssociateAdminController
             'codeChanges' => AssociateCodeService::changesPerYear(), 'upgradeAfter' => \App\Services\AssociateAccess::upgradeAfter(),
             'commission' => \App\Services\AssociateCommission::settings(),
             'canPricing' => self::can('manage_associate_rules'), // D-411: may change the rule and correct advices
+            'canMd' => self::can('manage_pricing'), // D-442 (a): the highest commission % allowed is the MD's
             // D-421: the "How it works with these settings" table — examples worked out by the real rule, and the
             // holidays the page's live preview needs.
             'payExamples' => \App\Services\AssociateCommission::payExamples(),
@@ -1321,16 +1346,38 @@ final class AssociateAdminController
                 header('Location: /associates/ladder');
                 return;
             }
-            $ladderChanged = abs((float) ($current['associate_counting_threshold_inr'] ?? 500000) - (float) $threshold) > 0.004
-                || (int) ($current['associate_group_days'] ?? 15) !== $groupDays;
+            $ladderChanged = abs((float) ($current['associate_counting_threshold_inr'] ?? 1300000) - (float) $threshold) > 0.004
+                || (int) ($current['associate_group_days'] ?? 15) !== $groupDays
+                || (isset($_POST['associate_new_client_target']) && (int) $_POST['associate_new_client_target'] !== \App\Services\AssociateTopRate::companyTarget())
+                || (isset($_POST['associate_max_commission_pct']) && self::can('manage_pricing') && abs((float) $_POST['associate_max_commission_pct'] - \App\Services\AssociateTopRate::maxPct()) > 0.004);
             $ladderReason = trim((string) ($_POST['ladder_reason'] ?? ''));
             if ($ladderChanged && (mb_strlen($ladderReason) < 10 || mb_strlen($ladderReason) > 300)) {
-                Flash::set('error', 'Give the reason for changing the minimum order value or the days (10 to 300 characters) — it is kept in the Audit Log.');
+                Flash::set('error', 'Give the reason for changing the minimum order value, the days, the new clients a year or the highest % (10 to 300 characters) — it is kept in the Audit Log.');
                 header('Location: /associates/ladder');
                 return;
             }
             $values['associate_group_days'] = (string) $groupDays;
             $values['associate_counting_threshold_inr'] = number_format($threshold, 2, '.', '');
+            // D-442: new clients a year to keep the top rate, and the reminder before the year ends (left as they are when not on the form).
+            $target = filter_var($_POST['associate_new_client_target'] ?? \App\Services\AssociateTopRate::companyTarget(), FILTER_VALIDATE_INT);
+            $remind = filter_var($_POST['associate_new_client_reminder_months'] ?? \App\Services\AssociateTopRate::reminderMonths(), FILTER_VALIDATE_INT);
+            if ($target === false || $target < 1 || $target > 50 || $remind === false || $remind < 0 || $remind > 11) {
+                Flash::set('error', 'New clients a year to keep the top rate: 1 to 50; the reminder: 0 to 11 months before the year ends.');
+                header('Location: /associates/ladder');
+                return;
+            }
+            $values['associate_new_client_target'] = (string) $target;
+            $values['associate_new_client_reminder_months'] = (string) $remind;
+            // D-442 (a): the highest commission % allowed — the MD only ("Manage pricing"); posted by others it is ignored.
+            if (self::can('manage_pricing') && isset($_POST['associate_max_commission_pct'])) {
+                $cap = filter_var($_POST['associate_max_commission_pct'], FILTER_VALIDATE_FLOAT);
+                if ($cap === false || $cap <= 0 || $cap > 50) {
+                    Flash::set('error', 'Enter the highest commission % allowed as more than 0 and up to 50.');
+                    header('Location: /associates/ladder');
+                    return;
+                }
+                $values['associate_max_commission_pct'] = number_format((float) $cap, 2, '.', '');
+            }
             $values['associate_protection_months'] = (string) $months;
             $values['associate_gst_pct'] = number_format($gst, 2, '.', '');
             $values['associate_portal_commission_months'] = (string) $portalMonths;
@@ -1359,7 +1406,7 @@ final class AssociateAdminController
                 IncentiveRepository::setSetting($k, $v, (int) $user['id']);
                 AuditLogRepository::log((int) $user['id'], 'ASSOCIATE_SETTING_CHANGED', 'incentive_settings', null, $k, $before[$k] ?? null, $v,
                     in_array($k, ['associate_payout_run', 'associate_payout_day', 'associate_payout_holiday_rule'], true) ? (trim((string) ($_POST['payout_reason'] ?? '')) ?: null)
-                        : (in_array($k, ['associate_counting_threshold_inr', 'associate_group_days'], true) ? (trim((string) ($_POST['ladder_reason'] ?? '')) ?: null) : null));
+                        : (in_array($k, ['associate_counting_threshold_inr', 'associate_group_days', 'associate_new_client_target', 'associate_max_commission_pct'], true) ? (trim((string) ($_POST['ladder_reason'] ?? '')) ?: null) : null));
             }
         }
         Flash::set('success', 'Saved. The commission rules apply to orders whose buyer pays in full from now on; payouts already worked out keep their dates.');

@@ -195,6 +195,11 @@ final class PricingController
         if (!is_numeric($value) || preg_match('/^\d+(\.\d{1,4})?$/', $value) !== 1 || (float) $value <= 0 || (float) $value > $max) {
             return [null, $kind === 'pct' ? 'Enter the commission as a % above 0 and up to 50, with at most 4 decimals.' : 'Enter the commission as a USD amount per unit above 0, with at most 4 decimals.'];
         }
+        // D-442 (a): no level above the highest commission % allowed (Associates › Commission settings, MD only).
+        $cap = \App\Services\AssociateTopRate::maxPct();
+        if ($kind === 'pct' && (float) $value > $cap + 0.00001) {
+            return [null, 'A level above ' . rtrim(rtrim(number_format($cap, 2, '.', ''), '0'), '.') . '% cannot be saved — the highest commission % allowed (Associates › Commission settings, D-442).'];
+        }
         return [['name' => $name, 'kind' => $kind, 'value' => number_format((float) $value, 4, '.', '')], null];
     }
 

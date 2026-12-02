@@ -87,7 +87,7 @@ final class AssociateRules
     public static function minOrderInr(?int $associateId = null): float
     {
         $brand = AssociateBrands::rule($associateId, 'min_order_inr');
-        return $brand !== null ? (float) $brand : (float) (IncentiveRepository::settings()['associate_counting_threshold_inr'] ?? 500000);
+        return $brand !== null ? (float) $brand : (float) (IncentiveRepository::settings()['associate_counting_threshold_inr'] ?? 1300000);
     }
 
     /** The associate an order earns for: the order's own, else the client's. */

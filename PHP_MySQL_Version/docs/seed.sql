@@ -1983,13 +1983,15 @@ UPDATE payment_presets SET allow_zero_advance = 1 WHERE payment_method = 'LC';
 -- D-245 P3 (4 Nov 2026): the old rung rates are gone (commission levels and ladder replace them); a buyer
 -- registration lapses after 6 months with no first PO; commission is due 30 days after full payment, held
 -- while a buyer claim is open, paid in the monthly run (D-292, 11 Nov 2026: on the last day of the month); a counting order is invoiced FOB of
--- ₹5 lakh or more; GST 18% on top for GST-registered associates with a tax invoice.
+-- ₹13 lakh or more (D-442); GST 18% on top for GST-registered associates with a tax invoice.
 INSERT INTO incentive_settings (setting_key, setting_value)
 SELECT k, v FROM (
   SELECT 'associate_tds_pct' AS k, '2.00' AS v UNION ALL SELECT 'associate_protection_months', '6'
   UNION ALL SELECT 'associate_commission_due_days', '0' UNION ALL SELECT 'associate_payout_cutoff_day', '20' UNION ALL SELECT 'associate_claim_hold', '1'
   UNION ALL SELECT 'associate_payout_run', 'monthly' UNION ALL SELECT 'associate_payout_day', 'last'
-  UNION ALL SELECT 'associate_counting_threshold_inr', '500000' UNION ALL SELECT 'associate_gst_pct', '18.00'
+  -- D-442 (2 Dec 2026): minimum order ₹13 lakh; 4 new clients a year to keep the top rate, reminder 3 months before; highest commission 10%.
+  UNION ALL SELECT 'associate_counting_threshold_inr', '1300000' UNION ALL SELECT 'associate_gst_pct', '18.00'
+  UNION ALL SELECT 'associate_new_client_target', '4' UNION ALL SELECT 'associate_new_client_reminder_months', '3' UNION ALL SELECT 'associate_max_commission_pct', '10.00'
   -- Owner 4 Nov 2026: associate registration links last 7 days (D-253); a personal code may change 3 times a year (D-254).
   UNION ALL SELECT 'associate_registration_link_days', '7' UNION ALL SELECT 'associate_code_changes_per_year', '3') d
 WHERE NOT EXISTS (SELECT 1 FROM incentive_settings s WHERE s.setting_key = d.k);
