@@ -3,8 +3,9 @@
 --    the Standard margin), destination_countries (every country of the app's list with its World Bank FY2027 group and
 --    market — docs/research/destination-markets/), destination_market_overrides (a category's or a product's own % and margin).
 --  - Settings: market_lowest_margin_pct 5 (no market margin below it), market_quote_choice 0 (no market drop-down on quotations).
---  - New columns: order_products.market_code / market_price_pct / market_margin_pct (recorded when the line's price is set,
---    like D-374: shown, never read back); order_shipping.bl_discharge_country / bl_discharge_port / bl_consignee_country /
+--  - New columns: order_products.market_choice (a market chosen on the quotation or switched at approval — used for the
+--    line's prices), market_code / market_price_pct / market_margin_pct (recorded when the line's price is set, like D-374:
+--    shown, never read back); order_shipping.bl_discharge_country / bl_discharge_port / bl_consignee_country /
 --    destination_kept_by / destination_kept_at / destination_note (the Bill of Lading check — a warning only).
 -- The tables and rows are safe to run twice (CREATE TABLE IF NOT EXISTS, INSERT … WHERE NOT EXISTS / INSERT IGNORE);
 -- the columns are PLAIN ALTER (owner D-371) and come last: a second run stops with "Duplicate column name", which is harmless.
@@ -268,7 +269,8 @@ INSERT IGNORE INTO destination_countries (country, iso3, wb_group, start_market,
   ('Yemen', 'YEM', 'low', 'value', 'value', 'Low income'),
   ('Zambia', 'ZMB', 'lower_middle', 'value', 'value', 'Lower-middle income'),
   ('Zimbabwe', 'ZWE', 'lower_middle', 'value', 'value', 'Lower-middle income');
-ALTER TABLE order_products ADD COLUMN market_code VARCHAR(20) NULL, ADD COLUMN market_price_pct DECIMAL(6,2) NULL, ADD COLUMN market_margin_pct DECIMAL(5,2) NULL;
+ALTER TABLE order_products ADD COLUMN market_code VARCHAR(20) NULL, ADD COLUMN market_price_pct DECIMAL(6,2) NULL, ADD COLUMN market_margin_pct DECIMAL(5,2) NULL,
+  ADD COLUMN market_choice VARCHAR(20) NULL; -- market_choice: chosen on the quotation or switched at approval (used); market_code/_pct: recorded only
 ALTER TABLE order_shipping ADD COLUMN bl_discharge_country VARCHAR(100) NULL, ADD COLUMN bl_discharge_port VARCHAR(150) NULL,
   ADD COLUMN bl_consignee_country VARCHAR(100) NULL, ADD COLUMN destination_kept_by BIGINT UNSIGNED NULL,
   ADD COLUMN destination_kept_at DATETIME NULL, ADD COLUMN destination_note VARCHAR(300) NULL;

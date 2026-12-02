@@ -288,6 +288,13 @@ final class OrderProductRepository
             ->execute(['r' => $rate, 'id' => $id]);
     }
 
+    /** D-441: the destination market, its % and margin in use when this line's price was set (recorded, never read back). */
+    public static function setMarket(int $id, string $market, float $pricePct, ?float $marginPct): void
+    {
+        Database::connection()->prepare('UPDATE order_products SET market_code = :m, market_price_pct = :p, market_margin_pct = :g WHERE id = :id')
+            ->execute(['m' => $market, 'p' => number_format($pricePct, 2, '.', ''), 'g' => $marginPct !== null ? number_format($marginPct, 2, '.', '') : null, 'id' => $id]);
+    }
+
     public static function setPriceSetBy(int $id, int $userId): void
     {
         Database::connection()->prepare('UPDATE order_products SET price_set_by = :u WHERE id = :id')

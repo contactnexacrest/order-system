@@ -1,0 +1,188 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Services;
+
+use App\Config\Database;
+use App\Repositories\PricingRepository;
+
+/**
+ * Owner decision D-441 (27 Nov / 2 Dec 2026): prices by destination market.
+ *
+ *  - Markets: Premium +10 / Standard 0 / Gulf −5 / Value −10 (company, Pricing › Destination markets). Each market may
+ *    have its own margin % (empty = the Standard margin). A category (a sub-category follows its main category, D-435)
+ *    and a product may set their own % and margin; the most specific wins, empty = the level above.
+ *  - The price a market uses: the Standard price × (1 + market %), but never below THAT market's minimum price
+ *    = cost ÷ (1 − the market's margin). Nobody goes below it (D-245); no market margin below the lowest margin allowed.
+ *  - A country's market: destination_countries (World Bank FY2027 groups + the owner's lists); an unknown country = Standard.
+ * Node twin: src/services/destinationMarkets.js (same steps, same rounding).
+ */
+final class DestinationMarkets
+{
+    public const STANDARD = 'standard';
+
+    /** @var array<string,mixed> */
+    private static array $cache = [];
+
+    public static function reset(): void
+    {
+        self::$cache = [];
+    }
+
+    /** @return array<string, array<string,mixed>> code => row, highest first (Premium, Standard, Gulf, Value) */
+    public static function markets(): array
+    {
+        if (!isset(self::$cache['markets'])) {
+            $out = [];
+            foreach (Database::connection()->query('SELECT * FROM destination_markets ORDER BY sort_order DESC')->fetchAll() as $r) {
+                $out[(string) $r['code']] = $r;
+            }
+            self::$cache['markets'] = $out;
+        }
+        return self::$cache['markets'];
+    }
+
+    public static function name(?string $code): string
+    {
+        return (string) (self::markets()[$code ?? '']['name'] ?? 'Standard');
+    }
+
+    /** The market of a country of destination (the app's country name); unknown or empty = Standard. */
+    public static function forCountry(?string $country): string
+    {
+        $country = trim((string) $country);
+        if ($country === '') {
+            return self::STANDARD;
+        }
+        if (!isset(self::$cache['countries'])) {
+            $map = [];
+            foreach (Database::connection()->query('SELECT country, market FROM destination_countries')->fetchAll() as $r) {
+                $map[mb_strtolower((string) $r['country'])] = (string) $r['market'];
+            }
+            self::$cache['countries'] = $map;
+        }
+        $m = self::$cache['countries'][mb_strtolower($country)] ?? self::STANDARD;
+        return isset(self::markets()[$m]) ? $m : self::STANDARD;
+    }
+
+    /** The lowest margin any market may have (MD), default 5 %. */
+    public static function lowestMargin(): float
+    {
+        $v = PricingRepository::settings()['market_lowest_margin_pct'] ?? null;
+        return $v === null || $v === '' ? 5.0 : (float) $v;
+    }
+
+    /** Whether quotations offer a market drop-down (off = the Standard price only). */
+    public static function quoteChoice(): bool
+    {
+        return (string) (PricingRepository::settings()['market_quote_choice'] ?? '0') === '1';
+    }
+
+    /** @return array<string, array{price_pct: ?float, margin_pct: ?float}> one scope's own values per market */
+    public static function overrides(string $scope, int $id): array
+    {
+        $key = "ov|{$scope}|{$id}";
+        if (!isset(self::$cache[$key])) {
+            $stmt = Database::connection()->prepare('SELECT market, price_pct, margin_pct FROM destination_market_overrides WHERE scope = :s AND scope_id = :i');
+            $stmt->execute(['s' => $scope, 'i' => $id]);
+            $out = [];
+            foreach ($stmt->fetchAll() as $r) {
+                $out[(string) $r['market']] = ['price_pct' => $r['price_pct'] !== null ? (float) $r['price_pct'] : null, 'margin_pct' => $r['margin_pct'] !== null ? (float) $r['margin_pct'] : null];
+            }
+            self::$cache[$key] = $out;
+        }
+        return self::$cache[$key];
+    }
+
+    /** The main category a product's category belongs to (D-435: a sub-category follows its main category). */
+    private static function mainCategoryId(?int $categoryId): ?int
+    {
+        if ($categoryId === null) {
+            return null;
+        }
+        $stmt = Database::connection()->prepare('SELECT parent_id FROM product_categories WHERE id = :id');
+        $stmt->execute(['id' => $categoryId]);
+        $parent = $stmt->fetchColumn();
+        return $parent !== false && $parent !== null ? (int) $parent : $categoryId;
+    }
+
+    /**
+     * The % and margin a market uses for a product: product → category → company; from = where each came from.
+     *
+     * @return array{price_pct: float, margin_pct: ?float, price_from: string, margin_from: string}
+     */
+    public static function rule(string $market, ?int $productId, ?int $categoryId): array
+    {
+        $company = self::markets()[$market] ?? self::markets()[self::STANDARD] ?? ['price_pct' => 0, 'margin_pct' => null];
+        $price = (float) $company['price_pct'];
+        $margin = $company['margin_pct'] !== null ? (float) $company['margin_pct'] : null;
+        $pf = 'company';
+        $mf = 'company';
+        if ($market === self::STANDARD) {
+            return ['price_pct' => 0.0, 'margin_pct' => null, 'price_from' => 'company', 'margin_from' => 'company'];
+        }
+        $main = self::mainCategoryId($categoryId);
+        foreach ([['category', $main], ['product', $productId]] as [$scope, $id]) {
+            if ($id === null) {
+                continue;
+            }
+            $o = self::overrides($scope, (int) $id)[$market] ?? null;
+            if ($o !== null && $o['price_pct'] !== null) {
+                $price = $o['price_pct'];
+                $pf = $scope;
+            }
+            if ($o !== null && $o['margin_pct'] !== null) {
+                $margin = $o['margin_pct'];
+                $mf = $scope;
+            }
+        }
+        return ['price_pct' => $price, 'margin_pct' => $margin, 'price_from' => $pf, 'margin_from' => $mf];
+    }
+
+    /**
+     * Applies a market to unrounded Standard prices (pure maths, the same on both stacks).
+     * $raw: cost, minimum, staff_floor, staff_quote, floor, quote (the seller's lowest and quote).
+     * Each price = max(market minimum, Standard price × (1 + %)); market minimum = cost ÷ (1 − margin) (empty margin = the Standard minimum).
+     *
+     * @param array{cost: float, minimum: float, staff_floor: float, staff_quote: float, floor: float, quote: float} $raw
+     * @return array{minimum: float, staff_floor: float, staff_quote: float, floor: float, quote: float, held: array<string,bool>}
+     */
+    public static function apply(array $raw, float $pricePct, ?float $marginPct): array
+    {
+        $min = $marginPct !== null ? $raw['cost'] / (1 - $marginPct / 100) : $raw['minimum'];
+        $out = ['minimum' => PricingEngine::round2($min), 'held' => []];
+        foreach (['staff_floor', 'staff_quote', 'floor', 'quote'] as $k) {
+            $moved = $raw[$k] * (1 + $pricePct / 100);
+            $out['held'][$k] = $moved < $min - 0.000001;
+            $out[$k] = PricingEngine::round2(max($moved, $min));
+        }
+        return $out;
+    }
+
+    /** "+10%" / "0%" / "−5%". */
+    public static function pctLabel(float $pct): string
+    {
+        $t = rtrim(rtrim(number_format(abs($pct), 2, '.', ''), '0'), '.');
+        return ($pct > 0 ? '+' : ($pct < 0 ? '−' : '')) . $t . '%';
+    }
+
+    /**
+     * Validates one row of market values (company, category or product). Empty = the level above (company: 0 / Standard margin).
+     *
+     * @return ?string the refusal, or null
+     */
+    public static function validate(?string $price, ?string $margin, string $label): ?string
+    {
+        if ($price !== null && $price !== '' && (!is_numeric($price) || (float) $price < -50 || (float) $price > 50)) {
+            return "{$label}: the price % must be between −50 and +50, or empty.";
+        }
+        if ($margin !== null && $margin !== '') {
+            $low = self::lowestMargin();
+            if (!is_numeric($margin) || (float) $margin >= 100 || (float) $margin < $low) {
+                return "{$label}: the margin must be at least the lowest margin allowed (" . rtrim(rtrim(number_format($low, 2, '.', ''), '0'), '.') . '%) and below 100 %, or empty.';
+            }
+        }
+        return null;
+    }
+}

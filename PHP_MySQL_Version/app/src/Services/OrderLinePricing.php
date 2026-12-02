@@ -102,7 +102,9 @@ final class OrderLinePricing
         $ctx = ['associate' => null, 'level' => null, 'key' => 'staff', 'label' => 'Staff', 'ladder_count' => null, 'included_pct' => null,
             'usd' => strtoupper((string) ($order['currency_code'] ?? '')) === 'USD',
             // D-342: once the Quotation is approved, prices are worked out at the rate fixed then — never today's.
-            'fixed_fx' => PriceLock::fixedRate($order)];
+            'fixed_fx' => PriceLock::fixedRate($order),
+            // D-441: the order's destination market (from its country of destination; a line may have its own).
+            'market' => DestinationMarkets::forCountry($order['country_of_destination'] ?? null)];
         $client = !empty($order['client_id']) ? ClientRepository::find((int) $order['client_id']) : null;
         if ($client === null || empty($client['associate_id'])) {
             return $ctx;
@@ -196,10 +198,26 @@ final class OrderLinePricing
             $floor = $a['floor'];
             $quote = $a['quote'];
         }
+        // D-441 (2 Dec 2026): the destination market moves the prices by its % but never below ITS minimum price
+        // (cost ÷ (1 − the market's margin)); Standard leaves them as they are.
+        $minimum = $b['minimum'];
+        $staffFloor = $b['staff_floor'];
+        $staffQuote = $b['staff_quote'];
+        $market = (string) ($ctx['market'] ?? DestinationMarkets::STANDARD);
+        $mRule = ['price_pct' => 0.0, 'margin_pct' => null];
+        if ($market !== DestinationMarkets::STANDARD) {
+            $mRule = DestinationMarkets::rule($market, (int) $product['id'], ProductSpecs::categoryIdFor($product));
+            $m = DestinationMarkets::apply(['cost' => (float) $b['raw']['cost'], 'minimum' => (float) $b['raw']['minimum'],
+                'staff_floor' => (float) $b['raw']['staff_floor'], 'staff_quote' => (float) $b['raw']['staff_floor'] * (1 + (float) $b['raw']['buffer_pct'] / 100),
+                'floor' => (float) $floor, 'quote' => (float) $quote], (float) $mRule['price_pct'], $mRule['margin_pct']);
+            [$minimum, $staffFloor, $staffQuote, $floor, $quote] = [$m['minimum'], $m['staff_floor'], $m['staff_quote'], $m['floor'], $m['quote']];
+        }
         return [
-            'cost' => $b['cost'], 'minimum' => $b['minimum'], 'reserve' => $b['reserve'],
-            'staff_floor' => $b['staff_floor'], 'staff_quote' => $b['staff_quote'],
+            'cost' => $b['cost'], 'minimum' => $minimum, 'reserve' => $b['reserve'],
+            'staff_floor' => $staffFloor, 'staff_quote' => $staffQuote,
             'floor' => $floor, 'quote' => $quote,
+            'market' => $market, 'market_pct' => (float) $mRule['price_pct'], 'market_margin_pct' => $mRule['margin_pct'],
+            'standard_quote' => $market !== DestinationMarkets::STANDARD ? ($ctx['level'] !== null ? $a['quote'] : $b['staff_quote']) : $quote,
             'sold_by' => $ctx['key'], 'sold_by_label' => $ctx['label'],
             'associate_id' => $ctx['associate'] !== null ? (int) $ctx['associate']['id'] : null,
             'level_id' => $ctx['level'] !== null ? (int) $ctx['level']['id'] : null,
@@ -569,6 +587,19 @@ final class OrderLinePricing
         return 'Priced at ₹' . number_format((float) $line['priced_fx_rate'], 2) . ' per USD on ' . date('j M Y', (int) strtotime((string) $line['priced_at']));
     }
 
+    /**
+     * D-441: a line's own destination market (chosen on the quotation or switched at approval, market_choice) replaces the
+     * order's. market_code / market_price_pct only RECORD what was used (like D-374) and are never read back here.
+     */
+    public static function lineContext(array $line, array $ctx): array
+    {
+        $own = (string) ($line['market_choice'] ?? '');
+        if ($own !== '' && isset(DestinationMarkets::markets()[$own])) {
+            $ctx['market'] = $own;
+        }
+        return $ctx;
+    }
+
     public static function checkLine(array $line, array $ctx, ?array $product = null): array
     {
         $out = ['status' => self::UNCHECKED, 'figures' => null, 'fixed' => false, 'note' => null, 'approval' => null,
@@ -588,7 +619,7 @@ final class OrderLinePricing
         } else {
             $product ??= ProductRepository::find((int) $line['catalog_product_id']);
             $t = self::lineSize($line)[2];
-            $figures = $product !== null ? self::liveFigures($product, $ctx, self::lineSelection($line), $t !== null ? $t * 10 : null) : ['missing' => 'The product is no longer in Products.'];
+            $figures = $product !== null ? self::liveFigures($product, self::lineContext($line, $ctx), self::lineSelection($line), $t !== null ? $t * 10 : null) : ['missing' => 'The product is no longer in Products.'];
         }
         if (self::approvalHolds($line)) {
             $out['approval'] = [
@@ -927,6 +958,12 @@ final class OrderLinePricing
             $__order = OrderRepository::find($orderId);
             if ($__order !== null && !PriceLock::isFixed($__order)) {
                 OrderProductRepository::setPricedRate($lineId, FxRateService::rate());
+                // D-441: and the destination market, its % and margin in use (recorded like D-374; never read back for a calculation).
+                $__ctx = self::lineContext($line, self::context($__order));
+                $__p = !empty($line['catalog_product_id']) ? ProductRepository::find((int) $line['catalog_product_id']) : null;
+                $__r = $__ctx['market'] === DestinationMarkets::STANDARD || $__p === null ? ['price_pct' => 0.0, 'margin_pct' => null]
+                    : DestinationMarkets::rule($__ctx['market'], (int) $__p['id'], ProductSpecs::categoryIdFor($__p));
+                OrderProductRepository::setMarket($lineId, $__ctx['market'], (float) $__r['price_pct'], $__r['margin_pct']);
                 $line = OrderProductRepository::find($lineId) ?? $line;
             }
         }
