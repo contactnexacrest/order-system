@@ -84,6 +84,14 @@ buyer for these charges. Take it through [Document Review &
 Approval](./13-document-review-approval.md): 9d is refused until the Debit
 Note is approved (buyer e-mails held) or sent (buyer e-mails sent).
 
+**Insurance on a CIF order is required at 9a (QA Round 11, 2 Dec 2026).**
+The box starts with the order's calculated insurance (D-402) — change it to
+the premium the insurer actually charged. It cannot be saved empty on a CIF
+order ("Enter the insurance amount for this CIF order (0 if there is no
+insurance) — the Freight Debit Note bills it to the buyer"). Type 0 if there
+really is no insurance: a typed 0 is kept as 0 and a later freight change no
+longer recalculates it (D-405), on both versions of the app.
+
 **What the Debit Note says (D-406, 22 Nov 2026).** Order Reference shows
 the **Freight Forwarder** you picked. The Insurance row's remark names the
 cover on a CIF order (e.g. *ICC (A) incl. breakage, 110% of CIF value —

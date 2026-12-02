@@ -2343,6 +2343,38 @@ chapter" when nothing was removed; a double "Lock all" no longer gives an error 
 is told "You do not work in the … division — ask an administrator to add you (Admin › Divisions)" (only a module switched off
 everywhere says "not in use here"); downloading the Import PO marks it generated only for `manage_purchasing` holders.
 
+**QA Round 11 fixes (2 Dec 2026, both stacks, Standard and Kanban).** *Step 9a on a CIF order:* the insurance box starts with
+`orders.indicative_insurance_amount`, is required (`saveFreightTerms` refuses an empty value: "Enter the insurance amount for this
+CIF order (0 if there is no insurance) — the Freight Debit Note bills it to the buyer (D-402).") and a typed 0 is kept as 0 on PHP
+too (R11-N03 / N17). *Incentive lock:* `order_cost_entries.description` is TEXT (migration 2026-12-02i), so a long associate
+commission description no longer stops "Lock all ready" (R11-N06). *Purchase limit not worked out:* D-448. *CAFIN:* D-449 —
+`ReviewWorkflowService::NO_REVIEW_TYPES = ['CAFIN']`; `assignReviewers` refuses it, it is left out of the order page's waiting
+list and of My Review Queue / the review count (`document_types.code <> 'CAFIN'`), and the Assign Reviewers form is a note.
+*My tasks:* "Approve the award" (and other `/procurement` tasks) show only with `manage_purchasing` / `approve_purchases`, and an
+approval task only to someone whose `PurchasingService::approvalRefusal()` is empty for that award (R11-N12). *Brand managers
+(D-432):* the Incentive & Commission Register, the person statement and the owed / to-pay reports list only their brand's
+associates (`AssociateBrands::associateIds()`; another brand's `associate_id` → 404 "Not found."), and the Agreements register
+and its associate drop-down only their brand's associate agreements (R11-N18). *Order lock:* `POST /orders/{id}/destination-kept`
+is behind the order lock, and `DestinationCheck::keep` refuses an order that is not active or whose BL shows the quoted
+destination (R11-N04). *Links:* "Prices by destination market" has the report gate `destination_markets`; "Download filled"
+(associate agreement) shows only with Manage associates + Manage associate rules (R11-N07). *SOP guide files:* `GET
+/sop-guides/{file}` (`SopController::guide` / `sopController.guide`, logged in + the SOP library visible to the person) serves
+only `.pdf` / `.docx` files from `<stack>/docs/guides`; the SOP's `./guides/` links point there (R11-N11). *Messages:* the
+commission level error names the highest % setting (D-442, R11-N05); the Value-price notice says "change the payment terms with a
+Payment Terms Amendment (balance before shipment, or an LC)" with a link to the order's Amendments page (R11-N08); "Your approval
+limit as <designation>" leaves out "as" with no designation (R11-N10); a file sent under the wrong field name gets Node's wording
+"We could not accept that file…" on PHP too (`FileUploadService::missingFileMessage`, R11-N13). *Rounding:* Node CBM / weight /
+prices use `round2()` (R11-N16). *Amount limits (R10-N03):* order expenses, cost entries and product misc charges refuse more than
+999,999,999,999.99 ("The amount is too large — the most allowed is 999,999,999,999.99."). *Browser checks (R11-N15, R10-N07):*
+`app.js` `fieldError()` reads `data-min-value` ("Enter 0 or more." / "This must be at least x.") next to `data-max-value` /
+`data-max-decimals`, and shows a plain message beside a number box for the browser's own checks (bad input, below min, above
+max, step: "Enter a whole number." / "Use at most N decimals.") instead of the browser bubble; the money fields of product
+configure / edit price / CHA and transport / forms of stone / category price rules / commission levels carry these attributes.
+*Migration check script:* starts with `SET NAMES utf8mb4` and checks table names through information_schema only, so it runs on a
+database that still needs the 2 Dec migrations (R11-N01 / N02). Found not to be defects: the ≈50 "icon-only buttons" on the
+order page are text buttons inside locked step cards the crawler forced open (the app closes them again, so the browser reports
+their text as empty); the 392 / 379 crawl "exceptions" are CSV downloads.
+
 **Insurance cover and "Estimated total CIF / CFR value" on the Quotation and PI (D-403, D-404, 21 Nov 2026, each confirmed
 twice).** PDF and Word, both stacks. CIF: the Shipping / Commercial terms row Insurance reads "<cover wording>, 110% of CIF
 value — arranged by seller; actual premium billed by Debit Note." (`insurance_cover_text`; was "Seller arranges — cost included in

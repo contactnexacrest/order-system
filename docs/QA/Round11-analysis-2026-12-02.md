@@ -1,6 +1,6 @@
 # QA Round 11 (commit 1d6ba0fd) — analysis and recommended fixes
 
-Analysed 2 Dec 2026 against the decisions register and the code as it is now (HEAD after 1d6ba0fd). Nothing fixed yet.
+Analysed 2 Dec 2026 against the decisions register and the code as it is now (HEAD after 1d6ba0fd). **Fixed the same day** (owner: "yes to all recommendations") — see section F for the status of every item.
 Source: QA_Round11_1d6ba0fd.zip (FIX_BRIEF.md, R11_Test_Report.xlsx, OWNER_QUESTIONS.md, results/).
 
 ## A. Already fixed after the QA commit (today)
@@ -69,3 +69,27 @@ Source: QA_Round11_1d6ba0fd.zip (FIX_BRIEF.md, R11_Test_Report.xlsx, OWNER_QUEST
 | Q4 | Real MySQL 5.7.44 run | Information only — the next QA session should start on the "order-system" environment. |
 | Q5 | R9-N01 definition lost | Send the Round 10 FIX_BRIEF.md if you still have it; otherwise close it. |
 | Q6 | D-440 worked example | Not for the owner — handled in section B. |
+
+## F. Status after the fixes (2 Dec 2026, both stacks, Standard and Kanban; tests written, not run — owner's instruction)
+
+| Item | Status | Commit |
+|---|---|---|
+| Section B stale tests | Updated: D245 example 2 (per-role split to be recomputed at the test run), PricingSetup (one associate lowest 1,355.26), ladder saves send the current minimum and B8 expects the D-442 message, 12 routes added to qa-inventory.json, seed 10 → 11, report access 24 → 25, e2e paths and /products?status=all. DevServerBanner / BackupFacility: QA-machine environment, no change. | d0d2b8c2 |
+| R11-N01 / N02 | Fixed — check script: SET NAMES utf8mb4; table names through information_schema only; data checks in a second query | d9247c1c |
+| R11-N06 | Fixed — `order_cost_entries.description` TEXT (migration 2026-12-02i, check row) | 93884e36 |
+| R11-N09 | Fixed — D-448 | 8c6d9369, a9c65d42 |
+| R11-N03 / N17, R10-N02 | Fixed — 9a insurance pre-filled and required on CIF; typed 0 kept on PHP | dec74850 |
+| R11-N12 | Fixed — My tasks approver list | bc0fe770 |
+| R11-N14 | Fixed — D-449 | edd83315 |
+| R11-N18 | Fixed — brand scoping of incentive reports and Agreements | 546e240a |
+| R11-N04 / N05 / N07 / N10 | Fixed | a124fe15 |
+| R11-N08 / N13 / N16 | Fixed | 64d0002a |
+| R11-N11, R10-N09 | Fixed — `/sop-guides/{file}`; Full report link only for a client in scope | 197de069 |
+| R10-N03 | Fixed — amount limit with a plain message | 5824329d |
+| R11-N15, R10-N07 | Fixed — app.js `data-min-value` and plain number-box messages | 5cfd2d64 |
+| R10-N04 | Already fixed in Round 10 (Getting Started shows the SOP link as plain text while the library is off) | — |
+| Crawl "icon-only buttons" | Not a defect — they are text buttons ("Generate PI Form Link", "Save Shipping Bill" …) inside locked step cards; the crawler forced every card open, the app closes locked cards again, and the browser then reports their text as empty. A user never sees them. | — |
+| Crawl "exceptions" | Not a defect — CSV downloads | — |
+| R9-N01 | Closed (definition lost; owner, Q5) | — |
+| Q1 → D-447 | **Not built yet** — needs one more owner answer: how a USD minimum becomes a EUR / GBP order's figure (see the review pack) | — |
+
