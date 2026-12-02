@@ -127,7 +127,7 @@ describe('Client duplicate (90-item backlog Phase 6)', () => {
     const source = await createSourceClient();
 
     const res = fakeRes();
-    await clientsController.duplicateStore(fakeReq({
+    await clientsController.duplicateStore(fakeReq({country_of_destination: 'United Kingdom', 
       company_legal_name: source.company_legal_name,
       billing_address_line1: '2 New Road', billing_city: 'Testville', billing_country: 'United Kingdom',
       consignee_same_as_buyer: '1',
@@ -146,7 +146,7 @@ describe('Client duplicate (90-item backlog Phase 6)', () => {
 
   it('duplicateStore 404s for a missing client', async () => {
     const res = fakeRes();
-    await clientsController.duplicateStore(fakeReq({ company_legal_name: 'X', billing_address_line1: 'Y', billing_city: 'Y', billing_country: 'Y' }, { id: '999999999' }), res);
+    await clientsController.duplicateStore(fakeReq({country_of_destination: 'United Kingdom',  company_legal_name: 'X', billing_address_line1: 'Y', billing_city: 'Y', billing_country: 'Y' }, { id: '999999999' }), res);
     expect(res.statusCode).toBe(404);
   });
 
@@ -155,7 +155,7 @@ describe('Client duplicate (90-item backlog Phase 6)', () => {
     const countBefore = (await db.queryOne('SELECT COUNT(*) AS c FROM clients')).c;
 
     const res = fakeRes();
-    await clientsController.duplicateStore(fakeReq({ company_legal_name: '', billing_address_line1: '', billing_city: '', billing_country: '' }, { id: String(source.id) }), res);
+    await clientsController.duplicateStore(fakeReq({country_of_destination: 'United Kingdom',  company_legal_name: '', billing_address_line1: '', billing_city: '', billing_country: '' }, { id: String(source.id) }), res);
 
     const countAfter = (await db.queryOne('SELECT COUNT(*) AS c FROM clients')).c;
     expect(countAfter).toBe(countBefore);
@@ -164,7 +164,7 @@ describe('Client duplicate (90-item backlog Phase 6)', () => {
   it('findDuplicatesOf returns every client duplicated from it', async () => {
     const source = await createSourceClient();
     const res = fakeRes();
-    await clientsController.duplicateStore(fakeReq({
+    await clientsController.duplicateStore(fakeReq({country_of_destination: 'United Kingdom', 
       company_legal_name: 'Acme Exports (Branch 2)',
       billing_address_line1: source.billing_address_line1, billing_city: source.billing_city, billing_country: source.billing_country,
       consignee_same_as_buyer: '1',
@@ -180,7 +180,7 @@ describe('Client duplicate (90-item backlog Phase 6)', () => {
   it('show page links both directions of the duplicate relationship', async () => {
     const source = await createSourceClient();
     const createRes = fakeRes();
-    await clientsController.duplicateStore(fakeReq({
+    await clientsController.duplicateStore(fakeReq({country_of_destination: 'United Kingdom', 
       company_legal_name: 'Acme Exports (Branch 3)',
       billing_address_line1: source.billing_address_line1, billing_city: source.billing_city, billing_country: source.billing_country,
       consignee_same_as_buyer: '1',

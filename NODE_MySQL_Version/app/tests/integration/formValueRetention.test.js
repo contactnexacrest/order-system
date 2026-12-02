@@ -63,7 +63,7 @@ describe('Form value retention on validation failure (Batch 3 #4)', () => {
     const formPage = await agent.get('/clients/create');
     const csrf = extractCsrf(formPage.text);
 
-    const storeRes = await agent.post('/clients').type('form').send({
+    const storeRes = await agent.post('/clients').type('form').send({country_of_destination: 'United Kingdom', 
       _csrf: csrf,
       company_legal_name: '',
       billing_address_line1: '',
@@ -81,7 +81,7 @@ describe('Form value retention on validation failure (Batch 3 #4)', () => {
     const formPage = await agent.get('/clients/create');
     const csrf = extractCsrf(formPage.text);
 
-    await agent.post('/clients').type('form').send({
+    await agent.post('/clients').type('form').send({country_of_destination: 'United Kingdom', 
       _csrf: csrf,
       company_legal_name: '',
       billing_address_line1: '',

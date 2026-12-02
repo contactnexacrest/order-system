@@ -69,7 +69,7 @@ describe('Client billing address from its parts (D-346)', () => {
   });
 
   it('stores the composed address when a new client is created with the parts', async () => {
-    const res = await post('/clients', {
+    const res = await post('/clients', {country_of_destination: 'United Kingdom', 
       company_legal_name: 'D-346 Composed Address Ltd',
       billing_address_line1: '1 Test Street',
       billing_address_line2: 'Unit 4',
@@ -88,7 +88,7 @@ describe('Client billing address from its parts (D-346)', () => {
 
   it('recomposes the address from the parts on edit', async () => {
     const clientId = await createTestClient();
-    await post(`/clients/${clientId}/update`, {
+    await post(`/clients/${clientId}/update`, {country_of_destination: 'United Kingdom', 
       company_legal_name: 'Jest Test Buyer Ltd',
       billing_address_line1: '9 New Road',
       billing_city: 'Leeds',

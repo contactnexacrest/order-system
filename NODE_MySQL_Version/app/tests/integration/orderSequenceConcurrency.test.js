@@ -48,7 +48,7 @@ describe('Order sequence-number race under concurrent creation (QA-5 CONC-03)', 
     const clientRes = await agent
       .post('/clients')
       .type('form')
-      .send({
+      .send({country_of_destination: 'United Kingdom', 
         _csrf: clientCsrf,
         company_legal_name: 'CONC-03 Regression Test Buyer Ltd',
         billing_address_line1: '1 Race Condition Ave',
