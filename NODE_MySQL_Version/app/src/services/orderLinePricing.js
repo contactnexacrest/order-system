@@ -849,7 +849,89 @@ async function approvalView(orderId, lineId) {
       associate: assoc,
     };
   }
+  // D-441 (2 Dec 2026, mockup B6): a cheaper destination market whose range holds the asked price, and what the
+  // price costs each person (the approval page is MD / ED only, so the purchase limit is shown here).
+  if (f && view.effect !== null) {
+    view.switch = await switchCandidate(line, ctx, Number(line.unit_price));
+    view.loss = lossBox(view, f);
+  }
   return view;
+}
+
+/**
+ * D-441: the highest of the cheaper destination markets whose lowest price is at or below the asked price (and above
+ * its minimum), or null. Switching to it prices the line from that market.
+ */
+async function switchCandidate(line, ctx, price) {
+  const product = line.catalog_product_id ? await require('../repositories/productRepository').find(Number(line.catalog_product_id)) : null;
+  if (!product) return null;
+  const dm = require('./destinationMarkets');
+  const all = await dm.markets();
+  const current = String((await lineContext(line, ctx)).market || dm.STANDARD);
+  const sort = Number((all[current] || {}).sort_order || 0);
+  const t = lineSize(line)[2];
+  for (const [code, m] of Object.entries(all)) { // highest first
+    if (Number(m.sort_order) >= sort) continue;
+    const f = await liveFigures(product, { ...ctx, market: code }, lineSelection(line), t !== null ? t * 10 : null);
+    if (f.missing !== undefined) return null;
+    if (price + 0.000001 >= Number(f.floor) && price + 0.000001 >= Number(f.minimum)) {
+      return { code, name: String(m.name), pct: Number(f.market_pct), margin_pct: f.market_margin_pct,
+        floor: Number(f.floor), quote: Number(f.quote), minimum: Number(f.minimum) };
+    }
+  }
+  return null;
+}
+
+/**
+ * D-441 (point 4): "If you approve this price" — commission, team-incentive reserve, company profit and the purchase
+ * limit at the normal price and at the asked price (with the switch when there is one), per line, USD; limit ₹ per unit.
+ */
+function lossBox(view, f) {
+  const { line, ctx, effect: e } = view;
+  const qty = line.quantity !== null && line.quantity !== undefined ? Number(line.quantity) : 1;
+  const price = Number(line.unit_price);
+  const normal = Number(f.quote);
+  const sw = view.switch || null;
+  const rate = ctx.level && (ctx.level.kind || 'pct') === 'pct' ? Number(ctx.level.value) : null;
+  const commNormal = rate !== null ? normal * rate / 100 * qty : 0;
+  const commAsked = rate === null ? 0 : (sw ? price * rate / 100 * qty : Number((e.associate && e.associate.after_line) ?? 0));
+  const reserveNormal = Number(e.reserve_line ?? e.reserve_per_unit * qty);
+  const reserveAsked = sw ? reserveNormal : Number(e.after_line ?? (e.reserve_per_unit - e.cut_per_unit) * qty);
+  const cost = Number(f.cost);
+  const profit = (p, comm, res) => (p - cost) * qty - comm - res;
+  const margin = sw ? (sw.margin_pct ?? Number(f.margin_pct)) : (f.market_margin_pct ?? Number(f.margin_pct));
+  const fx = Number(f.fx_rate || 0);
+  const other = fx > 0 && f.supplier_inr !== null && f.supplier_inr !== undefined ? cost - Number(f.supplier_inr) / fx : 0;
+  const limitInr = fx > 0 ? Math.max(0, (price * (1 - Number(margin) / 100) - other) * fx) : null;
+  return {
+    normal_price: normal, asked_price: price, switched: !!sw, qty,
+    commission: rate !== null ? [round2(commNormal), round2(commAsked)] : null,
+    reserve: [round2(reserveNormal), round2(reserveAsked)],
+    profit: [round2(profit(normal, commNormal, reserveNormal)), round2(profit(price, commAsked, reserveAsked))],
+    supplier_inr: f.supplier_inr !== null && f.supplier_inr !== undefined ? Number(f.supplier_inr) : null,
+    limit_inr: limitInr !== null ? round2(limitInr) : null, limit_margin: Number(margin),
+  };
+}
+
+/**
+ * D-441 (point 3): the approver switches a line to a cheaper destination market whose range holds its price; the
+ * line is then priced from that market (order_products.market_choice) and needs no approval. Null on success.
+ */
+async function switchMarket(orderId, lineId, userId, market, reason) {
+  reason = String(reason ?? '').trim();
+  if ([...reason].length < 10 || [...reason].length > 500) return 'Give a reason of at least 10 characters for switching the market.';
+  const view = await approvalView(orderId, lineId);
+  if (!view) return 'Order line not found.';
+  const sw = view.switch || null;
+  if (!sw || sw.code !== String(market)) return 'No cheaper destination market holds this price — approve it below the lowest price instead, or raise the price.';
+  const line = view.line;
+  const dm = require('./destinationMarkets');
+  const fromName = await dm.name(String((await lineContext(line, view.ctx)).market || dm.STANDARD));
+  await db.execute('UPDATE order_products SET market_choice = :m, price_approval_requested_at = NULL, price_approval_requested_by = NULL WHERE id = :id', { m: sw.code, id: lineId });
+  await require('../repositories/orderProductRepository').setMarket(lineId, sw.code, sw.pct, sw.margin_pct);
+  await auditLog(userId, 'LINE_MARKET_SWITCHED', 'order_products', lineId, 'market_choice', fromName, sw.name,
+    `Order line ${Number(line.line_no)}: USD ${require('../helpers/money').format2(line.unit_price)} priced from the ${sw.name} market — reason: ${reason}`);
+  return null;
 }
 
 /** The MD approves a line's price. Null on success, else the refusal text. */
@@ -1029,7 +1111,7 @@ async function clientKeys(clients) {
 }
 
 module.exports = {
-  lineContext,
+  lineContext, switchCandidate, switchMarket,
   OK, BELOW, BELOW_MINIMUM, NO_PRICE, APPROVED, UNCHECKED, NEEDS_SIZE, BLOCKING,
   CBM_CALCULATED, APPROVABLE, annexureSizeMessage, cbmCalculatedReason,
   weightPerCbm, lineSize, optionThicknessMm, syncThickness, conversionFor, scaleFigures, optionChips, summary, totals,

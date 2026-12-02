@@ -1263,6 +1263,18 @@ async function approveLinePrice(req, res) {
   const lineId = parseInt(req.params.productId, 10);
   const orderLinePricing = require('../services/orderLinePricing');
   const refuse = (req.body.decision || 'approve') === 'refuse';
+  // D-441: "Switch line N to the <market> market" instead of approving below the lowest price.
+  if (!refuse && String(req.body.how || '') === 'switch') {
+    const err = await orderLinePricing.switchMarket(orderId, lineId, req.user.id, String(req.body.switch_market || ''), String(req.body.reason || ''));
+    if (err !== null) {
+      flash.set(req, 'error', err);
+      res.redirect(`/orders/${orderId}/products/${lineId}/price-approval`);
+      return;
+    }
+    flash.set(req, 'success', 'Line priced from the cheaper destination market — it no longer keeps the Proforma Invoice back.');
+    res.redirect(`/orders/${orderId}#price-check`);
+    return;
+  }
   const error = refuse
     ? await orderLinePricing.refuse(orderId, lineId, req.user.id, req.body.reason)
     : await orderLinePricing.approve(orderId, lineId, req.user.id, req.body.reason);

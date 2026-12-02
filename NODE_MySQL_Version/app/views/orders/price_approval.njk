@@ -47,6 +47,27 @@
     {% elif check.status == 'below' or check.status == 'no_price' or check.status == 'cbm_calculated' %}
       <form method="post" action="/orders/{{ order.id }}/products/{{ line.id }}/price-approval">
         <input type="hidden" name="_csrf" value="{{ csrfToken }}">
+        {# D-441 (mockup B6) #}
+        {% set sw = switch %}{% set l = loss %}
+        {% if sw %}
+          <fieldset data-market-switch><legend>How to approve</legend>
+            <label class="checkbox-label"><input type="radio" name="how" value="switch" checked> <b>Switch line {{ line.line_no }} to the {{ sw.name }} market</b> — its range (lowest {{ sw.floor | money }} · quote {{ sw.quote | money }} · minimum {{ sw.minimum | money }}) holds the asked {{ line.unit_price | money }}; commission and team incentive are then worked out from that market.</label>
+            <input type="hidden" name="switch_market" value="{{ sw.code }}">
+            <label class="checkbox-label"><input type="radio" name="how" value="approve"> Keep this market and approve below the lowest price (D-440: the difference comes out of the commission on this line)</label>
+            <p class="help-line">A cheaper market goes with the grade / selection actually shipped — set it in the line's specification so the documents state it as shipped (D-441).</p>
+          </fieldset>
+        {% endif %}
+        {% if l %}
+          <table class="list" data-loss-box>
+            <caption><b>If you approve this price</b> <small class="muted">(line {{ line.line_no }}, USD)</small></caption>
+            <tr><th></th><th class="num">At the normal price ({{ l.normal_price | money }})</th><th class="num">At {{ l.asked_price | money }}{{ (' (' + sw.name + ')') if l.switched else '' }}</th><th class="num">Difference</th></tr>
+            {% if l.commission %}<tr><td>Associate commission</td><td class="num">{{ l.commission[0] | money }}</td><td class="num">{{ l.commission[1] | money }}</td><td class="num">{{ (l.commission[1] - l.commission[0]) | money }}</td></tr>{% endif %}
+            <tr><td>Team incentive reserve</td><td class="num">{{ l.reserve[0] | money }}</td><td class="num">{{ l.reserve[1] | money }}</td><td class="num">{{ (l.reserve[1] - l.reserve[0]) | money }}</td></tr>
+            <tr><td>Company profit</td><td class="num">{{ l.profit[0] | money }}</td><td class="num">{{ l.profit[1] | money }}</td><td class="num">{{ (l.profit[1] - l.profit[0]) | money }}</td></tr>
+            {% if l.limit_inr !== null %}<tr><td>Purchase limit <small class="muted">(₹ per unit; MD / ED only)</small></td><td class="num">{{ ('₹' + (l.supplier_inr | inr) + ' normal') if l.supplier_inr !== null else '—' }}</td><td class="num">₹{{ l.limit_inr | inr }}</td><td class="num small">keeps the {{ pricingFmt.trim(l.limit_margin) }}% margin</td></tr>{% endif %}
+          </table>
+          <p class="help-line">Each person sees only their own line: the associate his commission, staff their incentive share. Procurement does not see the limit — only "above the limit" if it buys above it.</p>
+        {% endif %}
         <label>Reason *<textarea name="reason" rows="2" required minlength="10" maxlength="500" placeholder="e.g. Second container for a repeat buyer; matched a competitor offer"></textarea></label>
         <p class="notice notice-warning">
           {% if check.status == 'no_price' %}
