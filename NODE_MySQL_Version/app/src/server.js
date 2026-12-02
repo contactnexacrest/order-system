@@ -355,6 +355,7 @@ njkEnv.addGlobal('docPendingActions', (documents, mailSendingEnabled) => {
       continue;
     }
     seen.add(doc.document_type_code);
+    if (require('./services/reviewWorkflowService').NO_REVIEW_TYPES.includes(doc.document_type_code)) continue; // D-449 (QA R11-N14)
     const label = `${doc.document_type_code} ${doc.document_reference || ''}`;
     if (doc.status === 'draft') {
       items.push(`${label} — generated, no reviewer assigned yet`);

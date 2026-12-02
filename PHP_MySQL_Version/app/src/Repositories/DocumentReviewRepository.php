@@ -57,6 +57,7 @@ final class DocumentReviewRepository
             'SELECT dr.*, d.order_id, d.document_reference, d.revision_number, dt.code AS document_type_code, dt.name AS document_type_name
              FROM document_reviews dr
              JOIN documents d ON d.id = dr.document_id
+             JOIN document_types dtc ON dtc.id = d.document_type_id AND dtc.code <> \'CAFIN\' -- D-449
              JOIN document_types dt ON dt.id = d.document_type_id
              WHERE dr.reviewer_id = :reviewer_id AND dr.status = \'pending\' AND d.status != \'superseded\'
              ORDER BY dr.assigned_at'
@@ -71,6 +72,7 @@ final class DocumentReviewRepository
         $stmt = Database::connection()->prepare(
             'SELECT COUNT(*) FROM document_reviews dr
              JOIN documents d ON d.id = dr.document_id
+             JOIN document_types dtc ON dtc.id = d.document_type_id AND dtc.code <> \'CAFIN\' -- D-449
              WHERE dr.reviewer_id = :reviewer_id AND dr.status = \'pending\' AND d.status != \'superseded\''
         );
         $stmt->execute(['reviewer_id' => $reviewerId]);

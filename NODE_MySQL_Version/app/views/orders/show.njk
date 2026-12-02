@@ -1380,7 +1380,7 @@
             <div class="review-step-body">
               <h3>Assign Reviewers{% if reviews and reviews.length > 0 %}<span class="review-pill info">Assigned</span>{% endif %}</h3>
               {% if not reviews or reviews.length == 0 %}
-                {% if permissions.approve_documents %}{# QA Round 5, R5-20 #}
+                {% if d.document_type_code == 'CAFIN' %}{# D-449 #}<p class="muted small" data-no-review>Internal document — it never goes to the client and needs no review (D-449).</p>{% elif permissions.approve_documents %}{# QA Round 5, R5-20 #}
                 <form method="post" action="/documents/{{ d.id }}/reviewers">
                   <input type="hidden" name="_csrf" value="{{ csrfToken }}">
                   <label>Assign reviewer(s) * (minimum required: {{ d.min_reviewers_default or 1 }})

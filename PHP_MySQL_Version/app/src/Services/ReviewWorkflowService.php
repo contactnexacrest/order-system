@@ -25,11 +25,18 @@ use App\Repositories\UserRepository;
 final class ReviewWorkflowService
 {
     /** @param int[] $reviewerIds */
+    /** D-449 (2 Dec 2026, QA R11-N14): internal documents that are never reviewed (the CAFIN never goes to the client). */
+    public const NO_REVIEW_TYPES = ['CAFIN'];
+    public const NO_REVIEW_MESSAGE = 'The CAFIN is an internal document — it never goes to the client and needs no review (D-449).';
+
     public static function assignReviewers(int $documentId, array $reviewerIds, int $assignedByUserId): void
     {
         $document = DocumentRepository::find($documentId);
         if (!$document) {
             throw new \RuntimeException("Document {$documentId} not found");
+        }
+        if (in_array((string) ($document['document_type_code'] ?? ''), self::NO_REVIEW_TYPES, true)) {
+            throw new \RuntimeException(self::NO_REVIEW_MESSAGE);
         }
         // QA batch 3 DOC-7: a document already sent to the buyer (or superseded)
         // is never pulled back into review — an approved, not-yet-sent one may

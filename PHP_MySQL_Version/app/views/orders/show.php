@@ -961,6 +961,9 @@ $__docAlreadyNote = static function (string $code) use ($latestDocByCode): strin
 $mailSendingOn = \App\Services\EmailDispatchService::mailSendingEnabled();
 $docPendingActions = [];
 foreach ($latestDocByCode as $__code => $__doc) {
+    if (in_array((string) $__code, \App\Services\ReviewWorkflowService::NO_REVIEW_TYPES, true)) {
+        continue; // D-449 (QA R11-N14): the CAFIN is internal and needs no review
+    }
     $__label = htmlspecialchars($__code . ' ' . ($__doc['document_reference'] ?? ''));
     if ($__doc['status'] === 'draft') {
         $docPendingActions[] = $__label . ' — generated, no reviewer assigned yet';
@@ -2075,7 +2078,7 @@ if (PermissionService::can((int) $currentUser['id'], $currentUser['role_id'] !==
             <div class="review-step-body">
               <h3>Assign Reviewers<?php if (!empty($reviews)): ?><span class="review-pill info">Assigned</span><?php endif; ?></h3>
               <?php if (empty($reviews)): ?>
-                <?php if ($canApproveDocuments): // QA Round 5, R5-20 ?>
+                <?php if (in_array($d['document_type_code'], \App\Services\ReviewWorkflowService::NO_REVIEW_TYPES, true)): // D-449 ?><p class="muted small" data-no-review>Internal document — it never goes to the client and needs no review (D-449).</p><?php elseif ($canApproveDocuments): // QA Round 5, R5-20 ?>
                 <form method="post" action="/documents/<?= (int) $d['id'] ?>/reviewers">
                   <?= Csrf::field() ?>
                   <label>Assign reviewer(s) * (minimum required: <?= (int) ($d['min_reviewers_default'] ?? 1) ?>)
