@@ -543,6 +543,40 @@ async function forOrder(orderId) {
  * generated yet — a line below its lowest price, below the minimum price, or with no price
  * set, not approved by the MD — or null when it can.
  */
+/**
+ * D-441 point 4 (2 Dec 2026): how much more the order's goods would have been worth at their normal (quote) prices, in
+ * the order currency — Σ (quote − price) × quantity over lines sold below their quote. 0 when every line is at or above.
+ */
+async function belowQuoteValue(orderId) {
+  let sum = 0;
+  for (const c of Object.values((await forOrder(orderId)).lines)) {
+    const f = c.figures;
+    const l = c.line;
+    if (!f || f.quote === undefined || f.quote === null || l.unit_price === null || l.unit_price === undefined
+      || l.quantity === null || l.quantity === undefined || (l.line_type || 'goods') !== 'goods') continue;
+    sum += Math.max(0, Number(f.quote) - Number(l.unit_price)) * Number(l.quantity);
+  }
+  return round2(sum);
+}
+
+/** D-441 point 4: the associate portal's "This order's price and your commission" rows (lines below their quote). */
+async function associatePriceRows(orderId, detail) {
+  if (!detail || detail.rate === null || detail.rate === undefined) return [];
+  const byNo = {};
+  for (const cl of detail.lines || []) byNo[Number(cl.line_no)] = Number(cl.commission);
+  const rows = [];
+  for (const chk of Object.values((await forOrder(orderId)).lines)) {
+    const ln = chk.line;
+    const f = chk.figures;
+    if (!f || f.quote === undefined || f.quote === null || ln.unit_price === null || ln.unit_price === undefined
+      || Number(ln.unit_price) >= Number(f.quote) - 0.004 || (ln.line_type || 'goods') !== 'goods') continue;
+    const atNormal = Number(f.quote) * Number(ln.quantity) * Number(detail.rate) / 100;
+    const atAgreed = byNo[Number(ln.line_no)] ?? 0;
+    rows.push({ no: Number(ln.line_no), quote: Number(f.quote), price: Number(ln.unit_price), normal: atNormal, agreed: atAgreed, diff: atAgreed - atNormal });
+  }
+  return rows;
+}
+
 async function documentBlockReason(orderId, typeCode) {
   const first = (await forOrder(orderId)).blocking[0];
   if (!first) return null;
@@ -1131,7 +1165,7 @@ async function clientKeys(clients) {
 }
 
 module.exports = {
-  lineContext, switchCandidate, switchMarket, purchaseLimitInr,
+  lineContext, switchCandidate, switchMarket, purchaseLimitInr, belowQuoteValue, associatePriceRows,
   OK, BELOW, BELOW_MINIMUM, NO_PRICE, APPROVED, UNCHECKED, NEEDS_SIZE, BLOCKING,
   CBM_CALCULATED, APPROVABLE, annexureSizeMessage, cbmCalculatedReason,
   weightPerCbm, lineSize, optionThicknessMm, syncThickness, conversionFor, scaleFigures, optionChips, summary, totals,

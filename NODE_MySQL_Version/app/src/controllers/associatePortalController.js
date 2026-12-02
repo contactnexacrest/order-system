@@ -400,7 +400,10 @@ async function order(req, res) {
     return;
   }
   const events = (await associateEventRepository.forAssociate(id)).filter((e) => Number(e.order_id) === Number(rows[0].id));
-  await render(req, res, 'order', { o: (await visibleOrders(await me(req), [rows[0]]))[0], events });
+  const o = (await visibleOrders(await me(req), [rows[0]]))[0];
+  // D-441 point 4 (2 Dec 2026): what a lower agreed price cost the associate — his own commission only.
+  const priceRows = o && o.commission && o.commission.detail ? await require('../services/orderLinePricing').associatePriceRows(Number(o.id), o.commission.detail) : [];
+  await render(req, res, 'order', { o, events, priceRows });
 }
 
 async function commission(req, res) {

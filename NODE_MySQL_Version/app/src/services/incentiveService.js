@@ -933,7 +933,27 @@ function paidNote(rows) {
   return parts.size ? [...parts].join('; ') : null;
 }
 
+/**
+ * D-441 point 4 (2 Dec 2026): one person's team-incentive share on this order now and (about) at the normal quote
+ * prices — staff see only their own share. Null when the person has no share, the incentive is a fixed amount, or no
+ * line is below its quote. The incentive is a % of profit, so the extra profit at the normal prices scales the share.
+ */
+async function priceLossFor(orderId, userId) {
+  const extraFc = await require('./orderLinePricing').belowQuoteValue(orderId);
+  if (extraFc <= 0) return null;
+  const c = await calculate(orderId);
+  if (!['global', 'order_pct'].includes(c.source) || c.basis <= 0) return null;
+  let mine = 0;
+  for (const p of c.per_person) if (Number(p.id) === Number(userId)) mine = Number(p.amount);
+  if (mine <= 0) return null;
+  const rate = Number((c.associate && c.associate.rate_inr) || 0)
+    || await require('./fxRateService').rate(await require('../repositories/pricingRepository').settings());
+  const ratio = (c.basis + extraFc * rate) / c.basis;
+  return { now: round2(mine), normal: round2(mine * ratio) };
+}
+
 module.exports = {
+  priceLossFor,
   productRate,
   associateCostDescription, belowLowestClause,
   round2,

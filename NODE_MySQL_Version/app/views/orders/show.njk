@@ -916,6 +916,10 @@
 
   <details class="step-card" id="step-products"{{ ' open' if ((sees.selling and linePricing.blocking.length) or qualityOpen) else '' }}>
     <summary><h2>Products</h2></summary>
+    {# D-441 point 4: each staff member sees what a lower price costs THEM (their own team-incentive share only). #}
+    {% if myIncentiveLoss %}
+      <p class="notice notice-info" data-my-incentive-loss>Your team incentive share on this order: at the normal prices about <b>₹{{ myIncentiveLoss.normal | inr0 }}</b> · at these prices <b>₹{{ myIncentiveLoss.now | inr0 }}</b> (−₹{{ (myIncentiveLoss.normal - myIncentiveLoss.now) | inr0 }}). Selling at the normal price earns everyone more.</p>
+    {% endif %}
     {# Owner decision D-342: once the approved Quotation (D-370: or, failing that, the approved PI) fixed prices and products, the lines change only through an amendment (no override). #}
     {% set canEditProducts = permissions.manage_orders and sees.selling and (not isLockedOrder or canOverrideLockEdit) and (not isPostConfirmationOrder or canOverrideOrderEdit) and not pricesFixed %}
     {# Owner decision D-273 (point 17): one compact products table, summary bar, totals and side-panel editing. #}
