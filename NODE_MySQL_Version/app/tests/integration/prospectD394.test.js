@@ -118,7 +118,8 @@ describe('Quick-quote prospects (D-394)', () => {
       expect(html).toMatch(new RegExp(`name="${name}"[^>]*required data-required-unless-ticked="is_prospect"`));
     }
     expect(html).toMatch(/name="email"[^>]*data-required-if-ticked="is_prospect"/);
-    expect(html).toMatch(/name="country_of_destination"[^>]*data-required-if-ticked="is_prospect"/);
+    // D-441 (2 Dec 2026): the country of destination is now required for every client, chosen from the list.
+    expect(html).toMatch(/<select name="country_of_destination" required>/);
     expect(html).toContain('optional for a prospect');
     const js = fs.readFileSync(path.join(__dirname, '../../public/js/app.js'), 'utf8');
     expect(js).toContain('function requiredWhenTickedApply(form)');

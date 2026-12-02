@@ -31,6 +31,9 @@ test.describe('Form input is kept and checked before submit', () => {
       (links) => links.map((a) => a.getAttribute('href')).find((h) => /^\/orders\/\d+$/.test(h))
     );
     await page.goto(`${orderHref}/edit`);
+    // D-441 (2 Dec 2026): the country of destination is required on this form — choose one if the order has none.
+    const cod = page.locator('select[name="country_of_destination"]');
+    if ((await cod.inputValue()) === '') await cod.selectOption('Netherlands');
     await page.locator('input[name="estimated_gross_weight_kg"]').fill('27,000');
     // An order already past its early stages asks for an override reason
     // (required) — fill it so the comma check is what stops the submit.

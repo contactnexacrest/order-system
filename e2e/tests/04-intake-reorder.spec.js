@@ -167,9 +167,8 @@ test.describe.serial('Client Intake -> PI Intake -> Reorder Request, one client 
     await page.locator('input[name="phone"]').fill('+31 10 555 1234');
     await page.locator('#incoterm_select').selectOption({ label: 'CIF' });
     await expect(page.locator('input[name="incoterm_confirmed"]')).toHaveValue('CIF');
-    // Unlike the client_intake form above, country_of_destination here is
-    // also still a plain free-text input.
-    await page.locator('input[name="country_of_destination"]').fill('Netherlands');
+    // D-441 (2 Dec 2026): country_of_destination is chosen from the one country list here too.
+    await page.locator('select[name="country_of_destination"]').selectOption('Netherlands');
     await page.locator('label').filter({ hasText: 'I confirm the above is correct' }).locator('input').check();
     await page.getByRole('button', { name: 'Send my details' }).click();
     await expect(page.locator('h1')).toHaveText('Thank you');

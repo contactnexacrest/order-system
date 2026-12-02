@@ -284,6 +284,7 @@ test('staff can create a CIF order and walk it through all 9 stage gates to comp
     await page.locator('input[name="billing_city"]').fill('Test City');
     await page.locator('input[name="billing_country"]').fill('Test Country');
     await page.locator('input[name="email"]').fill(`smoke-buyer-${UNIQUE}@nexacrest.test`);
+    await page.locator('select[name="country_of_destination"]').selectOption('Netherlands'); // D-441: chosen from the list
     await page.getByRole('button', { name: 'Create Client' }).click();
     await expect(page).toHaveURL(/\/clients\/\d+$/);
   });
@@ -567,6 +568,10 @@ test('staff can create a CIF order and walk it through all 9 stage gates to comp
     await openStage(page, 7);
     const blForm = page.locator(`form[action="/orders/${orderId}/bl-issued"]`);
     await blForm.locator('input[name="bl_number"]').fill(`SMOKE-BL-${UNIQUE}`);
+    // D-441 (2 Dec 2026): the destination as on the Bill of Lading (a different country is only a warning).
+    await blForm.locator('select[name="bl_discharge_country"]').selectOption('Netherlands');
+    await blForm.locator('input[name="bl_discharge_port"]').fill('Rotterdam');
+    await blForm.locator('select[name="bl_consignee_country"]').selectOption('Netherlands');
     await blForm.getByRole('button', { name: /Confirm BL Issued/ }).click();
     await expect(page.locator('.alert')).toContainText('unlocked');
   });

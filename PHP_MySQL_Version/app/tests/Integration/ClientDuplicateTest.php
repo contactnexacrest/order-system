@@ -129,6 +129,7 @@ final class ClientDuplicateTest extends DbTestCase
         $_POST = [
             'company_legal_name' => $source['company_legal_name'],
             'billing_address_line1' => '2 New Road', 'billing_city' => 'Testville', 'billing_country' => 'United Kingdom',
+            'country_of_destination' => 'United Kingdom', // D-441: chosen from the list
             'consignee_same_as_buyer' => '1',
             'notify_party_same_as_consignee' => '1',
         ];
@@ -150,7 +151,7 @@ final class ClientDuplicateTest extends DbTestCase
 
     public function testDuplicateStore404sForAMissingClient(): void
     {
-        $_POST = ['company_legal_name' => 'X', 'billing_address_line1' => 'Y', 'billing_city' => 'Y', 'billing_country' => 'Y'];
+        $_POST = ['country_of_destination' => 'United Kingdom', 'company_legal_name' => 'X', 'billing_address_line1' => 'Y', 'billing_city' => 'Y', 'billing_country' => 'Y'];
 
         ob_start();
         (new ClientController())->duplicateStore(['id' => '999999999']);
@@ -162,7 +163,7 @@ final class ClientDuplicateTest extends DbTestCase
     public function testDuplicateStoreStillRequiresCompanyNameAndBillingAddress(): void
     {
         $source = $this->createSourceClient();
-        $_POST = ['company_legal_name' => '', 'billing_address_line1' => '', 'billing_city' => '', 'billing_country' => ''];
+        $_POST = ['country_of_destination' => 'United Kingdom', 'company_legal_name' => '', 'billing_address_line1' => '', 'billing_city' => '', 'billing_country' => ''];
         $countBefore = (int) Database::connection()->query('SELECT COUNT(*) FROM clients')->fetchColumn();
 
         ob_start();
@@ -176,7 +177,7 @@ final class ClientDuplicateTest extends DbTestCase
     public function testFindDuplicatesOfReturnsEveryClientDuplicatedFromIt(): void
     {
         $source = $this->createSourceClient();
-        $_POST = ['company_legal_name' => 'Acme Exports (Branch 2)', 'billing_address_line1' => $source['billing_address_line1'], 'billing_city' => $source['billing_city'], 'billing_country' => $source['billing_country'], 'consignee_same_as_buyer' => '1', 'notify_party_same_as_consignee' => '1'];
+        $_POST = ['country_of_destination' => 'United Kingdom', 'company_legal_name' => 'Acme Exports (Branch 2)', 'billing_address_line1' => $source['billing_address_line1'], 'billing_city' => $source['billing_city'], 'billing_country' => $source['billing_country'], 'consignee_same_as_buyer' => '1', 'notify_party_same_as_consignee' => '1'];
         ob_start();
         (new ClientController())->duplicateStore(['id' => (string) $source['id']]);
         ob_end_clean();
@@ -190,7 +191,7 @@ final class ClientDuplicateTest extends DbTestCase
     public function testShowPageLinksBothDirectionsOfTheDuplicateRelationship(): void
     {
         $source = $this->createSourceClient();
-        $_POST = ['company_legal_name' => 'Acme Exports (Branch 3)', 'billing_address_line1' => $source['billing_address_line1'], 'billing_city' => $source['billing_city'], 'billing_country' => $source['billing_country'], 'consignee_same_as_buyer' => '1', 'notify_party_same_as_consignee' => '1'];
+        $_POST = ['country_of_destination' => 'United Kingdom', 'company_legal_name' => 'Acme Exports (Branch 3)', 'billing_address_line1' => $source['billing_address_line1'], 'billing_city' => $source['billing_city'], 'billing_country' => $source['billing_country'], 'consignee_same_as_buyer' => '1', 'notify_party_same_as_consignee' => '1'];
         ob_start();
         (new ClientController())->duplicateStore(['id' => (string) $source['id']]);
         ob_end_clean();

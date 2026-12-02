@@ -122,6 +122,7 @@ test.describe('Mobile viewport (390x844 — iPhone 12/13 sized)', () => {
       await page.locator('input[name="billing_country"]').fill('Test Country');
       clientEmail = `mobile-layout-buyer-${UNIQUE}@nexacrest.test`;
       await page.locator('input[name="email"]').fill(clientEmail);
+      await page.locator('select[name="country_of_destination"]').selectOption('Netherlands'); // D-441: chosen from the list
       await page.getByRole('button', { name: 'Create Client' }).click();
       await expect(page).toHaveURL(/\/clients\/\d+$/);
       const clientId = Number(page.url().match(/\/clients\/(\d+)$/)[1]);

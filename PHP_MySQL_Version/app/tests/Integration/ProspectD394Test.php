@@ -140,7 +140,8 @@ final class ProspectD394Test extends DbTestCase
         self::assertMatchesRegularExpression('/name="billing_city"[^>]*required data-required-unless-ticked="is_prospect"/', $html);
         self::assertMatchesRegularExpression('/name="billing_country"[^>]*required data-required-unless-ticked="is_prospect"/', $html);
         self::assertMatchesRegularExpression('/name="email"[^>]*data-required-if-ticked="is_prospect"/', $html);
-        self::assertMatchesRegularExpression('/name="country_of_destination"[^>]*data-required-if-ticked="is_prospect"/', $html);
+        // D-441 (2 Dec 2026): the country of destination is now required for every client, chosen from the list.
+        self::assertMatchesRegularExpression('/<select name="country_of_destination" required>/', $html);
         self::assertStringContainsString('optional for a prospect', $html);
         $js = (string) file_get_contents(__DIR__ . '/../../../public_html/assets/js/app.js');
         self::assertStringContainsString('function requiredWhenTickedApply(form)', $js);
