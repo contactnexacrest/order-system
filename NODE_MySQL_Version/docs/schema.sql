@@ -7053,3 +7053,5 @@ ALTER TABLE order_products ADD COLUMN market_code VARCHAR(20) NULL, ADD COLUMN m
 ALTER TABLE order_shipping ADD COLUMN bl_discharge_country VARCHAR(100) NULL, ADD COLUMN bl_discharge_port VARCHAR(150) NULL,
   ADD COLUMN bl_consignee_country VARCHAR(100) NULL, ADD COLUMN destination_kept_by BIGINT UNSIGNED NULL,
   ADD COLUMN destination_kept_at DATETIME NULL, ADD COLUMN destination_note VARCHAR(300) NULL;
+-- D-441 point 7(b) (2 Dec 2026): the purchase price limit recorded at the award (hidden from Procurement).
+ALTER TABLE purchase_requirements ADD COLUMN price_limit_inr DECIMAL(14,2) NULL, ADD COLUMN above_price_limit TINYINT(1) NOT NULL DEFAULT 0;

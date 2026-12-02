@@ -149,6 +149,7 @@ final class PurchasingController
             'canWork' => PermissionService::can((int) $user['id'], $roleId, 'manage_purchasing'),
             'approvalRefusal' => $r['status'] === 'awarded' && $awardValue !== null ? PurchasingService::approvalRefusal((int) $user['id'], $roleId, $r, $awardValue) : null,
             'myLimit' => PurchasingService::limitFor((int) $user['id']),
+            'seesLimits' => PermissionService::can((int) $user['id'], $roleId, 'see_purchase_limits'), // D-441 point 7(b)
         ], 'layout/base');
     }
 
@@ -203,16 +204,28 @@ final class PurchasingController
             return;
         }
         $value = PurchasingService::awardValue($quote, (float) $r['quantity']);
-        $needsApproval = PurchasingService::needsApproval((int) $user['id'], $value);
+        // D-441 point 7(b): above the order's price limit the award waits for the MD / ED (procurement never sees the limit).
+        $priceCheck = PurchasingService::priceLimitCheck($r, (float) $quote['unit_price_inr']);
+        $needsApproval = PurchasingService::needsApproval((int) $user['id'], $value) || $priceCheck['above'];
         if (!PurchasingRepository::award((int) $r['id'], (int) $quote['id'], (int) $user['id'], $needsApproval)) {
             Flash::set('error', 'This purchase has just been awarded by someone else — nothing changed.');
             self::back((int) $r['id']);
             return;
         }
+        \App\Config\Database::connection()->prepare('UPDATE purchase_requirements SET price_limit_inr = :l, above_price_limit = :a WHERE id = :id')
+            ->execute(['l' => $priceCheck['limit'], 'a' => $priceCheck['above'] ? 1 : 0, 'id' => (int) $r['id']]);
+        if ($priceCheck['above']) {
+            foreach (\App\Repositories\PermissionRepository::usersWithPermission('see_purchase_limits') as $__uid) {
+                \App\Repositories\NotificationRepository::create((int) $__uid, null, 'purchase_above_limit', (int) $r['order_id'],
+                    "Purchase PR-{$r['id']}: {$quote['supplier_legal_name']} at ₹" . number_format((float) $quote['unit_price_inr'], 2) . ' per unit is above the price limit (₹'
+                    . number_format((float) $priceCheck['limit'], 2) . ') — it waits for your approval (D-441).');
+            }
+        }
         AuditLogRepository::log((int) $user['id'], 'PURCHASE_AWARDED', 'purchase_requirements', (int) $r['id'], 'awarded_quote_id', $r['awarded_quote_id'] !== null ? (string) $r['awarded_quote_id'] : null,
             "{$quote['supplier_legal_name']} ₹" . number_format($value, 2) . ($needsApproval ? ' (waiting for approval)' : ''));
         Flash::set('success', "Awarded to {$quote['supplier_legal_name']} for ₹" . \App\Helpers\MoneyFormat::indian($value, 2) . '. '
-            . ($needsApproval ? 'It is above your approval limit and waits for an approver.' : 'Approved — within your approval limit.'));
+            . ($priceCheck['above'] ? 'Above the limit — it needs MD / ED approval before the Supplier PO.'
+                : ($needsApproval ? 'It is above your approval limit and waits for an approver.' : 'Approved — within your approval limit.')));
         self::back((int) $r['id']);
     }
 

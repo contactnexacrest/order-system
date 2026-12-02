@@ -1159,6 +1159,33 @@ final class OrderLinePricing
     }
 
     /**
+     * D-441 point 7(b): the purchase price limit of an order line — the highest supplier price (₹ per unit of the line)
+     * that keeps the line's market margin at its price: (price × (1 − margin) − other costs) × pricing rate. Null when the
+     * line has no product price to work it out from.
+     */
+    public static function purchaseLimitInr(int $lineId): ?float
+    {
+        $line = OrderProductRepository::find($lineId);
+        $order = $line !== null ? OrderRepository::find((int) $line['order_id']) : null;
+        if ($line === null || $order === null || $line['unit_price'] === null || empty($line['catalog_product_id'])) {
+            return null;
+        }
+        $product = ProductRepository::find((int) $line['catalog_product_id']);
+        if ($product === null) {
+            return null;
+        }
+        $t = self::lineSize($line)[2];
+        $f = self::liveFigures($product, self::lineContext($line, self::context($order)), self::lineSelection($line), $t !== null ? $t * 10 : null);
+        $fx = (float) ($f['fx_rate'] ?? 0);
+        if (isset($f['missing']) || $fx <= 0 || $f['supplier_inr'] === null) {
+            return null;
+        }
+        $margin = $f['market_margin_pct'] ?? (float) $f['margin_pct'];
+        $other = (float) $f['cost'] - (float) $f['supplier_inr'] / $fx;
+        return PricingEngine::round2(max(0.0, ((float) $line['unit_price'] * (1 - (float) $margin / 100) - $other) * $fx));
+    }
+
+    /**
      * D-441 (point 3): the approver switches a line to a cheaper destination market whose range holds its price; the
      * line is then priced from that market (order_products.market_choice) and needs no approval. Null on success.
      */

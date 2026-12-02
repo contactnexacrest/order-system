@@ -177,6 +177,12 @@ FROM (
             + (SELECT COUNT(*) FROM information_schema.columns WHERE table_schema = DATABASE() AND table_name = 'order_products' AND column_name IN ('market_code', 'market_price_pct', 'market_margin_pct', 'market_choice'))
             + (SELECT COUNT(*) FROM information_schema.columns WHERE table_schema = DATABASE() AND table_name = 'order_shipping' AND column_name IN ('bl_discharge_country', 'bl_discharge_port', 'bl_consignee_country', 'destination_kept_by', 'destination_kept_at', 'destination_note'))
               WHEN 13 THEN 'already done' WHEN 0 THEN 'NEEDED' ELSE 'PARTLY done - run it again' END
+  UNION ALL
+  SELECT '2026-12-02d',
+         'Purchase price limit hidden from Procurement: permission see_purchase_limits, purchase_requirements.price_limit_inr / above_price_limit (D-441)',
+         CASE (SELECT COUNT(*) FROM information_schema.columns WHERE table_schema = DATABASE() AND table_name = 'purchase_requirements' AND column_name IN ('price_limit_inr', 'above_price_limit'))
+            + (SELECT COUNT(*) FROM permissions WHERE permission_key = 'see_purchase_limits')
+              WHEN 3 THEN 'already done' WHEN 0 THEN 'NEEDED' ELSE 'PARTLY done - run it again' END
   -- UNION ALL
   -- SELECT '2026-12-01a', 'Example: new column orders.example_col',
   --        IF((SELECT COUNT(*) FROM information_schema.columns

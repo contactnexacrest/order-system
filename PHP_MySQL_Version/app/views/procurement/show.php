@@ -64,6 +64,22 @@ $inr = static fn ($v): string => '&#8377;' . \App\Helpers\MoneyFormat::indian((f
 </div>
 <?php endif; ?>
 
+<?php if ($r['awarded_quote_id'] !== null && $r['price_limit_inr'] !== null): // D-441 point 7(b): the price limit — its figure only for See purchase limits ?>
+<div class="card page-wide" data-price-limit>
+  <h2>Price limit for this order</h2>
+  <?php if (!empty($seesLimits)): $__over = (float) $r['awarded_unit_price_inr'] - (float) $r['price_limit_inr']; ?>
+    <table class="list">
+      <tr><th class="num">Negotiated (₹ per unit)</th><th class="num">Limit (₹ per unit)</th><th class="num">Over by</th></tr>
+      <tr><td class="num"><?= \App\Helpers\MoneyFormat::indian((float) $r['awarded_unit_price_inr'], 2) ?></td><td class="num"><?= \App\Helpers\MoneyFormat::indian((float) $r['price_limit_inr'], 2) ?></td>
+        <td class="num"><?= $__over > 0.004 ? '<b class="text-danger">₹' . \App\Helpers\MoneyFormat::indian($__over, 2) . ' (₹' . \App\Helpers\MoneyFormat::indian($__over * (float) $r['quantity'], 2) . ' in all)</b>' : '— within the limit' ?></td></tr>
+    </table>
+    <p class="help-line">The limit is the highest supplier price that keeps this order line's margin (D-441). Procurement sees only whether a price is within it.</p>
+  <?php else: ?>
+    <p data-limit-check><?= (int) $r['above_price_limit'] === 1 ? '<b class="text-danger">Above the limit — needs MD / ED approval before the Supplier PO.</b>' : 'Within the limit ✓' ?></p>
+  <?php endif; ?>
+</div>
+<?php endif; ?>
+
 <?php if ($r['status'] === 'awarded'): ?>
 <div class="card page-wide">
   <h2>Approval</h2>
