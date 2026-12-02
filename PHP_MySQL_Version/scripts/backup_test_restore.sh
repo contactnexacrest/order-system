@@ -29,9 +29,15 @@ else
 fi
 M="${MYSQL:-mysql}"
 "$M" --defaults-extra-file="$OPTS" -e "DROP DATABASE IF EXISTS \`$SCRATCH\`; CREATE DATABASE \`$SCRATCH\` CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci"
-if ! "$M" --defaults-extra-file="$OPTS" "$SCRATCH" < "$TMP"; then
-  write_status restore_test failed "Loading $LATEST into the scratch database failed"; fail "load failed"
+# Fix of 2 Dec 2026: load the dump without the parts only an administrator may load (portable_sql), and keep MySQL's
+# own error in the status, so Settings › Backups and the digest e-mail say why a load failed.
+ERR="$(mktemp)"
+if ! portable_sql < "$TMP" | "$M" --defaults-extra-file="$OPTS" "$SCRATCH" 2> "$ERR"; then
+  WHY="$(grep -m1 -E 'ERROR|error' "$ERR" | cut -c1-300 || true)"
+  rm -f "$ERR"
+  write_status restore_test failed "Loading $LATEST into the scratch database failed${WHY:+: $WHY}"; fail "load failed"
 fi
+rm -f "$ERR"
 TABLES="$("$M" --defaults-extra-file="$OPTS" -N -e "SELECT COUNT(*) FROM information_schema.tables WHERE table_schema = '$SCRATCH'")"
 LIVE_TABLES="$("$M" --defaults-extra-file="$OPTS" -N -e "SELECT COUNT(*) FROM information_schema.tables WHERE table_schema = '$LIVE_DB'")"
 ORDERS="$("$M" --defaults-extra-file="$OPTS" -N -e "SELECT COUNT(*) FROM \`$SCRATCH\`.orders" 2>/dev/null || echo '?')"

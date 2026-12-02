@@ -82,6 +82,20 @@ guard_backup_dir() {
 }
 
 # Writes status/<job>.json for the app's Admin › Backups page and the daily health check.
+# Makes a dump loadable by an ordinary database user (fix of 2 Dec 2026): drops the DEFINER of triggers, routines and
+# views (they are then created by the loading user — on shared hosting the dump names the cPanel account that imported
+# schema.sql, and only an administrator may create a trigger "as" another user: "ERROR 1227 Access denied"), and the
+# GTID / binary-log lines some MySQL servers add (they also need administrator rights). The data itself is unchanged.
+portable_sql() {
+  awk '
+    /^SET @@GLOBAL\.GTID_PURGED/ { skip = 1 }
+    skip == 1 { if ($0 ~ /;[[:space:]]*$/) skip = 0; next }
+    /^SET @@SESSION\.SQL_LOG_BIN/ { next }
+    /^SET @MYSQLDUMP_TEMP_LOG_BIN/ { next }
+    { print }
+  ' | sed -E 's/DEFINER=`[^`]*`@`[^`]*`//g'
+}
+
 write_status() {
   local job="$1" result="$2" message="$3" file="${4:-}" size="${5:-0}" encrypted="${6:-no}" offsite="${7:-not configured}"
   local tmp="$BACKUP_DIR/status/.${job}.json.tmp"

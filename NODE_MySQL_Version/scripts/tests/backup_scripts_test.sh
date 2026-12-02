@@ -105,5 +105,13 @@ DBF2="$(ls "$T/bk/db" | grep -E "\.enc$" | head -n1)"; cp "$T/bk/db/$DBF2" "$T/d
 NEXACREST_ENV_FILE="$T/env" bash "$SCRIPTS/backup_test_restore.sh" > "$T/out_tr2" 2>&1; RC=$?
 check "test-restore detects a damaged copy (checksum mismatch)" '[ "$RC" != 0 ] && grep -q "Checksum mismatch" "$T/bk/status/restore_test.json"'
 
+# 6. portable_sql (2 Dec 2026): a dump loads without administrator rights — no DEFINER, no GTID / SQL_LOG_BIN lines, data kept
+printf '%s\n' 'SET @MYSQLDUMP_TEMP_LOG_BIN = @@SESSION.SQL_LOG_BIN;' 'SET @@SESSION.SQL_LOG_BIN= 0;' "SET @@GLOBAL.GTID_PURGED='3E11FA47-71CA-11E1-9E33-C80AA9429562:1-5," "4B22CA11-71CA-11E1-9E33-C80AA9429562:1-9';" \
+  'CREATE TABLE orders (id INT);' 'INSERT INTO orders VALUES (1),(2);' '/*!50003 CREATE*/ /*!50017 DEFINER=`cpuser`@`localhost`*/ /*!50003 TRIGGER t1 BEFORE DELETE ON orders FOR EACH ROW SET @x = 1 */;;' \
+  'SET @@SESSION.SQL_LOG_BIN = @MYSQLDUMP_TEMP_LOG_BIN;' > "$T/dump_admin.sql"
+( source "$SCRIPTS/backup_lib.sh"; portable_sql < "$T/dump_admin.sql" ) > "$T/dump_portable.sql" 2>/dev/null
+check "portable_sql drops DEFINER and the GTID / SQL_LOG_BIN lines" '! grep -qE "DEFINER=|GTID_PURGED|SQL_LOG_BIN|C80AA9429562" "$T/dump_portable.sql"'
+check "portable_sql keeps the tables, data and triggers" 'grep -q "CREATE TABLE orders" "$T/dump_portable.sql" && grep -q "INSERT INTO orders VALUES (1),(2);" "$T/dump_portable.sql" && grep -q "TRIGGER t1 BEFORE DELETE" "$T/dump_portable.sql"'
+
 echo "RESULT $PASS passed, $FAILS failed"
 [ "$FAILS" = 0 ]
