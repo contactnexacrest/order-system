@@ -1143,6 +1143,18 @@ final class OrderController
         $lineId = (int) $params['productId'];
         $user = AuthService::currentUser();
         $refuse = ($_POST['decision'] ?? 'approve') === 'refuse';
+        // D-441: "Switch line N to the <market> market" instead of approving below the lowest price.
+        if (!$refuse && ($_POST['how'] ?? '') === 'switch') {
+            $error = \App\Services\OrderLinePricing::switchMarket($orderId, $lineId, (int) $user['id'], (string) ($_POST['switch_market'] ?? ''), (string) ($_POST['reason'] ?? ''));
+            if ($error !== null) {
+                Flash::set('error', $error);
+                header("Location: /orders/{$orderId}/products/{$lineId}/price-approval");
+                return;
+            }
+            Flash::set('success', 'Line priced from the cheaper destination market — it no longer keeps the Proforma Invoice back.');
+            header("Location: /orders/{$orderId}#price-check");
+            return;
+        }
         $error = $refuse
             ? \App\Services\OrderLinePricing::refuse($orderId, $lineId, (int) $user['id'], (string) ($_POST['reason'] ?? ''))
             : \App\Services\OrderLinePricing::approve($orderId, $lineId, (int) $user['id'], (string) ($_POST['reason'] ?? ''));
