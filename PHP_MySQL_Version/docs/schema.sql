@@ -2816,7 +2816,7 @@ CREATE TABLE order_cost_entries (
   category      ENUM('ecgc_insurance','due_diligence','inland_transport','cha_charges',
                       'documentation','port_charges','bank_charges','commission',
                       'packing_crates','other') NOT NULL,
-  description   VARCHAR(255) NULL,
+  description   TEXT NULL,                       -- QA R11-N06 (2026-12-02i): was VARCHAR(255); the D-212 associate description can be longer
   amount_inr    DECIMAL(14,2) NOT NULL,
   incurred_at   DATE NULL,
   recorded_by   BIGINT UNSIGNED NOT NULL,
