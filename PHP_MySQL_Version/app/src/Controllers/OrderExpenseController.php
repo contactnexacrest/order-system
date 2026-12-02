@@ -57,6 +57,10 @@ final class OrderExpenseController
             $this->back($orderId, 'error', 'Enter the amount (₹).');
             return;
         }
+        if ((float) $amount > 999999999999.99) { // QA R11 (R10-N03): DECIMAL(14,2) — a plain message, never a database error
+            $this->back($orderId, 'error', 'The amount is too large — the most allowed is 999,999,999,999.99.');
+            return;
+        }
         $paidBy = (string) ($_POST['paid_by'] ?? '');
         if (!isset(OrderExpenseRepository::PAID_BY[$paidBy])) {
             $this->back($orderId, 'error', 'Choose who paid.');

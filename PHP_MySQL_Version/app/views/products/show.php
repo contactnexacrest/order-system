@@ -244,7 +244,7 @@
       <form method="post" action="/products/<?= (int) $product['id'] ?>/misc-charges/add" style="display:flex;gap:8px;align-items:center">
         <?= Csrf::field() ?>
         <input type="text" name="label" placeholder="e.g. Bank charges" required aria-label="Label">
-        <input type="number" step="0.01" name="amount" placeholder="Amount" required aria-label="Amount">
+        <input type="number" step="0.01" min="-999999999999.99" max="999999999999.99" name="amount" placeholder="Amount" required aria-label="Amount">
         <input type="text" name="notes" placeholder="Notes (optional)" aria-label="Notes">
         <button type="submit" class="btn-sm btn-accent">Add</button>
       </form>

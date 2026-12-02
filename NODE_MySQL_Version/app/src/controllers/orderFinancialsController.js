@@ -395,6 +395,11 @@ async function addCostEntry(req, res) {
     res.redirect(`/orders/${orderId}`);
     return;
   }
+  if (Number(amount) > 999999999999.99) { // QA R11 (R10-N03): DECIMAL(14,2) — a plain message, never a database error
+    flash.set(req, 'error', 'The amount is too large — the most allowed is 999,999,999,999.99.');
+    res.redirect(`/orders/${orderId}`);
+    return;
+  }
   const incurredAt = String(req.body.incurred_at || '').trim() || todayIst();
   if (!/^\d{4}-\d{2}-\d{2}$/.test(incurredAt)) {
     flash.set(req, 'error', 'Enter a valid date.');

@@ -3440,7 +3440,7 @@
                 {% for key, catLabel in expenseCategories %}<option value="{{ key }}">{{ catLabel }}</option>{% endfor %}
               </select>
             </label>
-            <label>Amount (&#8377;) *<input type="number" step="0.01" min="0.01" name="amount_inr" required placeholder="e.g. 25000.00"></label>
+            <label>Amount (&#8377;) *<input type="number" step="0.01" min="0.01" max="999999999999.99" name="amount_inr" required placeholder="e.g. 25000.00"></label>
             <label>Paid by *
               {# Owner decision UI-013 (13 Nov 2026, replaces the 3 Nov default "Company account"): chosen, never preselected. #}
               <select name="paid_by" required>
@@ -3497,7 +3497,7 @@
                 {% endfor %}
               </select>
             </label>
-            <label>Amount (INR) *<input type="text" name="amount_inr" required placeholder="e.g. 25000.00"></label>
+            <label>Amount (INR) *<input type="text" inputmode="decimal" name="amount_inr" required data-max-decimals="2" data-max-value="999999999999.99" placeholder="e.g. 25000.00"></label>
             <label>Date<input type="date" name="incurred_at" value="{{ today() }}"></label>
             <label>Description * <small class="muted">(who was paid and for what — their invoice / receipt no.)</small><input type="text" name="description" required minlength="10" maxlength="255" placeholder="e.g. Agent commission — Demo Traders, their invoice DT/45 dated 20 Oct"></label>
             {# Owner decision 2026-10-29: real paid costs go to Zoho Books as expenses, paid from here. #}

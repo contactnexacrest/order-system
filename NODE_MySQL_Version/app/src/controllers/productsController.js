@@ -825,6 +825,11 @@ async function addMiscCharge(req, res) {
     res.redirect(`/products/${productId}`);
     return;
   }
+  if (Math.abs(Number(amountRaw)) > 999999999999.99) { // QA R11 (R10-N03): DECIMAL(14,2) — a plain message, never a database error
+    flash.set(req, 'error', 'The amount is too large — the most allowed is 999,999,999,999.99.');
+    res.redirect(`/products/${productId}`);
+    return;
+  }
 
   const user = req.user;
   const notes = String(req.body.notes || '').trim();
