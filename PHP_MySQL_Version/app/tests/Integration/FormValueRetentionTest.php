@@ -54,7 +54,7 @@ final class FormValueRetentionTest extends DbTestCase
 
     public function testClientCreateFormIsRepopulatedAfterAValidationFailure(): void
     {
-        $_POST = [
+        $_POST = ['country_of_destination' => 'United Kingdom', 
             'company_legal_name' => '',
             'billing_address_line1' => '',
             'contact_person'     => 'Chief Buyer',
@@ -77,7 +77,7 @@ final class FormValueRetentionTest extends DbTestCase
 
     public function testClientCreateFormOldValuesAreOneShot(): void
     {
-        $_POST = ['company_legal_name' => '', 'billing_address_line1' => '', 'contact_person' => 'One Shot Co'];
+        $_POST = ['country_of_destination' => 'United Kingdom', 'company_legal_name' => '', 'billing_address_line1' => '', 'contact_person' => 'One Shot Co'];
         ob_start();
         (new ClientController())->store([]);
         ob_end_clean();

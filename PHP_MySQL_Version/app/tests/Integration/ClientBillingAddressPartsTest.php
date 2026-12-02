@@ -36,7 +36,7 @@ final class ClientBillingAddressPartsTest extends DbTestCase
     public function testCreateWithoutLine1CityOrCountryIsRefusedWithTheMessage(): void
     {
         foreach (['billing_address_line1', 'billing_city', 'billing_country'] as $missing) {
-            $_POST = [
+            $_POST = ['country_of_destination' => 'United Kingdom', 
                 'company_legal_name'    => 'D-346 Missing Part Ltd',
                 'billing_address_line1' => '1 Test Street',
                 'billing_city'          => 'Birmingham',
@@ -60,7 +60,7 @@ final class ClientBillingAddressPartsTest extends DbTestCase
 
     public function testCreateWithThePartsStoresTheComposedAddress(): void
     {
-        $_POST = [
+        $_POST = ['country_of_destination' => 'United Kingdom', 
             'company_legal_name'             => 'D-346 Composed Address Ltd',
             'billing_address_line1'          => '1 Test Street',
             'billing_address_line2'          => 'Unit 4',
@@ -84,7 +84,7 @@ final class ClientBillingAddressPartsTest extends DbTestCase
     public function testEditRecomposesTheAddressFromTheParts(): void
     {
         $clientId = $this->createTestClient();
-        $_POST = [
+        $_POST = ['country_of_destination' => 'United Kingdom', 
             'company_legal_name'             => 'PHPUnit Test Buyer Ltd',
             'billing_address_line1'          => '9 New Road',
             'billing_city'                   => 'Leeds',

@@ -139,6 +139,7 @@ test.describe('Email functionality — real attempts, right recipient, right att
     await page.locator('input[name="billing_country"]').fill('Test Country');
     const clientEmail = `email-functionality-buyer-${UNIQUE}@nexacrest.test`;
     await page.locator('input[name="email"]').fill(clientEmail);
+    await page.locator('select[name="country_of_destination"]').selectOption('Netherlands'); // D-441: chosen from the list
     await page.getByRole('button', { name: 'Create Client' }).click();
     await expect(page).toHaveURL(/\/clients\/\d+$/);
     const clientId = Number(page.url().match(/\/clients\/(\d+)$/)[1]);
@@ -234,6 +235,7 @@ test.describe('Email functionality — real attempts, right recipient, right att
     await page.locator('input[name="billing_city"]').fill('Test City');
     await page.locator('input[name="billing_country"]').fill('Test Country');
     await page.locator('input[name="email"]').fill(`email-attachment-buyer-${UNIQUE}@nexacrest.test`);
+    await page.locator('select[name="country_of_destination"]').selectOption('Netherlands'); // D-441: chosen from the list
     await page.getByRole('button', { name: 'Create Client' }).click();
     await expect(page).toHaveURL(/\/clients\/\d+$/);
     const clientId = Number(page.url().match(/\/clients\/(\d+)$/)[1]);

@@ -124,6 +124,7 @@ test.describe.serial('Email Approvals — the Level-1/Level-2 deferred send queu
       await page.locator('input[name="billing_city"]').fill('Test City');
       await page.locator('input[name="billing_country"]').fill('Test Country');
       await page.locator('input[name="email"]').fill(`email-approval-buyer-${UNIQUE}@nexacrest.test`);
+      await page.locator('select[name="country_of_destination"]').selectOption('Netherlands'); // D-441: chosen from the list
       await page.getByRole('button', { name: 'Create Client' }).click();
       await expect(page).toHaveURL(/\/clients\/\d+$/);
       const clientId = Number(page.url().match(/\/clients\/(\d+)$/)[1]);

@@ -50,12 +50,12 @@ test.describe.serial('Quick-quote prospects — as a person would', () => {
     await page.locator('input[name="is_prospect"]').check();
     await expect(line1).toHaveJSProperty('required', false);
     await expect(email).toHaveJSProperty('required', true);
-    await expect(page.locator('input[name="country_of_destination"]')).toHaveJSProperty('required', true);
+    await expect(page.locator('select[name="country_of_destination"]')).toHaveJSProperty('required', true); // D-441: always required
     await expect(page.locator('.prospect-optional').first()).toBeVisible();
 
     // The browser stops a prospect without its e-mail, next to the field.
     await page.locator('input[name="company_legal_name"]').fill(NAME);
-    await page.locator('input[name="country_of_destination"]').fill('Germany');
+    await page.locator('select[name="country_of_destination"]').selectOption('Germany');
     await page.locator('form button[type="submit"]', { hasText: 'Create Client' }).click();
     await expect(page).toHaveURL(/\/clients\/create/);
     await expect(page.locator('.form-field-error').first()).toBeVisible();
