@@ -58,7 +58,15 @@ function statusOf(row, today) {
 }
 
 async function find(id) {
-  return db.queryOne('SELECT * FROM agreements WHERE id = :id AND is_active = 1', { id });
+  const row = await db.queryOne('SELECT * FROM agreements WHERE id = :id AND is_active = 1', { id });
+  return row && !(await otherBrand(row)) ? row : null;
+}
+
+/** QA Round 11, R11-N18 (D-432): an associate agreement of another brand, for a brand manager. */
+async function otherBrand(row, ids = undefined) {
+  if ((row.party_type || '') !== 'associate') return false;
+  const list = ids === undefined ? await require('../services/associateBrands').associateIds() : ids;
+  return list !== null && !list.includes(Number(row.party_id));
 }
 
 async function create(data, userId) {
@@ -123,7 +131,7 @@ async function partyOptions() {
     client: await pick('SELECT id, company_legal_name AS n FROM clients WHERE is_active = 1 ORDER BY company_legal_name'),
     supplier: await pick('SELECT id, supplier_legal_name AS n FROM suppliers WHERE is_active = 1 ORDER BY supplier_legal_name'),
     logistics_partner: await pick('SELECT id, partner_name AS n FROM logistics_partners WHERE is_active = 1 ORDER BY partner_name'),
-    associate: await pick('SELECT id, name AS n FROM associates ORDER BY name'),
+    associate: await pick(`SELECT a.id, a.name AS n FROM associates a WHERE 1 = 1${require('../services/associateBrands').scopeSql('a.brand_id')} ORDER BY a.name`), // QA R11-N18 (D-432)
     staff: await pick('SELECT id, name AS n FROM users WHERE is_active = 1 ORDER BY name'),
   };
 }
@@ -180,6 +188,13 @@ async function all(today = null) {
   for (const r of rows) {
     r.status = statusOf(r, t);
     r.days_left = r.expires_on ? daysBetween(t, r.expires_on) : null;
+  }
+  const brandIds = await require('../services/associateBrands').associateIds(); // QA R11-N18 (D-432)
+  if (brandIds !== null) {
+    const keep = [];
+    for (const r of rows) if (!(await otherBrand(r, brandIds))) keep.push(r);
+    rows.length = 0;
+    rows.push(...keep);
   }
   return rows;
 }

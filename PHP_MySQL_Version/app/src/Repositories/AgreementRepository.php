@@ -66,7 +66,17 @@ final class AgreementRepository
         $stmt = Database::connection()->prepare('SELECT * FROM agreements WHERE id = :id AND is_active = 1');
         $stmt->execute(['id' => $id]);
         $row = $stmt->fetch();
-        return $row ?: null;
+        return $row && !self::otherBrand($row) ? $row : null;
+    }
+
+    /** QA Round 11, R11-N18 (D-432): an associate agreement of another brand, for a brand manager. */
+    private static function otherBrand(array $row): bool
+    {
+        if (($row['party_type'] ?? '') !== 'associate') {
+            return false;
+        }
+        $ids = \App\Services\AssociateBrands::associateIds();
+        return $ids !== null && !in_array((int) $row['party_id'], $ids, true);
     }
 
     /** @param array<string,mixed> $data */
@@ -146,7 +156,7 @@ final class AgreementRepository
             'client' => $pick('SELECT id, company_legal_name AS n FROM clients WHERE is_active = 1 ORDER BY company_legal_name'),
             'supplier' => $pick('SELECT id, supplier_legal_name AS n FROM suppliers WHERE is_active = 1 ORDER BY supplier_legal_name'),
             'logistics_partner' => $pick('SELECT id, partner_name AS n FROM logistics_partners WHERE is_active = 1 ORDER BY partner_name'),
-            'associate' => $pick("SELECT id, name AS n FROM associates ORDER BY name"),
+            'associate' => $pick("SELECT a.id, a.name AS n FROM associates a WHERE 1 = 1" . \App\Services\AssociateBrands::scopeSql('a.brand_id') . " ORDER BY a.name"), // QA R11-N18 (D-432)
             'staff' => $pick('SELECT id, name AS n FROM users WHERE is_active = 1 ORDER BY name'),
         ];
     }
@@ -206,6 +216,7 @@ final class AgreementRepository
                 'renewed' => 0, 'original_filename' => $s['original_filename'], 'notes' => null,
             ];
         }
+        $rows = array_values(array_filter($rows, static fn (array $r): bool => !self::otherBrand($r))); // QA R11-N18 (D-432)
         foreach ($rows as &$r) {
             $r['status'] = self::statusOf($r, $today);
             $r['days_left'] = ($r['expires_on'] ?? null) ? (int) (new \DateTimeImmutable($today))->diff(new \DateTimeImmutable((string) $r['expires_on']))->format('%r%a') : null;
