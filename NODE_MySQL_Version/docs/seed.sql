@@ -3504,3 +3504,8 @@ INSERT IGNORE INTO permissions (permission_key, name, description, category) VAL
 INSERT IGNORE INTO role_permissions (role_id, permission_id, is_enabled)
 SELECT r.id, p.id, 1 FROM roles r CROSS JOIN permissions p
 WHERE p.permission_key = 'see_purchase_limits' AND r.name IN ('Managing Director', 'Executive Director');
+-- D-441 (2 Dec 2026): report access for "Prices by destination market" — MD and ED.
+INSERT INTO role_report_access (role_id, report_key, level)
+SELECT r.id, 'destination_markets', 'all' FROM roles r
+ WHERE r.name IN ('Managing Director', 'Founder & Managing Director', 'Executive Director', 'Founder & Executive Director')
+   AND NOT EXISTS (SELECT 1 FROM role_report_access x WHERE x.role_id = r.id AND x.report_key = 'destination_markets');

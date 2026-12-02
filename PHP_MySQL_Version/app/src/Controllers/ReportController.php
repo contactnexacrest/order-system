@@ -780,6 +780,20 @@ final class ReportController
      * reasoning as the order-page panel this mirrors: it surfaces
      * per-order margin data.
      */
+    /** D-441 (mockup B10): Prices by destination market — the monthly MD / ED review. */
+    public function destinationMarkets(array $params): void
+    {
+        $from = (string) ($_GET['from'] ?? '');
+        $to = (string) ($_GET['to'] ?? '');
+        if (!preg_match('/^\d{4}-\d{2}-\d{2}$/', $from)) {
+            $from = date('Y-m-01', strtotime('first day of last month'));
+        }
+        if (!preg_match('/^\d{4}-\d{2}-\d{2}$/', $to)) {
+            $to = date('Y-m-t', strtotime($from));
+        }
+        View::render('reports/destination_markets', ['from' => $from, 'to' => $to] + \App\Services\DestinationMarkets::report($from, $to));
+    }
+
     public function profitability(array $params): void
     {
         $dateFrom = trim((string) ($_GET['date_from'] ?? '')) ?: null;
