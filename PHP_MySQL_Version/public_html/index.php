@@ -1134,6 +1134,7 @@ $router->post('/admin/field-protection/{requestId}/reject', [$fieldProtection, '
 $router->get('/admin/data-export', [$dataExport, 'index'], [SessionAuth::required(), PermissionCheck::requires('data_export_run')]);
 // D-260: Admin › Backups — read-only status of the nightly backup jobs.
 $router->get('/admin/backups', [$backups, 'index'], [SessionAuth::required(), PermissionCheck::requires('manage_company_settings')]);
+$router->get('/admin/scheduled-jobs', [$backups, 'scheduledJobs'], [SessionAuth::required(), PermissionCheck::requires('manage_company_settings')]); // 2 Dec 2026
 $router->get('/admin/data-export/schema', [$dataExport, 'downloadSchema'], [SessionAuth::required(), PermissionCheck::requires('data_export_run')]);
 $router->get('/admin/data-export/data', [$dataExport, 'downloadData'], [SessionAuth::required(), PermissionCheck::requires('data_export_run')]);
 $router->post('/clients/{id}/override-unique-number', [$clients, 'overrideUniqueNumber'], [SessionAuth::required(), PermissionCheck::requires('edit_locked_data'), CsrfCheck::verify()]);

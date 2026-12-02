@@ -36,6 +36,7 @@ final class PermittedLinks
         '#^/sop/ca-#'                                               => ['ca_module_view'],
         '#^/settings(?:[/?\#]|$)#'                                  => ['manage_company_settings'],
         '#^/admin/backups(?:[/?\#]|$)#'                             => ['manage_company_settings'], // D-260
+        '#^/admin/scheduled-jobs(?:[/?\#]|$)#'                     => ['manage_company_settings'], // scheduled jobs check, 2 Dec 2026
         '#^/admin/email-settings(?:[/?\#]|$)#'                      => ['manage_company_settings'], // D-280
         '#^/admin/setup-checklist(?:[/?\#]|$)#'                     => ['manage_company_settings'], // D-312
         // UI-007: the Setup checklist and Lists › Dropdown options link to product and pricing pages.

@@ -18,4 +18,13 @@ final class BackupController
             'problems' => BackupStatusService::problems(),
         ], 'layout/base');
     }
+
+    /** Owner request 2 Dec 2026: Settings › Scheduled jobs — every cron job's last run (manage_company_settings). */
+    public function scheduledJobs(array $params): void
+    {
+        View::render('backups/scheduled_jobs', [
+            'jobs' => \App\Services\ScheduledJobs::status(),
+            'problems' => \App\Services\ScheduledJobs::problems(),
+        ], 'layout/base');
+    }
 }
