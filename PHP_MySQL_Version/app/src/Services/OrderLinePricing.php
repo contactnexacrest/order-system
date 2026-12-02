@@ -104,7 +104,13 @@ final class OrderLinePricing
             // D-342: once the Quotation is approved, prices are worked out at the rate fixed then — never today's.
             'fixed_fx' => PriceLock::fixedRate($order),
             // D-441: the order's destination market (from its country of destination; a line may have its own).
-            'market' => DestinationMarkets::forCountry($order['country_of_destination'] ?? null)];
+            'market' => DestinationMarkets::forCountry($order['country_of_destination'] ?? null),
+            // D-443: Value prices for some countries only on secure payment terms (else priced as Standard).
+            'value_hold' => DestinationMarkets::valueHold($order)];
+        if ($ctx['value_hold'] !== null && $ctx['market'] === 'value') {
+            $ctx['market'] = DestinationMarkets::STANDARD;
+            $ctx['value_held'] = true; // shown on the order page
+        }
         $client = !empty($order['client_id']) ? ClientRepository::find((int) $order['client_id']) : null;
         if ($client === null || empty($client['associate_id'])) {
             return $ctx;
@@ -594,7 +600,7 @@ final class OrderLinePricing
     public static function lineContext(array $line, array $ctx): array
     {
         $own = (string) ($line['market_choice'] ?? '');
-        if ($own !== '' && isset(DestinationMarkets::markets()[$own])) {
+        if ($own !== '' && isset(DestinationMarkets::markets()[$own]) && !($own === 'value' && !empty($ctx['value_hold']))) { // D-443
             $ctx['market'] = $own;
         }
         return $ctx;
@@ -1125,7 +1131,7 @@ final class OrderLinePricing
         $sort = (int) ($markets[$current]['sort_order'] ?? 0);
         $t = self::lineSize($line)[2];
         foreach ($markets as $code => $m) { // highest first
-            if ((int) $m['sort_order'] >= $sort) {
+            if ((int) $m['sort_order'] >= $sort || ($code === 'value' && !empty($ctx['value_hold']))) { // D-443: no switch to Value without secure terms
                 continue;
             }
             $f = self::liveFigures($product, ['market' => $code] + $ctx, self::lineSelection($line), $t !== null ? $t * 10 : null);

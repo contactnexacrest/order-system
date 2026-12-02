@@ -15,14 +15,15 @@
       <tr data-country="{{ r.country }}">
         <td>{{ r.country }}</td>
         <td>{{ r.wb_label }}</td>
-        <td><b>{{ r.market_name }}</b>{% if r.market != r.start_market %} <small class="muted">(was {{ r.start_name }})</small>{% endif %}</td>
+        <td><b>{{ r.market_name }}</b>{% if r.market != r.start_market %} <small class="muted">(was {{ r.start_name }})</small>{% endif %}{% if r.secure_terms == 1 %}<br><small data-secure-terms>Value only on an LC or balance before shipment (D-443)</small>{% endif %}</td>
         <td class="small">{{ r.reason }}</td>
         {% if canManage %}
           <td><form method="post" action="/pricing/markets/countries" class="inline-form">
             <input type="hidden" name="_csrf" value="{{ csrfToken }}"><input type="hidden" name="country" value="{{ r.country }}">
             <select name="market" aria-label="New market for {{ r.country }}">{% for m in markets %}<option value="{{ m.code }}"{% if r.market == m.code %} selected{% endif %}>{{ m.name }}</option>{% endfor %}</select>
             <input type="text" name="reason" required minlength="10" maxlength="255" placeholder="Reason, e.g. buys premium marble for projects" aria-label="Reason for moving {{ r.country }}">
-            <button type="submit" class="btn-sm">Move</button></form></td>
+            <input type="hidden" name="secure_terms_shown" value="1"><label class="checkbox-label small"><input type="checkbox" name="secure_terms" value="1"{% if r.secure_terms == 1 %} checked{% endif %}> Value only on secure terms</label>
+            <button type="submit" class="btn-sm">Save</button></form></td>
         {% endif %}
       </tr>
     {% endfor %}

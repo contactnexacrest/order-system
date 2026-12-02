@@ -3273,7 +3273,7 @@ SELECT 'brand_products_need_approval', '1', 'boolean', 'products', 'On (default)
 -- Markets, settings and the country list (World Bank FY2027 groups + the owner's rules; docs/research/destination-markets/).
 INSERT INTO destination_markets (code, name, sort_order, price_pct, margin_pct)
 SELECT * FROM (SELECT 'premium' AS c, 'Premium' AS n, 1 AS s, 10.00 AS p, NULL AS m UNION ALL SELECT 'standard', 'Standard', 0, 0.00, NULL
-  UNION ALL SELECT 'gulf', 'Gulf', -1, -5.00, NULL UNION ALL SELECT 'value', 'Value', -2, -10.00, NULL) d
+  UNION ALL SELECT 'gulf', 'Gulf', -1, -5.00, 12.00 UNION ALL SELECT 'value', 'Value', -2, -10.00, 8.00) d
 WHERE NOT EXISTS (SELECT 1 FROM destination_markets x WHERE x.code = d.c);
 INSERT IGNORE INTO pricing_settings (setting_key, setting_value) VALUES ('market_lowest_margin_pct', '5.00'), ('market_quote_choice', '0');
 INSERT IGNORE INTO destination_countries (country, iso3, wb_group, start_market, market, reason) VALUES
@@ -3497,6 +3497,7 @@ INSERT IGNORE INTO destination_countries (country, iso3, wb_group, start_market,
   ('Yemen', 'YEM', 'low', 'value', 'value', 'Low income'),
   ('Zambia', 'ZMB', 'lower_middle', 'value', 'value', 'Lower-middle income'),
   ('Zimbabwe', 'ZWE', 'lower_middle', 'value', 'value', 'Lower-middle income');
+UPDATE destination_countries SET secure_terms = 1 WHERE country IN ('Pakistan', 'Sri Lanka', 'Egypt', 'Nigeria', 'Ethiopia', 'Kenya'); -- D-443: Value prices only on an LC or balance before shipment
 -- D-441 point 7(b) (2 Dec 2026): "See purchase limits" — MD and ED.
 INSERT IGNORE INTO permissions (permission_key, name, description, category) VALUES
   ('see_purchase_limits', 'See purchase limits', 'See the price limit of a purchase (the highest supplier price that keeps the order''s margin) beside the negotiated price, and approve an award above it. D-441: MD, ED.', 'procurement');

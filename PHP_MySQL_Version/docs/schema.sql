@@ -7033,6 +7033,7 @@ CREATE TABLE destination_countries (
   start_market  VARCHAR(20) NOT NULL,                     -- the market the D-441 rules gave it
   market        VARCHAR(20) NOT NULL,                     -- today's market (MD / ED may change it, with a reason)
   reason        VARCHAR(255) NOT NULL,
+  secure_terms  TINYINT(1) NOT NULL DEFAULT 0,              -- D-443: Value prices only on an LC or balance before shipment
   updated_by    BIGINT UNSIGNED NULL,
   updated_at    TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;

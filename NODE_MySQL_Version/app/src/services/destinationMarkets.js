@@ -37,6 +37,28 @@ async function forCountry(country) {
   return (await markets())[m] ? m : STANDARD;
 }
 
+/** D-443: whether Value prices for this country need secure payment terms (destination_countries.secure_terms). */
+async function needsSecureTerms(country) {
+  const c = String(country ?? '').trim();
+  if (c === '') return false;
+  return !!(await db.queryOne('SELECT 1 AS x FROM destination_countries WHERE LOWER(country) = LOWER(:c) AND secure_terms = 1', { c }));
+}
+
+/** D-443: secure payment terms — an LC, or the balance paid before shipment. */
+function secureTerms(order) {
+  return String(order.payment_method ?? '') === 'LC' || String(order.balance_trigger_option ?? '') === 'A_BEFORE_SHIPMENT';
+}
+
+/**
+ * D-443 (2 Dec 2026): Value prices for a country ticked "secure terms" only on secure payment terms. Returns the note
+ * to show when the order must stay on Standard prices (no Value price, no switch to Value), else null.
+ */
+async function valueHold(order) {
+  const country = String(order.country_of_destination ?? '').trim();
+  if (!(await needsSecureTerms(country)) || secureTerms(order)) return null;
+  return `Value prices for ${country} need secure payment terms — an LC, or the balance paid before shipment (D-443). This order's payment terms are not, so its lines are priced as Standard. Change the payment terms to use Value prices.`;
+}
+
 /** The lowest margin any market may have (MD), default 5 %. */
 async function lowestMargin() {
   const v = (await pricingRepository.settings()).market_lowest_margin_pct;
@@ -197,4 +219,4 @@ async function validate(price, margin, label) {
   return null;
 }
 
-module.exports = { STANDARD, markets, name, forCountry, lowestMargin, quoteChoice, overrides, rule, apply, pctLabel, validate, productTable, report };
+module.exports = { STANDARD, markets, name, forCountry, needsSecureTerms, secureTerms, valueHold, lowestMargin, quoteChoice, overrides, rule, apply, pctLabel, validate, productTable, report };

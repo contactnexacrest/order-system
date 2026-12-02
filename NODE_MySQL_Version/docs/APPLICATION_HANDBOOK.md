@@ -4689,7 +4689,9 @@ The same product sells at different prices in different destination markets. Why
 
 **Report** Reports › **Prices by destination market** (`/reports/destination-markets`; report access `destination_markets`, on for MD / ED; migration 2026-12-02e): per market — quotes, won (PI issued), lost, win rate, lines at the minimum, lines switched to it at approval, destinations changed; per associate — orders, Gulf / Value orders and share, destinations changed. Monthly review; full reset every July with the new World Bank list.
 
-Migrations 2026-12-02c (tables, settings, columns), 2026-12-02d, 2026-12-02e. Tests `DestinationMarketsD441Test` / `destinationMarketsD441.test.js`.
+**Margins and secure terms (D-443, 2 Dec 2026).** Gulf margin **12 %**, Value margin **8 %** (company level), so the −5 % / −10 % work in full (a market % works only when its margin ≤ 1 − 1 ÷ (1.2029 × (1 + %)) with the Standard 15 % margin and 15 % reserve). Countries ticked **"Value only on secure terms"** (`destination_countries.secure_terms`: Pakistan, Sri Lanka, Egypt, Nigeria, Ethiopia, Kenya to start; Countries page, reason, Audit Log `DESTINATION_COUNTRY_SECURE_TERMS`) get Value prices only when the order's terms are an LC (`payment_method = 'LC'`) or the balance before shipment (`balance_trigger_option = 'A_BEFORE_SHIPMENT'`); otherwise `OrderLinePricing::context()` prices the order as Standard (`ctx.value_hold` / `value_held`, a notice on the Products card), a line's "Value" choice is ignored and the approval page offers no switch to Value (`DestinationMarkets::valueHold()` / `secureTerms()`). Migration 2026-12-02f.
+
+Migrations 2026-12-02c (tables, settings, columns), 2026-12-02d, 2026-12-02e, 2026-12-02f. Tests `DestinationMarketsD441Test` / `destinationMarketsD441.test.js`.
 
 ### 7.3 Associate commission (D-245 P3, D-235, D-252)
 

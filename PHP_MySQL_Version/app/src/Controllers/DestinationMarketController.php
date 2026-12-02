@@ -163,19 +163,29 @@ final class DestinationMarketController
         $stmt->execute(['c' => $country]);
         $row = $stmt->fetch();
         $back = '/pricing/markets/countries?q=' . urlencode($country);
+        // D-443: the "Value only on secure terms" tick (only when the form showed it).
+        $secure = $row !== false ? (isset($_POST['secure_terms_shown']) ? (!empty($_POST['secure_terms']) ? 1 : 0) : (int) $row['secure_terms']) : 0;
+        $moved = $row !== false && $market !== $row['market'];
+        $secureChanged = $row !== false && $secure !== (int) $row['secure_terms'];
         if ($row === false || !isset(DestinationMarkets::markets()[$market])) {
             Flash::set('error', 'Choose a country and a market.');
-        } elseif ($market === $row['market']) {
+        } elseif (!$moved && !$secureChanged) {
             Flash::set('success', 'Nothing changed.');
         } elseif (mb_strlen($reason) < 10 || mb_strlen($reason) > 255) {
-            Flash::set('error', 'Give the reason for moving ' . $country . ' (10 to 255 characters) — it is kept in the Audit Log.');
+            Flash::set('error', 'Give the reason for the change to ' . $country . ' (10 to 255 characters) — it is kept in the Audit Log.');
         } else {
-            Database::connection()->prepare('UPDATE destination_countries SET market = :m, reason = :r, updated_by = :u WHERE country = :c')
-                ->execute(['m' => $market, 'r' => $reason, 'u' => (int) $u['id'], 'c' => $country]);
-            AuditLogRepository::log((int) $u['id'], 'DESTINATION_COUNTRY_MOVED', 'destination_countries', null, 'market',
-                $country . ': ' . DestinationMarkets::name((string) $row['market']), $country . ': ' . DestinationMarkets::name($market), $reason);
+            Database::connection()->prepare('UPDATE destination_countries SET market = :m, secure_terms = :s, reason = :r, updated_by = :u WHERE country = :c')
+                ->execute(['m' => $market, 's' => $secure, 'r' => $reason, 'u' => (int) $u['id'], 'c' => $country]);
+            if ($moved) {
+                AuditLogRepository::log((int) $u['id'], 'DESTINATION_COUNTRY_MOVED', 'destination_countries', null, 'market',
+                    $country . ': ' . DestinationMarkets::name((string) $row['market']), $country . ': ' . DestinationMarkets::name($market), $reason);
+            }
+            if ($secureChanged) {
+                AuditLogRepository::log((int) $u['id'], 'DESTINATION_COUNTRY_SECURE_TERMS', 'destination_countries', null, 'secure_terms',
+                    $country . ': ' . ((int) $row['secure_terms'] === 1 ? 'yes' : 'no'), $country . ': ' . ($secure === 1 ? 'yes' : 'no'), $reason);
+            }
             DestinationMarkets::reset();
-            Flash::set('success', $country . ' is now in the ' . DestinationMarkets::name($market) . ' market.');
+            Flash::set('success', $country . ' saved: ' . DestinationMarkets::name($market) . ' market' . ($secure === 1 ? ', Value only on secure payment terms.' : '.'));
         }
         header('Location: ' . $back);
     }

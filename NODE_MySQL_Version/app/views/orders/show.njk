@@ -920,6 +920,9 @@
     {% if myIncentiveLoss %}
       <p class="notice notice-info" data-my-incentive-loss>Your team incentive share on this order: at the normal prices about <b>₹{{ myIncentiveLoss.normal | inr0 }}</b> · at these prices <b>₹{{ myIncentiveLoss.now | inr0 }}</b> (−₹{{ (myIncentiveLoss.normal - myIncentiveLoss.now) | inr0 }}). Selling at the normal price earns everyone more.</p>
     {% endif %}
+    {% if sees.selling and linePricing.ctx.value_held %}{# D-443 #}
+      <p class="notice notice-warning" data-value-hold>{{ linePricing.ctx.value_hold }}</p>
+    {% endif %}
     {# Owner decision D-342: once the approved Quotation (D-370: or, failing that, the approved PI) fixed prices and products, the lines change only through an amendment (no override). #}
     {% set canEditProducts = permissions.manage_orders and sees.selling and (not isLockedOrder or canOverrideLockEdit) and (not isPostConfirmationOrder or canOverrideOrderEdit) and not pricesFixed %}
     {# Owner decision D-273 (point 17): one compact products table, summary bar, totals and side-panel editing. #}

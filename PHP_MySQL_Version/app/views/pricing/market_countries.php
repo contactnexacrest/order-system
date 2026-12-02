@@ -22,14 +22,15 @@ $__wb = ['high' => 'High income', 'upper_middle' => 'Upper-middle income', 'lowe
       <tr data-country="<?= htmlspecialchars((string) $r['country']) ?>">
         <td><?= htmlspecialchars((string) $r['country']) ?></td>
         <td><?= htmlspecialchars($__wb[$r['wb_group'] ?? ''] ?? 'none') ?></td>
-        <td><b><?= htmlspecialchars((string) ($markets[$r['market']]['name'] ?? $r['market'])) ?></b><?= $r['market'] !== $r['start_market'] ? ' <small class="muted">(was ' . htmlspecialchars((string) ($markets[$r['start_market']]['name'] ?? $r['start_market'])) . ')</small>' : '' ?></td>
+        <td><b><?= htmlspecialchars((string) ($markets[$r['market']]['name'] ?? $r['market'])) ?></b><?= $r['market'] !== $r['start_market'] ? ' <small class="muted">(was ' . htmlspecialchars((string) ($markets[$r['start_market']]['name'] ?? $r['start_market'])) . ')</small>' : '' ?><?= (int) ($r['secure_terms'] ?? 0) === 1 ? '<br><small data-secure-terms>Value only on an LC or balance before shipment (D-443)</small>' : '' ?></td>
         <td class="small"><?= htmlspecialchars((string) $r['reason']) ?></td>
         <?php if ($canManage): ?>
           <td><form method="post" action="/pricing/markets/countries" class="inline-form">
             <?= Csrf::field() ?><input type="hidden" name="country" value="<?= htmlspecialchars((string) $r['country']) ?>">
             <select name="market" aria-label="New market for <?= htmlspecialchars((string) $r['country']) ?>"><?php foreach ($markets as $code => $m): ?><option value="<?= htmlspecialchars($code) ?>"<?= $r['market'] === $code ? ' selected' : '' ?>><?= htmlspecialchars((string) $m['name']) ?></option><?php endforeach; ?></select>
             <input type="text" name="reason" required minlength="10" maxlength="255" placeholder="Reason, e.g. buys premium marble for projects" aria-label="Reason for moving <?= htmlspecialchars((string) $r['country']) ?>">
-            <button type="submit" class="btn-sm">Move</button></form></td>
+            <input type="hidden" name="secure_terms_shown" value="1"><label class="checkbox-label small"><input type="checkbox" name="secure_terms" value="1"<?= (int) ($r['secure_terms'] ?? 0) === 1 ? ' checked' : '' ?>> Value only on secure terms</label>
+            <button type="submit" class="btn-sm">Save</button></form></td>
         <?php endif; ?>
       </tr>
     <?php endforeach; ?>

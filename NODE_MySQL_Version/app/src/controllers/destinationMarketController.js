@@ -112,14 +112,24 @@ async function saveCountry(req, res) {
   const reason = String(b.reason || '').trim();
   const row = await db.queryOne('SELECT * FROM destination_countries WHERE country = :c', { c: country });
   const all = await markets.markets();
+  // D-443: the "Value only on secure terms" tick (only when the form showed it).
+  const secure = row ? (b.secure_terms_shown !== undefined ? (b.secure_terms ? 1 : 0) : Number(row.secure_terms)) : 0;
+  const moved = !!row && market !== row.market;
+  const secureChanged = !!row && secure !== Number(row.secure_terms);
   if (!row || !all[market]) flash.set(req, 'error', 'Choose a country and a market.');
-  else if (market === row.market) flash.set(req, 'success', 'Nothing changed.');
-  else if (len(reason) < 10 || len(reason) > 255) flash.set(req, 'error', `Give the reason for moving ${country} (10 to 255 characters) — it is kept in the Audit Log.`);
+  else if (!moved && !secureChanged) flash.set(req, 'success', 'Nothing changed.');
+  else if (len(reason) < 10 || len(reason) > 255) flash.set(req, 'error', `Give the reason for the change to ${country} (10 to 255 characters) — it is kept in the Audit Log.`);
   else {
-    await db.execute('UPDATE destination_countries SET market = :m, reason = :r, updated_by = :u WHERE country = :c', { m: market, r: reason, u: req.user.id, c: country });
-    await auditLogRepository.log(req.user.id, 'DESTINATION_COUNTRY_MOVED', 'destination_countries', null, 'market',
-      `${country}: ${await markets.name(row.market)}`, `${country}: ${await markets.name(market)}`, reason);
-    flash.set(req, 'success', `${country} is now in the ${await markets.name(market)} market.`);
+    await db.execute('UPDATE destination_countries SET market = :m, secure_terms = :s, reason = :r, updated_by = :u WHERE country = :c', { m: market, s: secure, r: reason, u: req.user.id, c: country });
+    if (moved) {
+      await auditLogRepository.log(req.user.id, 'DESTINATION_COUNTRY_MOVED', 'destination_countries', null, 'market',
+        `${country}: ${await markets.name(row.market)}`, `${country}: ${await markets.name(market)}`, reason);
+    }
+    if (secureChanged) {
+      await auditLogRepository.log(req.user.id, 'DESTINATION_COUNTRY_SECURE_TERMS', 'destination_countries', null, 'secure_terms',
+        `${country}: ${Number(row.secure_terms) === 1 ? 'yes' : 'no'}`, `${country}: ${secure === 1 ? 'yes' : 'no'}`, reason);
+    }
+    flash.set(req, 'success', `${country} saved: ${await markets.name(market)} market${secure === 1 ? ', Value only on secure payment terms.' : '.'}`);
   }
   res.redirect(`/pricing/markets/countries?q=${encodeURIComponent(country)}`);
 }
