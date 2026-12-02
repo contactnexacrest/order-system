@@ -188,6 +188,11 @@ FROM (
          'Report access for Prices by destination market — MD / ED (D-441)',
          IF((SELECT COUNT(*) FROM role_report_access WHERE report_key = 'destination_markets') >= 1, 'already done', 'NEEDED')
   UNION ALL
+  SELECT '2026-12-02g',
+         'Associate Agreement Addendum template in the Reference Library (D-445)',
+         IF((SELECT COUNT(*) FROM reference_library_documents WHERE title = 'Associate Agreement — Addendum (D-440 / D-441 / D-442) (Template)') >= 1,
+            'already done', 'NEEDED')
+  UNION ALL
   SELECT '2026-12-02f',
          'Gulf margin 12 %, Value margin 8 %, destination_countries.secure_terms (D-443)',
          CASE (SELECT COUNT(*) FROM information_schema.columns WHERE table_schema = DATABASE() AND table_name = 'destination_countries' AND column_name = 'secure_terms')
