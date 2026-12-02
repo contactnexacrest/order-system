@@ -70,6 +70,8 @@ waits for approval and notifies the MD / ED (permission **See purchase limits**)
 **Approve anyway** (with a reason, kept in the Audit Log) or **Ask to renegotiate** (the award is cleared, the
 quotes stay, and whoever awarded it is told to get a lower price and record the new quote). They see the negotiated price, the limit and how much it is over on the requirement page; everyone else sees
 only "Above the limit" or "Within the limit ✓".
+When **no limit can be worked out** for the order line (for example a line typed by hand), the award also waits
+for the MD / ED and the page says "No price limit could be worked out for this line" (D-448).
 
 ## 5. Receipt and quality check
 
