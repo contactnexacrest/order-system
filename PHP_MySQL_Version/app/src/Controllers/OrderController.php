@@ -3777,6 +3777,14 @@ final class OrderController
             header("Location: /orders/{$orderId}#step-9a-freight-terms");
             return;
         }
+        // QA Round 11, R11-N03 (D-402, D-405): on a CIF order the insurance is billed to the buyer by the Debit Note, so it
+        // may not be left empty (0 is allowed when typed).
+        $__isCif = strtoupper((string) (OrderRepository::find($orderId)['incoterm_code'] ?? '')) === 'CIF';
+        if ($__isCif && trim((string) ($_POST['insurance_amount'] ?? '')) === '') {
+            Flash::set('error', 'Enter the insurance amount for this CIF order (0 if there is no insurance) — the Freight Debit Note bills it to the buyer (D-402).');
+            header("Location: /orders/{$orderId}#step-9a-freight-terms");
+            return;
+        }
         $partner = \App\Repositories\LogisticsPartnerRepository::find((int) ($_POST['freight_forwarder_partner_id'] ?? 0));
         if (!$partner || !$partner['is_active']) {
             Flash::set('error', 'Choose the freight forwarder from the Logistics Partners directory.');
@@ -3791,8 +3799,9 @@ final class OrderController
         OrderFreightRepository::upsert($orderId, [
             'confirmed_freight_rate'    => trim((string) ($_POST['confirmed_freight_rate'] ?? '')) ?: null,
             // Q-R5-2: only a CIF seller insures — nothing is stored for FOB/CFR.
-            'insurance_amount'          => strtoupper((string) (OrderRepository::find($orderId)['incoterm_code'] ?? '')) === 'CIF'
-                ? (trim((string) ($_POST['insurance_amount'] ?? '')) ?: null)
+            // QA R11-N17 / R10-N02: a typed 0 is kept (as Node), so a later freight change does not recalculate it (D-405).
+            'insurance_amount'          => $__isCif
+                ? (trim((string) ($_POST['insurance_amount'] ?? '')) !== '' ? trim((string) $_POST['insurance_amount']) : null)
                 : null,
             'freight_forwarder_name'    => $partner['partner_name'],
             'freight_forwarder_contact' => $contact !== '' ? $contact : null,
