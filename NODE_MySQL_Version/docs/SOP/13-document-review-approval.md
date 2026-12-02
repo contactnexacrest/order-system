@@ -170,6 +170,12 @@ with **(generated it — self-review)** after it (owner decisions 1 Nov
 2026, D-221; QA Round 8). Each assigned
 reviewer sees it in **My Review Queue** (`/reviews`):
 
+**The CAFIN needs no review (owner decision 2 Dec 2026, D-449).** The CAFIN
+is an internal document — it never goes to the client — so it is not listed
+as waiting on someone, the order page shows a note instead of the Assign
+Reviewers form, and assigning a reviewer to it is refused ("The CAFIN is an
+internal document — it never goes to the client and needs no review").
+
 ![My Review Queue — a document pending this reviewer's decision](./images/review_queue.png)
 
 **Approve** (with an optional comment) or **Reject** (a reason is

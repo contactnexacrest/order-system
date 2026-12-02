@@ -13,7 +13,7 @@ has to do next, earliest due first:
 |---|---|---|
 | Sales & Export | Raise the purchase requirement | the advance is cleared and nothing has been asked of Procurement |
 | Procurement | Get supplier quotes and award | a purchase requirement is raised |
-| Procurement | Approve the award | an award is above the awarder's approval limit |
+| Procurement | Approve the award | an award is above the awarder's approval limit — shown only to people who may approve that award ("Manage purchasing" or "Approve purchases", within their approval limit, and "See purchase limits" when it is above the price limit; QA Round 11) |
 | Procurement | Chase the supplier | an approved purchase reaches its needed-by date |
 | Procurement | Revise the Supplier PO (products amendment) | a Products & prices amendment that changed quantities is activated (D-342; the order page's re-issue checklist) |
 | Logistics | Book freight and CHA | goods are received (quality check not failed) and no freight terms exist |

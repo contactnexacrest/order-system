@@ -624,6 +624,10 @@ Admin opens **Admin › Users › (the person) › Brand** and chooses the brand
 - sees only their brand's associates (list, board, associate pages,
   registrations, price requests, Associates report, and their brand's
   lines in Incentive Payouts), and only their brand in Admin › Brands;
+- sees only their brand's associates in the Incentive & Commission
+  Register, a person's statement and the owed / to-pay reports, and only
+  their brand's associate agreements in the Agreements register (another
+  brand's associate opened by link shows "Not found.") — QA Round 11;
 - can change their brand's rules and ladder and their associates' own
   rules if they have "Manage associate rules" — always with a reason;
 - gets their brand automatically on associates and registration links
