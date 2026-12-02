@@ -3498,7 +3498,7 @@ $renderPaymentActionLink = function (string $leg, string $anchor) use ($order, $
         <?= Csrf::field() ?>
         <label>Confirmed Freight Rate<input type="text" name="confirmed_freight_rate" placeholder="e.g. 950.00"></label>
         <?php if (strtoupper((string) ($order['incoterm_code'] ?? '')) === 'CIF'): // Q-R5-2: only a CIF seller insures ?>
-        <label>Insurance Amount (CIF only)<input type="text" name="insurance_amount" placeholder="e.g. 120.00"></label>
+        <label>Insurance Amount (CIF only) *<input type="text" name="insurance_amount" required inputmode="decimal" pattern="\d+(\.\d{1,2})?" data-max-decimals="2" placeholder="e.g. 120.00 (0 if none)" value="<?= htmlspecialchars((string) ($order['indicative_insurance_amount'] ?? '')) ?>"></label><?php /* QA R11-N03: pre-filled with the order's calculated insurance (D-405) */ ?>
         <?php endif; ?>
         <?php // Owner request (2026-10-27): the forwarder comes from the Logistics Partners directory, like the supplier in 7a. ?>
         <label>Freight Forwarder (Logistics Partner) *

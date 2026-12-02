@@ -4083,6 +4083,14 @@ async function saveFreightTerms(req, res) {
     res.redirect(`/orders/${orderId}#step-9a-freight-terms`);
     return;
   }
+  // QA Round 11, R11-N03 (D-402, D-405): on a CIF order the insurance is billed to the buyer by the Debit Note, so it
+  // may not be left empty (0 is allowed when typed).
+  const isCif = String(((await orderRepository.find(orderId)) || {}).incoterm_code || '').toUpperCase() === 'CIF';
+  if (isCif && str(body.insurance_amount) === '') {
+    flash.set(req, 'error', 'Enter the insurance amount for this CIF order (0 if there is no insurance) — the Freight Debit Note bills it to the buyer (D-402).');
+    res.redirect(`/orders/${orderId}#step-9a-freight-terms`);
+    return;
+  }
   const partner = await logisticsPartnerRepository.find(parseInt(body.freight_forwarder_partner_id, 10) || 0);
   if (!partner || !Number(partner.is_active)) {
     flash.set(req, 'error', 'Choose the freight forwarder from the Logistics Partners directory.');
@@ -4093,9 +4101,7 @@ async function saveFreightTerms(req, res) {
   await orderFreightRepository.upsert(orderId, {
     confirmed_freight_rate: str(body.confirmed_freight_rate) || null,
     // Q-R5-2: only a CIF seller insures — nothing is stored for FOB/CFR.
-    insurance_amount: String(((await orderRepository.find(orderId)) || {}).incoterm_code || '').toUpperCase() === 'CIF'
-      ? (str(body.insurance_amount) || null)
-      : null,
+    insurance_amount: isCif ? (str(body.insurance_amount) || null) : null,
     freight_forwarder_name: partner.partner_name,
     freight_forwarder_contact: contact || null,
     freight_forwarder_partner_id: partner.id,
