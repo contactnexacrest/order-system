@@ -113,15 +113,26 @@ async function rule_(market, productId, categoryId) {
  * raw: cost, minimum, staff_floor, staff_quote, floor, quote. Each price = max(market minimum, Standard price × (1 + %));
  * market minimum = cost ÷ (1 − margin) (empty margin = the Standard minimum).
  */
-function apply(raw, pricePct, marginPct) {
+function apply(raw, pricePct, marginPct, assoc = null) {
   const min = marginPct !== null && marginPct !== undefined ? raw.cost / (1 - marginPct / 100) : raw.minimum;
+  // D-444 (2 Dec 2026, owner "option B"): an associate's price is held at the market minimum PLUS his commission
+  // (minimum ÷ (1 − commission %), or + a fixed amount), so NexaCrest keeps the full minimum after paying it.
+  const assocMin = !assoc ? min : (assoc.add !== undefined ? min + Number(assoc.add) : min / (1 - Number(assoc.pct) / 100));
   const out = { minimum: round2(min), held: {} };
   for (const k of ['staff_floor', 'staff_quote', 'floor', 'quote']) {
+    const hold = k === 'floor' || k === 'quote' ? assocMin : min;
     const moved = raw[k] * (1 + pricePct / 100);
-    out.held[k] = moved < min - 0.000001;
-    out[k] = round2(Math.max(moved, min));
+    out.held[k] = moved < hold - 0.000001;
+    out[k] = round2(Math.max(moved, hold));
   }
   return out;
+}
+
+/** D-444: what an associate's commission takes from the price — the % the price includes, else his %, else a fixed amount; null for staff. */
+function assocCut(ctx) {
+  if (!ctx.level) return null;
+  if ((ctx.level.kind || 'pct') !== 'pct') return { add: Number(ctx.level.value) };
+  return { pct: ctx.included_pct !== null && ctx.included_pct !== undefined ? Number(ctx.included_pct) : Number(ctx.level.value) };
 }
 
 /**
@@ -141,7 +152,8 @@ async function productTable(product, build) {
   for (const [code, m] of Object.entries(await markets())) {
     const r = await rule_(code, Number(product.id), category);
     const x = apply({ cost: Number(raw.cost), minimum: Number(raw.minimum), staff_floor: Number(raw.staff_floor), staff_quote: staffQuoteRaw,
-      floor: Number(assoc ? assoc.floor : raw.staff_floor), quote: Number(assoc ? assoc.quote : staffQuoteRaw) }, Number(r.price_pct), r.margin_pct);
+      floor: Number(assoc ? assoc.floor : raw.staff_floor), quote: Number(assoc ? assoc.quote : staffQuoteRaw) }, Number(r.price_pct), r.margin_pct,
+    assoc ? { pct: Number(inc) } : null);
     out.push({ code, name: String(m.name), price_pct: Number(r.price_pct), price_label: pctLabel(Number(r.price_pct)), price_from: r.price_from,
       margin_pct: r.margin_pct, margin_from: r.margin_from, minimum: x.minimum, staff_quote: x.staff_quote, staff_floor: x.staff_floor,
       assoc_quote: assoc ? x.quote : null, assoc_floor: assoc ? x.floor : null, held: x.held });
@@ -219,4 +231,4 @@ async function validate(price, margin, label) {
   return null;
 }
 
-module.exports = { STANDARD, markets, name, forCountry, needsSecureTerms, secureTerms, valueHold, lowestMargin, quoteChoice, overrides, rule, apply, pctLabel, validate, productTable, report };
+module.exports = { STANDARD, assocCut, markets, name, forCountry, needsSecureTerms, secureTerms, valueHold, lowestMargin, quoteChoice, overrides, rule, apply, pctLabel, validate, productTable, report };

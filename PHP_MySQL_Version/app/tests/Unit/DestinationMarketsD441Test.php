@@ -69,6 +69,19 @@ final class DestinationMarketsD441Test extends TestCase
         self::assertStringContainsString("UPDATE destination_countries SET secure_terms = 1 WHERE country IN ('Pakistan', 'Sri Lanka', 'Egypt', 'Nigeria', 'Ethiopia', 'Kenya')", $seed);
     }
 
+    public function testD444AnAssociatesPriceIsHeldAtTheMinimumPlusHisCommission(): void
+    {
+        $raw = ['cost' => 40.0, 'minimum' => 40 / 0.85, 'staff_floor' => 48.12, 'staff_quote' => 49.56, 'floor' => 50.65, 'quote' => 52.17];
+        $v = DestinationMarkets::apply($raw, -10.0, 8.0, ['pct' => 5.0]);
+        self::assertSame([43.48, 45.77, 46.95], [$v['staff_floor'], $v['floor'], $v['quote']], '43.48 ÷ 0.95 = 45.77: after 5 % commission NexaCrest keeps 43.48');
+        $e = DestinationMarkets::apply($raw, -10.0, null, ['pct' => 5.0]);
+        self::assertSame([47.06, 49.54], [$e['staff_floor'], $e['floor']]);
+        $g = DestinationMarkets::apply($raw, -5.0, 12.0, ['pct' => 5.0]);
+        self::assertSame([48.12, 49.56], [$g['floor'], $g['quote']], 'not held — unchanged');
+        self::assertSame(['pct' => 5.0], DestinationMarkets::assocCut(['level' => ['kind' => 'pct', 'value' => 10], 'included_pct' => 5]));
+        self::assertNull(DestinationMarkets::assocCut(['level' => null]));
+    }
+
     public function testPercentLabels(): void
     {
         self::assertSame(['+10%', '0%', '−5%', '−7.5%'], array_map([DestinationMarkets::class, 'pctLabel'], [10.0, 0.0, -5.0, -7.5]));

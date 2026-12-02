@@ -57,6 +57,19 @@ describe('D-441 destination markets', () => {
     expect(seed).toContain("UPDATE destination_countries SET secure_terms = 1 WHERE country IN ('Pakistan', 'Sri Lanka', 'Egypt', 'Nigeria', 'Ethiopia', 'Kenya')");
   });
 
+  it("D-444: an associate's price is held at the minimum plus his commission", () => {
+    const { assocCut } = require('../../src/services/destinationMarkets');
+    const raw = { cost: 40, minimum: 40 / 0.85, staff_floor: 48.12, staff_quote: 49.56, floor: 50.65, quote: 52.17 };
+    const v = apply(raw, -10, 8, { pct: 5 });
+    expect([v.staff_floor, v.floor, v.quote]).toEqual([43.48, 45.77, 46.95]);
+    const e = apply(raw, -10, null, { pct: 5 });
+    expect([e.staff_floor, e.floor]).toEqual([47.06, 49.54]);
+    const g = apply(raw, -5, 12, { pct: 5 });
+    expect([g.floor, g.quote]).toEqual([48.12, 49.56]);
+    expect(assocCut({ level: { kind: 'pct', value: 10 }, included_pct: 5 })).toEqual({ pct: 5 });
+    expect(assocCut({ level: null })).toBeNull();
+  });
+
   it('% labels', () => {
     expect([10, 0, -5, -7.5].map(pctLabel)).toEqual(['+10%', '0%', '−5%', '−7.5%']);
   });
