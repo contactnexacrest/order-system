@@ -556,6 +556,7 @@ CRON_TZ=Asia/Kolkata
 15 2 * * *    php /home/yourcpaneluser/nexacrest_webapp/app/cron/document_copy_cleanup.php >> /home/yourcpaneluser/logs/document_copy_cleanup.log 2>&1
 5 7 * * *     php /home/yourcpaneluser/nexacrest_webapp/app/cron/fetch_fx_rate.php >> /home/yourcpaneluser/logs/fetch_fx_rate.log 2>&1
 40 6 * * *    php /home/yourcpaneluser/nexacrest_webapp/app/cron/prospect_expiry.php >> /home/yourcpaneluser/logs/prospect_expiry.log 2>&1
+50 6 * * *    php /home/yourcpaneluser/nexacrest_webapp/app/cron/associate_top_rate.php >> /home/yourcpaneluser/logs/associate_top_rate.log 2>&1
 ```
 
 Plus the three backup lines (database 02:00, documents 02:30, monthly test-restore) — see "Backups" below.
@@ -568,6 +569,12 @@ Plus the three backup lines (database 02:00, documents 02:30, monthly test-resto
   (the same rules as Mark Lost — an order with money, an LC, a Bill of Lading,
   a cancellation request or past the quotation stage leaves the client as it
   is) and the client is deactivated. Nothing is ever deleted. Safe to run twice.
+- `associate_top_rate.php` — once a day at 06:50 IST (owner decision D-442, 2 Dec
+  2026): keeping the top rate. Records each associate's step under the new-clients
+  rule; a change (down one step, up one step, the agreement ends) is sent to everyone
+  with "Manage associate rules" and to the associate; an associate short of his number
+  is reminded the set months before his year ends. The rate itself never waits for
+  this job. Safe to run twice.
 
 - `fetch_fx_rate.php` — once a day at 07:05 IST (owner decision D-301, 11 Nov
   2026): fetches the USD → INR market rate from Frankfurter (European Central

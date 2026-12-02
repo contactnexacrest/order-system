@@ -31,6 +31,7 @@ final class AssociateBrands
         'price_fixed_pct' => ["The fixed % in the client's price", 0, 50, 'pct'],
         'price_requests_per_day' => ['Price requests per day', 0, 1000, 'int'],
         'price_valid_days' => ['A price stays valid for (days)', 1, 365, 'int'],
+        'new_client_target' => ['New clients a year to keep the top rate (D-442)', 1, 50, 'int'],
     ];
 
     /** D-431 (owner 26 Nov 2026): the reminder on the associate's Home and My clients pages. */
@@ -101,12 +102,13 @@ final class AssociateBrands
         $price = AssociateRules::companyPriceRule();
         $ps = PricingService::settings();
         return [
-            'min_order_inr' => (string) (float) ($inc['associate_counting_threshold_inr'] ?? 500000),
+            'min_order_inr' => (string) (float) ($inc['associate_counting_threshold_inr'] ?? 1300000),
             'group_days' => (string) AssociateRules::companyGroupDays(),
             'price_rule' => $price['rule'],
             'price_fixed_pct' => (string) (float) ((PricingRepository::settings() + PricingService::DEFAULTS)['associate_price_fixed_pct'] ?? 5),
             'price_requests_per_day' => (string) (int) $ps['price_request_daily_limit'],
             'price_valid_days' => (string) (int) $ps['price_request_valid_days'],
+            'new_client_target' => (string) AssociateTopRate::companyTarget(),
         ];
     }
 

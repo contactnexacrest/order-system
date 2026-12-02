@@ -163,6 +163,13 @@ FROM (
   SELECT '2026-12-02a',
          'Below the associate''s lowest price the extra discount comes out of the commission: order_products.price_approval_assoc_floor (D-440)',
          IF((SELECT COUNT(*) FROM information_schema.columns WHERE table_schema = DATABASE() AND table_name = 'order_products' AND column_name = 'price_approval_assoc_floor') = 1, 'already done', 'NEEDED')
+  UNION ALL
+  SELECT '2026-12-02b',
+         'Associate commission: minimum ₹13 lakh, highest % 10, new clients a year — settings and associates.new_client_target / top_rate_* (D-442)',
+         CASE (SELECT COUNT(*) FROM information_schema.columns WHERE table_schema = DATABASE() AND table_name = 'associates'
+                AND column_name IN ('new_client_target', 'top_rate_state', 'top_rate_band_pct', 'top_rate_checked_on', 'top_rate_reminded_for'))
+              + (SELECT COUNT(*) FROM incentive_settings WHERE setting_key IN ('associate_new_client_target', 'associate_new_client_reminder_months', 'associate_max_commission_pct'))
+              WHEN 8 THEN 'already done' WHEN 0 THEN 'NEEDED' ELSE 'PARTLY done - run it again' END
   -- UNION ALL
   -- SELECT '2026-12-01a', 'Example: new column orders.example_col',
   --        IF((SELECT COUNT(*) FROM information_schema.columns

@@ -2,6 +2,19 @@
 <div class="card page-wide">
   <h1>Welcome, <?= htmlspecialchars((string) $me['name']) ?></h1>
   <p class="alert alert-info small" data-buyer-tip><?= htmlspecialchars(\App\Services\AssociateBrands::BUYER_TIP) ?></p> <?php // D-431 ?>
+  <?php // D-442 (owner 2 Dec 2026): once at the top rate of his ladder, the associate always sees where he stands.
+    $__tr = \App\Services\AssociateTopRate::status($me);
+    if ($__tr !== null && $__tr['reached']): $__r = static fn (int $i): string => \App\Services\AssociateTopRate::rate($__tr['steps'][$i]['level']); ?>
+    <div class="card" data-new-clients>
+      <h2>Your rate and new clients</h2>
+      <?php if ($__tr['ended_on'] !== null): ?>
+        <p>No new client in a year at the lowest step: your agreement ends on <b><?= htmlspecialchars(\App\Helpers\Dates::short($__tr['ended_on'])) ?></b>.</p>
+      <?php else: ?>
+        <p><?php if (!empty($access['commission'])): ?>Your rate now: <b><?= htmlspecialchars($__r($__tr['band_index'])) ?></b> · <?php endif; ?>New clients this year: <b><?= (int) $__tr['count'] ?> of <?= (int) $__tr['target'] ?></b> — by <b><?= htmlspecialchars(\App\Helpers\Dates::short($__tr['year_end'])) ?></b></p>
+        <p class="small muted"><?php if ($__tr['count'] < $__tr['target']): ?>Bring <?= (int) ($__tr['target'] - $__tr['count']) ?> more new client<?= $__tr['target'] - $__tr['count'] === 1 ? '' : 's' ?> by then. <?php endif; ?>A year with fewer new clients moves your rate down one step; a year with none takes it to the lowest step. Reach <?= (int) $__tr['target'] ?> again and it goes back up one step straight away.</p>
+      <?php endif; ?>
+    </div>
+  <?php endif; ?>
   <?php if ($me['status'] !== 'active'): ?><div class="alert alert-warning">Your account is <?= htmlspecialchars(strtolower(\App\Repositories\AssociateRepository::STATUSES[$me['status']] ?? $me['status'])) ?>. <?= $me['status'] === 'invited' ? 'It becomes active once NexaCrest has checked your documents and bank details — add them under Profile.' : 'Contact your relationship manager.' ?></div><?php endif; ?>
   <?php $__kycMissing = \App\Services\AssociateKyc::missing($me); if ($__kycMissing !== [] || empty($me['address'])): ?>
     <?php // Owner decision D-253 / D-252: after the first login the associate completes the profile and the KYC documents. ?>

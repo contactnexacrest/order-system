@@ -13,6 +13,7 @@ for ($i = 0; $i < 2; $i++) {
   <h1>Associate Commission Levels</h1>
   <?php if (!$canManage): // D-411 ?><p class="alert alert-info" data-rules-read-only><?= View::e(\App\Services\AssociateRules::WHO_CHANGES) ?></p><?php endif; ?>
   <p class="muted">With "A fixed %" or "Starting rate" (Pricing settings) the client's price includes that % and every associate has <strong>the same lowest price at every level</strong> (D-440); a level above it is paid from our margin, below it we keep the difference. With "Ladder rate" each level has its own price. A level used by an associate or the ladder can only be deactivated, not deleted. A change applies to new quotes only — orders with an issued Proforma Invoice keep their commission. Every change is in the audit log.</p>
+  <p class="muted" data-max-pct>A level above <b><?= htmlspecialchars(rtrim(rtrim(number_format(\App\Services\AssociateTopRate::maxPct(), 2, '.', ''), '0'), '.')) ?>%</b> cannot be saved — the highest commission % allowed (Associates › Commission settings, MD only, D-442).</p>
   <?php if ($sample !== null): ?>
     <p class="muted small">Floors shown for <strong><?= View::e($sample['product']['name']) ?></strong> (staff floor USD <?= number_format($sample['pricing']['build']['staff_floor'], 2) ?>).</p>
   <?php endif; ?>

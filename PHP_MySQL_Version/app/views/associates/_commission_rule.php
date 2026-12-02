@@ -27,6 +27,26 @@ use App\Helpers\Dates;
         <tr><th>Ladder steps so far <span class="help" title="Orders of ₹<?= \App\Helpers\MoneyFormat::indian(AssociateRules::minOrderInr((int) $a['id']), 0) ?> or more count as one step each once the advance has cleared. Orders of the same client within <?= AssociateRules::groupDays((int) $a['id']) ?> days of the first are one step.">ℹ</span></th><td><b><?= (int) $rule['count'] ?><?= $rule['of'] !== null ? ' of ' . (int) $rule['of'] : '' ?></b><?= $rule['next_rate'] !== null ? ' — ' . (int) $rule['more'] . ' more counting order' . ((int) $rule['more'] === 1 ? '' : 's') . ' to reach ' . htmlspecialchars((string) $rule['next_rate']) : ' — the top step' ?></td></tr>
         <?php endif; ?>
       </table>
+      <?php // D-442 (owner 2 Dec 2026): the top rate and the new clients — only once the associate has a ladder.
+        $__tr = $rule['mode'] !== 'fixed' ? \App\Services\AssociateTopRate::status($a) : null;
+        if ($__tr !== null): $__lvl = static fn (int $i): string => \App\Services\AssociateTopRate::rate($__tr['steps'][$i]['level']); ?>
+        <h3 id="top-rate">Top rate and new clients (D-442)</h3>
+        <table class="kv" data-top-rate>
+          <?php if (!$__tr['reached']): ?>
+            <tr><th>Top rate</th><td><?= htmlspecialchars($__lvl($__tr['top_index'])) ?> from order <?= (int) $__tr['top_from'] ?> — not reached yet. From then on: <?= (int) $__tr['target'] ?> new clients a year (<?= htmlspecialchars($__tr['target_from']) ?>).</td></tr>
+          <?php else: ?>
+            <tr><th>Rate earned on the ladder</th><td><b><?= htmlspecialchars($__lvl($__tr['top_index'])) ?></b> (order <?= (int) $__tr['top_from'] ?> reached on <?= htmlspecialchars(Dates::short($__tr['reached_on'])) ?>)</td></tr>
+            <?php if ($__tr['ended_on'] !== null): ?>
+              <tr><th>Agreement</th><td><b class="text-danger">Ends <?= htmlspecialchars(Dates::short($__tr['ended_on'])) ?></b> — no new client in a year at the lowest step; orders whose PI is issued after it earn no commission.</td></tr>
+            <?php else: ?>
+              <tr><th>Rate now</th><td><b><?= htmlspecialchars($__lvl($__tr['band_index'])) ?></b><?= $__tr['band_index'] < $__tr['top_index'] ? ' — down from ' . htmlspecialchars($__lvl($__tr['top_index'])) : '' ?></td></tr>
+              <tr><th>New clients this year</th><td><b><?= (int) $__tr['count'] ?> of <?= (int) $__tr['target'] ?></b> — year ends <?= htmlspecialchars(Dates::short($__tr['year_end'])) ?></td></tr>
+            <?php endif; ?>
+            <tr><th>Target</th><td><?= (int) $__tr['target'] ?> (<?= htmlspecialchars($__tr['target_from']) ?>)<?= !empty($canPricing) ? ' · <a href="/associates/' . (int) $a['id'] . '/commission-rule">change for this associate</a>' : '' ?></td></tr>
+            <tr><th>History</th><td><small><?= implode(' · ', array_map(static fn (array $e): string => htmlspecialchars(Dates::short($e['date']) . ' ' . $e['text'] . ' (' . $__lvl($e['band']) . ')'), $__tr['events'])) ?></small></td></tr>
+          <?php endif; ?>
+        </table>
+      <?php endif; ?>
       <?php if ($rule['mode'] !== 'fixed'): ?>
         <div class="stat-row" data-ladder-steps>
           <?php foreach ($rule['steps'] as $__s): ?>
