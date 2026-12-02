@@ -45,13 +45,43 @@ final class CoordinationController
         return !\App\Services\PermissionService::can($userId, isset($user['role_id']) ? (int) $user['role_id'] : null, 'view_cockpit');
     }
 
-    /** @param list<array<string,mixed>> $tasks @return list<array<string,mixed>> only tasks on orders this person can open */
+    /**
+     * @param list<array<string,mixed>> $tasks
+     * @return list<array<string,mixed>> only tasks on orders this person can open, whose page they can open
+     * (QA Round 11, R11-N12: a procurement page needs Manage purchasing or Approve purchases), and — for "Approve the
+     * award" — only when this person may approve that award (Approve purchases within the designation limit, or See
+     * purchase limits above the D-441 price limit; D-214 phase 3–4).
+     */
     private static function visible(array $tasks): array
     {
         $seen = [];
-        return array_values(array_filter($tasks, static function (array $t) use (&$seen): bool {
+        $user = AuthService::currentUser();
+        $userId = (int) ($user['id'] ?? 0);
+        $roleId = isset($user['role_id']) ? (int) $user['role_id'] : null;
+        $procurement = null;
+        return array_values(array_filter($tasks, static function (array $t) use (&$seen, &$procurement, $userId, $roleId): bool {
             $id = (int) $t['order_id'];
-            return $seen[$id] ??= OrderAccessService::currentUserMaySeeOrderId($id);
+            if (!($seen[$id] ??= OrderAccessService::currentUserMaySeeOrderId($id))) {
+                return false;
+            }
+            if (!preg_match('#^/procurement/(\d+)#', (string) ($t['link'] ?? ''), $m)) {
+                return true;
+            }
+            $procurement ??= \App\Services\PermissionService::can($userId, $roleId, 'manage_purchasing')
+                || \App\Services\PermissionService::can($userId, $roleId, 'approve_purchases')
+                || \App\Services\PermissionService::can($userId, $roleId, 'see_purchase_limits');
+            if (($t['task_key'] ?? '') !== 'approve_purchase') {
+                return \App\Services\PermissionService::can($userId, $roleId, 'manage_purchasing') || \App\Services\PermissionService::can($userId, $roleId, 'approve_purchases');
+            }
+            if (!$procurement) {
+                return false;
+            }
+            $r = \App\Repositories\PurchasingRepository::find((int) $m[1]);
+            if ($r === null || $r['awarded_quote_id'] === null) {
+                return false;
+            }
+            $value = \App\Services\PurchasingService::awardValue(['unit_price_inr' => $r['awarded_unit_price_inr'], 'gst_percent' => $r['awarded_gst_percent']], (float) $r['quantity']);
+            return \App\Services\PurchasingService::approvalRefusal($userId, $roleId, $r, $value) === null;
         }));
     }
 
