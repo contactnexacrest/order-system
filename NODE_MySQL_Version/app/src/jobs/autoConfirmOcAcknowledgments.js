@@ -21,7 +21,7 @@ const logger = require('../helpers/logger');
  * scheduler.js.
  */
 
-async function run() {
+async function runJob() {
   const due = await orderOcAcknowledgmentRepository.dueForAutoConfirm();
   let confirmedCount = 0;
 
@@ -41,6 +41,12 @@ async function run() {
   }
 
   return { checked: due.length, confirmed: confirmedCount };
+}
+
+/** Records each run for Settings › Scheduled jobs (owner request 2 Dec 2026). */
+function run(...args) {
+  return require('../services/scheduledJobs').track('auto_confirm_oc_acknowledgments', () => runJob(...args),
+    (r) => `[auto_confirm_oc_acknowledgments] checked ${r.checked} due row(s): ${r.confirmed} auto-confirmed.`); // the same line the job prints
 }
 
 if (require.main === module) {

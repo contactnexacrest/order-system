@@ -22,8 +22,13 @@ const logger = require('../helpers/logger');
  * cron/systemd timer, or scheduled in-process via scheduler.js — either
  * way, see the deployment guide's job-scheduling section.
  */
-async function run() {
+async function runJob() {
   return caSyncService.runFullSync('scheduled', null);
+}
+
+/** Records each run for Settings › Scheduled jobs (owner request 2 Dec 2026). */
+function run(...args) {
+  return require('../services/scheduledJobs').track('zoho_sync', () => runJob(...args));
 }
 
 if (require.main === module) {

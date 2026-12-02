@@ -13,8 +13,14 @@ const associateTopRate = require('../services/associateTopRate');
  *  2. Reminds an associate short of his new-clients number the set months before his year ends (once per year).
  * The rate itself never waits for this job. Safe to run twice a day.
  */
-async function run() {
+async function runJob() {
   return associateTopRate.runDaily();
+}
+
+/** Records each run for Settings › Scheduled jobs (owner request 2 Dec 2026). */
+function run(...args) {
+  return require('../services/scheduledJobs').track('associate_top_rate', () => runJob(...args),
+    (sent) => `Associate top rate: ${sent} notice(s) sent.`); // the same line the job prints
 }
 
 if (require.main === module) {

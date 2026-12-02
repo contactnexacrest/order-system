@@ -16,7 +16,7 @@ const prospectService = require('../services/prospectService');
  *     past the quotation stage) and the client is deactivated.
  * Nothing is ever deleted. Safe to run twice a day.
  */
-async function run() {
+async function runJob() {
   const reminded = await prospectService.sendReminders();
   const closed = await prospectService.expireDue();
   return { reminded, ...closed, autoClose: await prospectService.autoClose() };
@@ -29,6 +29,12 @@ function consoleLines(r) {
     `Prospects closed automatically: ${r.clients} client(s), ${r.orders} order(s) moved to "Did not go ahead".${r.autoClose ? '' : ' (Automatic closing is off — only reminders.)'}`,
     ...r.skipped.map((line) => `Left as it is: ${line}`),
   ];
+}
+
+/** Records each run for Settings › Scheduled jobs (owner request 2 Dec 2026). */
+function run(...args) {
+  return require('../services/scheduledJobs').track('prospect_expiry', () => runJob(...args),
+    (r) => consoleLines(r).slice(-1)[0]); // the same line the job prints
 }
 
 if (require.main === module) {

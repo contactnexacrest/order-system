@@ -10,7 +10,7 @@ const dailyDigestService = require('../services/dailyDigestService');
  * external cron, or the in-process scheduler). Safe to run twice: each
  * person gets at most one digest a day.
  */
-async function run() {
+async function runJob() {
   const result = await dailyDigestService.run();
   // Owner decision 1 Nov 2026 (AS-5, guarantee 7): associates' protection and agreement reminders (30 and 7 days), expired links.
   result.associateReminders = await require('../services/associateService').dailyReminders();
@@ -36,6 +36,12 @@ function consoleLines(r) {
     `Associate commission: ${JSON.stringify(r.associatePayouts)}`,
     `Incentive lock reminders: ${r.incentiveLockReminders} sent.`,
   ];
+}
+
+/** Records each run for Settings › Scheduled jobs (owner request 2 Dec 2026). */
+function run(...args) {
+  return require('../services/scheduledJobs').track('daily_digest', () => runJob(...args),
+    (r) => consoleLines(r).slice(-1)[0]); // the same line the job prints
 }
 
 if (require.main === module) {

@@ -29,7 +29,7 @@ const logger = require('../helpers/logger');
  * of two.
  */
 
-async function run() {
+async function runJob() {
   const due = await emailLogRepository.dueForSend();
   let sentCount = 0;
   let failedCount = 0;
@@ -49,6 +49,12 @@ async function run() {
 // Runnable directly (`node src/jobs/dispatchDeferredEmails.js`) for an
 // external OS-level cron/systemd timer, exactly like the PHP script it
 // replaces.
+/** Records each run for Settings › Scheduled jobs (owner request 2 Dec 2026). */
+function run(...args) {
+  return require('../services/scheduledJobs').track('dispatch_deferred_emails', () => runJob(...args),
+    (r) => `[dispatch_deferred_emails] checked ${r.checked} due row(s): ${r.sent} sent, ${r.failed} failed.`); // the same line the job prints
+}
+
 if (require.main === module) {
   run()
     .then(({ checked, sent, failed }) => {
