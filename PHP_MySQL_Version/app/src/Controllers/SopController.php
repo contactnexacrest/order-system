@@ -147,6 +147,7 @@ final class SopController
     private function rewriteRelativeLinks(string $markdown): string
     {
         $markdown = str_replace('](./images/', '](/sop-assets/', $markdown);
+        $markdown = str_replace('](./guides/', '](/sop-guides/', $markdown); // QA Round 11, R11-N11
         // QA Round 5, R5-05: README.md is the chapter list the /sop index page shows.
         $markdown = preg_replace('/\]\(\.\/README\.md(#[\w-]*)?\)/', '](/sop$1)', $markdown) ?? $markdown;
         return preg_replace('/\]\(\.\/([\w-]+)\.md(#[\w-]*)?\)/', '](/sop/$1$2)', $markdown) ?? $markdown;
@@ -213,6 +214,32 @@ final class SopController
     }
 
     /** Serves an SOP screenshot — kept behind SessionAuth like everything else here, never a public static file. */
+    /**
+     * QA Round 11, R11-N11: the printable guides the SOP links to (docs/guides/*.pdf|*.docx), behind the same sign-in
+     * as the SOP; any other file or type answers 404.
+     */
+    public function guide(array $params): void
+    {
+        [$userId, $roleId] = $this->who();
+        if (!SopAccessService::libraryVisibleTo($userId, $roleId)) {
+            $this->refuse(SopAccessService::LIBRARY_OFF, '/getting-started', 'Open Getting Started');
+            return;
+        }
+        $filename = basename((string) ($params['file'] ?? ''));
+        $dir = dirname(__DIR__, 3) . '/docs/guides';
+        $path = $dir . '/' . $filename;
+        $ext = strtolower((string) pathinfo($filename, PATHINFO_EXTENSION));
+        if (!in_array($ext, ['pdf', 'docx'], true) || !is_file($path) || dirname((string) realpath($path)) !== realpath($dir)) {
+            http_response_code(404);
+            echo 'Guide not found.';
+            return;
+        }
+        header('Content-Type: ' . ($ext === 'pdf' ? 'application/pdf' : 'application/vnd.openxmlformats-officedocument.wordprocessingml.document'));
+        header('Content-Disposition: ' . ($ext === 'pdf' ? 'inline' : 'attachment') . '; filename="' . $filename . '"');
+        header('Cache-Control: private, max-age=3600');
+        readfile($path);
+    }
+
     public function asset(array $params): void
     {
         $filename = basename((string) ($params['file'] ?? ''));

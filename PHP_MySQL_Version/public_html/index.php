@@ -463,6 +463,7 @@ $router->get('/getting-started', [$gettingStarted, 'show'], [SessionAuth::requir
 $router->get('/help/supplier-logistics-payments', [$help, 'supplierLogisticsPayments'], [SessionAuth::required()]);
 $router->get('/sop', [$sop, 'index'], [SessionAuth::required()]);
 $router->get('/sop-assets/{file}', [$sop, 'asset'], [SessionAuth::required()]);
+$router->get('/sop-guides/{file}', [$sop, 'guide'], [SessionAuth::required()]); // QA R11-N11
 $router->get('/sop/{chapter}', [$sop, 'show'], [SessionAuth::required()]);
 
 // Gallery — reads docs/gallery/** live off disk, any logged-in staff member
