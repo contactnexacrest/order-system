@@ -1357,6 +1357,18 @@
     if (el.required && value === '' && (el.tagName === 'TEXTAREA' || type === 'text' || type === 'search' || type === 'email' || type === 'tel' || type === 'url' || type === 'password' || type === 'number')) {
       return 'This field is required.';
     }
+    // QA Round 11 (R10-N07, R11-N15): a number box outside its min / max / step gets the app's own plain message
+    // beside the field (not only the browser's bubble text).
+    if (type === 'number' && el.validity) {
+      if (el.validity.badInput) return 'Enter a number, e.g. 12.50.';
+      if (value !== '' && el.validity.rangeUnderflow) return parseFloat(el.min) === 0 ? 'Enter 0 or more.' : 'This must be at least ' + el.min + '.';
+      if (value !== '' && el.validity.rangeOverflow) return 'This can be at most ' + el.max + '.';
+      if (value !== '' && el.validity.stepMismatch) {
+        var stepText = String(el.step || '1');
+        var stepDecimals = stepText.indexOf('.') === -1 ? 0 : stepText.length - stepText.indexOf('.') - 1;
+        return stepDecimals === 0 ? 'Enter a whole number.' : 'Use at most ' + stepDecimals + ' decimal' + (stepDecimals === 1 ? '' : 's') + '.';
+      }
+    }
     // D-348: a required drop-down still on its empty "Choose…" option says what to choose
     // (data-required-message) — e.g. an order line's Thickness and Size / format.
     if (el.required && el.tagName === 'SELECT' && value === '' && el.dataset.requiredMessage) {
@@ -1532,6 +1544,11 @@
     }
     if (value !== '' && el.dataset.maxValue !== undefined && parseFloat(numText) > parseFloat(el.dataset.maxValue)) {
       return 'This can be at most ' + el.dataset.maxValue + '.';
+    }
+    // QA Round 11, R11-N15: data-min-value="x" — a text number field (data-max-decimals) that may not go below x
+    // (0 = no negative; 0.01 = above 0), so -1 is stopped here, beside the field, not after a round-trip.
+    if (value !== '' && el.dataset.minValue !== undefined && /^-?\d*\.?\d+$/.test(numText) && parseFloat(numText) < parseFloat(el.dataset.minValue)) {
+      return parseFloat(el.dataset.minValue) === 0 ? 'Enter 0 or more.' : 'This must be at least ' + el.dataset.minValue + '.';
     }
     // data-confirm-above (owner decision item 10a): above about 20 containers of its unit, a
     // quantity needs its "I confirm this quantity" box ticked. Message: data-confirm-message,

@@ -39,7 +39,7 @@
       <div class="edit-price-cols">
         <div>
           <div class="edit-price-main">
-            <label>New price (₹) *<input type="text" inputmode="decimal" name="price" required class="edit-price-big" data-max-decimals="2" data-max-value="999999999999.99"
+            <label>New price (₹) *<input type="text" inputmode="decimal" name="price" required class="edit-price-big" data-max-decimals="2" data-min-value="0.01" data-max-value="999999999999.99"
                    placeholder="e.g. 185000" value="{{ priceValue }}" data-edit-price-input></label>
             {% if grid %}
               <label>per *<select name="unit" required data-edit-price-unit-select data-sqft-unit>
@@ -79,7 +79,7 @@
           <details class="edit-price-more"{% if moreOpen %} open{% endif %}>
             <summary><strong>More (optional)</strong> — CHA + transport, packing, notes</summary>
             <div class="field-grid">
-              <label>CHA + transport per container (₹)<input type="text" inputmode="decimal" name="cha_transport_per_container" data-max-decimals="2" value="{{ cha }}"
+              <label>CHA + transport per container (₹)<input type="text" inputmode="decimal" name="cha_transport_per_container" data-max-decimals="2" data-min-value="0" data-max-value="9999999999.99" value="{{ cha }}"
                      placeholder="{{ chaPlaceholder }}">
                 <small class="muted">{{ chaFallbackText }}</small></label>
               <label class="full checkbox-label"><input type="hidden" name="includes_packing_loading" value="0"><input type="checkbox" name="includes_packing_loading" value="1"{% if incl %} checked{% endif %}> Price includes packing and loading</label>

@@ -56,7 +56,7 @@ $__sell = $preview['selling'] ?? null;
       <div class="edit-price-cols">
         <div>
           <div class="edit-price-main">
-            <label>New price (₹) *<input type="text" inputmode="decimal" name="price" required class="edit-price-big" data-max-decimals="2" data-max-value="999999999999.99"
+            <label>New price (₹) *<input type="text" inputmode="decimal" name="price" required class="edit-price-big" data-max-decimals="2" data-min-value="0.01" data-max-value="999999999999.99"
                    placeholder="e.g. 185000" value="<?= View::e((string) ($old['price'] ?? (!empty($tonne) && strtoupper((string) ($row['entered_unit'] ?? '')) === 'TON' && ($row['entered_price'] ?? null) !== null
                      ? rtrim(rtrim(number_format((float) $row['entered_price'], 2, '.', ''), '0'), '.')
                      : ($base !== null ? rtrim(rtrim(number_format($base['inr'], 2, '.', ''), '0'), '.') : '')))) ?>" data-edit-price-input></label>
@@ -99,7 +99,7 @@ $__sell = $preview['selling'] ?? null;
           <details class="edit-price-more"<?= $__cha !== '' || !$__incl || !empty($row['notes']) ? ' open' : '' ?>>
             <summary><strong>More (optional)</strong> — CHA + transport, packing, notes</summary>
             <div class="field-grid">
-              <label>CHA + transport per container (₹)<input type="text" inputmode="decimal" name="cha_transport_per_container" data-max-decimals="2" value="<?= View::e($__cha) ?>"
+              <label>CHA + transport per container (₹)<input type="text" inputmode="decimal" name="cha_transport_per_container" data-max-decimals="2" data-min-value="0" data-max-value="9999999999.99" value="<?= View::e($__cha) ?>"
                      placeholder="<?= ThicknessPrices::chaFallback($row, $product)['source'] !== null ? View::e($__chaFallbackText) : 'e.g. 100000' ?>">
                 <small class="muted"><?= View::e($__chaFallbackText) ?></small></label>
               <label class="full checkbox-label"><input type="hidden" name="includes_packing_loading" value="0"><input type="checkbox" name="includes_packing_loading" value="1"<?= $__incl ? ' checked' : '' ?>> Price includes packing and loading</label>

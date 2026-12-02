@@ -26,7 +26,7 @@ $__incl = !isset($__chaRow['includes_packing_loading']) || (int) $__chaRow['incl
   <legend class="legend-sentence">CHA + transport (one price per container)</legend>
   <div class="field-grid">
     <label>CHA + transport per container (₹)
-      <input type="text" inputmode="decimal" name="cha_transport_per_container" data-max-decimals="2" data-max-value="9999999999.99" value="<?= $__chaVal !== null ? View::e(number_format((float) $__chaVal, 2, '.', '')) : '' ?>"
+      <input type="text" inputmode="decimal" name="cha_transport_per_container" data-max-decimals="2" data-min-value="0" data-max-value="9999999999.99" value="<?= $__chaVal !== null ? View::e(number_format((float) $__chaVal, 2, '.', '')) : '' ?>"
         placeholder="<?= $__chaFallback['source'] !== null ? View::e(ThicknessPrices::chaFallbackText($__chaRow, $product)) : 'e.g. 60000.00' ?>"></label>
     <div><span class="muted small">Container holds</span><br><b><?= View::e(ThicknessPrices::fmt((float) $rules['container_cbm'])) ?> CBM · max <?= View::e(ThicknessPrices::fmt((float) $rules['container_max_t'])) ?> t</b>
       <br><small class="muted"><?= $rules['own'] !== [] && in_array('container', $rules['own'], true) ? 'this product\'s own figures' : 'from the category; a product can override' ?></small></div>

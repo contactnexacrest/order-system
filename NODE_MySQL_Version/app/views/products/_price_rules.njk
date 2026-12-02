@@ -51,8 +51,8 @@
   {# D-361 (13 Nov 2026, mockup p6): the category's own %s — empty = follow the global value (Global pricing settings). #}
   <h2>Margin, other costs and buffer</h2>
   <div class="field-grid">
-    <label>Margin %{{ rg('margin_pct', canManagePricing) }}<input type="text" inputmode="decimal" name="margin_pct" data-max-decimals="2" data-max-value="89.99" value="{{ v.marginPct }}" placeholder="{{ v.ph.margin_pct }}"{{ ro }}></label>
-    <label>Other costs %{{ rg('other_cost_pct', canManagePricing) }}<input type="text" inputmode="decimal" name="other_cost_pct" data-max-decimals="2" data-max-value="100" value="{{ v.otherCostPct }}" placeholder="{{ v.ph.other_cost_pct }}"{{ ro }}></label>
+    <label>Margin %{{ rg('margin_pct', canManagePricing) }}<input type="text" inputmode="decimal" name="margin_pct" data-max-decimals="2" data-min-value="0" data-max-value="89.99" value="{{ v.marginPct }}" placeholder="{{ v.ph.margin_pct }}"{{ ro }}></label>
+    <label>Other costs %{{ rg('other_cost_pct', canManagePricing) }}<input type="text" inputmode="decimal" name="other_cost_pct" data-max-decimals="2" data-min-value="0" data-max-value="100" value="{{ v.otherCostPct }}" placeholder="{{ v.ph.other_cost_pct }}"{{ ro }}></label>
     <label>Buffer %{{ rg('buffer_pct', canManagePricing) }}<input type="text" inputmode="decimal" name="buffer_pct" data-max-decimals="2" data-max-value="100" value="{{ v.bufferPct }}" placeholder="{{ v.ph.buffer_pct }}"{{ ro }}></label>
   </div>
 

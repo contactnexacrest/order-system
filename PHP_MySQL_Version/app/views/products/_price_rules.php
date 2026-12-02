@@ -71,8 +71,8 @@ $__rg = static fn (string $n): string => $canManagePricing ? ' <button type="but
   <?php // D-361 (13 Nov 2026, mockup p6): the category's own %s — empty = follow the global value (Global pricing settings). ?>
   <h2>Margin, other costs and buffer</h2>
   <div class="field-grid">
-    <label>Margin %<?= $__rg('margin_pct') ?><input type="text" inputmode="decimal" name="margin_pct" data-max-decimals="2" data-max-value="89.99" value="<?= View::e((string) ($__old['margin_pct'] ?? $__fmt($__r['margin_pct']))) ?>" placeholder="<?= $__ph('margin_pct', 2) ?>"<?= $__ro ?>></label>
-    <label>Other costs %<?= $__rg('other_cost_pct') ?><input type="text" inputmode="decimal" name="other_cost_pct" data-max-decimals="2" data-max-value="100" value="<?= View::e((string) ($__old['other_cost_pct'] ?? $__fmt($__r['other_cost_pct']))) ?>" placeholder="<?= $__ph('other_cost_pct', 2) ?>"<?= $__ro ?>></label>
+    <label>Margin %<?= $__rg('margin_pct') ?><input type="text" inputmode="decimal" name="margin_pct" data-max-decimals="2" data-min-value="0" data-max-value="89.99" value="<?= View::e((string) ($__old['margin_pct'] ?? $__fmt($__r['margin_pct']))) ?>" placeholder="<?= $__ph('margin_pct', 2) ?>"<?= $__ro ?>></label>
+    <label>Other costs %<?= $__rg('other_cost_pct') ?><input type="text" inputmode="decimal" name="other_cost_pct" data-max-decimals="2" data-min-value="0" data-max-value="100" value="<?= View::e((string) ($__old['other_cost_pct'] ?? $__fmt($__r['other_cost_pct']))) ?>" placeholder="<?= $__ph('other_cost_pct', 2) ?>"<?= $__ro ?>></label>
     <label>Buffer %<?= $__rg('buffer_pct') ?><input type="text" inputmode="decimal" name="buffer_pct" data-max-decimals="2" data-max-value="100" value="<?= View::e((string) ($__old['buffer_pct'] ?? $__fmt($__r['buffer_pct']))) ?>" placeholder="<?= $__ph('buffer_pct', 2) ?>"<?= $__ro ?>></label>
   </div>
 

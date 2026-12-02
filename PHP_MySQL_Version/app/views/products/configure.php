@@ -36,7 +36,7 @@ $__old = $old['level'] ?? null;
     <div class="configure-grid">
       <div class="configure-box">
         <label>Base price (<?= View::e($baseLabel) ?>) *
-          <input type="text" inputmode="decimal" name="base_price" class="base-price-input" required data-max-decimals="2" data-max-value="999999999999"
+          <input type="text" inputmode="decimal" name="base_price" class="base-price-input" required data-max-decimals="2" data-min-value="0.01" data-max-value="999999999999"
             value="<?= View::e((string) $basePrice) ?>" placeholder="e.g. 190000.00"
             <?php if ($lowest !== null): ?>data-warn-below="<?= View::e((string) $lowest['base']['inr']) ?>" data-warn-target="below-lowest"<?php endif; ?>></label>
         <p class="muted small">
@@ -70,7 +70,7 @@ $__old = $old['level'] ?? null;
               <td><?= View::e($__r['label']) ?></td>
               <td><?= View::e($__r['global']) ?></td>
               <td><?= $__r['category'] !== '' ? View::e($__r['category']) : '—' ?></td>
-              <td><input type="text" inputmode="decimal" name="level[<?= View::e($__r['key']) ?>]" value="<?= View::e($__v) ?>" data-level-input data-inherit="<?= View::e($__r['inherit']) ?>" data-inherit-from="<?= View::e($__r['inherit_from']) ?>"
+              <td><input type="text" inputmode="decimal" name="level[<?= View::e($__r['key']) ?>]" data-min-value="0" value="<?= View::e($__v) ?>" data-level-input data-inherit="<?= View::e($__r['inherit']) ?>" data-inherit-from="<?= View::e($__r['inherit_from']) ?>"
                   data-max-decimals="<?= (int) $__r['decimals'] ?>" placeholder="e.g. <?= View::e($__r['inherit'] !== '' ? $__r['inherit'] : '0') ?>" aria-label="<?= View::e($__r['label']) ?> — this product">
                 <?php if ($__r['mode'] !== null): ?>
                   <select name="other_cost_mode" data-level-mode aria-label="Other costs — % or USD per unit">
@@ -117,7 +117,7 @@ $__old = $old['level'] ?? null;
               <td><?= View::e($__tr['category']) ?></td>
               <td><input type="hidden" name="offered[<?= (int) $__tr['id'] ?>]" value="1">
                 <?php if ($__tr['editable'] && $__tsEdit): ?>
-                  <input type="text" inputmode="decimal" name="value[<?= (int) $__tr['id'] ?>]" value="<?= View::e($__tr['value']) ?>" data-level-input data-inherit="<?= View::e($__tr['category_value']) ?>" data-inherit-from="category"
+                  <input type="text" inputmode="decimal" name="value[<?= (int) $__tr['id'] ?>]" data-min-value="0" value="<?= View::e($__tr['value']) ?>" data-level-input data-inherit="<?= View::e($__tr['category_value']) ?>" data-inherit-from="category"
                     pattern="-?[0-9]+([.][0-9]{1,4})?" data-max-decimals="4" placeholder="e.g. <?= View::e($__tr['category_value'] !== '' ? $__tr['category_value'] : '0') ?>" aria-label="<?= View::e($__tr['label']) ?> — % for this product"> %
                 <?php else: ?><?= View::e($__tr['value_label']) ?><?php if ($__tr['editable'] && $__tr['from'] === 'product'): ?><input type="hidden" name="value[<?= (int) $__tr['id'] ?>]" value="<?= View::e($__tr['value']) ?>"><?php endif; ?><?php endif; ?></td>
               <td><?php if (!$__tr['base']): ?><span class="badge level-from level-from-<?= $__tr['from'] ?>" data-level-from><?= $__tr['from'] === 'product' ? 'this product' : 'category' ?></span><?php endif; ?></td>
