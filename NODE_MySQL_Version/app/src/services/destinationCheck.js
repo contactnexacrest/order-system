@@ -54,6 +54,12 @@ async function status(orderId) {
 /** The MD / ED keep the quoted price (optional). Null on success. */
 async function keep(orderId, userId, note) {
   const n = String(note ?? '').trim();
+  // QA R11-N04: only an open order whose Bill of Lading shows another destination.
+  const order = await require('../repositories/orderRepository').find(Number(orderId));
+  const st = await status(orderId);
+  if (!order || String(order.status || '') !== 'active' || st === null || st.matches) {
+    return 'There is nothing to keep: the order is closed, or its Bill of Lading shows the quoted destination.';
+  }
   if (len(n) > 300) return 'Keep the note under 300 characters.';
   await db.execute('UPDATE order_shipping SET destination_kept_by = :u, destination_kept_at = NOW(), destination_note = :n WHERE order_id = :o',
     { u: userId, n: n !== '' ? n : null, o: Number(orderId) });

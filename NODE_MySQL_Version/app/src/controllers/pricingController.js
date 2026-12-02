@@ -189,7 +189,7 @@ async function readLevel(req, exceptId) {
   if (!['pct', 'fixed_usd'].includes(kind)) return [null, 'Choose whether the level is a % of FOB or a fixed USD amount per unit.'];
   const max = kind === 'pct' ? 50 : 100000;
   if (Number.isNaN(Number(value)) || !/^\d+(\.\d{1,4})?$/.test(value) || Number(value) <= 0 || Number(value) > max) {
-    return [null, kind === 'pct' ? 'Enter the commission as a % above 0 and up to 50, with at most 4 decimals.' : 'Enter the commission as a USD amount per unit above 0, with at most 4 decimals.'];
+    return [null, kind === 'pct' ? `Enter the commission as a % above 0 and up to ${String((await require('../services/associateTopRate').maxPct()).toFixed(2)).replace(/\.?0+$/, '')} (the highest % allowed), with at most 4 decimals.` : 'Enter the commission as a USD amount per unit above 0, with at most 4 decimals.'];
   }
   // D-442 (a): no level above the highest commission % allowed (Associates › Commission settings, MD only).
   const cap = await require('../services/associateTopRate').maxPct();

@@ -74,6 +74,12 @@ final class DestinationCheck
     public static function keep(int $orderId, int $userId, string $note): ?string
     {
         $note = trim($note);
+        // QA R11-N04: only an open order whose Bill of Lading shows another destination.
+        $order = OrderRepository::find($orderId);
+        $st = self::status($orderId);
+        if ($order === null || (string) ($order['status'] ?? '') !== 'active' || $st === null || $st['matches']) {
+            return 'There is nothing to keep: the order is closed, or its Bill of Lading shows the quoted destination.';
+        }
         if (mb_strlen($note) > 300) {
             return 'Keep the note under 300 characters.';
         }
