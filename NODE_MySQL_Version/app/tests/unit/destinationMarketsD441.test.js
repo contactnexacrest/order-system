@@ -54,7 +54,7 @@ describe('D-441 destination markets', () => {
     expect(secureTerms({ payment_method: 'CASH_ADVANCE', balance_trigger_option: 'B_AGAINST_BL' })).toBe(false);
     const seed = fs.readFileSync(path.resolve(APP, '..', 'docs', 'seed.sql'), 'utf8');
     expect(seed).toContain("SELECT 'gulf', 'Gulf', -1, -5.00, 12.00 UNION ALL SELECT 'value', 'Value', -2, -10.00, 8.00");
-    expect(seed).toContain("UPDATE destination_countries SET secure_terms = 1 WHERE country IN ('Pakistan', 'Sri Lanka', 'Egypt', 'Nigeria', 'Ethiopia', 'Kenya')");
+    expect(seed).toContain("UPDATE destination_countries SET secure_terms = 1 WHERE country IN ('Pakistan', 'Sri Lanka', 'Egypt', 'Nigeria', 'Ethiopia', 'Kenya', 'Bangladesh')");
   });
 
   it("D-444: an associate's price is held at the minimum plus his commission", () => {

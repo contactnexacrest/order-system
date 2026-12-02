@@ -66,7 +66,7 @@ final class DestinationMarketsD441Test extends TestCase
         self::assertFalse(DestinationMarkets::secureTerms(['payment_method' => 'CASH_ADVANCE', 'balance_trigger_option' => 'B_AGAINST_BL']));
         $seed = (string) file_get_contents(dirname(__DIR__, 3) . '/docs/seed.sql');
         self::assertStringContainsString("SELECT 'gulf', 'Gulf', -1, -5.00, 12.00 UNION ALL SELECT 'value', 'Value', -2, -10.00, 8.00", $seed);
-        self::assertStringContainsString("UPDATE destination_countries SET secure_terms = 1 WHERE country IN ('Pakistan', 'Sri Lanka', 'Egypt', 'Nigeria', 'Ethiopia', 'Kenya')", $seed);
+        self::assertStringContainsString("UPDATE destination_countries SET secure_terms = 1 WHERE country IN ('Pakistan', 'Sri Lanka', 'Egypt', 'Nigeria', 'Ethiopia', 'Kenya', 'Bangladesh')", $seed);
     }
 
     public function testD444AnAssociatesPriceIsHeldAtTheMinimumPlusHisCommission(): void
