@@ -968,7 +968,7 @@ $router->post('/orders/{id}/packing', [$orders, 'savePacking'], [SessionAuth::re
 $router->post('/orders/{id}/shipping', [$orders, 'saveShipping'], [SessionAuth::required(), PermissionCheck::requires('manage_shipping'), OrderLockGuard::check(), CsrfCheck::verify()]);
 $router->post('/orders/{id}/draft-bl', [$orders, 'uploadDraftBl'], [SessionAuth::required(), PermissionCheck::requires('manage_shipping'), OrderLockGuard::check(), CsrfCheck::verify()]);
 $router->post('/orders/{id}/draft-bl/{roundId}/review', [$orders, 'reviewDraftBl'], [SessionAuth::required(), PermissionCheck::requires('manage_shipping'), OrderLockGuard::check(), CsrfCheck::verify()]);
-$router->post('/orders/{id}/destination-kept', [$orders, 'keepQuotedDestination'], [SessionAuth::required(), PermissionCheck::requires('view_price_buildup'), CsrfCheck::verify()]); // D-441
+$router->post('/orders/{id}/destination-kept', [$orders, 'keepQuotedDestination'], [SessionAuth::required(), PermissionCheck::requires('view_price_buildup'), OrderLockGuard::check(), CsrfCheck::verify()]); // D-441; QA R11-N04: order lock
 $router->post('/orders/{id}/bl-issued', [$orders, 'recordBlIssued'], [SessionAuth::required(), PermissionCheck::requires('manage_shipping'), OrderLockGuard::check(), CsrfCheck::verify()]);
 // Gap list G-3 (owner, 1 Nov 2026): the pre-shipment inspection's result and report.
 $router->post('/orders/{id}/inspection-result', [$orders, 'recordInspectionResult'], [SessionAuth::required(), PermissionCheck::requires('manage_shipping'), OrderLockGuard::check(), CsrfCheck::verify()]);

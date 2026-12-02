@@ -37,7 +37,7 @@
     {% endfor %}
     {% if not quotes.length %}<tr><td colspan="9" class="muted">No quotes yet.</td></tr>{% endif %}
   </table>
-  {% if myLimit != null %}<p class="muted small">Your approval limit as {{ actingLabel }}: &#8377;{{ myLimit | inr }}. An award above it waits for an approver.</p>{% endif %}
+  {% if myLimit != null %}<p class="muted small">Your approval limit{% if actingLabel %} as {{ actingLabel }}{% endif %}: &#8377;{{ myLimit | inr }}. An award above it waits for an approver.</p>{% endif %}
 
   {% if canWork and r.status in ['open', 'quoted'] %}
   <h3>Record a supplier quote</h3>

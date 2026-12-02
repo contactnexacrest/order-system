@@ -40,7 +40,7 @@ $inr = static fn ($v): string => '&#8377;' . \App\Helpers\MoneyFormat::indian((f
     <?php endforeach; ?>
     <?php if ($quotes === []): ?><tr><td colspan="9" class="muted">No quotes yet.</td></tr><?php endif; ?>
   </table>
-  <?php if ($myLimit !== null): ?><p class="muted small">Your approval limit as <?= htmlspecialchars((string) (\App\Services\ActiveDepartmentService::actingLabel((int) \App\Services\AuthService::currentUserId()) ?? '')) ?>: <?= $inr($myLimit) ?>. An award above it waits for an approver.</p><?php endif; ?>
+  <?php if ($myLimit !== null): ?><p class="muted small">Your approval limit<?php $__al = trim((string) (\App\Services\ActiveDepartmentService::actingLabel((int) \App\Services\AuthService::currentUserId()) ?? '')); /* QA R11-N10 */ if ($__al !== ''): ?> as <?= htmlspecialchars($__al) ?><?php endif; ?>: <?= $inr($myLimit) ?>. An award above it waits for an approver.</p><?php endif; ?>
 
   <?php if ($canWork && in_array($r['status'], ['open', 'quoted'], true)): ?>
   <h3>Record a supplier quote</h3>

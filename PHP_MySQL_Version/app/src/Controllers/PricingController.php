@@ -193,7 +193,7 @@ final class PricingController
         }
         $max = $kind === 'pct' ? 50 : 100000;
         if (!is_numeric($value) || preg_match('/^\d+(\.\d{1,4})?$/', $value) !== 1 || (float) $value <= 0 || (float) $value > $max) {
-            return [null, $kind === 'pct' ? 'Enter the commission as a % above 0 and up to 50, with at most 4 decimals.' : 'Enter the commission as a USD amount per unit above 0, with at most 4 decimals.'];
+            return [null, $kind === 'pct' ? 'Enter the commission as a % above 0 and up to ' . rtrim(rtrim(number_format(\App\Services\AssociateTopRate::maxPct(), 2, '.', ''), '0'), '.') . ' (the highest % allowed), with at most 4 decimals.' : 'Enter the commission as a USD amount per unit above 0, with at most 4 decimals.'];
         }
         // D-442 (a): no level above the highest commission % allowed (Associates › Commission settings, MD only).
         $cap = \App\Services\AssociateTopRate::maxPct();

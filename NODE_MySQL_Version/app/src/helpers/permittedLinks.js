@@ -63,7 +63,7 @@ const RULES = [
   [/^\/associates\/\d+\/payment-advices\/\d+\/[^/?#]+(?:[/?#]|$)/, ['manage_associates']], // D-410: the Commission Payment Advice
   [/^\/associates\/access-levels(?:[/?#]|$)/, ['view_associates', 'manage_associates', 'manage_associate_rules']], // D-261, D-411
   [/^\/associates\/ladder(?:[/?#]|$)/, ['manage_associates', 'manage_associate_rules']], // D-411
-  [/^\/associates\/(?:new|registrations|\d+\/(?:edit|view-as|agreement))(?:[/?#]|$)/, ['manage_associates']],
+  [/^\/associates\/(?:new|registrations|\d+\/(?:edit|view-as|agreement|agreement-filled))(?:[/?#]|$)/, ['manage_associates']], // QA R11-N07: + agreement-filled (D-445)
   [/^\/associates(?:[/?#]|$)/, ['view_associates', 'manage_associates', 'manage_associate_bank']],
   // Owner decision D-245 P5: incentive & commission reports.
   [/^\/reports\/incentives(?:[/?#]|$)/, ['manage_incentives', 'pay_incentives', 'view_price_buildup']],
@@ -137,6 +137,7 @@ const REPORT_ROUTES = [
   [/^\/reports\/conversion(?:[/?#]|$)/, ['conversion', null]],
   [/^\/reports\/performance(?:[/?#]|$)/, ['performance', null]],
   [/^\/reports\/missing-ebrc(?:[/?#]|$)/, ['missing_ebrc', null]],
+  [/^\/reports\/destination-markets(?:[/?#]|$)/, ['destination_markets', null]], // QA R11-N07 (D-441)
   [/^\/reports(?:[?#]|$)/, ['any', null]],
   [/^\/cockpit(?:[/?#]|$)/, ['cockpit', null]],
   [/^\/audit-log(?:[/?#]|$)/, ['audit_log', null]],

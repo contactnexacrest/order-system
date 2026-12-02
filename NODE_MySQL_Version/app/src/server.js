@@ -1462,7 +1462,7 @@ app.post('/orders/:id/packing', requireAuth, requirePermission('manage_shipping'
 app.post('/orders/:id/shipping', requireAuth, requirePermission('manage_shipping'), checkOrderLock, verifyCsrf, asyncHandler(ordersController.saveShipping));
 app.post('/orders/:id/draft-bl', requireAuth, requirePermission('manage_shipping'), upload.single('draft_bl'), checkOrderLock, verifyCsrf, asyncHandler(ordersController.uploadDraftBl));
 app.post('/orders/:id/draft-bl/:roundId/review', requireAuth, requirePermission('manage_shipping'), checkOrderLock, verifyCsrf, asyncHandler(ordersController.reviewDraftBl));
-app.post('/orders/:id/destination-kept', requireAuth, requirePermission('view_price_buildup'), verifyCsrf, asyncHandler(ordersController.keepQuotedDestination)); // D-441
+app.post('/orders/:id/destination-kept', requireAuth, requirePermission('view_price_buildup'), checkOrderLock, verifyCsrf, asyncHandler(ordersController.keepQuotedDestination)); // D-441
 app.post('/orders/:id/bl-issued', requireAuth, requirePermission('manage_shipping'), upload.single('bl_copy'), checkOrderLock, verifyCsrf, asyncHandler(ordersController.recordBlIssued));
 // Gap list G-3 (owner, 1 Nov 2026): the pre-shipment inspection's result and report.
 app.post('/orders/:id/inspection-result', requireAuth, requirePermission('manage_shipping'), upload.single('inspection_report'), checkOrderLock, verifyCsrf, asyncHandler(ordersController.recordInspectionResult));
