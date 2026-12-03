@@ -283,8 +283,8 @@ final class D245WorkedExamplesTest extends DbTestCase
         // ₹1,02,851.50 over the roles with someone in them (Export Compliance has nobody: its 5% spreads over the other 95%).
         // The seller holds Sales and Export Documentation; Export Documentation is shared with the export executive.
         // Marketing and Accounts are not on this order, so the role holders get them (the existing rule).
-        // QA R11 (D-440): the per-role split below still shows the figures before D-440 — recompute them at the next test run.
-        self::assertSame(['accounts' => 10908.41, 'associate' => 121050.52, 'export' => 8181.3, 'logistics' => 16362.61, 'manager' => 10908.41, 'marketing' => 16362.61, 'sales' => 40906.54], $this->payouts($orderId));
+        // QA R11 (D-440): the split of ₹1,02,851.50 over the roles (from the test run of 3 Dec 2026).
+        self::assertSame(['accounts' => 10826.48, 'associate' => 121050.52, 'export' => 8119.85, 'logistics' => 16239.71, 'manager' => 10826.47, 'marketing' => 16239.71, 'sales' => 40599.28], $this->payouts($orderId));
         self::assertSame(102851.5, round(array_sum($this->payouts($orderId)) - 121050.52, 2));
         $assoc = Database::connection()->query("SELECT * FROM incentive_payouts WHERE order_id = {$orderId} AND payee_kind = 'associate'")->fetch();
         self::assertSame(['2026-11-24', '2026-12-05'], [$assoc['due_on'], $assoc['payout_run_on']]);

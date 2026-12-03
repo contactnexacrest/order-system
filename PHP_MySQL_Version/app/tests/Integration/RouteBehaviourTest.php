@@ -543,10 +543,14 @@ final class RouteBehaviourTest extends DbTestCase
         $this->assertDone($this->call('POST', "/associates/{$id}/update", ['name' => 'Route Associate', 'based_in' => 'india', 'currency_code' => 'INR', 'email' => $email, 'notes' => 'Route notes', 'commission_mode' => 'ladder']), 'POST /associates/{id}/update');
         self::assertSame('Route notes', $this->value("SELECT notes FROM associates WHERE id = {$id}"));
         $this->assertPage($this->call('GET', '/associates/ladder'), 'When commission is paid', 'GET /associates/ladder');
+        $payoutBefore = array_intersect_key(\App\Repositories\IncentiveRepository::settings(), array_flip(['associate_payout_run', 'associate_payout_day', 'associate_payout_cutoff_day', 'associate_payout_holiday_rule'])); // put back after the save, for the tests that follow
         $this->assertDone($this->call('POST', '/associates/ladder', ['associate_tds_pct' => '2.00', 'associate_bank_wait_days' => '7', 'associate_commission_due_days' => '30', 'associate_claim_hold' => '1',
             'associate_payout_run' => 'monthly', 'associate_payout_cutoff_day' => '1', 'associate_payout_day' => '5', 'associate_counting_threshold_inr' => (string) (\App\Repositories\IncentiveRepository::settings()['associate_counting_threshold_inr'] ?? '1300000'), // QA R11: the current minimum is sent, so the save does not ask for a ladder reason (D-442)
             'associate_protection_months' => '6', 'associate_gst_pct' => '18', 'associate_portal_commission_months' => '12',
             'payout_reason' => 'Route test: pay on the 5th.']), 'POST /associates/ladder'); // D-292: a payment-run change needs a reason
+        foreach ($payoutBefore as $k => $v) {
+            \App\Repositories\IncentiveRepository::setSetting((string) $k, (string) $v, $this->holder);
+        }
         $this->assertPage($this->call('GET', '/reports/associates'), 'TDS register', 'GET /reports/associates');
 
         $r = $this->call('POST', "/associates/{$id}/status", ['status' => 'active', 'reason' => 'Route test activation']);

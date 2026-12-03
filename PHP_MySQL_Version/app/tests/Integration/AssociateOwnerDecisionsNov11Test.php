@@ -334,6 +334,7 @@ final class AssociateOwnerDecisionsNov11Test extends DbTestCase
         IncentiveRepository::setSetting('associate_payout_holiday_rule', 'before', $md);
         IncentiveRepository::setSetting('associate_code_changes_per_year', '3', $md);
         IncentiveRepository::setSetting('associate_upgrade_after_orders', '3', $md);
+        IncentiveRepository::setSetting('associate_payout_cutoff_day', '20', $md); // the seeded cut-off day back (the save above set 15)
     }
 
     // ---------------------------------------------------------------- D-293: the associate confirms, one person verifies

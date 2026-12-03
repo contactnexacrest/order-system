@@ -482,10 +482,14 @@ describe('Route behaviour (QA Round 6, R5-14)', () => {
     expectDone(await holder.call('POST', `/associates/${id}/update`, { name: 'Route Associate', based_in: 'india', currency_code: 'INR', email, notes: 'Route notes', commission_mode: 'ladder' }), 'POST /associates/:id/update');
     expect(await value('SELECT notes FROM associates WHERE id = :id', { id })).toBe('Route notes');
     expectPage(await holder.call('GET', '/associates/ladder'), 'When commission is paid', 'GET /associates/ladder');
+    const incRepo = require('../../src/repositories/incentiveRepository');
+    const payoutBefore = Object.fromEntries(Object.entries(await incRepo.settings()).filter(([k]) => ['associate_payout_run', 'associate_payout_day', 'associate_payout_cutoff_day', 'associate_payout_holiday_rule'].includes(k))); // put back after the save, for the tests that follow
     expectDone(await holder.call('POST', '/associates/ladder', { associate_tds_pct: '2.00', associate_bank_wait_days: '7', associate_commission_due_days: '30', associate_claim_hold: '1',
       associate_payout_run: 'monthly', associate_payout_cutoff_day: '1', associate_payout_day: '5', associate_counting_threshold_inr: String((await require('../../src/repositories/incentiveRepository').settings()).associate_counting_threshold_inr ?? '1300000'), // QA R11: the current minimum is sent, so the save does not ask for a ladder reason (D-442)
       associate_protection_months: '6', associate_gst_pct: '18', associate_portal_commission_months: '12',
       payout_reason: 'Route test: pay on the 5th.' }), 'POST /associates/ladder'); // D-292: a payment-run change needs a reason
+    const holderId = Number(await value("SELECT id FROM users WHERE name = 'Route Holder' ORDER BY id DESC LIMIT 1")) || Number(await value('SELECT MIN(id) FROM users'));
+    for (const [k, v] of Object.entries(payoutBefore)) await incRepo.setSetting(k, String(v), holderId);
     expectPage(await holder.call('GET', '/reports/associates'), 'TDS register', 'GET /reports/associates');
 
     let r = await holder.call('POST', `/associates/${id}/status`, { status: 'active', reason: 'Route test activation' });

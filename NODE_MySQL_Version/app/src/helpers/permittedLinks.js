@@ -71,6 +71,7 @@ const RULES = [
   [/^\/reports\/order-profitability(?:[/?#]|$)/, ['manage_order_financials']],
   // Owner decision 1 Nov 2026 (A-7 / A-9): each needs only the money it shows.
   [/^\/reports\/freight-cost(?:[/?#]|$)/, ['view_logistics_costs']],
+  [/^\/reports\/destination-markets(?:[/?#]|$)/, ['view_price_buildup']], // D-441: the route needs See price build-up, not View reports
   [/^\/reports\/suppliers(?:[/?#]|$)/, ['view_purchase_prices']],
   // D-234 (2 Nov 2026): Missing eBRC / FIRC report.
   [/^\/reports\/missing-ebrc(?:[/?#]|$)/, ['ca_module_view', 'manage_export_benefit_claims', 'manage_order_financials']],
