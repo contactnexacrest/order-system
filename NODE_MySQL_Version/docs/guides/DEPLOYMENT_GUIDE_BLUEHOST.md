@@ -544,8 +544,11 @@ harmless.
      `2026-11-26d-associate-agreement-template.sql`, `2026-12-02a-below-lowest-commission.sql`,
      `2026-12-02b-associate-new-clients.sql`, `2026-12-02c-destination-markets.sql`, `2026-12-02d-purchase-price-limit.sql`,
      `2026-12-02e-report-destination-markets.sql`, `2026-12-02f-market-margins-secure-terms.sql`,
-     `2026-12-02g-associate-agreement-addendum.sql`. Before 2026-11-26d and 2026-12-02g, upload the Word templates in
+     `2026-12-02g-associate-agreement-addendum.sql`, `2026-12-02h-scheduled-jobs.sql`, `2026-12-02i-cost-entry-description.sql`,
+     `2026-12-03a-associate-rate-card.sql`, `2026-12-03b-associate-agreement-generator.sql`. Before 2026-11-26d,
+     2026-12-02g and 2026-12-03b, upload the Word templates in
      `storage/assets/reference_library/` (they come with the Git pull). After 2026-12-02b add cron row 12 (section 10).
+     After 2026-12-03b enter the real CIN in Admin › Settings › Company (`cin`).
    - **#1060 Duplicate column name** on a file marked `PLAIN ALTER (owner D-371)` means that column
      is already there — harmless; carry on with the next statement or file.
    - phpMyAdmin refuses `PREPARE` with information_schema (**#1044**); migrations are written

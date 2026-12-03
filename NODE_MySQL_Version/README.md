@@ -2061,6 +2061,38 @@ The daily job `src/jobs/associateTopRate.js` (06:50 IST) runs in-process in `sch
 **Tutorial videos.** Several recorded screens changed; the videos are **not** re-recorded. The list is in
 `tutorials/VIDEO_PROGRESS.md` (sections "D-440 / D-441 / D-442 built 2 Dec 2026"), waiting for the owner's decision.
 
+## Follow-up (added 2026-12-03): associate commission Option 2, one wording for commission stages, Generate agreement (D-450 … D-454)
+
+Owner decisions of 3 Dec 2026 (register D-450 … D-454; Handbook §7.3, §7.3b; SOP 24, 26).
+
+- **D-450 / D-454** — associate commission **Option 2, the per-client rate card** (default for new associates): first-order %
+  and repeat %, for an earning period from the client's first order; a rate card per agreement period, kept by each client
+  from his registration; 12-month periods renewing automatically, with notices one month before and on the renewal day;
+  change / remove a client with a reason; ended for cause stops everything. Option 1 (the ladder) unchanged.
+- **D-453** — the commission stages, the same words everywhere: "Waiting for the buyer's advance" → "Eligible — waiting for
+  the buyer's full payment" → "Earned — to be paid on <date>" → "Paid on <date>". Only words; nothing about calculation or
+  payment changed.
+- **D-451 / D-452** — **Generate agreement** on the associate page: Agreement (Option 1 / Option 2) or Addendum, wet ink or
+  printed seal and signature (MD / ED), PDF or Word, every field filled, nothing made when something is missing, numbered,
+  Audit Log. No highest rate, no money example in any agreement.
+
+Live site, in this order (run `docs/checks/check_all_migrations.sql` first; it says NEEDED for each):
+
+```
+mysql -u <user> -p <database> < docs/migrations/2026-12-03a-associate-rate-card.sql
+mysql -u <user> -p <database> < docs/migrations/2026-12-03b-associate-agreement-generator.sql
+```
+
+Upload first: the six associate templates in `storage/assets/reference_library/` (`associate_agreement_template.docx` and
+`associate_agreement_addendum_template.docx` replaced; `associate_agreement_template_wet.docx`,
+`associate_agreement_option2_template.docx`, `associate_agreement_option2_template_wet.docx`,
+`associate_agreement_addendum_template_wet.docx` new). `2026-12-03a` is `PLAIN ALTER (owner D-371)`. Then enter the real
+**CIN** in Admin › Settings › Company (`cin`) and check `agreement_place`. The renewal notices run in the existing daily
+associate job (no new cron row).
+
+**Tutorial videos.** Screens and words shown in C03, C04, C05, C09, F01, F02 and H01 changed; the videos are **not**
+re-recorded (on hold, owner 3 Dec 2026).
+
 ## Follow-up (added 2026-12-02): Scheduled jobs check and the test-restore fix
 
 - **Settings › Scheduled jobs** (`/admin/scheduled-jobs`, MD / Admin): every cron job with **OK / Late / Failed / Never
