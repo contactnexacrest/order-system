@@ -213,6 +213,12 @@ default. With Option 2:
 - **Renewal:** at the end of a period, if no next rates were set, the agreement renews automatically on the same
   rates. One month before, the associate is told "Your agreement renews on [date]…" and the MD / ED "Review
   [name]'s rates for the next agreement…"; on the renewal day both are told it has renewed.
+- **Setting his rates now:** associate page › Commission › **Change to Option 2** (or the rule page): choose
+  **Option 2**, type his **first-order %, repeat %, earning months and agreement length** (pre-filled with his current
+  or the default rates), give a reason and **Save the rule**. The form shows only the fields of the chosen rule.
+  **Save first shows "Check before saving"** (now → after); tick "I have checked this change" and **Yes, save the
+  change** — or **No — go back**, and nothing is saved (owner 4 Dec 2026). New rates apply to clients registered from
+  today; clients already registered keep theirs.
 - **Setting the next agreement's rates:** associate page › Commission › **+ Next agreement (renewal)**: start
   date, length, first-order %, repeat %, earning months, reason. Only new clients registered from that date get
   them.
