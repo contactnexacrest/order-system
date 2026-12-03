@@ -188,10 +188,10 @@ FROM (
   UNION ALL
   SELECT '2026-12-02e',
          'Report access for Prices by destination market — MD / ED (D-441)',
-         -- QA R11-N01: the rows themselves are checked in the second query below (this one must not name a table that an
+         -- QA R11-N01: the rows themselves are checked in docs/checks/check_data_after_migrations.sql (this one must not name a table that an
          -- earlier pending migration creates).
          IF((SELECT COUNT(*) FROM information_schema.tables WHERE table_schema = DATABASE() AND table_name = 'role_report_access') = 1,
-            'see the second table below', 'NEEDED')
+            'RUN IT (safe to run again; confirm with check_data_after_migrations.sql)', 'NEEDED')
   UNION ALL
   SELECT '2026-12-03b',
          'Associate agreement generator: associate_agreement_documents, company settings cin and agreement_place, four Reference Library templates (D-451)',
