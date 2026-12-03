@@ -529,7 +529,7 @@ harmless.
       denied`; `<app>/public_html/.htaccess` starts with `Require all granted`).
    5. Repeat the lock tests (7.5). Then delete the `.manual` copies.
 4. **Database:** phpMyAdmin › `<cpuser>_ops` › **SQL** › paste all of
-   `docs/checks/check_all_migrations.sql` › **Go**. Every new migration has its own row.
+   `docs/checks/check_all_migrations.sql` › **Go**. Every new migration has its own row. When every row says **already done**, also run `docs/checks/check_data_after_migrations.sql` (two data checks that read tables some migrations create — run earlier, it only stops with "#1146 Table … doesn't exist", meaning those migrations are still NEEDED).
    - every row **already done** (or the single row "(none yet) … nothing to run") → nothing to run;
    - a row **NEEDED** (or **PARTLY done**) → open that file from `docs/migrations/`, paste it into
      the SQL tab, **Go**. Several → **in date order** (the file names sort in the right order). The
