@@ -3,5 +3,5 @@
 {# D-292: the % fixed on the order (never a level name) and the owner's statuses. #}
 {% if cm.amount !== null and cm.amount !== undefined %}{{ o.currency_code }} {{ cm.amount | money }}{% if cm.rate_text %} <small class="muted">({{ cm.rate_text }})</small>{% endif %}<br>{% endif %}
 {% set __b = badgeOf(cm) if badgeOf else null %}{# D-453: ⚪ waiting · 🟠 eligible · 🔵 earned · 🟢 paid #}
-<span class="badge {{ {'paid': 'badge-active', 'to_be_paid': 'badge-tobepaid', 'eligible': 'badge-notyet', 'waiting': 'badge-inactive'}[__b] or ({'held': 'badge-lost'}[cm.state] or 'badge-inactive') }}" data-badge="{{ __b or '' }}">{{ {'paid': '🟢 ', 'to_be_paid': '🔵 ', 'eligible': '🟠 ', 'waiting': '⚪ '}[__b] or '' }}{{ cm.label }}</span>
+<span class="badge {{ {'paid': 'badge-active', 'to_be_paid': 'badge-tobepaid', 'eligible': 'badge-notyet', 'waiting': 'badge-waiting'}[__b] or ({'held': 'badge-lost'}[cm.state] or 'badge-inactive') }}" data-badge="{{ __b or '' }}">{{ {'paid': '🟢 ', 'to_be_paid': '🔵 ', 'eligible': '🟠 ', 'waiting': '⚪ '}[__b] or '' }}{{ cm.label }}</span>
 {% if cm.fixed_line %}<br><small data-fixed-rupees>{{ cm.fixed_line }}</small>{% endif %}{# D-264: India only, once fixed (set by the portal controller) #}
