@@ -217,7 +217,14 @@ final class AssociateOwnerDecisionsNov11Test extends DbTestCase
         self::assertSame('Give the reason for the change (10 to 300 characters) — it is kept in the Audit Log.', $this->call('POST', "/associates/{$a['id']}/commission-rule", $post)['flash']);
         self::assertSame('ladder', AssociateRepository::find((int) $a['id'])['commission_mode']);
 
-        $r = $this->call('POST', "/associates/{$a['id']}/commission-rule", $post + ['reason' => 'Strong partner in UAE — agreed 10 Nov']);
+        // Owner 4 Dec 2026: Save first shows now → after; nothing is saved until it is confirmed (and the box ticked).
+        $check = $this->call('POST', "/associates/{$a['id']}/commission-rule", $post + ['reason' => 'Strong partner in UAE — agreed 10 Nov']);
+        self::assertStringContainsString('Check before saving', $check['body']);
+        self::assertStringContainsString('Standard ladder', $check['body']);
+        self::assertSame('ladder', AssociateRepository::find((int) $a['id'])['commission_mode'], 'not saved before it is confirmed');
+        $this->call('POST', "/associates/{$a['id']}/commission-rule", $post + ['reason' => 'Strong partner in UAE — agreed 10 Nov', 'confirmed' => '1']);
+        self::assertSame('ladder', AssociateRepository::find((int) $a['id'])['commission_mode'], 'not saved without "I have checked this change"');
+        $r = $this->call('POST', "/associates/{$a['id']}/commission-rule", $post + ['reason' => 'Strong partner in UAE — agreed 10 Nov', 'confirmed' => '1', 'checked' => '1']);
         self::assertStringStartsWith('Commission rule saved: Own ladder: 1–2: ' . $high['name'] . '; 3–onward: ' . $low['name'], (string) $r['flash']);
         $a = AssociateRepository::find((int) $a['id']);
         self::assertSame('own_ladder', $a['commission_mode']);
@@ -238,7 +245,7 @@ final class AssociateOwnerDecisionsNov11Test extends DbTestCase
 
         // Remove own ladder: back to the standard ladder; its steps are gone.
         $this->asUser($md);
-        $this->call('POST', "/associates/{$a['id']}/commission-rule", ['rule' => 'ladder', 'reason' => 'Back to the standard ladder.']);
+        $this->call('POST', "/associates/{$a['id']}/commission-rule", ['rule' => 'ladder', 'reason' => 'Back to the standard ladder.', 'confirmed' => '1', 'checked' => '1']);
         self::assertSame([], PricingRepository::ownLadder((int) $a['id']));
         self::assertSame('ladder', AssociateRepository::find((int) $a['id'])['commission_mode']);
     }

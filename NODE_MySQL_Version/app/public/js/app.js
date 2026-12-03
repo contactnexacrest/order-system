@@ -1865,7 +1865,7 @@
     }, true);
   }
 
-  // data-show-when="<name>=<value>": shown only while that field of the same
+  // data-show-when="<name>=<value>" (or "<name>=<a>|<b>"): shown only while that field of the same
   // form has that value (e.g. a proforma's "amount asked now" only for a
   // Proforma). While hidden its inputs are disabled, so they are neither
   // checked nor sent.
@@ -1876,7 +1876,8 @@
         var field = form.elements.namedItem(cond[0]);
         // A tick box counts with its value only while ticked (D-335: "Use own rules for this product").
         var value = field && field.type === 'checkbox' ? (field.checked ? field.value : '') : (field ? field.value : null);
-        var show = !!field && value === cond[1];
+        // "<name>=a|b": shown for any of the listed values (D-450: one box for both ladder rules).
+        var show = !!field && cond[1].split('|').indexOf(value) !== -1;
         el.hidden = !show;
         el.style.display = show ? '' : 'none';
         Array.prototype.forEach.call(el.querySelectorAll('input, select, textarea'), function (input) {
