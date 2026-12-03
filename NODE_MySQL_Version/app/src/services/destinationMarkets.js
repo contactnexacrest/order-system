@@ -217,8 +217,14 @@ function pctLabel(pct) {
 }
 
 /** Validates one row of market values; empty = the level above. Returns the refusal, or null. */
+/** A plain % with at most 2 decimals ("12", "-5.5", "12.35"); not "1e1" or "12.345" (test run 3 Dec 2026, same rule on PHP). */
+function isPct(v) { return /^-?\d+(\.\d{1,2})?$/.test(String(v ?? '').trim()); }
+/** A number typed with more than 2 decimals — refused with its own message. */
+function tooManyDecimals(v) { return /^-?\d+\.\d{3,}$/.test(String(v ?? '').trim()); }
+
 async function validate(price, margin, label) {
-  const num = (v) => /^-?\d+(\.\d+)?$/.test(String(v).trim());
+  if (tooManyDecimals(price) || tooManyDecimals(margin)) return `${label}: use at most 2 decimals for the %.`;
+  const num = isPct;
   if (price !== null && price !== undefined && String(price) !== '' && (!num(price) || Number(price) < -50 || Number(price) > 50)) {
     return `${label}: the price % must be between −50 and +50, or empty.`;
   }
@@ -231,4 +237,5 @@ async function validate(price, margin, label) {
   return null;
 }
 
-module.exports = { STANDARD, assocCut, markets, name, forCountry, needsSecureTerms, secureTerms, valueHold, lowestMargin, quoteChoice, overrides, rule, apply, pctLabel, validate, productTable, report };
+module.exports = {
+  isPct, tooManyDecimals, STANDARD, assocCut, markets, name, forCountry, needsSecureTerms, secureTerms, valueHold, lowestMargin, quoteChoice, overrides, rule, apply, pctLabel, validate, productTable, report };

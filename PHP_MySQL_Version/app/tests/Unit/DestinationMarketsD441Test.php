@@ -131,4 +131,17 @@ final class DestinationMarketsD441Test extends TestCase
             self::assertStringContainsString('CountryList::names()', $v, $f);
         }
     }
+
+    /** Test run 3 Dec 2026: a market % is a plain number with at most 2 decimals, the same on both stacks. */
+    public function testAMarketPercentIsAPlainNumberWithAtMost2Decimals(): void
+    {
+        foreach (['12', '-5', '12.5', '12.35', '0', ' 7 '] as $ok) {
+            self::assertTrue(DestinationMarkets::isPct($ok), $ok);
+        }
+        foreach (['12.345', '1e1', '-1e0', '0x10', 'abc', '', '12.', '.5', '+5'] as $no) {
+            self::assertFalse(DestinationMarkets::isPct($no), $no);
+        }
+        self::assertTrue(DestinationMarkets::tooManyDecimals('12.345'));
+        self::assertFalse(DestinationMarkets::tooManyDecimals('12.35'));
+    }
 }

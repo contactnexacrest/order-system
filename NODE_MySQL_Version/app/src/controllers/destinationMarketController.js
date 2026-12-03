@@ -45,7 +45,7 @@ async function save(req, res) {
   const back = (msg) => { flash.set(req, 'error', msg); res.redirect('/pricing/markets'); };
   const all = await markets.markets();
   const low = String(b.market_lowest_margin_pct ?? '').trim();
-  if (!num(low) || Number(low) < 0 || Number(low) >= 100) return back('Enter the lowest margin allowed for any market as 0 to 99 %.');
+  if (!markets.isPct(low) || Number(low) < 0 || Number(low) >= 100) return back(markets.tooManyDecimals(low) ? 'Lowest margin allowed: use at most 2 decimals.' : 'Enter the lowest margin allowed for any market as 0 to 99 %.');
   const changes = [];
   const values = {};
   const pp = b.price_pct || {};
@@ -54,12 +54,13 @@ async function save(req, res) {
     if (code === markets.STANDARD) continue;
     const p = String(pp[code] ?? '').trim();
     const g = String(mp[code] ?? '').trim();
-    if (p === '' || !num(p) || Number(p) < -50 || Number(p) > 50) return back(`${m.name}: enter the price % between −50 and +50.`);
+    if (markets.tooManyDecimals(p) || markets.tooManyDecimals(g)) return back(`${m.name}: use at most 2 decimals for the %.`);
+    if (p === '' || !markets.isPct(p) || Number(p) < -50 || Number(p) > 50) return back(`${m.name}: enter the price % between −50 and +50.`);
     if ((Number(m.sort_order) > 0 && Number(p) < 0) || (Number(m.sort_order) < 0 && Number(p) > 0)) {
       return back(`${m.name}: a market above Standard has a positive %, a market below it a negative % (0 in the middle).`);
     }
     if (Math.abs(Number(p) - Number(m.price_pct)) > 5.0001) return back(`${m.name}: a review moves a market by at most 5 points at a time (D-441).`);
-    if (g !== '' && (!num(g) || Number(g) < Number(low) || Number(g) >= 100)) {
+    if (g !== '' && (!markets.isPct(g) || Number(g) < Number(low) || Number(g) >= 100)) {
       return back(`${m.name}: the margin must be at least the lowest margin allowed (${low}%) and below 100 %, or empty (the Standard margin).`);
     }
     values[code] = [f2(p), g === '' ? null : f2(g)];

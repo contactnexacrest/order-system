@@ -62,8 +62,8 @@ final class DestinationMarketController
         };
         $markets = DestinationMarkets::markets();
         $low = trim((string) ($_POST['market_lowest_margin_pct'] ?? ''));
-        if (!is_numeric($low) || (float) $low < 0 || (float) $low >= 100) {
-            $back('Enter the lowest margin allowed for any market as 0 to 99 %.');
+        if (!DestinationMarkets::isPct($low) || (float) $low < 0 || (float) $low >= 100) {
+            $back(DestinationMarkets::tooManyDecimals($low) ? 'Lowest margin allowed: use at most 2 decimals.' : 'Enter the lowest margin allowed for any market as 0 to 99 %.');
             return;
         }
         $changes = [];
@@ -74,7 +74,11 @@ final class DestinationMarketController
             }
             $p = trim((string) ($_POST['price_pct'][$code] ?? ''));
             $g = trim((string) ($_POST['margin_pct'][$code] ?? ''));
-            if ($p === '' || !is_numeric($p) || (float) $p < -50 || (float) $p > 50) {
+            if (DestinationMarkets::tooManyDecimals($p) || DestinationMarkets::tooManyDecimals($g)) {
+                $back("{$m['name']}: use at most 2 decimals for the %.");
+                return;
+            }
+            if ($p === '' || !DestinationMarkets::isPct($p) || (float) $p < -50 || (float) $p > 50) {
                 $back("{$m['name']}: enter the price % between −50 and +50.");
                 return;
             }
@@ -86,7 +90,7 @@ final class DestinationMarketController
                 $back("{$m['name']}: a review moves a market by at most 5 points at a time (D-441).");
                 return;
             }
-            if ($g !== '' && (!is_numeric($g) || (float) $g < (float) $low || (float) $g >= 100)) {
+            if ($g !== '' && (!DestinationMarkets::isPct($g) || (float) $g < (float) $low || (float) $g >= 100)) {
                 $back("{$m['name']}: the margin must be at least the lowest margin allowed ({$low}%) and below 100 %, or empty (the Standard margin).");
                 return;
             }
