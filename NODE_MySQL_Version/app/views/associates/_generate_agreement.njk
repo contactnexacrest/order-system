@@ -7,7 +7,7 @@
   <h2>Generate agreement</h2>
   <p class="muted small">Everything is filled in from the app: company details from Company Settings, the brand, the associate's profile and KYC, and his commission terms (Option {{ __pv.option }}). Nothing is left to type except the signatures, date and place at signing.</p>
   {% if agreementMissing and agreementMissing.length %}
-    <div class="alert alert-error" data-agreement-missing><b>Not made — add these first:</b><ul>{% for m in agreementMissing %}<li>{{ m }}</li>{% endfor %}</ul></div>
+    <div class="review-banner bad" data-agreement-missing><b>Not made — add these first:</b><ul>{% for m in agreementMissing %}<li>{{ m }}</li>{% endfor %}</ul></div>
   {% endif %}
   <form method="post" action="/associates/{{ id }}/agreement-generate">
     <input type="hidden" name="_csrf" value="{{ csrfToken }}">

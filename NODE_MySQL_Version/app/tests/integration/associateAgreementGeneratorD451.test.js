@@ -66,12 +66,12 @@ describe('Associate agreement generator (D-451)', () => {
     const a = await associate('rate_card', false);
     const r = await fill.build(a, 'agreement', 'wet');
     const all = (r.missing || []).join(' | ');
-    expect(all).toContain("The brand's website — Admin › Brands");
+    expect(all).toContain("The brand's website — Settings › Brands");
     expect(all).toContain("The associate's address");
     expect(all).toContain("The associate's ID proof");
     // The seeded placeholder CIN is refused too.
     await db.execute("UPDATE company_settings SET setting_value = 'U00000KA0000PTC000000' WHERE setting_key = 'cin'");
-    expect(((await fill.build(a, 'agreement', 'wet')).missing || []).join(' | ')).toContain('CIN — Admin › Settings › Company');
+    expect(((await fill.build(a, 'agreement', 'wet')).missing || []).join(' | ')).toContain('CIN — Settings › Company');
   });
 
   test('Option 2, wet ink: every field filled, no seal image, no internal settings', async () => {

@@ -152,7 +152,7 @@ final class AssociateAgreementFill
         $c = static fn (string $k): string => trim((string) CompanySettingsRepository::companyValue($k));
         $brand = AssociateBrands::forAssociate($a);
         $brandName = $need($brand['name'] ?? null, "The associate's brand — choose it on this page (Brand)");
-        $brandSite = $need($brand['website'] ?? null, "The brand's website — Admin › Brands › " . ($brand['name'] ?? 'the brand'));
+        $brandSite = $need($brand['website'] ?? null, "The brand's website — Settings › Brands › " . ($brand['name'] ?? 'the brand'));
         $prefix = strtoupper(preg_replace('/[^A-Za-z0-9]/', '', (string) ($brand['code'] ?? '')) ?: 'NX');
 
         $existing = self::existingNumber((int) $a['id']);
@@ -175,21 +175,21 @@ final class AssociateAgreementFill
         $payDay = $settings['run'] === 'weekly' ? 'Every ' . AssociateCommission::WEEKDAYS[$settings['day']]
             : ($settings['last_day'] ? 'Last day of each month' : self::ordinal((int) $settings['day']) . ' of each month');
         $cutoff = $settings['run'] === 'monthly' && $settings['cutoff_day'] > 0 ? self::ordinal((int) $settings['cutoff_day']) . ' of the month' : 'None — paid in the next payout';
-        $md = $need($c('md_name'), 'Managing Director\'s name — Admin › Settings › Company (md_name)');
-        $mdTitle = $need($c('md_title'), 'Managing Director\'s title — Admin › Settings › Company (md_title)');
+        $md = $need($c('md_name'), 'Managing Director\'s name — Settings › Company (md_name)');
+        $mdTitle = $need($c('md_title'), 'Managing Director\'s title — Settings › Company (md_title)');
         $texts = [
             '[SC/ASA/YYYY/NNN]' => $number,
-            '[Bengaluru, Karnataka, India]' => $need(trim((string) ($input['place'] ?? '')) !== '' ? trim((string) $input['place']) : $c('agreement_place'), 'Place of signing — type it in the form (default: Admin › Settings › Company, agreement_place)'),
+            '[Bengaluru, Karnataka, India]' => $need(trim((string) ($input['place'] ?? '')) !== '' ? trim((string) $input['place']) : $c('agreement_place'), 'Place of signing — type it in the form (default: Settings › Company, agreement_place)'),
             '[DD Month YYYY]' => self::longDate($effective),
             '[Agreement dated]' => $dated !== '' ? self::longDate($dated) : '',
             '[StoneCrest International]' => $brandName,
             '[stonecrestinternational.com]' => $brandSite,
-            '[Registered office address]' => $need($c('registered_office'), 'Registered office — Admin › Settings › Company'),
+            '[Registered office address]' => $need($c('registered_office'), 'Registered office — Settings › Company'),
             '[Corporate office address]' => $c('corporate_office') !== '' ? $c('corporate_office') : $c('registered_office'),
-            '[CIN]' => $need(SetupChecklist::isPlaceholder('cin', $c('cin')) ? '' : $c('cin'), 'CIN — Admin › Settings › Company (cin): enter the real CIN'),
-            '[GSTIN]' => $need($c('gstin'), 'Company GSTIN — Admin › Settings › Company'),
-            '[notices e-mail address]' => $need($c('email'), 'Company e-mail — Admin › Settings › Company'),
-            '[+91-0000000000]' => $need($c('phone'), 'Company phone — Admin › Settings › Company'),
+            '[CIN]' => $need(SetupChecklist::isPlaceholder('cin', $c('cin')) ? '' : $c('cin'), 'CIN — Settings › Company (cin): enter the real CIN'),
+            '[GSTIN]' => $need($c('gstin'), 'Company GSTIN — Settings › Company'),
+            '[notices e-mail address]' => $need($c('email'), 'Company e-mail — Settings › Company'),
+            '[+91-0000000000]' => $need($c('phone'), 'Company phone — Settings › Company'),
             '[Name — Designation]' => $md . ' — ' . $mdTitle,
             '[Managing Director]' => $md,
             '[Founder & Managing Director]' => $mdTitle,
