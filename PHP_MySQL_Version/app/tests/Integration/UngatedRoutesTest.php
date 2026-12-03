@@ -80,6 +80,7 @@ final class UngatedRoutesTest extends DbTestCase
         'GET /reviews staff',
         'GET /sop staff',
         'GET /sop-assets/{} staff',
+        'GET /sop-guides/{} staff', // QA R11-N11: the SOP guide files (signed in + SOP library visible, checked in the controller)
         'GET /sop/{} staff',
         'GET /super-admin super-admin',
         // Owner decision 1 Nov 2026 (D-221): Admin → Self-approval rules, Super Admins only.
@@ -459,7 +460,7 @@ final class UngatedRoutesTest extends DbTestCase
             }
             $checked++;
         }
-        self::assertSame(45, $checked); // D-265: + POST /account/backup-codes; D-283: + /keep-alive, /account/forget-computers; D-310: + GET /approvals
+        self::assertSame(46, $checked); // QA R11-N11: + GET /sop-guides/{file}; D-265: + POST /account/backup-codes; D-283: + /keep-alive, /account/forget-computers; D-310: + GET /approvals
         self::assertSame([], $wrong);
     }
 
@@ -596,7 +597,7 @@ final class UngatedRoutesTest extends DbTestCase
             Flash::pull();
             $checked++;
         }
-        self::assertSame(63, $checked); // D-431: + GET /associate/login/{code}; D-428: − GET /associate/clients/{id}/certificate; D-410: + GET /associate/payment-advices/{id}/{format}; D-294: + GET/POST /vendor-bank-confirm/{token}, POST /vendor-bank-confirm/{token}/not-us
+        self::assertSame(64, $checked); // QA R11-N11: + GET /sop-guides/{file}; D-431: + GET /associate/login/{code}; D-428: − GET /associate/clients/{id}/certificate; D-410: + GET /associate/payment-advices/{id}/{format}; D-294: + GET/POST /vendor-bank-confirm/{token}, POST /vendor-bank-confirm/{token}/not-us
         self::assertSame([], $failed);
     }
 
