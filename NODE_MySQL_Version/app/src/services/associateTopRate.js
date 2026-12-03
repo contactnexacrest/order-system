@@ -133,7 +133,7 @@ function simulate(top, reachedOn, datesIn, target, todayStr) {
 async function status(associate, todayIn = null) {
   const t = ymd(todayIn || today());
   const id = Number(associate.id || 0);
-  if (!id || (associate.commission_mode || 'ladder') === 'fixed') return null;
+  if (!id || !['ladder', 'own_ladder'].includes(associate.commission_mode || 'ladder')) return null; // D-450: not fixed % or Option 2
   const st = await steps(associate);
   if (!st.length) return null;
   const top = st.length - 1;

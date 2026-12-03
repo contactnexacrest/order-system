@@ -11,22 +11,27 @@ const associateTopRate = require('../services/associateTopRate');
  *  1. Records each active associate's step under the new-client rule and, when it changes (down one step, up one
  *     step, or the agreement ends), notifies everyone with "Manage associate rules" and the associate.
  *  2. Reminds an associate short of his new-clients number the set months before his year ends (once per year).
+ *  3. D-450 / D-454 (3 Dec 2026): Option 2 associates — renews ended agreements on the same rates and sends the two
+ *     notices (one month before the end; on the renewal day) to the associate and the MD / ED.
  * The rate itself never waits for this job. Safe to run twice a day.
  */
 async function runJob() {
-  return associateTopRate.runDaily();
+  const sent = await associateTopRate.runDaily();
+  const renewals = await require('../services/associateRateCard').runDaily();
+  return { sent, renewals };
 }
+const line = (r) => `Associate top rate: ${r.sent} notice(s) sent; agreements (Option 2): ${r.renewals} notice(s) sent.`;
 
 /** Records each run for Settings › Scheduled jobs (owner request 2 Dec 2026). */
 function run(...args) {
   return require('../services/scheduledJobs').track('associate_top_rate', () => runJob(...args),
-    (sent) => `Associate top rate: ${sent} notice(s) sent.`); // the same line the job prints
+    line); // the same line the job prints
 }
 
 if (require.main === module) {
   run()
-    .then((sent) => {
-      console.log(`Associate top rate: ${sent} notice(s) sent.`);
+    .then((r) => {
+      console.log(line(r));
       return db.pool.end();
     })
     .catch((e) => {

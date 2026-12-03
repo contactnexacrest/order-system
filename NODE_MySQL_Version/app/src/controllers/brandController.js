@@ -34,6 +34,11 @@ function showValue(key, value) {
     case 'price_rule': return associateRules.PRICE_RULES[value] || value;
     case 'price_fixed_pct': return `${String(Number(value).toFixed(2)).replace(/0+$/, '').replace(/\.$/, '')} %`;
     case 'price_requests_per_day': return `${value} a day`;
+    // D-450: Option 2 brand values.
+    case 'default_mode': return require('../services/associateRateCard').MODES[value] || value;
+    case 'rc_first_pct': case 'rc_repeat_pct': return `${String(Number(value).toFixed(2)).replace(/0+$/, '').replace(/\.$/, '')} %`;
+    case 'rc_earning_months': case 'rc_agreement_months': return `${value} months`;
+    case 'rc_min_order_inr': return Number(value) > 0 ? `₹${moneyFormat.indian(Number(value), 0)}` : 'none';
     case 'price_valid_days': return `${value} days`;
     default: return String(value);
   }
@@ -56,9 +61,10 @@ async function show(req, res) {
   const ladder = await repo.ladder(id);
   const companyLadder = await pricingRepository.ladder();
   const levels = await pricingRepository.levels();
+  const rcMax = await require('../services/associateRateCard').maxPct();
   const ruleRows = Object.entries(brands.RULES).map(([key, [label, min, max, kind]]) => {
     const own = rules[key] !== undefined && rules[key] !== '' ? rules[key] : null;
-    return { key, label, min, max, kind, own, ownText: own !== null ? showValue(key, own) : null, companyText: showValue(key, company[key]) };
+    return { key, label, min, max: kind === 'rc_pct' ? rcMax : max, kind, own, choices: kind === 'choice' ? brands.choices(key) : null, ownText: own !== null ? showValue(key, own) : null, companyText: showValue(key, company[key]) };
   });
   const ladderRows = ladder.map((s) => ({ from_order: String(s.from_order), to_order: s.to_order === null ? '' : String(s.to_order), level_id: String(s.level_id) }));
   for (let i = 0; i < 2; i += 1) ladderRows.push({ from_order: '', to_order: '', level_id: '' });
@@ -226,7 +232,7 @@ async function saveRules(req, res) {
     values = {};
     for (const k of Object.keys(brands.RULES)) values[k] = null;
   } else {
-    const [v, errors] = brands.validateRules(body(req));
+    const [v, errors] = brands.validateRules(body(req), await require('../services/associateRateCard').maxPct());
     if (errors.length) {
       flash.set(req, 'error', errors.join(' '));
       res.redirect(`/admin/brands/${id}#rules`);

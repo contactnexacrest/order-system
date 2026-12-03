@@ -140,6 +140,7 @@ async function form(req, res, a) {
     // Owner decision D-245 (4 Nov 2026): commission level (fixed) or the ladder — MD only.
     commissionLevels: (await pricingRepository.levels()).map((l) => ({ ...l, label: pricingService.levelLabel(l) })),
     canPricing: can(req, 'manage_associate_rules'), // D-411
+    defaultMode: await require('../services/associateRateCard').defaultMode(a && a.brand_id ? Number(a.brand_id) : null), // D-450: Option 2 by default
   }, 'layout/base');
 }
 
@@ -149,7 +150,7 @@ async function readCommissionLevel(req, existing) {
   if (!can(req, 'manage_associate_rules') || existing) return [null, null];
   const body = req.body || {};
   const mode = String(body.commission_mode ?? '');
-  if (!['fixed', 'ladder'].includes(mode)) return [null, 'Choose whether this associate has a fixed commission level or follows the ladder.'];
+  if (!['rate_card', 'fixed', 'ladder'].includes(mode)) return [null, 'Choose the commission: Option 2 (per-client rate card), the ladder or a fixed level.'];
   let level = null;
   if (mode === 'fixed') {
     const l = await pricingRepository.findLevel(parseInt(body.commission_level_id, 10) || 0);
@@ -427,6 +428,8 @@ async function show(req, res) {
   }
   data.agreementCard = await require('./agreementController').partyCard(req, 'associate', a.id);
   data.topRate = await require('../services/associateTopRate').viewModel(a); // D-442
+  // D-450 / D-454: Option 2 — agreements and clients' rates (with "See associate commission rules").
+  data.rateCard = data.rule && data.rule.mode === 'rate_card' ? await require('../services/associateRateCard').viewModel(a) : null;
   res.renderView('associates/show', data, 'layout/base');
 }
 
@@ -906,7 +909,7 @@ async function saveCommissionRule(req, res) {
     flash.set(req, 'error', msg);
     res.redirect(`/associates/${Number(a.id)}/commission-rule?rule=${encodeURIComponent(mode)}`);
   };
-  if (!associateCommission.RULE_LABELS[mode]) return fail('Choose the rule: Standard ladder, Own ladder or Fixed %.');
+  if (!associateCommission.RULE_LABELS[mode]) return fail('Choose the rule: Option 2 (per-client rate card), Standard ladder, Own ladder or Fixed %.');
   if (len(reason) < 10 || len(reason) > 300) return fail('Give the reason for the change (10 to 300 characters) — it is kept in the Audit Log.');
   const levelsById = {};
   for (const l of await pricingRepository.levels()) levelsById[Number(l.id)] = l;
@@ -947,6 +950,7 @@ async function saveCommissionRule(req, res) {
       const l = levelsById[Number(lid)];
       return `Fixed %: ${l ? `${l.name} — ${pricingService.levelLabel(l)}` : '?'}`;
     }
+    if (m === 'rate_card') return 'Option 2 — per-client rate card';
     if (m === 'own_ladder') {
       return `Own ladder: ${rows.map((s) => `${s.from ?? s.from_order}–${(s.to ?? s.to_order ?? null) === null ? 'onward' : (s.to ?? s.to_order)}: ${(levelsById[Number(s.level_id)] || {}).name || '?'}`).join('; ')}`;
     }
@@ -1234,6 +1238,11 @@ async function ladder(req, res) {
     newClientTarget: await require('../services/associateTopRate').companyTarget(), // D-442
     newClientReminder: await require('../services/associateTopRate').reminderMonths(),
     maxCommissionPct: (await require('../services/associateTopRate').maxPct()).toFixed(2),
+    // D-450: Option 2 company defaults (internal, D-452).
+    rc: { ...require('../services/associateRateCard').DEFAULTS, ...(await incentiveRepository.settings()) },
+    rcModes: require('../services/associateRateCard').MODES,
+    rcMax: Number((await require('../services/associateRateCard').maxPct())),
+    rcMaxText: require('../services/associateRateCard').pct(await require('../services/associateRateCard').maxPct()),
     // D-421: the "How it works with these settings" table and the holidays its live preview needs.
     payExamples: await associateCommission.payExamples(commission),
     payHolidays: await (async () => {
@@ -1482,7 +1491,93 @@ async function report(req, res) {
   res.renderView('associates/report', { year, yearEndShort: String(parseInt(year, 10) + 1).slice(2), perf, ageing, tds: tdsRows, brands, brand }, 'layout/base');
 }
 
+/**
+ * D-450 (3 Dec 2026): Option 2 company defaults — the option new associates get and the default rate card. The highest %
+ * is the MD's (manage_pricing) and, like the minimum order, internal only (D-452). Twin of PHP saveRateCardSettings.
+ */
+async function saveRateCardSettings(req, res) {
+  const rateCard = require('../services/associateRateCard');
+  const body = req.body || {};
+  const back = (type, msg) => {
+    flash.set(req, type, msg);
+    res.redirect('/associates/ladder#rate-card');
+  };
+  const s = { ...rateCard.DEFAULTS, ...(await incentiveRepository.settings()) };
+  const mode = String(body.associate_default_mode || '');
+  if (!rateCard.MODES[mode]) return back('error', 'Choose the commission option for new associates.');
+  let max = String(body.rc_max_pct ?? s.rc_max_pct);
+  if (!can(req, 'manage_pricing')) max = String(s.rc_max_pct); // only the MD changes the highest %
+  const dec = /^\d+(\.\d{1,2})?$/;
+  if (!dec.test(max.trim()) || Number(max) <= 0 || Number(max) > 50) return back('error', 'Highest commission % allowed: enter more than 0 and up to 50, with at most 2 decimals.');
+  const first = String(body.rc_first_pct ?? '').trim();
+  const repeat = String(body.rc_repeat_pct ?? '').trim();
+  const earning = String(body.rc_earning_months ?? '').trim();
+  const agreement = String(body.rc_agreement_months ?? '').trim();
+  for (const [v, label] of [[first, "Commission on a client's first order"], [repeat, "Commission on a client's repeat orders"]]) {
+    if (!dec.test(v) || Number(v) > Number(max) + 1e-9) return back('error', `${label}: enter 0 to ${rateCard.pct(Number(max))} with at most 2 decimals.`);
+  }
+  if (!/^\d+$/.test(earning) || Number(earning) < 1 || Number(earning) > 120) return back('error', 'How long a client earns commission: enter 1 to 120 months.');
+  if (!/^\d+$/.test(agreement) || Number(agreement) < 1 || Number(agreement) > 60) return back('error', 'Length of one agreement: enter 1 to 60 months.');
+  let minRaw = String(body.rc_min_order_inr ?? '0').replace(/,/g, '').trim();
+  if (minRaw === '') minRaw = '0';
+  if (!/^\d+$/.test(minRaw) || Number(minRaw) > 100000000) return back('error', 'Option 2 minimum order value: enter whole rupees, 0 for none.');
+  const fresh = {
+    associate_default_mode: mode, rc_first_pct: Number(first).toFixed(2), rc_repeat_pct: Number(repeat).toFixed(2),
+    rc_earning_months: String(parseInt(earning, 10)), rc_agreement_months: String(parseInt(agreement, 10)), rc_max_pct: Number(max).toFixed(2),
+    rc_min_order_inr: String(parseInt(minRaw, 10)),
+  };
+  const changed = Object.entries(fresh).filter(([k, v]) => String(s[k] ?? '') !== v);
+  if (!changed.length) return back('success', 'Nothing changed.');
+  const reason = String(body.reason || '').trim();
+  if (len(reason) < 10 || len(reason) > 300) return back('error', 'Give the reason for the change (10 to 300 characters) — it is kept in the Audit Log.');
+  for (const [k, v] of changed) {
+    await incentiveRepository.setSetting(k, v, req.user.id);
+    await auditLogRepository.log(req.user.id, 'ASSOCIATE_SETTING_CHANGED', 'incentive_settings', null, k, String(s[k] ?? ''), v, reason);
+  }
+  return back('success', 'Saved. New associates and agreements use these defaults; clients already registered keep their rates.');
+}
+
+/** D-450 / D-454: the associate's next agreement (renewal) with its rate card — or a change of the current one. */
+async function saveNextAgreement(req, res) {
+  const a = await found(req, res);
+  if (!a) return;
+  const rateCard = require('../services/associateRateCard');
+  if (!rateCard.isRateCard(a)) {
+    flash.set(req, 'error', 'This associate is not on Option 2 (per-client rate card).');
+    res.redirect(`/associates/${Number(a.id)}#commission-rule`);
+    return;
+  }
+  const body = req.body || {};
+  const f = String(body.first_pct ?? '').trim();
+  const r = String(body.repeat_pct ?? '').trim();
+  const m = String(body.months ?? '').trim();
+  const e = String(body.earning_months ?? '').trim();
+  // The typed values are checked as typed (never "abc" → 0, never rounded) before anything is saved.
+  const err = (await rateCard.validateCard(f, r, e, m))
+    ?? (await rateCard.setNextPeriod(a, String(body.starts_on ?? '').trim(), parseInt(m, 10), Number(f), Number(r), parseInt(e, 10), String(body.reason ?? ''), req.user.id));
+  flash.set(req, err === null || err === undefined ? 'success' : 'error', err ?? 'Next agreement saved. Clients registered from its start date get these rates; earlier clients keep theirs.');
+  res.redirect(`/associates/${Number(a.id)}#agreements`);
+}
+
+/** D-450: change a client's rates or remove the client from the associate (reason; Audit Log; the associate is told). */
+async function saveClientRates(req, res) {
+  const a = await found(req, res);
+  if (!a) return;
+  const client = await clientRepository.find(parseInt(req.params.clientId, 10) || 0);
+  if (!client || Number(client.associate_id || 0) !== Number(a.id)) {
+    res.status(404).send('Not found.');
+    return;
+  }
+  const body = req.body || {};
+  const action = String(body.action || '') === 'remove' ? 'remove' : 'change';
+  const err = await require('../services/associateRateCard').changeClient(Number(client.id), action, String(body.first_pct ?? '').trim(), String(body.repeat_pct ?? '').trim(),
+    String(body.earns_until ?? '').trim(), String(body.reason ?? ''), req.user.id);
+  flash.set(req, err === null || err === undefined ? 'success' : 'error', err ?? (action === 'remove' ? 'Client removed from the associate. He has been told.' : "Client's rates changed. The associate has been told."));
+  res.redirect(`/associates/${Number(a.id)}#client-rates`);
+}
+
 module.exports = {
+  saveRateCardSettings, saveNextAgreement, saveClientRates, // D-450 / D-454
   downloadFilledAgreement, // D-445
   abroadCurrencyCodes,
   reviewDocument,

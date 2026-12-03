@@ -2,7 +2,7 @@
    commission rule — Standard ladder (default) / Own ladder (a copy of the standard ladder, edited; it overrides it) /
    Fixed %. A reason is needed (Audit Log); it applies to new orders only.
    Expects a, chosen, rows, levels (each with label), ruleLabels, currentRule, standardSummary. #}
-{% set __help = {'ladder': '— the default for every associate', 'own_ladder': '— a copy of the standard ladder, changed for this associate; it overrides the standard ladder', 'fixed': '— the same % on every order'} %}
+{% set __help = {'rate_card': "— a % on each client's first order and another on his repeat orders, for the months set; the rates are on the associate's page (D-450)", 'ladder': '— Option 1: moves up with counting orders', 'own_ladder': '— a copy of the standard ladder, changed for this associate; it overrides the standard ladder', 'fixed': '— the same % on every order'} %}
 <div class="card page-wide">
   <h1>Commission rule — {{ a.name }}</h1>
   <p class="muted">Now: <b>{{ currentRule }}</b>. The standard ladder: {{ standardSummary }}.

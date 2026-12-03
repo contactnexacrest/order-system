@@ -26,7 +26,19 @@ const RULES = {
   price_requests_per_day: ['Price requests per day', 0, 1000, 'int'],
   price_valid_days: ['A price stays valid for (days)', 1, 365, 'int'],
   new_client_target: ['New clients a year to keep the top rate (D-442)', 1, 50, 'int'],
+  // D-450 (3 Dec 2026): Option 2, the per-client rate card — the brand's own defaults for its new associates / agreements.
+  default_mode: ['Commission option for new associates (D-450)', null, null, 'choice'],
+  rc_first_pct: ["Option 2: commission on a client's first order (%)", 0, 100, 'rc_pct'],
+  rc_repeat_pct: ["Option 2: commission on a client's repeat orders (%)", 0, 100, 'rc_pct'],
+  rc_earning_months: ['Option 2: how long a client earns commission (months)', 1, 120, 'int'],
+  rc_agreement_months: ['Option 2: length of one agreement (months)', 1, 60, 'int'],
+  rc_min_order_inr: ['Option 2: minimum order value (₹, 0 = none)', 0, 100000000, 'money'],
 };
+
+/** The options of each "choice" rule. */
+function choices(key) {
+  return key === 'default_mode' ? require('./associateRateCard').MODES : rules().PRICE_RULES;
+}
 
 /** D-431 (owner 26 Nov 2026): the reminder on the associate's Home and My clients pages. */
 const BUYER_TIP = 'When you talk to buyers, introduce NexaCrest International. Prices and documents always come from NexaCrest. Never tell a buyer about your commission.';
@@ -82,6 +94,12 @@ async function companyValues() {
     price_requests_per_day: String(parseInt(ps.price_request_daily_limit, 10)),
     price_valid_days: String(parseInt(ps.price_request_valid_days, 10)),
     new_client_target: String(await require('./associateTopRate').companyTarget()),
+    default_mode: await require('./associateRateCard').defaultMode(null),
+    rc_first_pct: await require('./associateRateCard').value(null, 'rc_first_pct'),
+    rc_repeat_pct: await require('./associateRateCard').value(null, 'rc_repeat_pct'),
+    rc_earning_months: await require('./associateRateCard').value(null, 'rc_earning_months'),
+    rc_agreement_months: await require('./associateRateCard').value(null, 'rc_agreement_months'),
+    rc_min_order_inr: await require('./associateRateCard').value(null, 'rc_min_order_inr'),
   };
 }
 
@@ -102,21 +120,25 @@ function legalLine(brand) {
 }
 
 /** Validates a brand rules form (empty = follows the company setting). Returns [values, errors]. */
-function validateRules(post) {
+function validateRules(post, rcMax = 5) {
   const out = {};
   const errors = [];
-  const PRICE_RULES = rules().PRICE_RULES;
-  for (const [key, [label, min, max, kind]] of Object.entries(RULES)) {
+  for (const [key, [label, min, maxRule, kind]] of Object.entries(RULES)) {
+    const max = kind === 'rc_pct' ? rcMax : maxRule; // D-450: never above the company's highest % for Option 2
     let raw = String(post[key] ?? '').trim();
     if (raw === '') { out[key] = null; continue; }
     if (kind === 'choice') {
-      if (!PRICE_RULES[raw]) errors.push(`Choose a valid option for "${label}".`);
+      if (!choices(key)[raw]) errors.push(`Choose a valid option for "${label}".`);
       else out[key] = raw;
       continue;
     }
     raw = raw.replace(/,/g, '');
     const ok = kind === 'int' ? /^[+-]?\d+$/.test(raw) : /^[+-]?(\d+\.?\d*|\.\d+)(e[+-]?\d+)?$/i.test(raw);
     const n = Number(raw);
+    if (kind === 'rc_pct' && ok && !/^\d+(\.\d{1,2})?$/.test(raw)) {
+      errors.push(`"${label}": use at most 2 decimals.`);
+      continue;
+    }
     if (!ok || !Number.isFinite(n) || n < min || n > max) {
       errors.push(`"${label}" must be between ${min} and ${max}, or empty to follow the company setting.`);
       continue;
@@ -300,5 +322,5 @@ async function loginBrand(req) {
 module.exports = {
   STATUSES, RULES, BUYER_TIP, DEFAULT_TAGLINE, RESERVED_CODES, SESSION_KEY, COOKIE,
   reset, forAssociateId, forAssociate, settings, rule, companyValues, ladderFor, displayName, tagline, legalLine,
-  validateRules, email, validCode, rememberLoginBrand, loginBrand, userBrandId, scopeSql, associateIds, inScope, refusalForPath,
+  validateRules, choices, email, validCode, rememberLoginBrand, loginBrand, userBrandId, scopeSql, associateIds, inScope, refusalForPath,
 };

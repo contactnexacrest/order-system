@@ -261,6 +261,13 @@ async function home(req, res) {
     invitations,
     openInvitations: invitations.filter((i) => ['created', 'opened', 'registered'].includes(i.status)).length,
     topRate: await require('../services/associateTopRate').viewModel(a), // D-442
+    // D-450 (mockup 4): Option 2 — his rates for new clients now (shown with the commission access, in the view).
+    rcPeriod: await (async () => {
+      const rc = require('../services/associateRateCard');
+      if (!rc.isRateCard(a)) return null;
+      const p = await rc.currentPeriod(a);
+      return p ? { ...p, firstText: rc.pct(p.first_pct), repeatText: rc.pct(p.repeat_pct) } : null;
+    })(),
     // D-252 / D-253: after the first login the associate completes the profile and the KYC documents.
     kycMissing: await associateKyc.missing(a),
     addressGrace: await associateKyc.addressGraceNote(a), // D-290
@@ -280,8 +287,18 @@ async function clients(req, res) {
   for (const i of invitations) i.usable = associateInvitationRepository.isUsable(i);
   const newLink = req.session._associate_new_link || null;
   delete req.session._associate_new_link;
+  const rc = require('../services/associateRateCard');
+  const isRc = rc.isRateCard(a);
+  const list = await associatePortalRepository.clients(id);
+  for (const c of list) {
+    // D-450: Option 2 — he earns until the date set by his first order; his rates per client.
+    const r = isRc ? await rc.clientRates(Number(c.id), a) : null;
+    c.rc = r ? { removed: String(r.status) === 'removed', hasFirst: !!(await rc.firstOrder(r)), earning_months: Number(r.earning_months), earns_until: r.earns_until,
+      firstText: rc.pct(r.first_pct), repeatText: rc.pct(r.repeat_pct) } : null;
+  }
   await render(req, res, 'clients', {
-    clients: await associatePortalRepository.clients(id),
+    isRateCard: isRc,
+    clients: list,
     invitations,
     invitationStatuses: associateInvitationRepository.STATUSES,
     newLink,
