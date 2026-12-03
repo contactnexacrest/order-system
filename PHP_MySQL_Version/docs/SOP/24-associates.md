@@ -50,12 +50,21 @@ the same links, filters and actions, and switch to each other.
    foreign tax ID, address, **Reports to** (the staff member the associate
    reports to — for visibility only; it changes no commission), agreement dates and the
    signed agreement (PDF, with its signing date).
-   **The agreement to sign (D-445, 2 Dec 2026):** on the associate's page, **Download filled › Agreement**
-   (or **Addendum** for an associate who signed the earlier agreement) gives the Word file with his name,
-   contact, code, his commission ladder, the highest rate (10 %), his new-client target and the ₹13 lakh
-   minimum already filled in. Complete the remaining yellow fields (agreement no., dates, ID), print, sign,
-   and upload the signed PDF here. Only "Manage associate rules" (MD) sees the download; each download is logged.
-2. **Commission** (owner decision D-245 P3). Choose **Ladder** (the
+   **The agreement to sign (D-451, 3 Dec 2026):** on the associate's page, **Generate agreement**. Choose
+   1. the **document** — the Agreement (for his option: Option 1 the ladder, Option 2 the per-client rate card),
+   or the **Addendum** for an Option 1 associate who signed the earlier agreement; 2. **NexaCrest's signature** —
+   **wet ink** (the file has a signature line and "(Company seal)" / "(Director seal)" boxes and no seal or
+   signature image at all) or **seal and signature images printed** (the MD or the ED only); 3. the **file** —
+   PDF to print or e-mail, Word if a clause must be edited. Check the **agreement number** (given by the app,
+   next in the series; he keeps it if you generate again), **Agreement starts on** and **Place of signing**, then
+   **Generate**. Every field is filled in — company details, his details and ID, his rates or ladder — so nothing is
+   typed; only the signatures, date and place are left. If something is missing (for example his address, his ID
+   proof, or the CIN in Admin › Settings), the box lists it and where to add it, and no file is made. Print, sign
+   (in ink, with the seal, for wet ink), and upload the signed PDF here. Only "Manage associate rules" sees it;
+   every generated copy is in the Audit Log. The agreement never shows internal limits such as the highest
+   commission % (D-452).
+2. **Commission** (owner decisions D-245 P3, D-450). Choose **Option 2 — per-client rate card** (the
+   default, see "Option 2" below), **Option 1 — standard ladder** (the
    level follows the associate's counting orders) or **Fixed level** (one
    of the levels in Associates › Commission › Commission levels, e.g. 5 %). There
    are no per-associate rates any more. Tick **No commission** for an
@@ -172,9 +181,11 @@ clients you introduced" — with **How it works** (1. fixed when we send the
 Proforma Invoice; 2. worked out on the FOB value on the Commercial Invoice;
 3. yours when the buyer has paid in full; 4. paid N days later in our
 monthly payment on the last day of the month), the % on each order, and
-these statuses (D-410): "Not earned yet — buyer still paying" (no date) /
-🔵 "Will be paid to you on <date>" / 🟢 "Paid to you on <date> · bank ref
-<UTR>" / "On hold — a buyer claim on this order is open". Their profile
+these stages (D-453, 3 Dec 2026 — the same words as the agreement and the staff screens): ⚪ "Waiting for the
+buyer's advance" / 🟠 "Eligible — waiting for the buyer's full payment" (the advance is in our bank, or the letter
+of credit is accepted) / 🔵 "Earned — to be paid on <date>" (the buyer has paid in full) / 🟢 "Paid on <date> ·
+bank ref <UTR>" / "On hold — a buyer claim on this order is open". The column heading says "Your commission";
+the stages under it do not repeat the word. Their profile
 shows their **associate number** (A + 4 digits, e.g. A0119). Never a level name, the ladder, counts or the next step.
 
 **The level is fixed on the order when its Proforma Invoice is issued**
@@ -187,6 +198,32 @@ the PI stays with the associate it was fixed for: the new associate earns on
 the order at their own level, the same level the order's price check uses.
 A fixed USD amount per unit is converted at the pricing exchange rate when
 the buyer's order is in another currency.
+
+### Option 2 — the per-client rate card (owner decisions 3 Dec 2026, D-450 / D-454)
+
+New associates get **Option 2** unless you choose Option 1 (the ladder) when adding them; a brand can set its own
+default. With Option 2:
+
+- A client's **first order** earns the **first-order %** and each **later order** the **repeat %**, for the
+  **earning period** (e.g. 36 months) counted from the client's first order. After it, that client's orders earn
+  nothing. Every order counts, whatever its value. A cancelled or lost first order: the next order is the first.
+- Each **agreement period** (12 months by default) has its own rates. A client gets the rates of the period in
+  which he was registered with the associate and **keeps them** for his whole earning period, even if later
+  periods have other rates.
+- **Renewal:** at the end of a period, if no next rates were set, the agreement renews automatically on the same
+  rates. One month before, the associate is told "Your agreement renews on [date]…" and the MD / ED "Review
+  [name]'s rates for the next agreement…"; on the renewal day both are told it has renewed.
+- **Setting the next agreement's rates:** associate page › Commission › **+ Next agreement (renewal)**: start
+  date, length, first-order %, repeat %, earning months, reason. Only new clients registered from that date get
+  them.
+- **Changing or removing one client:** associate page › Clients and their rates › **Change rates / remove**
+  (the MD, the ED and "Manage associate rules"), with a reason shown to the associate. A removed client earns
+  nothing on orders whose PI is issued from that day; orders whose PI was already sent keep their commission.
+- **Company defaults:** Associates › Commission settings › **Commission option for new associates** and
+  **Option 2 — default rate card** (3 % / 2 % / 36 months / 12 months by default; the highest % allowed is the
+  MD's; minimum order none). These limits are internal: the associate and his agreement never show them (D-452).
+- **The associate sees** on Home "Your commission" (his current rates) and on My clients each client's rates
+  and "Earns until <date>".
 
 ## How a buyer becomes an associate's client
 

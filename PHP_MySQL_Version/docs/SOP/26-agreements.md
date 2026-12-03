@@ -76,6 +76,12 @@ The Associate Agreement's commission rates match the app (2 / 5 / 7 / 10 %), and
 Answer is valid for 30 days, the same as the Quotation (D-437). Once signed, upload the
 agreement on the associate's page as before.
 
+**Do not fill an associate agreement by hand (D-451, 3 Dec 2026).** Use **Generate agreement** on the
+associate's page: it fills every field for his option (Option 1 the ladder, Option 2 the per-client rate
+card), with NexaCrest's signature in **wet ink** (no seal or signature image in the file) or as **printed
+images** (MD / ED only), as **PDF** or **Word**, and gives it the next agreement number. The Reference
+Library also has the Option 2 and the wet-ink templates (six associate templates in all).
+
 ## Add an agreement
 
 1. **Clients › Agreements → Add an agreement**, or **Add agreement** on the party's
