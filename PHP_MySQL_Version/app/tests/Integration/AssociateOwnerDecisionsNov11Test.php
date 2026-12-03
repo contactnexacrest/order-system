@@ -279,9 +279,11 @@ final class AssociateOwnerDecisionsNov11Test extends DbTestCase
         self::assertStringContainsString('<th>Your %</th>', $commission);
 
         // The owner's statuses.
-        self::assertSame('Not earned yet — buyer still paying', AssociatePortalRepository::NOT_EARNED_LABEL);
-        self::assertSame('Paid to you on 30 Nov 2026 · bank ref SWIFT FT2611300001', AssociatePortalRepository::payoutLabel(['status' => 'paid', 'paid_on' => '2026-11-30', 'paid_reference' => 'SWIFT FT2611300001'], false));
-        self::assertSame('Will be paid to you on 31 Dec 2026', AssociatePortalRepository::payoutLabel(['status' => 'due', 'due_on' => '2026-12-28', 'payout_run_on' => '2026-12-31'], false));
+        // D-453 (3 Dec 2026): the stages, the same words as the agreement.
+        self::assertSame("Waiting for the buyer's advance", AssociatePortalRepository::WAITING_LABEL);
+        self::assertSame("Eligible — waiting for the buyer's full payment", AssociatePortalRepository::ELIGIBLE_LABEL);
+        self::assertSame('Paid on 30 Nov 2026 · bank ref SWIFT FT2611300001', AssociatePortalRepository::payoutLabel(['status' => 'paid', 'paid_on' => '2026-11-30', 'paid_reference' => 'SWIFT FT2611300001'], false));
+        self::assertSame('Earned — to be paid on 31 Dec 2026', AssociatePortalRepository::payoutLabel(['status' => 'due', 'due_on' => '2026-12-28', 'payout_run_on' => '2026-12-31'], false));
         self::assertSame('On hold — a buyer claim on this order is open', AssociatePortalRepository::payoutLabel(['status' => 'due', 'payout_run_on' => '2026-12-31'], true));
         self::assertSame('On hold — a buyer claim on this order is open', AssociatePortalRepository::payoutLabel(['status' => 'held', 'hold_reason' => \App\Services\AssociatePayoutService::CLAIM_HOLD_REASON], false));
     }

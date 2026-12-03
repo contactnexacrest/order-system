@@ -132,13 +132,20 @@ async function commission(associateId, o) {
   if ((o.associate_rate_source ?? null) === 'none') return none('No commission under your agreement');
   const order = (await orderRepository.find(Number(o.id))) || {};
   const c = await associateCommission.forOrder(Number(o.id), order);
-  if (!c) return none((await require('../services/associateRules').newRules(order)) ? 'No commission on this order' : NONE_REPEAT);
-  if (c.below_min) return { ...none(await belowMinLabel(associateId)), ladder_text: c.ladder_text }; // D-410: below the minimum (staff still see why it does not count)
-  // D-292: "Not earned yet — buyer still paying"; once paid in full (fixed the same day by itself, or by the daily job) "Earned — will be paid on <date>".
+  const rc = require('../services/associateRateCard');
+  const me = await associateRepository.find(Number(associateId));
+  const assoc = me && rc.isRateCard(me) ? me : null;
+  if (!c || (assoc && (c.level ?? null) === null)) {
+    if (assoc) return none(await rateCardNoneLabel(assoc, order)); // D-450: Option 2 — why this order of his client does not earn (removed, earning period over, ended for cause)
+    return none((await require('../services/associateRules').newRules(order)) ? 'No commission on this order' : NONE_REPEAT);
+  }
+  // D-452: Option 2's minimum is internal — the associate is never told the amount.
+  if (c.below_min) return { ...none(assoc ? 'No commission on this order' : await belowMinLabel(associateId)), ladder_text: c.ladder_text }; // D-410: below the minimum (staff still see why it does not count)
+  // D-453 (owner 3 Dec 2026): ⚪ waiting for the buyer's advance → 🟠 eligible → 🔵 earned (full payment) → 🟢 paid.
   const fullyPaidOn = await incentive().fullyPaidOn(Number(o.id));
   const label = fullyPaidOn !== null
-    ? `Will be paid to you on ${dates.short(await associateCommission.associateRunOn(await associateCommission.dueOn(String(fullyPaidOn).slice(0, 10))))}`
-    : NOT_EARNED_LABEL;
+    ? `${EARNED_PREFIX}${dates.short(await associateCommission.associateRunOn(await associateCommission.dueOn(String(fullyPaidOn).slice(0, 10))))}`
+    : await stageBeforeFullPayment(order);
   return { state: 'expected', label, rate: c.rate, source: o.associate_rate_source ?? null, amount: c.amount_fc,
     level: c.level_label + (c.level_fixed ? '' : ' (for now — fixed when the Proforma Invoice is issued)'),
     rate_text: associateCommission.rateLabel(c.level) + (c.level_fixed ? '' : ' for now — final when we send the buyer the proforma invoice'), detail: c };
@@ -148,8 +155,35 @@ async function commission(associateId, o) {
  * D-264: a fixed commission is "Fixed — due …" until its due date, then "Due — paid in the … payout run";
  * held (a buyer claim, or by NexaCrest) or paid.
  */
-/** D-292: the associate's commission statuses (exact wording, owner 11 Nov 2026). */
-const NOT_EARNED_LABEL = 'Not earned yet — buyer still paying';
+/**
+ * D-453 (owner 3 Dec 2026): the stages, the same words for associates and staff — ⚪ Waiting for the buyer's advance
+ * → 🟠 Eligible — waiting for the buyer's full payment → 🔵 Earned — to be paid on <date> → 🟢 Paid on <date>.
+ * (Replaces D-292's "Not earned yet — buyer still paying" / "Will be paid to you on" / "Paid to you on".)
+ */
+const WAITING_LABEL = "Waiting for the buyer's advance";
+/** An order with no advance and no letter of credit becomes eligible only on full payment (D-453 (1)). */
+const WAITING_PAYMENT_LABEL = "Waiting for the buyer's payment";
+const ELIGIBLE_LABEL = "Eligible — waiting for the buyer's full payment";
+const EARNED_PREFIX = 'Earned — to be paid on ';
+
+/** D-453: before full payment — eligible once the advance is in our bank (LC orders: the LC accepted), else waiting. */
+async function stageBeforeFullPayment(order) {
+  if (order && order.id && (await require('../services/associateRules').stepTriggered(order))) return ELIGIBLE_LABEL;
+  const neither = String((order && order.payment_method) || '') !== 'LC' && Number((order && order.advance_pct) || 0) <= 0;
+  return neither ? WAITING_PAYMENT_LABEL : WAITING_LABEL;
+}
+
+/** D-450: why an order of an Option 2 client does not earn (never an internal setting, D-452). */
+async function rateCardNoneLabel(associate, order) {
+  const rc = require('../services/associateRateCard');
+  const on = order.associate_level_fixed_at ? require('../helpers/dbDateTime').ymd(order.associate_level_fixed_at) : require('../helpers/dbDateTime').todayIst();
+  const r = await rc.rateForOrder(associate, order, on);
+  const why = String(r.why || '');
+  if (why.startsWith('earning period ended on ')) return `No commission — this client's earning period ended on ${dates.short(why.slice(24, 34))}`;
+  if (why === 'client removed') return 'No commission — no longer your client';
+  if (why === 'agreement ended for cause') return 'No commission — your agreement has ended';
+  return 'No commission on this order';
+}
 const CLAIM_LABEL = 'On hold — a buyer claim on this order is open';
 
 /** D-410: an order below the minimum value earns nothing (the client's first order always earns). */
@@ -158,12 +192,13 @@ async function belowMinLabel(associateId = null) {
   return `No commission — the value of the goods (FOB) is below ₹${require('../helpers/moneyFormat').indian(min, 0)} (only the client's first order earns whatever its size)`;
 }
 
-/** D-410: the status badge for a commission line — 'to_be_paid' (🔵), 'paid' (🟢), or null. */
+/** D-410 / D-453: the status badge for a commission line — 'paid' (🟢), 'to_be_paid' (🔵 earned), 'eligible' (🟠), 'waiting' (⚪), or null. */
 function badge(cm) {
+  const label = String((cm && cm.label) || '');
   switch ((cm && cm.state) || '') {
     case 'paid': return 'paid';
     case 'earned': return 'to_be_paid';
-    case 'expected': return String(cm.label).startsWith('Will be paid') ? 'to_be_paid' : null;
+    case 'expected': return label.startsWith('Earned') ? 'to_be_paid' : (label === ELIGIBLE_LABEL ? 'eligible' : 'waiting');
     default: return null;
   }
 }
@@ -175,12 +210,12 @@ function badge(cm) {
 function payoutLabel(p, claim, incentiveMonth = '', today = null) { // eslint-disable-line no-unused-vars
   const d = (v) => dates.short(String(v).slice(0, 10));
   const claimHeld = p.status === 'held' && String(p.hold_reason || '') === require('../services/associatePayoutService').CLAIM_HOLD_REASON;
-  // D-410 (owner 24 Nov 2026): "Paid to you on <date> · bank ref <UTR>" / "Will be paid to you on <date>".
-  if (p.status === 'paid') return `Paid to you on ${d(p.paid_on)}${p.paid_reference ? ` · bank ref ${p.paid_reference}` : ''}`;
+  // D-453: "Paid on <date> · bank ref <UTR>" / "Earned — to be paid on <date>".
+  if (p.status === 'paid') return `Paid on ${d(p.paid_on)}${p.paid_reference ? ` · bank ref ${p.paid_reference}` : ''}`;
   if (claim || claimHeld) return CLAIM_LABEL;
   if (p.status === 'held') return 'On hold' + (p.hold_reason ? ` — ${p.hold_reason}` : '');
-  if (p.payout_run_on) return `Will be paid to you on ${d(p.payout_run_on)}`;
-  return `Will be paid to you in the ${incentive().monthLabel(String(incentiveMonth))} payout`;
+  if (p.payout_run_on) return `${EARNED_PREFIX}${d(p.payout_run_on)}`;
+  return `Earned — to be paid in the ${incentive().monthLabel(String(incentiveMonth))} payout`;
 }
 
 /** D-292: the % fixed on an order, as the associate sees it ("5%"), or null when none is fixed yet. */
@@ -251,4 +286,4 @@ async function totals(associateId, months = null, today = null) {
 }
 
 module.exports = {
-  cameVia, stageLabel, clients, orders, commission, payouts, portalFromMonth, portalPayouts, totals, payoutLabel, fcText, orderRateText, NOT_EARNED_LABEL, CLAIM_LABEL, belowMinLabel, badge };
+  cameVia, stageLabel, clients, orders, commission, payouts, portalFromMonth, portalPayouts, totals, payoutLabel, fcText, orderRateText, WAITING_LABEL, WAITING_PAYMENT_LABEL, ELIGIBLE_LABEL, EARNED_PREFIX, stageBeforeFullPayment, CLAIM_LABEL, belowMinLabel, badge };

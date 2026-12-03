@@ -430,6 +430,7 @@ async function show(req, res) {
   data.topRate = await require('../services/associateTopRate').viewModel(a); // D-442
   // D-450 / D-454: Option 2 — agreements and clients' rates (with "See associate commission rules").
   data.rateCard = data.rule && data.rule.mode === 'rate_card' ? await require('../services/associateRateCard').viewModel(a) : null;
+  data.badgeOf = associatePortalRepository.badge; // D-453: the stage of each order's commission (data-stage)
   res.renderView('associates/show', data, 'layout/base');
 }
 

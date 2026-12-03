@@ -73,7 +73,7 @@ $__dis = $canPricing ? '' : ' disabled';
           <?php endforeach; ?>
           </tbody>
         </table>
-        <p class="help-line">The associate portal and e-mails show the same date ("Will be paid to you on …"). A Sunday or a Holiday Calendar day moves the payment day as set above.</p>
+        <p class="help-line">The associate portal and e-mails show the same date ("Earned — to be paid on …", D-453). A Sunday or a Holiday Calendar day moves the payment day as set above.</p>
       </div>
       <div class="field-grid">
         <label>Bank charges of a transfer abroad *<select name="associate_abroad_charges" required<?= $__dis ?>><option value="">Choose…</option><option value="OUR"<?= $commission['abroad_charges'] === 'OUR' ? ' selected' : '' ?>>OUR — NexaCrest pays its own and the intermediary bank's charges (the associate receives the full amount)</option><option value="SHA"<?= $commission['abroad_charges'] === 'SHA' ? ' selected' : '' ?>>SHA — NexaCrest pays its own bank's charges; the associate's bank may charge on receipt</option></select><span class="help-line">D-264: bank charges are never deducted from commission. In India NexaCrest pays the (small) charges.</span></label>

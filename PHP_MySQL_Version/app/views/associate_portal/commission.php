@@ -41,7 +41,7 @@ $__d = static fn ($v): string => $v ? \App\Helpers\Dates::short(substr((string) 
     <?php endforeach; ?>
     <?php if ($payouts === []): ?><tr><td colspan="8" class="muted">No commission yet. It is earned once a buyer has paid an order in full.</td></tr><?php endif; ?>
   </table>
-  <?php if ($__pctCol): ?><p class="muted small">Each order shows the % it was given when its Proforma Invoice was sent. Orders still being paid by the buyer are listed under Orders as "Not earned yet — buyer still paying".</p><?php endif; ?>
+  <?php if ($__pctCol): ?><p class="muted small">Each order shows the % it was given when its Proforma Invoice was sent. Orders the buyer is still paying are listed under Orders as "Waiting for the buyer's advance" or "Eligible — waiting for the buyer's full payment".</p><?php endif; ?>
   <?php endif; ?>
   <?php if (!$print && !empty($advices)): // D-410 (8): "Payments to you" — one line per bank transfer, with its advice ?>
   <h2 id="payments-to-you">Payments to you</h2>

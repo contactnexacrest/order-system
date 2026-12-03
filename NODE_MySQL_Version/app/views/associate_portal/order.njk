@@ -8,7 +8,7 @@
     {% if access.fob_value %}<tr><th>Value of the goods (FOB, without freight)</th><td>{{ o.currency_code }} {{ o.fob_value | money }}</td></tr>{% endif %}
     <tr><th>Stage</th><td>{{ o.stage }}</td></tr>
     <tr><th>Buyer paid in full</th><td>{{ 'Yes' if o.buyer_paid_in_full else 'Not yet' }}</td></tr>
-    {% if access.commission %}<tr><th>Commission</th><td>{% include "associate_portal/_commission_cell.njk" %}</td></tr>{% endif %}
+    {% if access.commission %}<tr><th>Your commission</th><td>{% include "associate_portal/_commission_cell.njk" %}</td></tr>{% endif %}
   </table>
   {% if access.commission and o.commission.detail %}{% set c = o.commission.detail %}
   <h2>Commission statement</h2>
