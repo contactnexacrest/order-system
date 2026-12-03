@@ -791,6 +791,9 @@ $router->post('/associates/{id}/access', [$associateAccess, 'setLevel'], [Sessio
 $router->post('/associates/{id}/access/not-yet', [$associateAccess, 'notYet'], [SessionAuth::required(), PermissionCheck::requiresAny(['manage_associates', 'manage_associate_rules']), CsrfCheck::verify()]);
 $router->get('/associates/ladder', [$associateAdmin, 'ladder'], [SessionAuth::required(), PermissionCheck::requiresAny(['manage_associates', 'manage_associate_rules'])]);
 $router->post('/associates/ladder', [$associateAdmin, 'saveLadder'], [SessionAuth::required(), PermissionCheck::requiresAny(['manage_associates', 'manage_associate_rules']), CsrfCheck::verify()]);
+$router->post('/associates/rate-card-settings', [$associateAdmin, 'saveRateCardSettings'], [SessionAuth::required(), PermissionCheck::requires('manage_associate_rules'), CsrfCheck::verify()]); // D-450
+$router->post('/associates/{id}/rate-card/next', [$associateAdmin, 'saveNextAgreement'], [SessionAuth::required(), PermissionCheck::requires('manage_associate_rules'), CsrfCheck::verify()]); // D-450 / D-454
+$router->post('/associates/{id}/clients/{clientId}/rates', [$associateAdmin, 'saveClientRates'], [SessionAuth::required(), PermissionCheck::requires('manage_associate_rules'), CsrfCheck::verify()]); // D-450
 $router->get('/reports/associates', [$associateAdmin, 'report'], [SessionAuth::required(), PermissionCheck::requires('manage_associates')]);
 $router->get('/associates/{id}', [$associateAdmin, 'show'], [SessionAuth::required(), PermissionCheck::requiresAny(['view_associates', 'manage_associates', 'manage_associate_bank'])]);
 $router->get('/associates/{id}/edit', [$associateAdmin, 'edit'], [SessionAuth::required(), PermissionCheck::requires('manage_associates')]);

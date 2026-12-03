@@ -86,6 +86,11 @@ final class AssociateRules
     /** The minimum value of the goods (FOB, ₹) an order needs to earn commission and to count on the ladder. D-431: the associate's brand first. */
     public static function minOrderInr(?int $associateId = null): float
     {
+        // D-450: Option 2 has its own minimum (none by default; brand / company setting, internal — D-452).
+        $a = $associateId !== null && $associateId > 0 ? \App\Repositories\AssociateRepository::find($associateId) : null;
+        if (AssociateRateCard::isRateCard($a)) {
+            return AssociateRateCard::minOrderInr($a);
+        }
         $brand = AssociateBrands::rule($associateId, 'min_order_inr');
         return $brand !== null ? (float) $brand : (float) (IncentiveRepository::settings()['associate_counting_threshold_inr'] ?? 1300000);
     }

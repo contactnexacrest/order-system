@@ -22,13 +22,13 @@ use App\Helpers\Dates;
       <table class="kv" data-commission-rule>
         <tr><th>Rule</th><td><b><?= htmlspecialchars($rule['rule']) ?></b><?php if (!empty($rule['changed_at'])): ?> <small class="muted">(set <?= htmlspecialchars(Dates::short(substr((string) $rule['changed_at'], 0, 10))) ?><?= $rule['changed_by'] ? ' by ' . htmlspecialchars((string) $rule['changed_by']) : '' ?><?= $rule['reason'] ? ' — reason: "' . htmlspecialchars((string) $rule['reason']) . '"' : '' ?>)</small><?php endif; ?>
           <?php if ($rule['mode'] === 'ladder'): ?><br><small class="muted"><?= htmlspecialchars($rule['standard']) ?></small><?php endif; ?></td></tr>
-        <tr><th>Next order earns</th><td><b class="stat-value"><?= htmlspecialchars($rule['rate']) ?></b><?= $rule['level_name'] ? ' — ' . htmlspecialchars((string) $rule['level_name']) : '' ?></td></tr>
-        <?php if ($rule['mode'] !== 'fixed'): ?>
+        <?php if ($rule['mode'] !== 'rate_card'): ?><tr><th>Next order earns</th><td><b class="stat-value"><?= htmlspecialchars($rule['rate']) ?></b><?= $rule['level_name'] ? ' — ' . htmlspecialchars((string) $rule['level_name']) : '' ?></td></tr><?php endif; ?>
+        <?php if (in_array($rule['mode'], ['ladder', 'own_ladder'], true)): ?>
         <tr><th>Ladder steps so far <span class="help" title="Orders of ₹<?= \App\Helpers\MoneyFormat::indian(AssociateRules::minOrderInr((int) $a['id']), 0) ?> or more count as one step each once the advance has cleared. Orders of the same client within <?= AssociateRules::groupDays((int) $a['id']) ?> days of the first are one step.">ℹ</span></th><td><b><?= (int) $rule['count'] ?><?= $rule['of'] !== null ? ' of ' . (int) $rule['of'] : '' ?></b><?= $rule['next_rate'] !== null ? ' — ' . (int) $rule['more'] . ' more counting order' . ((int) $rule['more'] === 1 ? '' : 's') . ' to reach ' . htmlspecialchars((string) $rule['next_rate']) : ' — the top step' ?></td></tr>
         <?php endif; ?>
       </table>
       <?php // D-442 (owner 2 Dec 2026): the top rate and the new clients — only once the associate has a ladder.
-        $__tr = $rule['mode'] !== 'fixed' ? \App\Services\AssociateTopRate::status($a) : null;
+        $__tr = in_array($rule['mode'], ['ladder', 'own_ladder'], true) ? \App\Services\AssociateTopRate::status($a) : null;
         if ($__tr !== null): $__lvl = static fn (int $i): string => \App\Services\AssociateTopRate::rate($__tr['steps'][$i]['level']); ?>
         <h3 id="top-rate">Top rate and new clients (D-442)</h3>
         <table class="kv" data-top-rate>
@@ -47,7 +47,9 @@ use App\Helpers\Dates;
           <?php endif; ?>
         </table>
       <?php endif; ?>
-      <?php if ($rule['mode'] !== 'fixed'): ?>
+      <?php if ($rule['mode'] === 'rate_card'): require __DIR__ . '/_rate_card.php'; // D-450: Option 2 — agreements and clients' rates
+      endif; ?>
+      <?php if (in_array($rule['mode'], ['ladder', 'own_ladder'], true)): ?>
         <div class="stat-row" data-ladder-steps>
           <?php foreach ($rule['steps'] as $__s): ?>
             <div class="stat<?= $__s['current'] ? ' stat-current' : '' ?>"<?= $__s['current'] ? ' style="border:2px solid var(--accent, #c9962b)"' : '' ?>><div class="stat-label"><?= htmlspecialchars($__s['label']) ?></div>
@@ -91,12 +93,15 @@ use App\Helpers\Dates;
             <a class="btn-sm" href="/associates/<?= $id ?>/commission-rule?rule=fixed">Change the fixed %</a>
             <a class="btn-sm btn-secondary" href="/associates/<?= $id ?>/commission-rule?rule=ladder">Use the standard ladder</a>
             <a class="btn-sm btn-secondary" href="/associates/<?= $id ?>/commission-rule?rule=own_ladder">+ Add own ladder for this associate</a>
+          <?php elseif ($rule['mode'] === 'rate_card'): ?>
+            <a class="btn-sm btn-secondary" href="/associates/<?= $id ?>/commission-rule?rule=ladder">Change to Option 1 (ladder)</a>
           <?php else: ?>
             <a class="btn-sm btn-secondary" href="/associates/<?= $id ?>/commission-rule?rule=own_ladder">+ Add own ladder for this associate</a>
             <a class="btn-sm btn-secondary" href="/associates/<?= $id ?>/commission-rule?rule=fixed">Set a fixed %</a>
+            <a class="btn-sm btn-secondary" href="/associates/<?= $id ?>/commission-rule?rule=rate_card">Change to Option 2 (per-client rate card)</a>
           <?php endif; ?>
         </div>
-        <p class="muted small">"Add own ladder" only when needed: it opens a copy of the standard ladder to change. Changes apply to new orders only (an order keeps the % fixed at its Proforma Invoice); a reason is needed and kept in the Audit Log.</p>
+        <?php if ($rule['mode'] !== 'rate_card'): ?><p class="muted small">"Add own ladder" only when needed: it opens a copy of the standard ladder to change. Changes apply to new orders only (an order keeps the % fixed at its Proforma Invoice); a reason is needed and kept in the Audit Log.</p><?php endif; ?>
       <?php endif; ?>
     <?php endif; ?>
   </div>

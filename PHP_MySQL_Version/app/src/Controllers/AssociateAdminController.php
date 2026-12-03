@@ -158,8 +158,8 @@ final class AssociateAdminController
             return [null, null];
         }
         $mode = (string) ($_POST['commission_mode'] ?? '');
-        if (!in_array($mode, ['fixed', 'ladder'], true)) {
-            return [null, 'Choose whether this associate has a fixed commission level or follows the ladder.'];
+        if (!in_array($mode, ['rate_card', 'fixed', 'ladder'], true)) {
+            return [null, 'Choose the commission: Option 2 (per-client rate card), the ladder or a fixed level.'];
         }
         $level = null;
         if ($mode === 'fixed') {
@@ -473,7 +473,7 @@ final class AssociateAdminController
         $mode = (string) ($_POST['rule'] ?? '');
         $reason = trim((string) ($_POST['reason'] ?? ''));
         if (!isset(\App\Services\AssociateCommission::RULE_LABELS[$mode])) {
-            $back('Choose the rule: Standard ladder, Own ladder or Fixed %.');
+            $back('Choose the rule: Option 2 (per-client rate card), Standard ladder, Own ladder or Fixed %.');
             return;
         }
         if (mb_strlen($reason) < 10 || mb_strlen($reason) > 300) {
@@ -528,6 +528,9 @@ final class AssociateAdminController
             if ($m === 'fixed') {
                 $l = $levelsById[(int) $lid] ?? null;
                 return 'Fixed %: ' . ($l === null ? '?' : $l['name'] . ' — ' . \App\Services\PricingService::levelLabel($l));
+            }
+            if ($m === 'rate_card') {
+                return 'Option 2 — per-client rate card';
             }
             if ($m === 'own_ladder') {
                 return 'Own ladder: ' . implode('; ', array_map(static fn (array $s): string => ($s['from'] ?? $s['from_order']) . '–' . ((($s['to'] ?? $s['to_order'] ?? null) === null) ? 'onward' : ($s['to'] ?? $s['to_order']))
@@ -1272,6 +1275,122 @@ final class AssociateAdminController
             'payHolidays' => array_map(static fn ($d): string => substr((string) $d, 0, 10),
                 \App\Repositories\CompanyHolidayRepository::datesBetween(date('Y-m-01'), date('Y-m-d', (int) strtotime(date('Y-m-01') . ' +4 months')))),
         ], 'layout/base');
+    }
+
+    /**
+     * D-450 (3 Dec 2026): Option 2 company defaults — the option new associates get and the default rate card. The highest %
+     * is the MD's ("Manage pricing", as D-442 (a)); every change needs a reason (Audit Log).
+     */
+    public function saveRateCardSettings(array $params): void
+    {
+        $user = self::user();
+        $back = static function (string $type, string $msg): void {
+            Flash::set($type, $msg);
+            header('Location: /associates/ladder#rate-card');
+        };
+        $s = \App\Repositories\IncentiveRepository::settings() + \App\Services\AssociateRateCard::DEFAULTS;
+        $mode = (string) ($_POST['associate_default_mode'] ?? '');
+        if (!isset(\App\Services\AssociateRateCard::MODES[$mode])) {
+            $back('error', 'Choose the commission option for new associates.');
+            return;
+        }
+        $max = (string) ($_POST['rc_max_pct'] ?? $s['rc_max_pct']);
+        if (!self::can('manage_pricing')) {
+            $max = (string) $s['rc_max_pct']; // only the MD changes the highest %
+        }
+        if (!preg_match('/^\d+(\.\d{1,2})?$/', trim($max)) || (float) $max <= 0 || (float) $max > 50) {
+            $back('error', 'Highest commission % allowed: enter more than 0 and up to 50, with at most 2 decimals.');
+            return;
+        }
+        $first = trim((string) ($_POST['rc_first_pct'] ?? ''));
+        $repeat = trim((string) ($_POST['rc_repeat_pct'] ?? ''));
+        $earning = trim((string) ($_POST['rc_earning_months'] ?? ''));
+        $agreement = trim((string) ($_POST['rc_agreement_months'] ?? ''));
+        foreach ([[$first, "Commission on a client's first order"], [$repeat, "Commission on a client's repeat orders"]] as [$v, $label]) {
+            if (!preg_match('/^\d+(\.\d{1,2})?$/', $v) || (float) $v > (float) $max + 1e-9) {
+                $back('error', $label . ': enter 0 to ' . \App\Services\AssociateRateCard::pct((float) $max) . ' with at most 2 decimals.');
+                return;
+            }
+        }
+        if (filter_var($earning, FILTER_VALIDATE_INT) === false || (int) $earning < 1 || (int) $earning > 120) {
+            $back('error', 'How long a client earns commission: enter 1 to 120 months.');
+            return;
+        }
+        if (filter_var($agreement, FILTER_VALIDATE_INT) === false || (int) $agreement < 1 || (int) $agreement > 60) {
+            $back('error', 'Length of one agreement: enter 1 to 60 months.');
+            return;
+        }
+        $minRaw = trim(str_replace(',', '', (string) ($_POST['rc_min_order_inr'] ?? '0')));
+        if ($minRaw === '') {
+            $minRaw = '0';
+        }
+        if (!preg_match('/^\d+$/', $minRaw) || (float) $minRaw > 100000000) {
+            $back('error', 'Option 2 minimum order value: enter whole rupees, 0 for none.');
+            return;
+        }
+        $new = ['associate_default_mode' => $mode, 'rc_first_pct' => number_format((float) $first, 2, '.', ''), 'rc_repeat_pct' => number_format((float) $repeat, 2, '.', ''),
+            'rc_earning_months' => (string) (int) $earning, 'rc_agreement_months' => (string) (int) $agreement, 'rc_max_pct' => number_format((float) $max, 2, '.', ''),
+            'rc_min_order_inr' => (string) (int) $minRaw];
+        $changed = array_filter($new, static fn (string $v, string $k): bool => (string) ($s[$k] ?? '') !== $v, ARRAY_FILTER_USE_BOTH);
+        if ($changed === []) {
+            $back('success', 'Nothing changed.');
+            return;
+        }
+        $reason = trim((string) ($_POST['reason'] ?? ''));
+        if (mb_strlen($reason) < 10 || mb_strlen($reason) > 300) {
+            $back('error', 'Give the reason for the change (10 to 300 characters) — it is kept in the Audit Log.');
+            return;
+        }
+        foreach ($changed as $k => $v) {
+            \App\Repositories\IncentiveRepository::setSetting($k, $v, (int) $user['id']);
+            AuditLogRepository::log((int) $user['id'], 'ASSOCIATE_SETTING_CHANGED', 'incentive_settings', null, $k, (string) ($s[$k] ?? ''), $v, $reason);
+        }
+        $back('success', 'Saved. New associates and agreements use these defaults; clients already registered keep their rates.');
+    }
+
+    /** D-450 / D-454: the associate's next agreement (renewal) with its rate card — or a change of the current one. */
+    public function saveNextAgreement(array $params): void
+    {
+        $a = self::found($params);
+        if ($a === null) {
+            return;
+        }
+        if (!\App\Services\AssociateRateCard::isRateCard($a)) {
+            Flash::set('error', 'This associate is not on Option 2 (per-client rate card).');
+            header('Location: /associates/' . (int) $a['id'] . '#commission-rule');
+            return;
+        }
+        $f = trim((string) ($_POST['first_pct'] ?? ''));
+        $r = trim((string) ($_POST['repeat_pct'] ?? ''));
+        $m = trim((string) ($_POST['months'] ?? ''));
+        $e = trim((string) ($_POST['earning_months'] ?? ''));
+        // The typed values are checked as typed (never "abc" → 0, never rounded) before anything is saved.
+        $err = \App\Services\AssociateRateCard::validateCard($f, $r, $e, $m)
+            ?? \App\Services\AssociateRateCard::setNextPeriod($a, trim((string) ($_POST['starts_on'] ?? '')), (int) $m, (float) $f, (float) $r, (int) $e,
+                (string) ($_POST['reason'] ?? ''), (int) self::user()['id']);
+        Flash::set($err === null ? 'success' : 'error', $err ?? 'Next agreement saved. Clients registered from its start date get these rates; earlier clients keep theirs.');
+        header('Location: /associates/' . (int) $a['id'] . '#agreements');
+    }
+
+    /** D-450: change a client's rates or remove the client from the associate (reason; Audit Log; the associate is told). */
+    public function saveClientRates(array $params): void
+    {
+        $a = self::found($params);
+        if ($a === null) {
+            return;
+        }
+        $clientId = (int) ($params['clientId'] ?? 0);
+        $client = \App\Repositories\ClientRepository::find($clientId);
+        if ($client === null || (int) ($client['associate_id'] ?? 0) !== (int) $a['id']) {
+            http_response_code(404);
+            echo 'Not found.';
+            return;
+        }
+        $action = (string) ($_POST['action'] ?? '') === 'remove' ? 'remove' : 'change';
+        $err = \App\Services\AssociateRateCard::changeClient($clientId, $action, trim((string) ($_POST['first_pct'] ?? '')), trim((string) ($_POST['repeat_pct'] ?? '')),
+            trim((string) ($_POST['earns_until'] ?? '')), (string) ($_POST['reason'] ?? ''), (int) self::user()['id']);
+        Flash::set($err === null ? 'success' : 'error', $err ?? ($action === 'remove' ? 'Client removed from the associate. He has been told.' : "Client's rates changed. The associate has been told."));
+        header('Location: /associates/' . (int) $a['id'] . '#client-rates');
     }
 
     public function saveLadder(array $params): void

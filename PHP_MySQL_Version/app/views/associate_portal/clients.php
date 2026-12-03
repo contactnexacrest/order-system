@@ -69,10 +69,16 @@ $__codeChosen = false;
   <div class="section">
     <h2>Registered clients (<?= count($clients) ?>)</h2>
     <table class="list">
-      <tr><th>Client</th><th>Country</th><th>How they came to us</th><th>Registered</th><th>Your client</th><?php if (!empty($access['orders'])): // D-263 ?><th>Orders</th><?php endif; ?></tr>
+      <tr><th>Client</th><th>Country</th><th>How they came to us</th><th>Registered</th><th>Your client</th><?php $__rc = \App\Services\AssociateRateCard::isRateCard($me) && !empty($access['commission']); if ($__rc): // D-450: his rates per client ?><th class="num">First order</th><th class="num">Repeat orders</th><?php endif; ?><?php if (!empty($access['orders'])): // D-263 ?><th>Orders</th><?php endif; ?></tr>
       <?php foreach ($clients as $c): ?>
         <tr><td><?= htmlspecialchars((string) $c['company_legal_name']) ?></td><td><?= htmlspecialchars((string) ($c['country_of_destination'] ?? '')) ?></td>
-          <td><?= htmlspecialchars((string) ($c['came_via'] ?? '')) ?></td><td><?= $__d($c['associate_registered_on']) ?></td><td data-client-status><?php if (!empty($c['first_order_on'])): // owner 25 Nov 2026: a client with an order stays yours (D-410) ?><b>Yours while your agreement runs</b><?php elseif (!empty($c['associate_locked_until'])): ?>Signed up — ends on <b><?= $__d($c['associate_locked_until']) ?></b> if no order by then<?php else: ?>—<?php endif; ?></td>
+          <td><?= htmlspecialchars((string) ($c['came_via'] ?? '')) ?></td><td><?= $__d($c['associate_registered_on']) ?></td><td data-client-status><?php $__cr = \App\Services\AssociateRateCard::isRateCard($me) ? \App\Services\AssociateRateCard::clientRates((int) $c['id'], $me) : null;
+            if ($__cr !== null): // D-450: Option 2 — he earns until the date set by his first order
+              if ((string) $__cr['status'] === 'removed'): ?>No longer your client<?php
+              elseif (\App\Services\AssociateRateCard::firstOrder($__cr) === null): ?>Earns for <?= (int) $__cr['earning_months'] ?> months from the first order<?php
+              else: ?>Earns until <b><?= $__d($__cr['earns_until']) ?></b><?php endif;
+            elseif (!empty($c['first_order_on'])): // owner 25 Nov 2026: a client with an order stays yours (D-410) ?><b>Yours while your agreement runs</b><?php elseif (!empty($c['associate_locked_until'])): ?>Signed up — ends on <b><?= $__d($c['associate_locked_until']) ?></b> if no order by then<?php else: ?>—<?php endif; ?></td>
+          <?php if ($__rc): ?><td class="num"><?= $__cr !== null ? htmlspecialchars(\App\Services\AssociateRateCard::pct((float) $__cr['first_pct'])) : '—' ?></td><td class="num"><?= $__cr !== null ? htmlspecialchars(\App\Services\AssociateRateCard::pct((float) $__cr['repeat_pct'])) : '—' ?></td><?php endif; ?>
           <?php if (!empty($access['orders'])): ?><td><?= $c['order_refs'] !== [] ? htmlspecialchars(implode(', ', $c['order_refs'])) : '<span class="muted">none yet</span>' ?></td><?php endif; ?></tr>
       <?php endforeach; ?>
       <?php if ($clients === []): ?><tr><td colspan="6" class="muted">No clients yet.</td></tr><?php endif; ?>

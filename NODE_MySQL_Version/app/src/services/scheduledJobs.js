@@ -19,7 +19,7 @@ const JOBS = {
   daily_digest: ['Morning e-mail and associate reminders / payouts', 'daily_digest.php', 'dailyDigest.js', '08:15 daily', 26, 6],
   document_copy_cleanup: ['Document copies clean-up', 'document_copy_cleanup.php', 'documentCopyCleanup.js', '02:15 daily', 26, 7],
   prospect_expiry: ['Quick-quote prospects (D-394)', 'prospect_expiry.php', 'prospectExpiry.js', '06:40 daily', 26, 11],
-  associate_top_rate: ['Associate top rate and new clients (D-442)', 'associate_top_rate.php', 'associateTopRate.js', '06:50 daily', 26, 12],
+  associate_top_rate: ['Associate top rate, new clients and agreement renewals (D-442, D-454)', 'associate_top_rate.php', 'associateTopRate.js', '06:50 daily', 26, 12],
 };
 const STUCK_HOURS = 2;
 let nowOverride = null;

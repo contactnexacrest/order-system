@@ -32,7 +32,20 @@ final class AssociateBrands
         'price_requests_per_day' => ['Price requests per day', 0, 1000, 'int'],
         'price_valid_days' => ['A price stays valid for (days)', 1, 365, 'int'],
         'new_client_target' => ['New clients a year to keep the top rate (D-442)', 1, 50, 'int'],
+        // D-450 (3 Dec 2026): Option 2, the per-client rate card — the brand's own defaults for its new associates / agreements.
+        'default_mode' => ['Commission option for new associates (D-450)', null, null, 'choice'],
+        'rc_first_pct' => ["Option 2: commission on a client's first order (%)", 0, 100, 'rc_pct'],
+        'rc_repeat_pct' => ["Option 2: commission on a client's repeat orders (%)", 0, 100, 'rc_pct'],
+        'rc_earning_months' => ['Option 2: how long a client earns commission (months)', 1, 120, 'int'],
+        'rc_agreement_months' => ['Option 2: length of one agreement (months)', 1, 60, 'int'],
+        'rc_min_order_inr' => ['Option 2: minimum order value (₹, 0 = none)', 0, 100000000, 'money'],
     ];
+
+    /** The options of each "choice" rule. */
+    public static function choices(string $key): array
+    {
+        return $key === 'default_mode' ? AssociateRateCard::MODES : AssociateRules::PRICE_RULES;
+    }
 
     /** D-431 (owner 26 Nov 2026): the reminder on the associate's Home and My clients pages. */
     public const BUYER_TIP = 'When you talk to buyers, introduce NexaCrest International. Prices and documents always come from NexaCrest. Never tell a buyer about your commission.';
@@ -109,6 +122,12 @@ final class AssociateBrands
             'price_requests_per_day' => (string) (int) $ps['price_request_daily_limit'],
             'price_valid_days' => (string) (int) $ps['price_request_valid_days'],
             'new_client_target' => (string) AssociateTopRate::companyTarget(),
+            'default_mode' => AssociateRateCard::defaultMode(null),
+            'rc_first_pct' => AssociateRateCard::value(null, 'rc_first_pct'),
+            'rc_repeat_pct' => AssociateRateCard::value(null, 'rc_repeat_pct'),
+            'rc_earning_months' => AssociateRateCard::value(null, 'rc_earning_months'),
+            'rc_agreement_months' => AssociateRateCard::value(null, 'rc_agreement_months'),
+            'rc_min_order_inr' => AssociateRateCard::value(null, 'rc_min_order_inr'),
         ];
     }
 
@@ -155,8 +174,11 @@ final class AssociateBrands
                 $out[$key] = null;
                 continue;
             }
+            if ($kind === 'rc_pct') {
+                $max = AssociateRateCard::maxPct(); // D-450: never above the company's highest % for Option 2
+            }
             if ($kind === 'choice') {
-                if (!isset(AssociateRules::PRICE_RULES[$raw])) {
+                if (!isset(self::choices($key)[$raw])) {
                     $errors[] = "Choose a valid option for \"{$label}\".";
                 } else {
                     $out[$key] = $raw;
@@ -165,6 +187,10 @@ final class AssociateBrands
             }
             $raw = str_replace(',', '', $raw);
             $n = $kind === 'int' ? filter_var($raw, FILTER_VALIDATE_INT) : filter_var($raw, FILTER_VALIDATE_FLOAT);
+            if ($kind === 'rc_pct' && $n !== false && !preg_match('/^\d+(\.\d{1,2})?$/', $raw)) {
+                $errors[] = "\"{$label}\": use at most 2 decimals.";
+                continue;
+            }
             if ($n === false || $n < $min || $n > $max) {
                 $errors[] = "\"{$label}\" must be between {$min} and {$max}, or empty to follow the company setting.";
                 continue;

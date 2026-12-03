@@ -41,7 +41,7 @@ $__pct = static fn ($r): string => rtrim(rtrim(number_format((float) $r, 2), '0'
     </fieldset>
     <?php // Owner decision D-245 (4 Nov 2026): a fixed commission level or the ladder (Admin → Pricing → Commission levels). Used for commission from phase P3. ?>
     <fieldset><legend>Commission level (D-245)</legend>
-      <?php $__mode = (string) ($__a['commission_mode'] ?? ''); $__lid = (string) ($__a['commission_level_id'] ?? ''); ?>
+      <?php $__mode = (string) ($__a['commission_mode'] ?? '') ?: \App\Services\AssociateRateCard::defaultMode(isset($__a['brand_id']) ? (int) $__a['brand_id'] : null); $__lid = (string) ($__a['commission_level_id'] ?? ''); // D-450: Option 2 by default ?>
       <?php if (!empty($__a['id'])): // D-291: an existing associate's rule is changed on their page, with a reason ?>
         <p class="muted small">Commission rule: change it on the associate's page (Commission — the MD, the ED or people with "Manage associate rules", with a reason; new orders only).</p>
       <?php elseif (!empty($canPricing)): ?>
@@ -49,7 +49,8 @@ $__pct = static fn ($r): string => rtrim(rtrim(number_format((float) $r, 2), '0'
           <label>How the commission is set *
             <select name="commission_mode" required>
               <option value="">Choose…</option>
-              <option value="ladder"<?= $__mode === 'ladder' ? ' selected' : '' ?>>Standard ladder (moves up with counting orders)</option>
+              <option value="rate_card"<?= $__mode === 'rate_card' ? ' selected' : '' ?>>Option 2 — per-client rate card (a % on each client's first order and on his repeat orders)</option>
+              <option value="ladder"<?= $__mode === 'ladder' ? ' selected' : '' ?>>Option 1 — standard ladder (moves up with counting orders)</option>
               <option value="fixed"<?= $__mode === 'fixed' ? ' selected' : '' ?>>Fixed % (one commission level, stays until it is changed on the associate's page)</option>
             </select></label>
           <label>Level (for a fixed level)

@@ -15,6 +15,14 @@
       <?php endif; ?>
     </div>
   <?php endif; ?>
+  <?php // D-450 (owner 3 Dec 2026, mockup 4): Option 2 — his rates for new clients now; earlier clients keep theirs.
+    if (\App\Services\AssociateRateCard::isRateCard($me) && !empty($access['commission']) && ($__p = \App\Services\AssociateRateCard::currentPeriod($me)) !== null): ?>
+    <div class="card" data-your-commission>
+      <h2>Your commission</h2>
+      <p>Your current agreement (<?= htmlspecialchars(\App\Helpers\Dates::short((string) $__p['starts_on'])) ?> – <?= htmlspecialchars(\App\Helpers\Dates::short((string) $__p['ends_on'])) ?>): <b><?= htmlspecialchars(\App\Services\AssociateRateCard::pct((float) $__p['first_pct'])) ?></b> on a new client's first order, <b><?= htmlspecialchars(\App\Services\AssociateRateCard::pct((float) $__p['repeat_pct'])) ?></b> on his repeat orders, for <b><?= (int) $__p['earning_months'] ?> months</b> from his first order.</p>
+      <p class="small muted">Clients you registered under an earlier agreement keep the rates of that agreement until their months end.</p>
+    </div>
+  <?php endif; ?>
   <?php if ($me['status'] !== 'active'): ?><div class="alert alert-warning">Your account is <?= htmlspecialchars(strtolower(\App\Repositories\AssociateRepository::STATUSES[$me['status']] ?? $me['status'])) ?>. <?= $me['status'] === 'invited' ? 'It becomes active once NexaCrest has checked your documents and bank details — add them under Profile.' : 'Contact your relationship manager.' ?></div><?php endif; ?>
   <?php $__kycMissing = \App\Services\AssociateKyc::missing($me); if ($__kycMissing !== [] || empty($me['address'])): ?>
     <?php // Owner decision D-253 / D-252: after the first login the associate completes the profile and the KYC documents. ?>
