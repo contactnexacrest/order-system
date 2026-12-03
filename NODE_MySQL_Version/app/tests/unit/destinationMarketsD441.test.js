@@ -107,4 +107,12 @@ describe('D-441 destination markets', () => {
       expect(v).toContain('countryNames()');
     }
   });
+
+  it('a market % is a plain number with at most 2 decimals, the same on both stacks (test run 3 Dec 2026)', () => {
+    const { isPct, tooManyDecimals } = require('../../src/services/destinationMarkets');
+    for (const ok of ['12', '-5', '12.5', '12.35', '0', ' 7 ']) expect([ok, isPct(ok)]).toEqual([ok, true]);
+    for (const no of ['12.345', '1e1', '-1e0', '0x10', 'abc', '', '12.', '.5', '+5']) expect([no, isPct(no)]).toEqual([no, false]);
+    expect(tooManyDecimals('12.345')).toBe(true);
+    expect(tooManyDecimals('12.35')).toBe(false);
+  });
 });

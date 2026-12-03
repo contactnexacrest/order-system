@@ -312,6 +312,18 @@ final class DestinationMarkets
         return ($pct > 0 ? '+' : ($pct < 0 ? '−' : '')) . $t . '%';
     }
 
+    /** A plain % with at most 2 decimals ("12", "-5.5", "12.35"); not "1e1", " 0x1A" or "12.345" (test run 3 Dec 2026, same rule on Node). */
+    public static function isPct(string $v): bool
+    {
+        return preg_match('/^-?\d+(\.\d{1,2})?$/', trim($v)) === 1;
+    }
+
+    /** A number typed with more than 2 decimals — refused with its own message. */
+    public static function tooManyDecimals(string $v): bool
+    {
+        return preg_match('/^-?\d+\.\d{3,}$/', trim($v)) === 1;
+    }
+
     /**
      * Validates one row of market values (company, category or product). Empty = the level above (company: 0 / Standard margin).
      *
@@ -319,12 +331,15 @@ final class DestinationMarkets
      */
     public static function validate(?string $price, ?string $margin, string $label): ?string
     {
-        if ($price !== null && $price !== '' && (!is_numeric($price) || (float) $price < -50 || (float) $price > 50)) {
+        if (self::tooManyDecimals((string) $price) || self::tooManyDecimals((string) $margin)) {
+            return "{$label}: use at most 2 decimals for the %.";
+        }
+        if ($price !== null && $price !== '' && (!self::isPct($price) || (float) $price < -50 || (float) $price > 50)) {
             return "{$label}: the price % must be between −50 and +50, or empty.";
         }
         if ($margin !== null && $margin !== '') {
             $low = self::lowestMargin();
-            if (!is_numeric($margin) || (float) $margin >= 100 || (float) $margin < $low) {
+            if (!self::isPct($margin) || (float) $margin >= 100 || (float) $margin < $low) {
                 return "{$label}: the margin must be at least the lowest margin allowed (" . rtrim(rtrim(number_format($low, 2, '.', ''), '0'), '.') . '%) and below 100 %, or empty.';
             }
         }
