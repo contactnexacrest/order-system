@@ -314,6 +314,33 @@ final class AssociateRateCardD450Test extends DbTestCase
         self::assertSame('No commission — no longer your client', $cm['label']);
     }
 
+    public function testTheRuleFormSetsOption2RatesAfterADoubleConfirmation(): void
+    {
+        self::router();
+        $pdo = Database::connection();
+        $pdo->prepare("INSERT INTO associates (name, status, commission_mode, agreement_signed_on, email) VALUES ('D450 Rule Form', 'active', 'ladder', :d, :e)")
+            ->execute(['d' => date('Y-m-d', strtotime('-1 month')), 'e' => 'd450-rule-' . bin2hex(random_bytes(3)) . '@email.com']);
+        $id = (int) $pdo->lastInsertId();
+        $pdo->exec("UPDATE associates SET new_client_target = 3 WHERE id = {$id}");
+        $_SESSION = ['_auth_user_id' => $this->md, '_session_version' => AuthService::sessionVersion() ?? 0];
+        $form = $this->call('GET', "/associates/{$id}/commission-rule?rule=rate_card")['body'];
+        self::assertStringContainsString('data-option2-rates', $form);
+        self::assertStringContainsString('data-show-when="rule=rate_card"', $form);
+        self::assertStringContainsString('data-show-when="rule=ladder|own_ladder"', $form, 'the top-rate box only for the ladder rules');
+        $post = ['rule' => 'rate_card', 'rc_first_pct' => '4', 'rc_repeat_pct' => '2.5', 'rc_earning_months' => '24', 'rc_agreement_months' => '12', 'reason' => 'Agreed rates for this associate'];
+        $check = $this->call('POST', "/associates/{$id}/commission-rule", $post)['body'];
+        self::assertStringContainsString('Check before saving', $check);
+        self::assertStringContainsString('Option 2 — per-client rate card: 4% first order, 2.5% repeat orders, 24 months; 12-month agreement', $check);
+        self::assertSame('ladder', AssociateRepository::find($id)['commission_mode'], 'nothing saved yet');
+        self::assertStringNotContainsString('Check before saving', $this->call('POST', "/associates/{$id}/commission-rule", ['rc_first_pct' => '6'] + $post)['body'], 'above the highest % is refused before the check page');
+        $this->call('POST', "/associates/{$id}/commission-rule", $post + ['confirmed' => '1', 'checked' => '1']);
+        $a = AssociateRepository::find($id);
+        self::assertSame('rate_card', $a['commission_mode']);
+        $p = AssociateRateCard::currentPeriod($a);
+        self::assertSame([4.0, 2.5, 24], [(float) $p['first_pct'], (float) $p['repeat_pct'], (int) $p['earning_months']]);
+        self::assertSame(3, (int) $a['new_client_target'], 'the hidden top-rate box keeps the stored number');
+    }
+
     public function testABrandSetsItsOwnDefaults(): void
     {
         $pdo = Database::connection();

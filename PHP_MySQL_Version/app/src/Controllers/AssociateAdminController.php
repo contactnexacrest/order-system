@@ -378,8 +378,24 @@ final class AssociateAdminController
         $standard = \App\Repositories\PricingRepository::ladder();
         $rows = $own !== [] ? $own : $standard; // "Add own ladder" opens a copy of the standard ladder
         $blank = ['from_order' => '', 'to_order' => '', 'level_id' => ''];
+        // D-450: Option 2 — his current rates, or the brand / company defaults for an associate not on Option 2 yet.
+        [$rc, $rcFrom] = self::rateCardNow($a);
         View::render('associates/commission_rule', ['a' => $a, 'chosen' => $chosen, 'standard' => $standard, 'rows' => array_merge(array_map(static fn (array $s): array => $s, $rows), [$blank, $blank]),
-            'levels' => \App\Repositories\PricingRepository::levels()], 'layout/base');
+            'levels' => \App\Repositories\PricingRepository::levels(), 'rc' => $rc, 'rcFrom' => $rcFrom, 'rcMax' => \App\Services\AssociateRateCard::maxPct()], 'layout/base');
+    }
+
+    /** D-450: the Option 2 rates shown on the rule form — his current agreement's, or the defaults — and where they come from. */
+    private static function rateCardNow(array $a): array
+    {
+        $num = static fn (float $v): string => rtrim(rtrim(number_format($v, 2, '.', ''), '0'), '.');
+        if (\App\Services\AssociateRateCard::isRateCard($a) && ($p = \App\Services\AssociateRateCard::currentPeriod($a)) !== null) {
+            return [['first_pct' => $num((float) $p['first_pct']), 'repeat_pct' => $num((float) $p['repeat_pct']), 'earning_months' => (int) $p['earning_months'],
+                'agreement_months' => \App\Services\AssociateRateCard::monthsBetween((string) $p['starts_on'], (string) $p['ends_on'])],
+                'His current agreement (' . \App\Helpers\Dates::short((string) $p['starts_on']) . ' – ' . \App\Helpers\Dates::short((string) $p['ends_on']) . '). A change applies to clients registered from today.'];
+        }
+        $c = \App\Services\AssociateRateCard::defaultCard($a);
+        return [['first_pct' => $num((float) $c['first_pct']), 'repeat_pct' => $num((float) $c['repeat_pct']), 'earning_months' => (int) $c['earning_months'], 'agreement_months' => (int) $c['agreement_months']],
+            'The default rates (brand / company — Associates › Commission settings). Change them here for this associate.'];
     }
 
     /** D-410 (8): sends a payment advice as PDF or Word. */
@@ -459,6 +475,26 @@ final class AssociateAdminController
         header('Location: ' . $back);
     }
 
+    /** D-291 / D-450: one line for a rule (Audit Log, the confirmation page and the flash). */
+    private static function ruleDescriber(array $levelsById): \Closure
+    {
+        return static function (string $m, ?int $lid, array $rows, ?array $card = null) use ($levelsById): string {
+            if ($m === 'fixed') {
+                $l = $levelsById[(int) $lid] ?? null;
+                return 'Fixed %: ' . ($l === null ? '?' : $l['name'] . ' — ' . \App\Services\PricingService::levelLabel($l));
+            }
+            if ($m === 'rate_card') {
+                return 'Option 2 — per-client rate card' . ($card === null ? '' : ': ' . \App\Services\AssociateRateCard::pct((float) $card['first']) . ' first order, '
+                    . \App\Services\AssociateRateCard::pct((float) $card['repeat']) . ' repeat orders, ' . (int) $card['earning'] . ' months; ' . (int) $card['months'] . '-month agreement');
+            }
+            if ($m === 'own_ladder') {
+                return 'Own ladder: ' . implode('; ', array_map(static fn (array $s): string => ($s['from'] ?? $s['from_order']) . '–' . ((($s['to'] ?? $s['to_order'] ?? null) === null) ? 'onward' : ($s['to'] ?? $s['to_order']))
+                    . ': ' . ($levelsById[(int) $s['level_id']]['name'] ?? '?'), $rows));
+            }
+            return 'Standard ladder';
+        };
+    }
+
     public function saveCommissionRule(array $params): void
     {
         $a = self::found($params);
@@ -511,49 +547,91 @@ final class AssociateAdminController
             }
         }
         // D-442: the associate's own number of new clients a year to keep his top rate (empty = brand / company).
-        $rawTarget = trim((string) ($_POST['new_client_target'] ?? ''));
+        $oldTarget = isset($a['new_client_target']) && $a['new_client_target'] !== null ? (int) $a['new_client_target'] : null;
+        // Shown only for the ladder rules: when the box is hidden (not sent), the stored number stays.
+        $rawTarget = array_key_exists('new_client_target', $_POST) ? trim((string) $_POST['new_client_target']) : ($oldTarget === null ? '' : (string) $oldTarget);
         $target = $rawTarget === '' ? null : filter_var($rawTarget, FILTER_VALIDATE_INT);
         if ($target === false || ($target !== null && ($target < 1 || $target > 50))) {
             $back('New clients a year: 1 to 50, or empty to follow the brand / company number.');
             return;
         }
-        $oldTarget = isset($a['new_client_target']) && $a['new_client_target'] !== null ? (int) $a['new_client_target'] : null;
+        // D-450: Option 2 — his rates, checked as typed.
+        $card = null;
+        if ($mode === 'rate_card') {
+            $card = ['first' => trim((string) ($_POST['rc_first_pct'] ?? '')), 'repeat' => trim((string) ($_POST['rc_repeat_pct'] ?? '')),
+                'earning' => trim((string) ($_POST['rc_earning_months'] ?? '')), 'months' => trim((string) ($_POST['rc_agreement_months'] ?? ''))];
+            $err = \App\Services\AssociateRateCard::validateCard($card['first'], $card['repeat'], $card['earning'], $card['months']);
+            if ($err !== null) {
+                $back($err);
+                return;
+            }
+        }
+        $describe = self::ruleDescriber($levelsById);
+        $oldMode = (string) ($a['commission_mode'] ?? 'ladder');
+        $oldCard = null;
+        if ($oldMode === 'rate_card' && ($p = \App\Services\AssociateRateCard::currentPeriod($a)) !== null) {
+            $oldCard = ['first' => (string) (float) $p['first_pct'], 'repeat' => (string) (float) $p['repeat_pct'], 'earning' => (string) (int) $p['earning_months'],
+                'months' => (string) \App\Services\AssociateRateCard::monthsBetween((string) $p['starts_on'], (string) $p['ends_on']), 'starts_on' => (string) $p['starts_on']];
+        }
+        $before = $describe($oldMode, isset($a['commission_level_id']) ? (int) $a['commission_level_id'] : null, $oldMode === 'own_ladder' ? \App\Repositories\PricingRepository::ownLadder((int) $a['id']) : [], $oldCard);
+        $after = $describe($mode, $levelId, $steps, $card);
+        $targetText = static fn (?int $t): string => $t === null ? 'follows the brand / company number' : (string) $t;
+        // Owner 4 Dec 2026: a double confirmation — Save first shows now → after; nothing is saved until it is confirmed.
+        if (($_POST['confirmed'] ?? '') !== '1' || ($_POST['checked'] ?? '') !== '1') {
+            $changes = [];
+            if ($before !== $after) {
+                $changes[] = ['Commission rule', $before, $after];
+            }
+            if ($target !== $oldTarget) {
+                $changes[] = ['New clients a year to keep his top rate', $targetText($oldTarget), $targetText($target)];
+            }
+            if ($changes === []) {
+                Flash::set('success', 'Nothing changed.');
+                header('Location: /associates/' . (int) $a['id'] . '#commission-rule');
+                return;
+            }
+            View::render('associates/commission_rule_confirm', ['a' => $a, 'changes' => $changes, 'post' => $_POST, 'reason' => $reason, 'mode' => $mode], 'layout/base');
+            return;
+        }
         if ($target !== $oldTarget) {
             AssociateRepository::setFields((int) $a['id'], ['new_client_target' => $target]);
             AuditLogRepository::log((int) $user['id'], 'ASSOCIATE_NEW_CLIENT_TARGET_CHANGED', 'associates', (int) $a['id'], 'new_client_target',
                 $oldTarget === null ? 'company' : (string) $oldTarget, $target === null ? 'company' : (string) $target, $reason);
             $a['new_client_target'] = $target;
         }
-        $describe = static function (string $m, ?int $lid, array $rows) use ($levelsById): string {
-            if ($m === 'fixed') {
-                $l = $levelsById[(int) $lid] ?? null;
-                return 'Fixed %: ' . ($l === null ? '?' : $l['name'] . ' — ' . \App\Services\PricingService::levelLabel($l));
-            }
-            if ($m === 'rate_card') {
-                return 'Option 2 — per-client rate card';
-            }
-            if ($m === 'own_ladder') {
-                return 'Own ladder: ' . implode('; ', array_map(static fn (array $s): string => ($s['from'] ?? $s['from_order']) . '–' . ((($s['to'] ?? $s['to_order'] ?? null) === null) ? 'onward' : ($s['to'] ?? $s['to_order']))
-                    . ': ' . ($levelsById[(int) $s['level_id']]['name'] ?? '?'), $rows));
-            }
-            return 'Standard ladder';
-        };
-        $oldMode = (string) ($a['commission_mode'] ?? 'ladder');
-        $before = $describe($oldMode, isset($a['commission_level_id']) ? (int) $a['commission_level_id'] : null, $oldMode === 'own_ladder' ? \App\Repositories\PricingRepository::ownLadder((int) $a['id']) : []);
-        $after = $describe($mode, $levelId, $steps);
         if ($before === $after) {
-            Flash::set('success', $target !== $oldTarget ? 'New clients a year saved: ' . ($target ?? 'follows the brand / company number') . '.' : 'Nothing changed.');
+            Flash::set('success', $target !== $oldTarget ? 'New clients a year saved: ' . $targetText($target) . '.' : 'Nothing changed.');
             header('Location: /associates/' . (int) $a['id'] . '#commission-rule');
             return;
         }
         $rateBefore = \App\Services\AssociateCommission::rateLabel(\App\Services\AssociateCommission::levelForAssociate($a, null)[0]);
-        \App\Repositories\PricingRepository::setAssociateRule((int) $a['id'], $mode, $levelId, $steps, $reason, (int) $user['id']);
+        if ($oldMode !== $mode || $mode !== 'rate_card') {
+            \App\Repositories\PricingRepository::setAssociateRule((int) $a['id'], $mode, $levelId, $steps, $reason, (int) $user['id']);
+        }
         AuditLogRepository::log((int) $user['id'], 'ASSOCIATE_COMMISSION_RULE_CHANGED', 'associates', (int) $a['id'], 'commission_rule', $before, $after, $reason);
         $fresh = AssociateRepository::find((int) $a['id']) ?? $a;
-        $rateAfter = \App\Services\AssociateCommission::rateLabel(\App\Services\AssociateCommission::levelForAssociate($fresh, null)[0]);
-        if ($rateAfter !== $rateBefore) {
-            // D-292: the associate sees only their current % — never the rule, levels or ladder.
-            AssociateEventRepository::add((int) $a['id'], 'rates_changed', "Your commission for new orders is now {$rateAfter} of the FOB value of each order from the clients you introduced. Orders whose Proforma Invoice was already sent keep their %.", null, null, null, (int) $user['id'], true);
+        if ($card !== null) {
+            // D-450: the rates apply to the current agreement, for clients registered from today (earlier clients keep theirs).
+            $cur = \App\Services\AssociateRateCard::currentPeriod($fresh);
+            $same = $cur !== null && abs((float) $cur['first_pct'] - (float) $card['first']) < 0.0001 && abs((float) $cur['repeat_pct'] - (float) $card['repeat']) < 0.0001
+                && (int) $cur['earning_months'] === (int) $card['earning'] && \App\Services\AssociateRateCard::monthsBetween((string) $cur['starts_on'], (string) $cur['ends_on']) === (int) $card['months'];
+            if ($cur !== null && !$same) {
+                $err = \App\Services\AssociateRateCard::setNextPeriod($fresh, (string) $cur['starts_on'], (int) $card['months'], (float) $card['first'], (float) $card['repeat'], (int) $card['earning'], $reason, (int) $user['id']);
+                if ($err !== null) {
+                    Flash::set('error', $err);
+                    header('Location: /associates/' . (int) $a['id'] . '#commission-rule');
+                    return;
+                }
+            }
+            AssociateEventRepository::add((int) $a['id'], 'rates_changed', 'Your commission for clients you register from today: ' . \App\Services\AssociateRateCard::pct((float) $card['first'])
+                . ' on the first order, ' . \App\Services\AssociateRateCard::pct((float) $card['repeat']) . ' on repeat orders, for ' . (int) $card['earning'] . ' months. Clients you registered before keep their rates.',
+                null, null, null, (int) $user['id'], true);
+        } else {
+            $rateAfter = \App\Services\AssociateCommission::rateLabel(\App\Services\AssociateCommission::levelForAssociate($fresh, null)[0]);
+            if ($rateAfter !== $rateBefore) {
+                // D-292: the associate sees only their current % — never the rule, levels or ladder.
+                AssociateEventRepository::add((int) $a['id'], 'rates_changed', "Your commission for new orders is now {$rateAfter} of the FOB value of each order from the clients you introduced. Orders whose Proforma Invoice was already sent keep their %.", null, null, null, (int) $user['id'], true);
+            }
         }
         Flash::set('success', 'Commission rule saved: ' . $after . '. It applies to new orders only.');
         header('Location: /associates/' . (int) $a['id'] . '#commission-rule');
