@@ -138,7 +138,7 @@
             <td>{{ r.label }}</td>
             <td>{{ r.usual_pct | pct2 }}%</td>
             <td>{% if r.people.length == 0 %}<span class="muted">nobody — its share goes to the others</span>{% else %}{{ r.people | pluck('name') | join(', ') }}{% endif %}</td>
-            <td>{% if edit %}<input type="number" name="share_pct[{{ r.key }}]" min="0" max="100" step="0.01" style="width:6em" value="{{ (r.custom_pct if r.custom_pct !== null else r.pct) | pct2 }}" aria-label="{{ r.label }} share on this order" placeholder="e.g. 30">{% else %}{{ ((r.pct | pct2) + '%') if r.gets_it else '—' }}{% endif %}</td>
+            <td>{% if edit %}<input type="number" name="share_pct[{{ r.key }}]" min="0" max="100" step="0.01" style="width:6em;max-width:100%" value="{{ (r.custom_pct if r.custom_pct !== null else r.pct) | pct2 }}" aria-label="{{ r.label }} share on this order" placeholder="e.g. 30">{% else %}{{ ((r.pct | pct2) + '%') if r.gets_it else '—' }}{% endif %}</td>
             <td>{% if r.gets_it %}{{ r.amount | money }}{% if r.people.length > 1 %} ({{ r.each | money }} each){% endif %}{% else %}—{% endif %}</td>
           </tr>
         {% endfor %}

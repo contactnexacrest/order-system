@@ -64,11 +64,11 @@ foreach ($rows as $r) {
                 <?php endif; ?>
               <?php endif; ?>
               <div style="display:flex;flex-wrap:wrap;gap:6px;align-items:flex-start">
-                <input type="date" name="paid_on" required min="<?= \App\Services\IncentiveService::earliestPaidOn((string) $r['incentive_month']) ?>" max="<?= date('Y-m-d') ?>" value="<?= date('Y-m-d') ?>" aria-label="Paid on" title="Paid on" style="width:10.5em">
-                <input type="number" name="paid_inr" required min="<?= $__t !== null ? '0' : '0.01' ?>" max="<?= number_format((float) $r['amount_inr'], 2, '.', '') ?>" step="0.01" value="<?= number_format($__t !== null ? $__t['net'] : (float) $r['amount_inr'], 2, '.', '') ?>" aria-label="Amount paid (₹)" title="<?= $__t !== null ? 'Net amount paid (₹) — the commission less TDS' : 'Amount paid (₹)' ?>" style="width:8.5em" placeholder="e.g. 25000.00">
-                <input type="number" name="tds_inr" min="0" step="0.01" placeholder="TDS ₹" aria-label="TDS (₹)" title="TDS (₹)<?= $__t !== null ? ' — worked out by the app; change it only with a reason' : ', if any' ?>" style="width:7em"<?= $__t !== null ? ' value="' . number_format($__t['tds'], 2, '.', '') . '"' : '' ?> data-not-more-than="[name=paid_inr]" data-not-more-than-message="TDS cannot be more than the amount paid.">
+                <input type="date" name="paid_on" required min="<?= \App\Services\IncentiveService::earliestPaidOn((string) $r['incentive_month']) ?>" max="<?= date('Y-m-d') ?>" value="<?= date('Y-m-d') ?>" aria-label="Paid on" title="Paid on" style="width:10.5em;max-width:100%">
+                <input type="number" name="paid_inr" required min="<?= $__t !== null ? '0' : '0.01' ?>" max="<?= number_format((float) $r['amount_inr'], 2, '.', '') ?>" step="0.01" value="<?= number_format($__t !== null ? $__t['net'] : (float) $r['amount_inr'], 2, '.', '') ?>" aria-label="Amount paid (₹)" title="<?= $__t !== null ? 'Net amount paid (₹) — the commission less TDS' : 'Amount paid (₹)' ?>" style="width:8.5em;max-width:100%" placeholder="e.g. 25000.00">
+                <input type="number" name="tds_inr" min="0" step="0.01" placeholder="TDS ₹" aria-label="TDS (₹)" title="TDS (₹)<?= $__t !== null ? ' — worked out by the app; change it only with a reason' : ', if any' ?>" style="width:7em;max-width:100%"<?= $__t !== null ? ' value="' . number_format($__t['tds'], 2, '.', '') . '"' : '' ?> data-not-more-than="[name=paid_inr]" data-not-more-than-message="TDS cannot be more than the amount paid.">
                 <?php if ($__t !== null): ?>
-                  <input type="text" name="tds_override_reason" minlength="10" maxlength="255" placeholder="Only if you change the TDS: why (e.g. CA advice)" aria-label="Reason for a different TDS" title="Needed only when the TDS differs from the amount worked out" style="width:16em">
+                  <input type="text" name="tds_override_reason" minlength="10" maxlength="255" placeholder="Only if you change the TDS: why (e.g. CA advice)" aria-label="Reason for a different TDS" title="Needed only when the TDS differs from the amount worked out" style="width:16em;max-width:100%">
                   <?php if ($__t['abroad']): ?>
                     <label class="small">Form 15CA <input type="file" name="form_15ca_file" accept=".pdf,.jpg,.jpeg,.png"></label>
                     <?php if (\App\Services\AssociateTds::settings()['cb_required']): ?><label class="small">Form 15CB <input type="file" name="form_15cb_file" accept=".pdf,.jpg,.jpeg,.png"></label><?php endif; ?>
@@ -76,12 +76,12 @@ foreach ($rows as $r) {
                 <?php endif; ?>
                 <?php if ($r['payee_kind'] === 'associate'): // D-264: what the payment cost — never deducted from the commission ?>
                   <?php if ($r['based_in'] !== 'india'): ?>
-                    <input type="number" name="bank_debited_inr" required min="0.01" step="0.01" placeholder="Rupees debited, e.g. 105125.00" aria-label="Rupees debited by the bank (₹)" title="Rupees the bank debited for <?= htmlspecialchars((string) $r['currency_code']) ?> <?= number_format((float) $r['amount_fc'], 2) ?> (from the bank advice)" style="width:11em">
+                    <input type="number" name="bank_debited_inr" required min="0.01" step="0.01" placeholder="Rupees debited, e.g. 105125.00" aria-label="Rupees debited by the bank (₹)" title="Rupees the bank debited for <?= htmlspecialchars((string) $r['currency_code']) ?> <?= number_format((float) $r['amount_fc'], 2) ?> (from the bank advice)" style="width:11em;max-width:100%">
                   <?php endif; ?>
-                  <input type="number" name="bank_charges_inr" min="0" step="0.01" placeholder="<?= $r['based_in'] !== 'india' ? 'Our + intermediary charges ₹' : 'Our bank charges ₹' ?>" aria-label="Bank charges (₹)" title="Paid by NexaCrest — not deducted from the commission" style="width:11em">
+                  <input type="number" name="bank_charges_inr" min="0" step="0.01" placeholder="<?= $r['based_in'] !== 'india' ? 'Our + intermediary charges ₹' : 'Our bank charges ₹' ?>" aria-label="Bank charges (₹)" title="Paid by NexaCrest — not deducted from the commission" style="width:11em;max-width:100%">
                 <?php endif; ?>
                 <select name="paid_via" required aria-label="Paid via" title="Paid via"><option value="">Paid via…</option><?php foreach (IncentiveRepository::PAID_VIA as $__k => $__v): ?><option value="<?= $__k ?>"><?= htmlspecialchars(ucfirst($__v)) ?></option><?php endforeach; ?></select>
-                <input type="text" name="paid_reference" required minlength="4" maxlength="100" pattern="[A-Za-z0-9][A-Za-z0-9 .\/_#:\(\)\-]*" placeholder="Payroll Nov-2026 / UTR / cheque no." aria-label="Payment reference" title="Payment reference: payroll month, UTR or cheque no. (rule D-212)" style="width:13em">
+                <input type="text" name="paid_reference" required minlength="4" maxlength="100" pattern="[A-Za-z0-9][A-Za-z0-9 .\/_#:\(\)\-]*" placeholder="Payroll Nov-2026 / UTR / cheque no." aria-label="Payment reference" title="Payment reference: payroll month, UTR or cheque no. (rule D-212)" style="width:13em;max-width:100%">
                 <button type="submit" class="btn-sm">Mark paid</button>
               </div>
             </form>
@@ -124,7 +124,7 @@ foreach ($rows as $r) {
         <?php foreach ($__dueIds as $id): ?><input type="hidden" name="payout_ids[]" value="<?= $id ?>"><?php endforeach; ?>
         <label class="small">Paid on <input type="date" name="paid_on" required min="<?= \App\Services\IncentiveService::earliestPaidOn($month) ?>" max="<?= date('Y-m-d') ?>" value="<?= date('Y-m-d') ?>"></label>
         <label class="small">Paid via <select name="paid_via" required aria-label="Paid via" title="Paid via"><option value="">Paid via…</option><?php foreach (IncentiveRepository::PAID_VIA as $__k => $__v): ?><option value="<?= $__k ?>"><?= htmlspecialchars(ucfirst($__v)) ?></option><?php endforeach; ?></select></label>
-        <label class="small">Payment reference <input type="text" name="paid_reference" required minlength="4" maxlength="100" pattern="[A-Za-z0-9][A-Za-z0-9 .\/_#:\(\)\-]*" placeholder="Payroll Nov-2026 / UTR / cheque no." title="Payment reference: payroll month, UTR or cheque no. (rule D-212)" style="width:13em"></label>
+        <label class="small">Payment reference <input type="text" name="paid_reference" required minlength="4" maxlength="100" pattern="[A-Za-z0-9][A-Za-z0-9 .\/_#:\(\)\-]*" placeholder="Payroll Nov-2026 / UTR / cheque no." title="Payment reference: payroll month, UTR or cheque no. (rule D-212)" style="width:13em;max-width:100%"></label>
         <button type="submit" class="btn-sm">Mark all paid</button>
       </form>
     <?php endif; ?>
