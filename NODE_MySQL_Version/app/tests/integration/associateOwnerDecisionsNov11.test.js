@@ -179,7 +179,14 @@ describe('Associates — owner decisions 11 Nov 2026 (D-290 … D-294)', () => {
     const fields = { rule: 'own_ladder', 'from[0]': '1', 'to[0]': '2', 'level_id[0]': String(high.id), 'from[1]': '3', 'to[1]': '', 'level_id[1]': String(low.id) };
     expect((await post(md, page, page, fields)).message).toBe('Give the reason for the change (10 to 300 characters) — it is kept in the Audit Log.');
     expect((await associateRepository.find(Number(a.id))).commission_mode).toBe('ladder');
-    const r = await post(md, page, page, { ...fields, reason: 'Strong partner in UAE — agreed 10 Nov' });
+    // Owner 4 Dec 2026: Save first shows now → after; nothing is saved until it is confirmed (and the box ticked).
+    const check = await post(md, page, page, { ...fields, reason: 'Strong partner in UAE — agreed 10 Nov' });
+    expect(check.text).toContain('Check before saving');
+    expect(check.text).toContain('Standard ladder');
+    expect((await associateRepository.find(Number(a.id))).commission_mode).toBe('ladder'); // not saved before it is confirmed
+    await post(md, page, page, { ...fields, reason: 'Strong partner in UAE — agreed 10 Nov', confirmed: '1' });
+    expect((await associateRepository.find(Number(a.id))).commission_mode).toBe('ladder'); // not saved without "I have checked this change"
+    const r = await post(md, page, page, { ...fields, reason: 'Strong partner in UAE — agreed 10 Nov', confirmed: '1', checked: '1' });
     expect(r.message.startsWith(`Commission rule saved: Own ladder: 1–2: ${high.name}; 3–onward: ${low.name}`)).toBe(true);
     a = await associateRepository.find(Number(a.id));
     expect(a.commission_mode).toBe('own_ladder');
@@ -197,7 +204,7 @@ describe('Associates — owner decisions 11 Nov 2026 (D-290 … D-294)', () => {
     const fm = await staff(await user('Finance Manager'));
     expect((await fm.get(page)).text).not.toContain('Save the rule');
 
-    await post(md, page, page, { rule: 'ladder', reason: 'Back to the standard ladder.' });
+    await post(md, page, page, { rule: 'ladder', reason: 'Back to the standard ladder.', confirmed: '1', checked: '1' });
     expect(await pricingRepository.ownLadder(Number(a.id))).toEqual([]);
     expect((await associateRepository.find(Number(a.id))).commission_mode).toBe('ladder');
   });

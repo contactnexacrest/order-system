@@ -857,6 +857,23 @@ async function remindBank(req, res) {
 // ------------------------------------------------------------ D-291: commission rule (the MD)
 
 /** The rule page: Standard ladder / Own ladder (a copy of the standard ladder to change) / Fixed %. */
+/** D-450: the Option 2 rates shown on the rule form — his current agreement's, or the defaults — and where they come from. */
+async function rateCardNow(a) {
+  const rc = require('../services/associateRateCard');
+  const num = (v) => Number(v).toFixed(2).replace(/\.?0+$/, '');
+  const max = await rc.maxPct();
+  const base = { rcMax: max, rcMaxText: rc.pct(max) };
+  const p = rc.isRateCard(a) ? await rc.currentPeriod(a) : null;
+  if (p) {
+    const dates = require('../helpers/dates');
+    return { ...base, rc: { first_pct: num(p.first_pct), repeat_pct: num(p.repeat_pct), earning_months: Number(p.earning_months), agreement_months: rc.monthsBetween(p.starts_on, p.ends_on) },
+      rcFrom: `His current agreement (${dates.short(p.starts_on)} – ${dates.short(p.ends_on)}). A change applies to clients registered from today.` };
+  }
+  const c = await rc.defaultCard(a);
+  return { ...base, rc: { first_pct: num(c.first_pct), repeat_pct: num(c.repeat_pct), earning_months: c.earning_months, agreement_months: c.agreement_months },
+    rcFrom: 'The default rates (brand / company — Associates › Commission settings). Change them here for this associate.' };
+}
+
 async function commissionRule(req, res) {
   const a = await found(req, res);
   if (!a) return;
@@ -872,6 +889,8 @@ async function commissionRule(req, res) {
     a, chosen, rows: [...rows, blank, { ...blank }], levels, ruleLabels: associateCommission.RULE_LABELS,
     currentRule: associateCommission.RULE_LABELS[a.commission_mode] || 'Standard ladder', standardSummary: associateCommission.ladderSummary(standard),
     // D-442: the associate's own number of new clients a year, and the highest % allowed.
+    // D-450: Option 2 — his current rates, or the brand / company defaults for an associate not on Option 2 yet.
+    ...(await rateCardNow(a)),
     targetInfo: await (async () => { const tr = require('../services/associateTopRate'); const [t, from] = await tr.targetFor(a);
       return { own: a.new_client_target ?? '', placeholder: `empty = ${from === 'associate' ? 'company' : from} (${from === 'associate' ? await tr.companyTarget() : t})`,
         maxPct: String((await tr.maxPct()).toFixed(2)).replace(/\.?0+$/, '') }; })(),
@@ -979,47 +998,107 @@ async function saveCommissionRule(req, res) {
     }
   }
   // D-442: the associate's own number of new clients a year to keep his top rate (empty = brand / company).
-  const rawTarget = String(body.new_client_target ?? '').trim();
+  const oldTarget = a.new_client_target !== undefined && a.new_client_target !== null ? Number(a.new_client_target) : null;
+  // Shown only for the ladder rules: when the box is hidden (not sent), the stored number stays.
+  const rawTarget = Object.prototype.hasOwnProperty.call(body, 'new_client_target') ? String(body.new_client_target ?? '').trim() : (oldTarget === null ? '' : String(oldTarget));
   const target = rawTarget === '' ? null : (/^\d+$/.test(rawTarget) ? parseInt(rawTarget, 10) : NaN);
   if (Number.isNaN(target) || (target !== null && (target < 1 || target > 50))) return fail('New clients a year: 1 to 50, or empty to follow the brand / company number.');
-  const oldTarget = a.new_client_target !== undefined && a.new_client_target !== null ? Number(a.new_client_target) : null;
+  // D-450: Option 2 — his rates, checked as typed.
+  const rateCard = require('../services/associateRateCard');
+  let card = null;
+  if (mode === 'rate_card') {
+    card = { first: String(body.rc_first_pct ?? '').trim(), repeat: String(body.rc_repeat_pct ?? '').trim(), earning: String(body.rc_earning_months ?? '').trim(), months: String(body.rc_agreement_months ?? '').trim() };
+    const err = await rateCard.validateCard(card.first, card.repeat, card.earning, card.months);
+    if (err) return fail(err);
+  }
+  const describe = ruleDescriber(levelsById);
+  const oldMode = String(a.commission_mode || 'ladder');
+  let oldCard = null;
+  if (oldMode === 'rate_card') {
+    const p = await rateCard.currentPeriod(a);
+    if (p) oldCard = { first: String(Number(p.first_pct)), repeat: String(Number(p.repeat_pct)), earning: String(Number(p.earning_months)), months: String(rateCard.monthsBetween(p.starts_on, p.ends_on)) };
+  }
+  const before = describe(oldMode, a.commission_level_id, oldMode === 'own_ladder' ? await pricingRepository.ownLadder(Number(a.id)) : [], oldCard);
+  const after = describe(mode, levelId, steps, card);
+  const targetText = (t) => (t === null ? 'follows the brand / company number' : String(t));
+  // Owner 4 Dec 2026: a double confirmation — Save first shows now → after; nothing is saved until it is confirmed.
+  if (String(body.confirmed || '') !== '1' || String(body.checked || '') !== '1') {
+    const changes = [];
+    if (before !== after) changes.push(['Commission rule', before, after]);
+    if (target !== oldTarget) changes.push(['New clients a year to keep his top rate', targetText(oldTarget), targetText(target)]);
+    if (!changes.length) {
+      flash.set(req, 'success', 'Nothing changed.');
+      res.redirect(`/associates/${Number(a.id)}#commission-rule`);
+      return undefined;
+    }
+    const hidden = [];
+    for (const [k, v] of Object.entries(body)) {
+      if (['_csrf', 'confirmed', 'checked'].includes(k)) continue;
+      if (v !== null && typeof v === 'object') {
+        for (const [i, vv] of Object.entries(v)) hidden.push({ name: `${k}[${i}]`, value: String(vv ?? '') });
+      } else hidden.push({ name: k, value: String(v ?? '') });
+    }
+    res.renderView('associates/commission_rule_confirm', { a, changes, hidden, reason, mode }, 'layout/base');
+    return undefined;
+  }
   if (target !== oldTarget) {
     await associateRepository.setFields(Number(a.id), { new_client_target: target });
     await auditLogRepository.log(req.user.id, 'ASSOCIATE_NEW_CLIENT_TARGET_CHANGED', 'associates', Number(a.id), 'new_client_target',
       oldTarget === null ? 'company' : String(oldTarget), target === null ? 'company' : String(target), reason);
     a.new_client_target = target;
   }
-  const describe = (m, lid, rows) => {
+  if (before === after) {
+    flash.set(req, 'success', target !== oldTarget ? `New clients a year saved: ${targetText(target)}.` : 'Nothing changed.');
+    res.redirect(`/associates/${Number(a.id)}#commission-rule`);
+    return undefined;
+  }
+  const rateBefore = associateCommission.rateLabel((await associateCommission.levelForAssociate(a, null))[0]);
+  if (oldMode !== mode || mode !== 'rate_card') await pricingRepository.setAssociateRule(Number(a.id), mode, levelId, steps, reason, req.user.id);
+  await auditLogRepository.log(req.user.id, 'ASSOCIATE_COMMISSION_RULE_CHANGED', 'associates', Number(a.id), 'commission_rule', before, after, reason);
+  const fresh = (await associateRepository.find(Number(a.id))) || a;
+  if (card) {
+    // D-450: the rates apply to the current agreement, for clients registered from today (earlier clients keep theirs).
+    const cur = await rateCard.currentPeriod(fresh);
+    const same = cur && Math.abs(Number(cur.first_pct) - Number(card.first)) < 0.0001 && Math.abs(Number(cur.repeat_pct) - Number(card.repeat)) < 0.0001
+      && Number(cur.earning_months) === Number(card.earning) && rateCard.monthsBetween(cur.starts_on, cur.ends_on) === Number(card.months);
+    if (cur && !same) {
+      const err = await rateCard.setNextPeriod(fresh, cur.starts_on, parseInt(card.months, 10), Number(card.first), Number(card.repeat), parseInt(card.earning, 10), reason, req.user.id);
+      if (err) {
+        flash.set(req, 'error', err);
+        res.redirect(`/associates/${Number(a.id)}#commission-rule`);
+        return undefined;
+      }
+    }
+    await associateEventRepository.add(Number(a.id), 'rates_changed', `Your commission for clients you register from today: ${rateCard.pct(Number(card.first))} on the first order, ${rateCard.pct(Number(card.repeat))} on repeat orders, for ${parseInt(card.earning, 10)} months. Clients you registered before keep their rates.`,
+      null, null, null, req.user.id, true);
+  } else {
+    const rateAfter = associateCommission.rateLabel((await associateCommission.levelForAssociate(fresh, null))[0]);
+    if (rateAfter !== rateBefore) {
+      // D-292: the associate sees only their current % — never the rule, levels or ladder.
+      await associateEventRepository.add(Number(a.id), 'rates_changed', `Your commission for new orders is now ${rateAfter} of the FOB value of each order from the clients you introduced. Orders whose Proforma Invoice was already sent keep their %.`, null, null, null, req.user.id, true);
+    }
+  }
+  flash.set(req, 'success', `Commission rule saved: ${after}. It applies to new orders only.`);
+  res.redirect(`/associates/${Number(a.id)}#commission-rule`);
+  return undefined;
+}
+
+/** D-291 / D-450: one line for a rule (Audit Log, the confirmation page and the flash). */
+function ruleDescriber(levelsById) {
+  const rateCard = require('../services/associateRateCard');
+  return (m, lid, rows, card = null) => {
     if (m === 'fixed') {
       const l = levelsById[Number(lid)];
       return `Fixed %: ${l ? `${l.name} — ${pricingService.levelLabel(l)}` : '?'}`;
     }
-    if (m === 'rate_card') return 'Option 2 — per-client rate card';
+    if (m === 'rate_card') {
+      return `Option 2 — per-client rate card${card ? `: ${rateCard.pct(Number(card.first))} first order, ${rateCard.pct(Number(card.repeat))} repeat orders, ${parseInt(card.earning, 10)} months; ${parseInt(card.months, 10)}-month agreement` : ''}`;
+    }
     if (m === 'own_ladder') {
       return `Own ladder: ${rows.map((s) => `${s.from ?? s.from_order}–${(s.to ?? s.to_order ?? null) === null ? 'onward' : (s.to ?? s.to_order)}: ${(levelsById[Number(s.level_id)] || {}).name || '?'}`).join('; ')}`;
     }
     return 'Standard ladder';
   };
-  const oldMode = String(a.commission_mode || 'ladder');
-  const before = describe(oldMode, a.commission_level_id, oldMode === 'own_ladder' ? await pricingRepository.ownLadder(Number(a.id)) : []);
-  const after = describe(mode, levelId, steps);
-  if (before === after) {
-    flash.set(req, 'success', target !== oldTarget ? `New clients a year saved: ${target ?? 'follows the brand / company number'}.` : 'Nothing changed.');
-    res.redirect(`/associates/${Number(a.id)}#commission-rule`);
-    return undefined;
-  }
-  const rateBefore = associateCommission.rateLabel((await associateCommission.levelForAssociate(a, null))[0]);
-  await pricingRepository.setAssociateRule(Number(a.id), mode, levelId, steps, reason, req.user.id);
-  await auditLogRepository.log(req.user.id, 'ASSOCIATE_COMMISSION_RULE_CHANGED', 'associates', Number(a.id), 'commission_rule', before, after, reason);
-  const fresh = (await associateRepository.find(Number(a.id))) || a;
-  const rateAfter = associateCommission.rateLabel((await associateCommission.levelForAssociate(fresh, null))[0]);
-  if (rateAfter !== rateBefore) {
-    // D-292: the associate sees only their current % — never the rule, levels or ladder.
-    await associateEventRepository.add(Number(a.id), 'rates_changed', `Your commission for new orders is now ${rateAfter} of the FOB value of each order from the clients you introduced. Orders whose Proforma Invoice was already sent keep their %.`, null, null, null, req.user.id, true);
-  }
-  flash.set(req, 'success', `Commission rule saved: ${after}. It applies to new orders only.`);
-  res.redirect(`/associates/${Number(a.id)}#commission-rule`);
-  return undefined;
 }
 
 async function rejectBank(req, res) {

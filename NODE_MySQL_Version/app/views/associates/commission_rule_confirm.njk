@@ -1,0 +1,22 @@
+{# Port of commission_rule_confirm.php. Owner 4 Dec 2026: a double confirmation before an associate's commission rule or
+   rates change — now → after; nothing is saved until "I have checked this change" is ticked and "Yes, save the change"
+   is clicked. "No — go back" saves nothing. Expects a, changes ([label, now, after]), hidden ([{name, value}]), reason, mode. #}
+<div class="card page-wide" data-commission-rule-confirm>
+  <h1>Check before saving — {{ a.name }}</h1>
+  <p class="alert alert-warning">Nothing is saved yet. Please check the change below.</p>
+  <div class="table-scroll"><table class="list">
+    <tr><th>What</th><th>Now</th><th>After saving</th></tr>
+    {% for c in changes %}
+      <tr><td>{{ c[0] }}</td><td>{{ c[1] }}</td><td><b>{{ c[2] }}</b></td></tr>
+    {% endfor %}
+  </table></div>
+  <p>Reason: <i>{{ reason }}</i></p>
+  <p class="muted small">It applies to new orders only{{ ' — and the Option 2 rates to clients registered from today; clients already registered keep theirs' if mode == 'rate_card' }}. The associate is told and the Audit Log keeps old and new.</p>
+  <form method="post" action="/associates/{{ a.id }}/commission-rule">
+    <input type="hidden" name="_csrf" value="{{ csrfToken }}">
+    {% for h in hidden %}<input type="hidden" name="{{ h.name }}" value="{{ h.value }}">{% endfor %}
+    <input type="hidden" name="confirmed" value="1">
+    <label class="checkbox-label"><input type="checkbox" name="checked" value="1" required> I have checked this change and want to save it *</label>
+    <div class="btn-row"><button type="submit">Yes, save the change</button> <a class="btn btn-secondary" href="/associates/{{ a.id }}/commission-rule?rule={{ mode | urlencode }}" data-go-back>No — go back (nothing is saved)</a></div>
+  </form>
+</div>

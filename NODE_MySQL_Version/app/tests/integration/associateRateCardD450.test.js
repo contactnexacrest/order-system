@@ -289,6 +289,30 @@ describe('Associate commission Option 2 — per-client rate card (D-450 / D-454)
     expect(cm.label).toBe('No commission — no longer your client');
   });
 
+  test('the rule form sets Option 2 rates after a double confirmation', async () => {
+    const id = (await db.execute("INSERT INTO associates (name, status, commission_mode, agreement_signed_on, email, new_client_target) VALUES ('D450 Rule Form', 'active', 'ladder', :d, :e, 3)",
+      { d: addMonths(todayIst(), -1), e: `d450-rule-${crypto.randomBytes(3).toString('hex')}@email.com` })).insertId;
+    const agent = await staffAgent();
+    const form = (await agent.get(`/associates/${id}/commission-rule?rule=rate_card`)).text;
+    expect(form).toContain('data-option2-rates');
+    expect(form).toContain('data-show-when="rule=rate_card"');
+    expect(form).toContain('data-show-when="rule=ladder|own_ladder"'); // the top-rate box only for the ladder rules
+    const csrf = csrfOf(form);
+    const fields = { _csrf: csrf, rule: 'rate_card', rc_first_pct: '4', rc_repeat_pct: '2.5', rc_earning_months: '24', rc_agreement_months: '12', reason: 'Agreed rates for this associate' };
+    const check = await agent.post(`/associates/${id}/commission-rule`).type('form').send(fields);
+    expect(check.text).toContain('Check before saving');
+    expect(check.text).toContain('Option 2 — per-client rate card: 4% first order, 2.5% repeat orders, 24 months; 12-month agreement');
+    expect((await associateRepository.find(id)).commission_mode).toBe('ladder'); // nothing saved yet
+    const over = await agent.post(`/associates/${id}/commission-rule`).type('form').send({ ...fields, rc_first_pct: '6' });
+    expect(over.text || '').not.toContain('Check before saving'); // above the highest % is refused before the check page
+    await agent.post(`/associates/${id}/commission-rule`).type('form').send({ ...fields, confirmed: '1', checked: '1' });
+    const a = await associateRepository.find(id);
+    expect(a.commission_mode).toBe('rate_card');
+    const p = await rc.currentPeriod(a);
+    expect([Number(p.first_pct), Number(p.repeat_pct), Number(p.earning_months)]).toEqual([4, 2.5, 24]);
+    expect(Number(a.new_client_target)).toBe(3); // the hidden top-rate box keeps the stored number
+  });
+
   test('a brand sets its own defaults', async () => {
     const brand = (await db.execute(
       "INSERT INTO associate_brands (name, code, tagline) VALUES (:n, :c, 'a division of NexaCrest International Private Limited')",
