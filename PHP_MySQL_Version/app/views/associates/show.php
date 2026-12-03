@@ -33,7 +33,7 @@ $__sourceLabel = ['link' => 'buyer registration link', 'code' => 'personal code'
       <?php $__brand = \App\Services\AssociateBrands::forAssociate($a); // D-431 ?>
       <tr data-associate-brand><th>Brand</th><td><?= $__brand !== null ? '<strong>' . htmlspecialchars((string) $__brand['name']) . '</strong> <span class="muted small">— ' . htmlspecialchars((string) $__brand['tagline']) . '</span>' : 'NexaCrest <span class="muted small">(no brand)</span>' ?>
         <?php if (!empty($canBrand)): $__brands = \App\Repositories\AssociateBrandRepository::usable(); if ($__brands !== [] || $__brand !== null): ?>
-        <details class="inline-details"><summary class="small">Change brand</summary>
+        <details class="inline-details"><summary class="btn-sm btn-secondary" data-change-brand>Change brand</summary>
           <form method="post" action="/associates/<?= $id ?>/brand" class="inline-form" data-brand-change>
             <?= Csrf::field() ?>
             <label>Brand <select name="brand_id"><option value="">NexaCrest (no brand)</option>

@@ -152,7 +152,7 @@ final class AssociateAgreementFill
         $c = static fn (string $k): string => trim((string) CompanySettingsRepository::companyValue($k));
         $brand = AssociateBrands::forAssociate($a);
         $brandName = $need($brand['name'] ?? null, "The associate's brand — choose it on this page (Brand)");
-        $brandSite = $need($brand['website'] ?? null, "The brand's website — Settings › Brands › " . ($brand['name'] ?? 'the brand'));
+        $brandSite = trim((string) ($brand['website'] ?? '')); // optional (owner 4 Dec 2026): without it the header line ends after the brand line
         $prefix = strtoupper(preg_replace('/[^A-Za-z0-9]/', '', (string) ($brand['code'] ?? '')) ?: 'NX');
 
         $existing = self::existingNumber((int) $a['id']);
@@ -229,6 +229,21 @@ final class AssociateAgreementFill
             ];
         }
         return ['texts' => $texts, 'missing' => array_values(array_unique($missing)), 'number' => $number, 'effective_on' => $effective];
+    }
+
+    /**
+     * Owner 4 Dec 2026 (confirmed twice): a generated copy carries no template instructions — the "Yellow fields …"
+     * sentence, the "Fields marked * …" line and the red "*" marks go; without a brand website the " · [website]" goes.
+     */
+    public static function cleanXml(string $xml, bool $hasWebsite): string
+    {
+        $xml = str_replace(' Yellow fields are filled in for each Associate before the Agreement is issued.', '', $xml);
+        $xml = (string) preg_replace('#<w:p>(?:(?!</w:p>).)*?Fields marked (?:(?!</w:p>).)*?</w:p>#s', '', $xml);
+        $xml = (string) preg_replace('#<w:r><w:rPr>(?:(?!</w:r>).)*?<w:color w:val="C0392B"/></w:rPr><w:t xml:space="preserve"> \*</w:t></w:r>#s', '', $xml);
+        if (!$hasWebsite) {
+            $xml = (string) preg_replace('# · </w:t></w:r><w:r>(?:(?!</w:r>).)*?\[stonecrestinternational\.com\]</w:t></w:r>#s', '</w:t></w:r>', $xml);
+        }
+        return $xml;
     }
 
     /** Fills word XML: each "[placeholder]" run gets its value and loses its yellow highlight. */
@@ -312,7 +327,7 @@ final class AssociateAgreementFill
         for ($i = 0; $i < $zip->numFiles; $i++) {
             $name = (string) $zip->getNameIndex($i);
             if ($name === 'word/document.xml' || preg_match('#^word/(footer|header)\d*\.xml$#', $name)) {
-                $xml = self::fillXml((string) $zip->getFromName($name), $v['texts']);
+                $xml = self::fillXml(self::cleanXml((string) $zip->getFromName($name), $v['texts']['[stonecrestinternational.com]'] !== ''), $v['texts']);
                 if ($name === 'word/document.xml') {
                     $xml = self::fillSignatureBox($xml, (string) $a['name'], (string) ($a['personal_code'] ?? ''));
                 }
