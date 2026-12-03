@@ -514,7 +514,7 @@ describe('Route behaviour (QA Round 6, R5-14)', () => {
     expectDone(await holder.call('POST', `/associates/${id}/bank/${third}/remind`), 'POST /associates/:id/bank/:bankId/remind', 'Reminder e-mailed to the associate.');
     // D-291: the MD's commission rule page.
     expectPage(await holder.call('GET', `/associates/${id}/commission-rule`), 'Commission rule — Route Associate', 'GET /associates/:id/commission-rule');
-    expectDone(await holder.call('POST', `/associates/${id}/commission-rule`, { rule: 'ladder', reason: 'Route test: keep the standard ladder.' }), 'POST /associates/:id/commission-rule', 'Nothing changed.');
+    expectDone(await holder.call('POST', `/associates/${id}/commission-rule`, { rule: 'ladder', reason: 'Route test: keep the standard ladder.', confirmed: '1', checked: '1' }), 'POST /associates/:id/commission-rule', 'Nothing changed.');
     expectDone(await holder.call('POST', `/associates/${id}/status`, { status: 'active', reason: 'Route test activation' }), 'POST /associates/:id/status');
 
     expectDone(await holder.call('POST', `/associates/${id}/portal/invite`), 'POST /associates/:id/portal/invite',
