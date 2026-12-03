@@ -63,6 +63,8 @@ const LABELS = {
   client_portal_show_document_downloads: ['Clients can download their documents', 'On (default) = clients can download the approved documents of their own orders from the portal. Off = the Documents section is hidden, unless a client\'s own setting says otherwise.'],
   client_portal_show_order_history: ['Clients see their full order history', 'On (default) = clients see all their orders, including completed and lost ones. Off = only active and disputed orders, unless a client\'s own setting says otherwise.'],
   corporate_office: ['Corporate / working office address', null],
+  cin: ['CIN (Corporate Identity Number)', 'Corporate Identity Number (CIN), printed on associate agreements.'], // D-451
+  agreement_place: ['Place of signing (associate agreements)', 'Place of signing printed on associate agreements.'], // D-451
   director_name: ['Director name (for a director signature)', 'Name of the director, used only if a document carries a director\'s signature (Quotation, Proforma and OC show the Managing Director only).'],
   director_title: ['Director title', null],
   email: ['Company e-mail address', null],
@@ -196,6 +198,8 @@ const PLACEHOLDERS = {
   swift_bic: 'e.g. SBININBB123',
   rcmc_number: 'e.g. RCMC/CAPEXIL/00000/2026-2027',
   corporate_office: 'e.g. Office no., building, street, city, PIN',
+  cin: 'e.g. U12345KA2020PTC123456',
+  agreement_place: 'e.g. Bengaluru, Karnataka, India',
   registered_office: 'e.g. Office no., building, street, city, PIN',
   director_name: "The director's full name, as it should print",
   director_title: 'e.g. Director',

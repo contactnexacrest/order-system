@@ -22165,6 +22165,120 @@
    "cafin_route": false
   },
   {
+   "method": "POST",
+   "path": "/associates/rate-card-settings",
+   "controller": "AssociateAdminController",
+   "action": "saveRateCardSettings",
+   "requires_all": [
+    "manage_associate_rules"
+   ],
+   "requires_any": [],
+   "guards": [
+    "session",
+    "csrf"
+   ],
+   "php_line": 794,
+   "node_line": 1308,
+   "node_handler": "associateAdminController.saveRateCardSettings",
+   "node_difference": null,
+   "sweep_coverage": [
+    "RouteMatrix: 403 for zero-permission user (both stacks)",
+    "UngatedRoutes: CSRF required"
+   ],
+   "php_file": "PHP_MySQL_Version/public_html/index.php",
+   "node_file": "NODE_MySQL_Version/app/src/server.js",
+   "public": false,
+   "actor": "staff",
+   "specific_test_files": {
+    "php": [
+     "AssociateRateCardD450Test.php"
+    ],
+    "node": [
+     "associateRateCardD450.test.js"
+    ],
+    "e2e": []
+   },
+   "money_route": false,
+   "cafin_route": false,
+   "added": "2026-12-03 (D-450 / D-454)"
+  },
+  {
+   "method": "POST",
+   "path": "/associates/{id}/rate-card/next",
+   "controller": "AssociateAdminController",
+   "action": "saveNextAgreement",
+   "requires_all": [
+    "manage_associate_rules"
+   ],
+   "requires_any": [],
+   "guards": [
+    "session",
+    "csrf"
+   ],
+   "php_line": 795,
+   "node_line": 1309,
+   "node_handler": "associateAdminController.saveNextAgreement",
+   "node_difference": null,
+   "sweep_coverage": [
+    "RouteMatrix: 403 for zero-permission user (both stacks)",
+    "UngatedRoutes: CSRF required"
+   ],
+   "php_file": "PHP_MySQL_Version/public_html/index.php",
+   "node_file": "NODE_MySQL_Version/app/src/server.js",
+   "public": false,
+   "actor": "staff",
+   "specific_test_files": {
+    "php": [
+     "AssociateRateCardD450Test.php"
+    ],
+    "node": [
+     "associateRateCardD450.test.js"
+    ],
+    "e2e": []
+   },
+   "money_route": false,
+   "cafin_route": false,
+   "added": "2026-12-03 (D-450 / D-454)"
+  },
+  {
+   "method": "POST",
+   "path": "/associates/{id}/clients/{clientId}/rates",
+   "controller": "AssociateAdminController",
+   "action": "saveClientRates",
+   "requires_all": [
+    "manage_associate_rules"
+   ],
+   "requires_any": [],
+   "guards": [
+    "session",
+    "csrf"
+   ],
+   "php_line": 796,
+   "node_line": 1310,
+   "node_handler": "associateAdminController.saveClientRates",
+   "node_difference": null,
+   "sweep_coverage": [
+    "RouteMatrix: 403 for zero-permission user (both stacks)",
+    "UngatedRoutes: CSRF required"
+   ],
+   "php_file": "PHP_MySQL_Version/public_html/index.php",
+   "node_file": "NODE_MySQL_Version/app/src/server.js",
+   "public": false,
+   "actor": "staff",
+   "specific_test_files": {
+    "php": [
+     "AssociateRateCardD450Test.php"
+    ],
+    "node": [
+     "associateRateCardD450.test.js"
+    ],
+    "e2e": []
+   },
+   "money_route": false,
+   "cafin_route": false,
+   "added": "2026-12-03 (D-450 / D-454)"
+  },
+  {
    "method": "GET",
    "path": "/reports/associates",
    "controller": "AssociateAdminController",

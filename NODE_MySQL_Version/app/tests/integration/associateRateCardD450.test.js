@@ -207,6 +207,9 @@ describe('Associate commission Option 2 — per-client rate card (D-450 / D-454)
     expect(page.text).toContain('data-agreement-periods');
     expect(page.text).toContain(`data-client-rate="${c}"`);
     expect(page.text).toContain('+ Next agreement (renewal)');
+    expect(page.text).not.toContain('data-ladder-step'); // Option 2: no ladder step column
+    expect(page.text).not.toContain('&quot;Add own ladder&quot; only when needed'); // Option 2: no ladder footnote
+    expect(page.text).not.toContain('"Add own ladder" only when needed');
     // Next agreement: a wrong % is refused as typed; a right one is saved.
     const csrf = csrfOf(page.text);
     const p = (await rc.periods(Number(a.id)))[0];

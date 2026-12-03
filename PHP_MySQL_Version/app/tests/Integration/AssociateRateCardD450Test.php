@@ -245,6 +245,8 @@ final class AssociateRateCardD450Test extends DbTestCase
         self::assertStringContainsString('data-agreement-periods', $page);
         self::assertStringContainsString('data-client-rate="' . $c . '"', $page);
         self::assertStringContainsString('+ Next agreement (renewal)', $page);
+        self::assertStringNotContainsString('data-ladder-step', $page, 'Option 2: no ladder step column');
+        self::assertStringNotContainsString('"Add own ladder" only when needed', $page, 'Option 2: no ladder footnote');
         // Next agreement: a wrong % is refused as typed; a right one is saved.
         $p = AssociateRateCard::periods((int) $a['id'])[0];
         $next = date('Y-m-d', strtotime($p['ends_on'] . ' +1 day'));

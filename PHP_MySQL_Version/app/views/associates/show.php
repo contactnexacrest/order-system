@@ -197,11 +197,11 @@ $__sourceLabel = ['link' => 'buyer registration link', 'code' => 'personal code'
   <div class="section" id="commission">
     <h2>Orders and commission</h2>
     <div class="table-scroll"><table class="list">
-      <tr><th>Order</th><th>Client</th><th>Stage</th><th>FOB value</th><th>Buyer paid in full</th><?php if ($rule !== null): ?><th>Level</th><th>Ladder step <span class="help" title="Which ladder step this order is (D-410). Orders of the same client within the group days share one step; orders below the minimum do not count.">ℹ</span></th><?php endif; ?><th>Associate commission</th></tr>
+      <tr><th>Order</th><th>Client</th><th>Stage</th><th>FOB value</th><th>Buyer paid in full</th><?php $__ladderCol = $rule !== null && $rule['mode'] !== 'rate_card'; // D-450: Option 2 has no ladder steps ?><?php if ($rule !== null): ?><th>Level</th><?php endif; ?><?php if ($__ladderCol): ?><th>Ladder step <span class="help" title="Which ladder step this order is (D-410). Orders of the same client within the group days share one step; orders below the minimum do not count.">ℹ</span></th><?php endif; ?><th>Associate commission</th></tr>
       <?php foreach ($orders as $o): $cm = $o['commission']; ?>
         <tr><td><a href="/orders/<?= (int) $o['id'] ?>"><?= htmlspecialchars((string) $o['order_reference']) ?></a></td><td><?= htmlspecialchars((string) $o['company_legal_name']) ?></td><td><?= htmlspecialchars((string) $o['stage']) ?></td>
           <td><?= htmlspecialchars((string) $o['currency_code']) ?> <?= $__money($o['fob_value']) ?></td><td><?= $o['buyer_paid_in_full'] ? 'Yes' : 'No' ?></td>
-          <?php if ($rule !== null): // D-292: levels only with "See associate commission rules" ?><td><?= htmlspecialchars((string) ($cm['level'] ?? '—')) ?></td><td data-ladder-step><?= htmlspecialchars((string) ($cm['detail']['ladder_text'] ?? $cm['ladder_text'] ?? '—')) ?></td><?php endif; ?>
+          <?php if ($rule !== null): // D-292: levels only with "See associate commission rules" ?><td><?= htmlspecialchars((string) ($cm['level'] ?? '—')) ?></td><?php endif; ?><?php if ($__ladderCol): ?><td data-ladder-step><?= htmlspecialchars((string) ($cm['detail']['ladder_text'] ?? $cm['ladder_text'] ?? '—')) ?></td><?php endif; ?>
           <td><?= $cm['amount'] !== null ? htmlspecialchars((string) $o['currency_code']) . ' ' . $__money($cm['amount']) . '<br>' : '' ?><small data-stage="<?= htmlspecialchars((string) \App\Repositories\AssociatePortalRepository::badge($cm)) ?>"><?= htmlspecialchars($cm['label']) ?></small></td></tr>
       <?php endforeach; ?>
       <?php if ($orders === []): ?><tr><td colspan="8" class="muted">No orders yet.</td></tr><?php endif; ?>
