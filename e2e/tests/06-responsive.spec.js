@@ -65,8 +65,9 @@ test.describe('Mobile viewport (390x844 — iPhone 12/13 sized)', () => {
     await page.getByLabel('Toggle navigation').click();
     await expect(page.locator('.sidebar-nav')).toBeVisible();
 
-    await page.locator('.sidebar-nav a[href="/products"]').click(); // opens the "All" list (/products?status=all)
-    await expect(page).toHaveURL(/\/products\?status=all$/);
+    // D-362: /products opens Active, or the All tab (/products?status=all) when no product is active yet (a fresh database).
+    await page.locator('.sidebar-nav a[href="/products"]').click();
+    await expect(page).toHaveURL(/\/products(\?status=all)?$/);
     await assertNoHorizontalOverflow(page);
   });
 

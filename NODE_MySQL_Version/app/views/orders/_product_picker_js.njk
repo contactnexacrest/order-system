@@ -368,7 +368,11 @@
     var sentPrice = price.value.trim();
     if (sentPrice !== '') { q += '&unit_price=' + encodeURIComponent(sentPrice); }
     if (select.dataset.orderId) { q += '&order_id=' + encodeURIComponent(select.dataset.orderId); }
-    else { var client = document.querySelector('select[name="client_id"]'); if (client && client.value) { q += '&client_id=' + encodeURIComponent(client.value); } }
+    else {
+      var client = document.querySelector('select[name="client_id"]'); if (client && client.value) { q += '&client_id=' + encodeURIComponent(client.value); }
+      // D-441: the destination market and the payment terms of the order being made (test run 3 Dec 2026).
+      ['country_of_destination', 'payment_preset_id'].forEach(function (n) { var f = document.querySelector('select[name="' + n + '"]'); if (f && f.value) { q += '&' + n + '=' + encodeURIComponent(f.value); } });
+    }
     // D-364: only the newest answer counts — an older one arriving late (e.g. "Enter the width"
     // after the width was given) never overwrites the price and the hint.
     var mine = scope.lineQuoteSeq = (scope.lineQuoteSeq || 0) + 1;
@@ -412,6 +416,13 @@
       })
       .catch(function () {});
   }
+  // D-441: on the New Order form a new client, country of destination or payment terms re-prices the picked
+  // lines (a price typed by hand stays as typed).
+  document.addEventListener('change', function (e) {
+    var n = e.target && e.target.name;
+    if (n !== 'client_id' && n !== 'country_of_destination' && n !== 'payment_preset_id') { return; }
+    document.querySelectorAll('select.product-picker').forEach(function (pk) { if (!pk.dataset.orderId && pk.value) { refreshPrice(pk, false); } });
+  });
   document.addEventListener('change', function (e) {
     var s = e.target.closest && e.target.closest('.spec-options select');
     if (!s) { return; }

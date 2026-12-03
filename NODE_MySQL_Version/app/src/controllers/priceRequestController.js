@@ -125,6 +125,20 @@ async function lineQuote(req, res) {
       res.status(404).json({ ok: false, reason: 'Client not found.' });
       return;
     }
+    // D-441 (test run 3 Dec 2026): a new order is priced for its destination market from the start — the
+    // form's Country of destination, else the client's — and with the chosen payment terms (D-443 Value hold),
+    // as it will be once saved; before, the New Order form filled the Standard price for every client.
+    let cod = String(req.query.country_of_destination || '').trim();
+    if (cod === '' || !require('../helpers/countryList').names().includes(cod)) {
+      const client = order.client_id !== null ? await require('../repositories/clientRepository').find(order.client_id) : null;
+      cod = String((client && client.country_of_destination) || '');
+    }
+    order.country_of_destination = cod !== '' ? cod : null;
+    const preset = req.query.payment_preset_id ? await require('../repositories/paymentPresetRepository').find(parseInt(req.query.payment_preset_id, 10) || 0) : null;
+    if (preset) {
+      order.payment_method = preset.payment_method ?? null;
+      order.balance_trigger_option = preset.balance_trigger_option ?? null;
+    }
   }
   const ctx = await orderLinePricing.context(order);
   // D-270 (point 25): the line's unit and piece size — the quote and lowest come back per the line's unit.
