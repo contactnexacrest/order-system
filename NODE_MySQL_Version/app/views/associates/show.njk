@@ -46,7 +46,7 @@
       <tr><th>GST on commission</th><td>{% if a.gstin %}GST-registered — GST {{ commissionNow.gstText }}% is added on top of each commission once their tax invoice is on file{% else %}Not GST-registered — no GST on commission{% endif %}</td></tr>
       <tr><th>Agreement</th><td>signed {{ (a.agreement_signed_on | shortDate) if a.agreement_signed_on else '—' }}, ends {{ (a.agreement_ends_on | shortDate) if a.agreement_ends_on else '—' }}{% if a.agreement_file_id %} · <a href="/associates/{{ id }}/agreement" class="small">Signed copy</a>{% endif %}
         {% if canPricing and canManage %}{# QA R11-N07: the page needs both; D-445: the Agreement / Addendum filled with this associate's details and commission terms #}
-          <br><span class="small" data-agreement-filled>Download filled: <a href="/associates/{{ id }}/agreement-filled?kind=agreement">Agreement</a> · <a href="/associates/{{ id }}/agreement-filled?kind=addendum">Addendum</a> <span class="muted">(Word — his ladder, highest rate, new-client target and minimum order filled in; other yellow fields at signing)</span></span>
+          <br><a class="btn-sm btn-secondary" href="#generate-agreement" data-agreement-filled>Generate agreement</a>
         {% endif %}</td></tr>
       <tr><th>Commission</th><td>
         {% if a.no_commission == 1 %}<b>No commission</b> (introductions only){% else %}
@@ -113,6 +113,7 @@
   {% endif %}
 
   {% include "associates/_commission_rule.njk" %}{# D-291 / D-292 #}
+  {% if canPricing and canManage and agreementPreview %}{% include "associates/_generate_agreement.njk" %}{% endif %}{# D-451 #}
 
   <div class="section" id="clients">
     <h2>Clients introduced ({{ clients.length }})</h2>

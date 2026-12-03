@@ -37907,20 +37907,21 @@
    "added": "2026-12-02 (QA Round 11: D-441 / D-442 / D-445 / scheduled jobs / R11-N11)"
   },
   {
-   "method": "GET",
-   "path": "/associates/{id}/agreement-filled",
+   "method": "POST",
+   "path": "/associates/{id}/agreement-generate",
    "controller": "AssociateAdminController",
-   "action": "downloadFilledAgreement",
+   "action": "generateAgreement",
    "requires_all": [
     "manage_associates"
    ],
    "requires_any": [],
    "guards": [
-    "session"
+    "session",
+    "csrf"
    ],
    "php_line": 804,
    "node_line": 1317,
-   "node_handler": "associateAdminController.downloadFilledAgreement",
+   "node_handler": "associateAdminController.generateAgreement",
    "node_difference": null,
    "sweep_coverage": [
     "RouteMatrix: 403 for zero-permission user (both stacks)"

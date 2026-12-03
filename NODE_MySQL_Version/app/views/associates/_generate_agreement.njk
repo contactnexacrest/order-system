@@ -1,0 +1,38 @@
+{# Port of _generate_agreement.php. D-451 (owner 3 Dec 2026, mockup 5, confirmed twice): "Generate agreement" — the app asks
+   first: the document, NexaCrest's signature (wet ink, or the seal and signature images — MD / ED only) and the file (PDF /
+   Word). Everything is filled from the app; if anything is missing it is listed here with where to add it, and no file is
+   made. Expects id, agreementPreview, agreementMissing, canAgreementImages. #}
+{% set __pv = agreementPreview %}
+<div class="section" id="generate-agreement" data-generate-agreement>
+  <h2>Generate agreement</h2>
+  <p class="muted small">Everything is filled in from the app: company details from Company Settings, the brand, the associate's profile and KYC, and his commission terms (Option {{ __pv.option }}). Nothing is left to type except the signatures, date and place at signing.</p>
+  {% if agreementMissing and agreementMissing.length %}
+    <div class="alert alert-error" data-agreement-missing><b>Not made — add these first:</b><ul>{% for m in agreementMissing %}<li>{{ m }}</li>{% endfor %}</ul></div>
+  {% endif %}
+  <form method="post" action="/associates/{{ id }}/agreement-generate">
+    <input type="hidden" name="_csrf" value="{{ csrfToken }}">
+    <fieldset><legend>1. Document *</legend>
+      <label class="checkbox-label"><input type="radio" name="kind" value="agreement" required checked> Associate Agreement</label>
+      {% if __pv.option == 1 %}<label class="checkbox-label"><input type="radio" name="kind" value="addendum"> Addendum <small class="muted">(for an associate who signed the earlier agreement)</small></label>{% endif %}
+    </fieldset>
+    <fieldset><legend>2. NexaCrest's signature *</legend>
+      <label class="checkbox-label"><input type="radio" name="signature" value="wet" required checked> <b>Wet ink</b> <small class="muted">— blank signature line and seal boxes. No seal or signature image is put in the file at all.</small></label>
+      <label class="checkbox-label"><input type="radio" name="signature" value="images"{{ '' if canAgreementImages else ' disabled' }}> <b>Seal and signature images printed</b> <small class="muted">— the company seal, the authorised signature and the Director seal as images. MD / ED only.</small></label>
+    </fieldset>
+    <fieldset><legend>3. File *</legend>
+      <label class="checkbox-label"><input type="radio" name="format" value="pdf" required checked> PDF <small class="muted">(to print or e-mail)</small></label>
+      <label class="checkbox-label"><input type="radio" name="format" value="docx"> Word (.docx) <small class="muted">(if a clause must be edited)</small></label>
+    </fieldset>
+    <div class="field-grid">
+      <label>Agreement number<input type="text" value="{{ __pv.number }}" readonly aria-readonly="true" placeholder="e.g. SC/ASA/2026/001" data-agreement-number><span class="help-line">{{ 'His number, kept from his earlier copy.' if __pv.kept else 'Given by the app, next in the series.' }}</span></label>
+      <label>Agreement starts on *<input type="date" name="effective_on" required value="{{ __pv.effective_on }}"><span class="help-line">{{ 'From his current agreement period.' if __pv.option == 2 else 'His signed date, or today.' }}</span></label>
+      <label>Place of signing *<input type="text" name="place" required maxlength="100" value="{{ __pv.place }}" placeholder="e.g. Bengaluru, Karnataka, India"><span class="help-line">Company city by default.</span></label>
+      {% if __pv.option == 1 %}
+        <label data-show-when="kind=addendum">Number of the agreement he signed<input type="text" name="agreement_no" maxlength="40" value="{{ __pv.number if __pv.kept else '' }}" placeholder="e.g. SC/ASA/2025/014"><span class="help-line">Addendum only, when it is not in the app.</span></label>
+        <label data-show-when="kind=addendum">Date of the agreement he signed<input type="date" name="agreement_dated" value="{{ __pv.agreement_dated }}"></label>
+      {% endif %}
+    </div>
+    <p class="note">Before making the file the app checks nothing is missing; a file is never made with blanks. Every generated copy is kept in the Audit Log (who, when, which choices).</p>
+    <button type="submit">Generate</button>
+  </form>
+</div>

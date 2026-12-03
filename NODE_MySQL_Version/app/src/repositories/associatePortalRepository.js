@@ -176,7 +176,8 @@ async function stageBeforeFullPayment(order) {
 /** D-450: why an order of an Option 2 client does not earn (never an internal setting, D-452). */
 async function rateCardNoneLabel(associate, order) {
   const rc = require('../services/associateRateCard');
-  const on = order.associate_level_fixed_at ? require('../helpers/dbDateTime').ymd(order.associate_level_fixed_at) : require('../helpers/dbDateTime').todayIst();
+  const fixedAt = order.associate_level_fixed_at;
+  const on = fixedAt ? (fixedAt instanceof Date ? require('../helpers/dbDateTime').ymd(fixedAt) : String(fixedAt).slice(0, 10)) : require('../helpers/dbDateTime').todayIst();
   const r = await rc.rateForOrder(associate, order, on);
   const why = String(r.why || '');
   if (why.startsWith('earning period ended on ')) return `No commission — this client's earning period ended on ${dates.short(why.slice(24, 34))}`;

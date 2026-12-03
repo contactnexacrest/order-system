@@ -63,7 +63,7 @@ const RULES = [
   [/^\/associates\/\d+\/payment-advices\/\d+\/[^/?#]+(?:[/?#]|$)/, ['manage_associates']], // D-410: the Commission Payment Advice
   [/^\/associates\/access-levels(?:[/?#]|$)/, ['view_associates', 'manage_associates', 'manage_associate_rules']], // D-261, D-411
   [/^\/associates\/ladder(?:[/?#]|$)/, ['manage_associates', 'manage_associate_rules']], // D-411
-  [/^\/associates\/(?:new|registrations|\d+\/(?:edit|view-as|agreement|agreement-filled))(?:[/?#]|$)/, ['manage_associates']], // QA R11-N07: + agreement-filled (D-445)
+  [/^\/associates\/(?:new|registrations|\d+\/(?:edit|view-as|agreement|agreement-generate))(?:[/?#]|$)/, ['manage_associates']], // QA R11-N07: + agreement-generate (D-445 / D-451)
   [/^\/associates(?:[/?#]|$)/, ['view_associates', 'manage_associates', 'manage_associate_bank']],
   // Owner decision D-245 P5: incentive & commission reports.
   [/^\/reports\/incentives(?:[/?#]|$)/, ['manage_incentives', 'pay_incentives', 'view_price_buildup']],
