@@ -169,7 +169,7 @@ async function values(a, kind, input = {}, today = null) {
     '[stonecrestinternational.com]': brandSite,
     '[Registered office address]': need(await c('registered_office'), 'Registered office — Admin › Settings › Company'),
     '[Corporate office address]': (await c('corporate_office')) || (await c('registered_office')),
-    '[CIN]': need(await c('cin'), 'CIN — Admin › Settings › Company (cin)'),
+    '[CIN]': need(require('./setupChecklist').isPlaceholder('cin', await c('cin')) ? '' : await c('cin'), 'CIN — Admin › Settings › Company (cin): enter the real CIN'),
     '[GSTIN]': need(await c('gstin'), 'Company GSTIN — Admin › Settings › Company'),
     '[notices e-mail address]': need(await c('email'), 'Company e-mail — Admin › Settings › Company'),
     '[+91-0000000000]': need(await c('phone'), 'Company phone — Admin › Settings › Company'),

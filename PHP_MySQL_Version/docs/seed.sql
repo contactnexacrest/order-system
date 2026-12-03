@@ -636,6 +636,8 @@ INSERT INTO company_settings (setting_key, setting_value, value_type, category, 
   ('corporate_office',      'Corporate office address, City – 000000, India', 'string', 'company', 'Corporate/working office address, if different.', 0),
   ('gstin',                 '29AAAAA0000A1ZY',                          'string', 'company', 'GST Identification Number.', 1),
   ('iec_pan',               'AAAAA0000A',                               'string', 'company', 'Import Export Code / PAN.', 1),
+  ('cin',                   'U00000KA0000PTC000000',                    'string', 'company', 'Corporate Identity Number (CIN), printed on associate agreements.', 0),
+  ('agreement_place',       'Bengaluru, Karnataka, India',              'string', 'company', 'Place of signing printed on associate agreements.', 0),
   ('md_name',               'Managing Director',                        'string', 'company', 'Founder & Managing Director name, for document signature blocks.', 0),
   ('md_title',              'Founder & Managing Director',              'string', 'company', 'MD title as shown on documents.', 0),
   ('director_name',         'Managing Director',                        'string', 'company', 'Name of the director, used only if a document carries a director''s signature (Quotation, Proforma and OC show the Managing Director only).', 0),
@@ -3518,8 +3520,3 @@ INSERT INTO role_report_access (role_id, report_key, level)
 SELECT r.id, 'destination_markets', 'all' FROM roles r
  WHERE r.name IN ('Managing Director', 'Founder & Managing Director', 'Executive Director', 'Founder & Executive Director')
    AND NOT EXISTS (SELECT 1 FROM role_report_access x WHERE x.role_id = r.id AND x.report_key = 'destination_markets');
--- D-451 (3 Dec 2026): printed on associate agreements. Enter the real CIN in Admin › Settings on the live site.
-INSERT INTO company_settings (setting_key, setting_value, value_type, category, description, is_sensitive)
-  SELECT * FROM (SELECT 'cin' AS k, 'U00000KA0000PTC000000' AS v, 'string' AS t, 'company' AS c, 'Corporate Identity Number (CIN), printed on associate agreements.' AS d, 0 AS s
-    UNION ALL SELECT 'agreement_place', 'Bengaluru, Karnataka, India', 'string', 'company', 'Place of signing printed on associate agreements.', 0) AS x
-  WHERE NOT EXISTS (SELECT 1 FROM company_settings cs WHERE cs.setting_key = x.k);

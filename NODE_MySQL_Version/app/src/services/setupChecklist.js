@@ -25,6 +25,7 @@ const PLACEHOLDERS = {
   email: ['info@email.com'],
   gstin: ['29AAAAA0000A1ZY'],
   iec_pan: ['AAAAA0000A'],
+  cin: ['U00000KA0000PTC000000'], // D-451: printed on associate agreements
   bank_name: ['Bank name (to be entered)'],
   bank_branch: ['Branch (to be entered)'],
   bank_account_no: ['000000000000'],
@@ -36,7 +37,7 @@ const PLACEHOLDERS = {
 };
 
 const IDENTITY_KEYS = { legal_name: 'Legal name', registered_office: 'Registered office', corporate_office: 'Corporate office',
-  md_name: 'MD name', director_name: 'Director name', phone: 'Phone', email: 'E-mail' };
+  md_name: 'MD name', director_name: 'Director name', phone: 'Phone', email: 'E-mail', cin: 'CIN' };
 const BANK_KEYS = { bank_name: 'Bank', bank_branch: 'Branch', bank_account_no: 'Account number', ifsc: 'IFSC', swift_bic: 'SWIFT / BIC', bank_address: 'Bank address' };
 
 /** The seeded e-mail addresses of the starting users (README › first login). */

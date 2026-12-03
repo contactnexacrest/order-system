@@ -28,6 +28,7 @@ final class AssociateAgreementGeneratorD451Test extends DbTestCase
         parent::setUp();
         AssociateBrands::reset();
         $this->md = $this->createTestUser('Managing Director');
+        Database::connection()->exec("UPDATE company_settings SET setting_value = 'U12345KA2020PTC123456' WHERE setting_key = 'cin'"); // a real-looking CIN (the seeded one is refused)
         foreach (['associate_default_mode' => 'rate_card', 'rc_first_pct' => '3.00', 'rc_repeat_pct' => '2.00', 'rc_earning_months' => '36', 'rc_agreement_months' => '12', 'rc_max_pct' => '5.00'] as $k => $v) {
             IncentiveRepository::setSetting($k, $v, $this->md);
         }
@@ -85,6 +86,9 @@ final class AssociateAgreementGeneratorD451Test extends DbTestCase
         self::assertStringContainsString("The brand's website — Admin › Brands", $all);
         self::assertStringContainsString("The associate's address", $all);
         self::assertStringContainsString("The associate's ID proof", $all);
+        // The seeded placeholder CIN is refused too.
+        Database::connection()->exec("UPDATE company_settings SET setting_value = 'U00000KA0000PTC000000' WHERE setting_key = 'cin'");
+        self::assertStringContainsString('CIN — Admin › Settings › Company', implode(' | ', AssociateAgreementFill::build($a, 'agreement', 'wet')['missing'] ?? []));
     }
 
     public function testOption2WetInkEveryFieldFilledNoSealImageNoInternalSettings(): void

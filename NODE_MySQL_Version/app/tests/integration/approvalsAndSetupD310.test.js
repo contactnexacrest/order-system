@@ -213,7 +213,7 @@ describe('D-310 / D-312 / D-313: Approvals page and Setup checklist', () => {
       const real = { legal_name: 'Example Exports Private Limited', registered_office: '1 Example Road, Example City – 100001, India',
         corporate_office: '2 Example Road, Example City – 100001, India', md_name: 'MD Full Name', director_name: 'Director Full Name',
         phone: '+91-1234567890', email: 'office@example.test', bank_name: 'Example Bank', bank_branch: 'Main Branch',
-        bank_account_no: '123456789012', ifsc: 'EXMP0001234', swift_bic: 'EXMPINBB', bank_address: '3 Bank Street, Example City', gstin: '29AAAAA0000A1ZY', iec_pan: 'ABCDE1234F' };
+        bank_account_no: '123456789012', ifsc: 'EXMP0001234', swift_bic: 'EXMPINBB', bank_address: '3 Bank Street, Example City', gstin: '29AAAAA0000A1ZY', iec_pan: 'ABCDE1234F', cin: 'U12345KA2020PTC123456' };
       for (const [k, v] of Object.entries(real)) await companySettingsRepository.set(k, v);
       items = Object.fromEntries((await setupChecklist.items(await reqFor(admin))).map((i) => [i.key, i]));
       expect(items.company.status).toBe('done');

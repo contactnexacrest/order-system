@@ -29,6 +29,7 @@ describe('Associate agreement generator (D-451)', () => {
 
   beforeEach(async () => {
     brands.reset();
+    await db.execute("UPDATE company_settings SET setting_value = 'U12345KA2020PTC123456' WHERE setting_key = 'cin'"); // a real-looking CIN (the seeded one is refused)
     const role = await db.queryOne("SELECT id FROM roles WHERE name = 'Managing Director'");
     md = (await db.execute(
       `INSERT INTO users (name, email, phone, password_hash, role_id, is_active, force_password_change, two_fa_enabled, is_super_admin)
@@ -68,6 +69,9 @@ describe('Associate agreement generator (D-451)', () => {
     expect(all).toContain("The brand's website — Admin › Brands");
     expect(all).toContain("The associate's address");
     expect(all).toContain("The associate's ID proof");
+    // The seeded placeholder CIN is refused too.
+    await db.execute("UPDATE company_settings SET setting_value = 'U00000KA0000PTC000000' WHERE setting_key = 'cin'");
+    expect(((await fill.build(a, 'agreement', 'wet')).missing || []).join(' | ')).toContain('CIN — Admin › Settings › Company');
   });
 
   test('Option 2, wet ink: every field filled, no seal image, no internal settings', async () => {

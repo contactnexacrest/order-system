@@ -186,7 +186,7 @@ final class AssociateAgreementFill
             '[stonecrestinternational.com]' => $brandSite,
             '[Registered office address]' => $need($c('registered_office'), 'Registered office — Admin › Settings › Company'),
             '[Corporate office address]' => $c('corporate_office') !== '' ? $c('corporate_office') : $c('registered_office'),
-            '[CIN]' => $need($c('cin'), 'CIN — Admin › Settings › Company (cin)'),
+            '[CIN]' => $need(SetupChecklist::isPlaceholder('cin', $c('cin')) ? '' : $c('cin'), 'CIN — Admin › Settings › Company (cin): enter the real CIN'),
             '[GSTIN]' => $need($c('gstin'), 'Company GSTIN — Admin › Settings › Company'),
             '[notices e-mail address]' => $need($c('email'), 'Company e-mail — Admin › Settings › Company'),
             '[+91-0000000000]' => $need($c('phone'), 'Company phone — Admin › Settings › Company'),
