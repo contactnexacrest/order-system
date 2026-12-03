@@ -44,7 +44,7 @@
 
   {% if access.orders %}{# D-261 #}
   <h2>Latest orders</h2>
-  <table class="list"><tr><th>Order</th><th>Client</th><th>Stage</th>{% if access.commission %}<th>Commission</th>{% endif %}</tr>
+  <table class="list"><tr><th>Order</th><th>Client</th><th>Stage</th>{% if access.commission %}<th>Your commission</th>{% endif %}</tr>
     {% for o in orders %}<tr><td><a href="/associate/orders/{{ o.id }}">{{ o.order_reference }}</a></td><td>{{ o.company_legal_name }}</td><td>{{ o.stage }}</td>{% if access.commission %}<td>{% include "associate_portal/_commission_cell.njk" %}</td>{% endif %}</tr>{% endfor %}
     {% if orders.length == 0 %}<tr><td colspan="4" class="muted">No orders yet.</td></tr>{% endif %}
   </table>

@@ -287,6 +287,31 @@ final class AssociateRateCardD450Test extends DbTestCase
         self::assertStringContainsString('Earns for 36 months from the first order', $clients);
     }
 
+    public function testTheStagesUseTheSameWordsEverywhereD453(): void
+    {
+        $a = $this->associate(date('Y-m-d', strtotime('-2 months')));
+        $c = $this->client($a, date('Y-m-d', strtotime('-1 month')));
+        $o = $this->order($c);
+        $pdo = Database::connection();
+        $pdo->exec("UPDATE orders SET payment_method = 'CASH_ADVANCE', advance_pct = 30 WHERE id = " . (int) $o['id']);
+        $cm = \App\Repositories\AssociatePortalRepository::commission((int) $a['id'], $pdo->query('SELECT * FROM orders WHERE id = ' . (int) $o['id'])->fetch());
+        self::assertSame(["Waiting for the buyer's advance", 'waiting'], [$cm['label'], \App\Repositories\AssociatePortalRepository::badge($cm)]);
+        $pdo->exec('INSERT INTO order_payment_status (order_id, advance_cleared_at) VALUES (' . (int) $o['id'] . ', NOW()) ON DUPLICATE KEY UPDATE advance_cleared_at = NOW()');
+        $cm = \App\Repositories\AssociatePortalRepository::commission((int) $a['id'], $pdo->query('SELECT * FROM orders WHERE id = ' . (int) $o['id'])->fetch());
+        self::assertSame(["Eligible — waiting for the buyer's full payment", 'eligible'], [$cm['label'], \App\Repositories\AssociatePortalRepository::badge($cm)]);
+        // No advance and no letter of credit: eligible only on full payment, so it waits for the buyer's payment.
+        $o2 = $this->order($c);
+        $pdo->exec('UPDATE orders SET advance_pct = 0 WHERE id = ' . (int) $o2['id']);
+        self::assertSame("Waiting for the buyer's payment", \App\Repositories\AssociatePortalRepository::stageBeforeFullPayment($pdo->query('SELECT * FROM orders WHERE id = ' . (int) $o2['id'])->fetch()));
+        // Earned and paid.
+        self::assertSame('to_be_paid', \App\Repositories\AssociatePortalRepository::badge(['state' => 'expected', 'label' => 'Earned — to be paid on 05 Jan 2027']));
+        self::assertSame('Paid on 30 Nov 2026 · bank ref UTR123', \App\Repositories\AssociatePortalRepository::payoutLabel(['status' => 'paid', 'paid_on' => '2026-11-30', 'paid_reference' => 'UTR123'], false));
+        // Option 2: a removed client's order says why, never an internal setting.
+        AssociateRateCard::changeClient($c, 'remove', '', '', '', 'Buyer confirmed the associate was not involved', $this->md);
+        $cm = \App\Repositories\AssociatePortalRepository::commission((int) $a['id'], $pdo->query('SELECT * FROM orders WHERE id = ' . (int) $o2['id'])->fetch());
+        self::assertSame('No commission — no longer your client', $cm['label']);
+    }
+
     public function testABrandSetsItsOwnDefaults(): void
     {
         $pdo = Database::connection();

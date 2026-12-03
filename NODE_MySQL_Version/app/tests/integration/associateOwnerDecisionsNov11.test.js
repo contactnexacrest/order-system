@@ -228,9 +228,11 @@ describe('Associates — owner decisions 11 Nov 2026 (D-290 … D-294)', () => {
     expect(commission).toContain('of the FOB value of each order from the clients you introduced');
     expect(commission).toContain('<th>Your %</th>');
 
-    expect(associatePortalRepository.NOT_EARNED_LABEL).toBe('Not earned yet — buyer still paying');
-    expect(associatePortalRepository.payoutLabel({ status: 'paid', paid_on: '2026-11-30', paid_reference: 'SWIFT FT2611300001' }, false)).toBe('Paid to you on 30 Nov 2026 · bank ref SWIFT FT2611300001');
-    expect(associatePortalRepository.payoutLabel({ status: 'due', due_on: '2026-12-28', payout_run_on: '2026-12-31' }, false)).toBe('Will be paid to you on 31 Dec 2026');
+    // D-453 (3 Dec 2026): the stages, the same words as the agreement.
+    expect(associatePortalRepository.WAITING_LABEL).toBe("Waiting for the buyer's advance");
+    expect(associatePortalRepository.ELIGIBLE_LABEL).toBe("Eligible — waiting for the buyer's full payment");
+    expect(associatePortalRepository.payoutLabel({ status: 'paid', paid_on: '2026-11-30', paid_reference: 'SWIFT FT2611300001' }, false)).toBe('Paid on 30 Nov 2026 · bank ref SWIFT FT2611300001');
+    expect(associatePortalRepository.payoutLabel({ status: 'due', due_on: '2026-12-28', payout_run_on: '2026-12-31' }, false)).toBe('Earned — to be paid on 31 Dec 2026');
     expect(associatePortalRepository.payoutLabel({ status: 'due', payout_run_on: '2026-12-31' }, true)).toBe('On hold — a buyer claim on this order is open');
     expect(associatePortalRepository.payoutLabel({ status: 'held', hold_reason: associatePayoutService.CLAIM_HOLD_REASON }, false)).toBe('On hold — a buyer claim on this order is open');
   });

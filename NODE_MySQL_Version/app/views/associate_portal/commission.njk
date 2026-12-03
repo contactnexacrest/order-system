@@ -32,7 +32,7 @@
     {% endfor %}
     {% if payouts.length == 0 %}<tr><td colspan="8" class="muted">No commission yet. It is earned once a buyer has paid an order in full.</td></tr>{% endif %}
   </table>
-  {% if __pctCol %}<p class="muted small">Each order shows the % it was given when its Proforma Invoice was sent. Orders still being paid by the buyer are listed under Orders as "Not earned yet — buyer still paying".</p>{% endif %}
+  {% if __pctCol %}<p class="muted small">Each order shows the % it was given when its Proforma Invoice was sent. Orders the buyer is still paying are listed under Orders as "Waiting for the buyer's advance" or "Eligible — waiting for the buyer's full payment".</p>{% endif %}
   {% endif %}
   {% if not print and advices and advices.length %}{# D-410 (8): "Payments to you" — one line per bank transfer, with its advice #}
   <h2 id="payments-to-you">Payments to you</h2>

@@ -260,6 +260,32 @@ describe('Associate commission Option 2 — per-client rate card (D-450 / D-454)
     expect(clients.text).toContain('Earns for 36 months from the first order');
   });
 
+  test('the stages use the same words everywhere (D-453)', async () => {
+    const portalRepo = require('../../src/repositories/associatePortalRepository');
+    const today = todayIst();
+    const a = await associate(addMonths(today, -2));
+    const c = await client(a, addMonths(today, -1));
+    const o = await order(c);
+    await db.execute("UPDATE orders SET payment_method = 'CASH_ADVANCE', advance_pct = 30 WHERE id = :id", { id: Number(o.id) });
+    const row = async (id) => db.queryOne('SELECT * FROM orders WHERE id = :id', { id });
+    let cm = await portalRepo.commission(Number(a.id), await row(Number(o.id)));
+    expect([cm.label, portalRepo.badge(cm)]).toEqual(["Waiting for the buyer's advance", 'waiting']);
+    await db.execute('INSERT INTO order_payment_status (order_id, advance_cleared_at) VALUES (:o, NOW()) ON DUPLICATE KEY UPDATE advance_cleared_at = NOW()', { o: Number(o.id) });
+    cm = await portalRepo.commission(Number(a.id), await row(Number(o.id)));
+    expect([cm.label, portalRepo.badge(cm)]).toEqual(["Eligible — waiting for the buyer's full payment", 'eligible']);
+    // No advance and no letter of credit: eligible only on full payment, so it waits for the buyer's payment.
+    const o2 = await order(c);
+    await db.execute('UPDATE orders SET advance_pct = 0 WHERE id = :id', { id: Number(o2.id) });
+    expect(await portalRepo.stageBeforeFullPayment(await row(Number(o2.id)))).toBe("Waiting for the buyer's payment");
+    // Earned and paid.
+    expect(portalRepo.badge({ state: 'expected', label: 'Earned — to be paid on 05 Jan 2027' })).toBe('to_be_paid');
+    expect(portalRepo.payoutLabel({ status: 'paid', paid_on: '2026-11-30', paid_reference: 'UTR123' }, false)).toBe('Paid on 30 Nov 2026 · bank ref UTR123');
+    // Option 2: a removed client's order says why, never an internal setting.
+    await rc.changeClient(c, 'remove', '', '', '', 'Buyer confirmed the associate was not involved', md);
+    cm = await portalRepo.commission(Number(a.id), await row(Number(o2.id)));
+    expect(cm.label).toBe('No commission — no longer your client');
+  });
+
   test('a brand sets its own defaults', async () => {
     const brand = (await db.execute(
       "INSERT INTO associate_brands (name, code, tagline) VALUES (:n, :c, 'a division of NexaCrest International Private Limited')",

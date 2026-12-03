@@ -156,17 +156,24 @@ final class AssociatePortalRepository
         }
         $order = OrderRepository::find((int) $o['id']) ?? [];
         $c = AssociateCommission::forOrder((int) $o['id'], $order);
-        if ($c === null) {
+        $assoc = AssociateRepository::find($associateId);
+        $assoc = $assoc !== null && \App\Services\AssociateRateCard::isRateCard($assoc) ? $assoc : null;
+        if ($c === null || ($assoc !== null && ($c['level'] ?? null) === null)) {
+            if ($assoc !== null) { // D-450: Option 2 — why this order of his client does not earn (removed, earning period over, ended for cause)
+                return $none(self::rateCardNoneLabel($assoc, $order));
+            }
             return $none(\App\Services\AssociateRules::newRules($order) ? 'No commission on this order' : $repeat);
         }
         // D-292: "Not earned yet — buyer still paying"; once paid in full (fixed the same day by itself, or by the daily job) "Earned — will be paid on <date>".
         $fullyPaidOn = IncentiveService::fullyPaidOn((int) $o['id']);
         if (!empty($c['below_min'])) { // D-410: below the minimum order value (not the client's first order)
-            return ['ladder_text' => $c['ladder_text']] + $none(self::belowMinLabel($associateId)); // staff still see why it does not count
+            // D-452: Option 2's minimum is internal — the associate is never told the amount.
+            return ['ladder_text' => $c['ladder_text']] + $none($assoc !== null ? 'No commission on this order' : self::belowMinLabel($associateId)); // staff still see why it does not count
         }
+        // D-453 (owner 3 Dec 2026): ⚪ waiting for the buyer's advance → 🟠 eligible → 🔵 earned (full payment) → 🟢 paid.
         $label = $fullyPaidOn !== null
-            ? 'Will be paid to you on ' . \App\Helpers\Dates::short(AssociateCommission::associateRunOn(AssociateCommission::dueOn((string) $fullyPaidOn)))
-            : self::NOT_EARNED_LABEL;
+            ? self::EARNED_PREFIX . \App\Helpers\Dates::short(AssociateCommission::associateRunOn(AssociateCommission::dueOn((string) $fullyPaidOn)))
+            : self::stageBeforeFullPayment($order);
         return ['state' => 'expected', 'label' => $label, 'rate' => $c['rate'], 'source' => $o['associate_rate_source'] ?? null, 'amount' => $c['amount_fc'],
             'level' => $c['level_label'] . ($c['level_fixed'] ? '' : ' (for now — fixed when the Proforma Invoice is issued)'),
             'rate_text' => AssociateCommission::rateLabel($c['level']) . ($c['level_fixed'] ? '' : ' for now — final when we send the buyer the proforma invoice'), 'detail' => $c];
@@ -185,16 +192,24 @@ final class AssociatePortalRepository
         $claimHeld = $p['status'] === 'held' && (string) ($p['hold_reason'] ?? '') === \App\Services\AssociatePayoutService::CLAIM_HOLD_REASON;
         return match (true) {
             // D-410 (owner 24 Nov 2026): "Paid to you on <date> · bank ref <UTR>" / "Will be paid to you on <date>".
-            $p['status'] === 'paid' => 'Paid to you on ' . $d($p['paid_on']) . (!empty($p['paid_reference']) ? ' · bank ref ' . $p['paid_reference'] : ''),
+            $p['status'] === 'paid' => 'Paid on ' . $d($p['paid_on']) . (!empty($p['paid_reference']) ? ' · bank ref ' . $p['paid_reference'] : ''),
             $claim || $claimHeld => self::CLAIM_LABEL,
             $p['status'] === 'held' => 'On hold' . (!empty($p['hold_reason']) ? ' — ' . $p['hold_reason'] : ''),
-            !empty($p['payout_run_on']) => 'Will be paid to you on ' . $d($p['payout_run_on']),
-            default => 'Will be paid to you in the ' . IncentiveService::monthLabel($incentiveMonth) . ' payout',
+            !empty($p['payout_run_on']) => self::EARNED_PREFIX . $d($p['payout_run_on']),
+            default => 'Earned — to be paid in the ' . IncentiveService::monthLabel($incentiveMonth) . ' payout',
         };
     }
 
-    /** D-292: the associate's commission statuses (exact wording, owner 11 Nov 2026). */
-    public const NOT_EARNED_LABEL = 'Not earned yet — buyer still paying';
+    /**
+     * D-453 (owner 3 Dec 2026): the stages, the same words for associates and staff — ⚪ Waiting for the buyer's advance
+     * → 🟠 Eligible — waiting for the buyer's full payment → 🔵 Earned — to be paid on <date> → 🟢 Paid on <date>.
+     * (Replaces D-292's "Not earned yet — buyer still paying" / "Will be paid to you on" / "Paid to you on".)
+     */
+    public const WAITING_LABEL = "Waiting for the buyer's advance";
+    /** An order with no advance and no letter of credit becomes eligible only on full payment (D-453 (1)). */
+    public const WAITING_PAYMENT_LABEL = "Waiting for the buyer's payment";
+    public const ELIGIBLE_LABEL = "Eligible — waiting for the buyer's full payment";
+    public const EARNED_PREFIX = 'Earned — to be paid on ';
     public const CLAIM_LABEL = 'On hold — a buyer claim on this order is open';
 
     /** D-410: an order below the minimum value earns nothing (the client's first order always earns). */
@@ -203,13 +218,40 @@ final class AssociatePortalRepository
         return 'No commission — the value of the goods (FOB) is below ₹' . \App\Helpers\MoneyFormat::indian(\App\Services\AssociateRules::minOrderInr($associateId), 0) . ' (only the client\'s first order earns whatever its size)';
     }
 
-    /** D-410: the status badge for a commission line — 'to_be_paid' (🔵), 'paid' (🟢), or null. */
+    /** D-453: before full payment — eligible once the advance is in our bank (LC orders: the LC accepted), else waiting. */
+    public static function stageBeforeFullPayment(array $order): string
+    {
+        if ($order !== [] && \App\Services\AssociateRules::stepTriggered($order)) {
+            return self::ELIGIBLE_LABEL;
+        }
+        $neither = ($order['payment_method'] ?? '') !== 'LC' && (float) ($order['advance_pct'] ?? 0) <= 0;
+        return $neither ? self::WAITING_PAYMENT_LABEL : self::WAITING_LABEL;
+    }
+
+    /** D-450: why an order of an Option 2 client does not earn (never an internal setting, D-452). */
+    private static function rateCardNoneLabel(array $associate, array $order): string
+    {
+        $on = !empty($order['associate_level_fixed_at']) ? substr((string) $order['associate_level_fixed_at'], 0, 10) : date('Y-m-d');
+        $r = \App\Services\AssociateRateCard::rateForOrder($associate, $order, $on);
+        $why = (string) ($r['why'] ?? '');
+        if (str_starts_with($why, 'earning period ended on ')) {
+            return "No commission — this client's earning period ended on " . \App\Helpers\Dates::short(substr($why, 24, 10));
+        }
+        return match ($why) {
+            'client removed' => 'No commission — no longer your client',
+            'agreement ended for cause' => 'No commission — your agreement has ended',
+            default => 'No commission on this order',
+        };
+    }
+
+    /** D-410 / D-453: the status badge for a commission line — 'paid' (🟢), 'to_be_paid' (🔵 earned), 'eligible' (🟠), 'waiting' (⚪), or null. */
     public static function badge(array $cm): ?string
     {
+        $label = (string) ($cm['label'] ?? '');
         return match ($cm['state'] ?? '') {
             'paid' => 'paid',
             'earned' => 'to_be_paid',
-            'expected' => str_starts_with((string) $cm['label'], 'Will be paid') ? 'to_be_paid' : null,
+            'expected' => str_starts_with($label, 'Earned') ? 'to_be_paid' : ($label === self::ELIGIBLE_LABEL ? 'eligible' : 'waiting'),
             default => null,
         };
     }

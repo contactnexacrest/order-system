@@ -45,7 +45,7 @@
 
   <?php if (!empty($access['orders'])): // D-261 ?>
   <h2>Latest orders</h2>
-  <table class="list"><tr><th>Order</th><th>Client</th><th>Stage</th><?php if (!empty($access['commission'])): ?><th>Commission</th><?php endif; ?></tr>
+  <table class="list"><tr><th>Order</th><th>Client</th><th>Stage</th><?php if (!empty($access['commission'])): ?><th>Your commission</th><?php endif; ?></tr>
     <?php foreach ($orders as $o): ?><tr><td><a href="/associate/orders/<?= (int) $o['id'] ?>"><?= htmlspecialchars((string) $o['order_reference']) ?></a></td><td><?= htmlspecialchars((string) $o['company_legal_name']) ?></td><td><?= htmlspecialchars((string) $o['stage']) ?></td><?php if (!empty($access['commission'])): ?><td><?php require __DIR__ . '/_commission_cell.php'; ?></td><?php endif; ?></tr><?php endforeach; ?>
     <?php if ($orders === []): ?><tr><td colspan="4" class="muted">No orders yet.</td></tr><?php endif; ?>
   </table>
