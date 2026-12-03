@@ -35,8 +35,8 @@ $__pct = static fn ($r): string => rtrim(rtrim(number_format((float) $r, 2), '0'
       <label>Agreement ends on<input type="date" name="agreement_ends_on" value="<?= $__v('agreement_ends_on') ?>"></label>
       <label>Signed agreement (PDF)<?= !empty($__a['agreement_file_id']) ? ' &middot; <a href="/associates/' . (int) $__a['id'] . '/agreement">copy on file</a>, choose a file only to replace it' : '' ?><input type="file" name="agreement_file" accept=".pdf,application/pdf"<?= !empty($__a['agreement_file_id']) ? '' : ' data-required-if="agreement_signed_on" data-required-if-message="Attach the signed agreement (PDF) with its signing date."' ?>></label>
     </div>
-    <fieldset><legend>Commission (on the FOB value of the goods of every order of the clients introduced — ₹5 lakh or more, the first order always — paid once the buyer has paid in full)</legend>
-      <p class="muted small">D-245: the rate comes from the commission level below — a fixed level, or the ladder. When commission is paid, GST and the registration period: <a href="/associates/ladder">Commission settings</a>.</p>
+    <fieldset><legend>Commission (a % of the FOB value of the goods on the orders of the clients introduced, paid once the buyer has paid in full — which orders earn it depends on how the commission is set below)</legend>
+      <p class="muted small">The rate comes from how the commission is set below — Option 2 (per-client rate card), Option 1 (the ladder) or a fixed level. When commission is paid, GST and the registration period: <a href="/associates/ladder">Commission settings</a>.</p>
       <label class="checkbox"><input type="checkbox" name="no_commission" value="1"<?= (int) ($__a['no_commission'] ?? 0) === 1 ? ' checked' : '' ?>> No commission for this associate (introductions only)</label>
     </fieldset>
     <?php // Owner decision D-245 (4 Nov 2026): a fixed commission level or the ladder (Admin → Pricing → Commission levels). Used for commission from phase P3. ?>
@@ -53,8 +53,8 @@ $__pct = static fn ($r): string => rtrim(rtrim(number_format((float) $r, 2), '0'
               <option value="ladder"<?= $__mode === 'ladder' ? ' selected' : '' ?>>Option 1 — standard ladder (moves up with counting orders)</option>
               <option value="fixed"<?= $__mode === 'fixed' ? ' selected' : '' ?>>Fixed % (one commission level, stays until it is changed on the associate's page)</option>
             </select></label>
-          <label>Level (for a fixed level)
-            <select name="commission_level_id" data-required-if="commission_mode=fixed" data-required-if-message="Choose the commission level.">
+          <label data-show-when="commission_mode=fixed">Commission level *
+            <select name="commission_level_id" data-required-if="commission_mode=fixed" data-required-if-message="Choose the commission level for the fixed %.">
               <option value="">Choose…</option>
               <?php foreach ($commissionLevels as $__l): if ((int) $__l['is_active'] !== 1 && (string) $__l['id'] !== $__lid) { continue; } ?>
                 <option value="<?= (int) $__l['id'] ?>"<?= (string) $__l['id'] === $__lid ? ' selected' : '' ?>><?= htmlspecialchars($__l['name'] . ' — ' . \App\Services\PricingService::levelLabel($__l)) ?><?= (int) $__l['is_active'] === 1 ? '' : ' (inactive)' ?></option>
@@ -63,7 +63,7 @@ $__pct = static fn ($r): string => rtrim(rtrim(number_format((float) $r, 2), '0'
         </div>
         <p class="muted small">Commission is built into this associate's price. A change applies to new quotes only. <a href="/pricing/commission-levels">Commission levels and ladder</a></p>
       <?php else: ?>
-        <p class="muted small">Set by the MD / ED: <?= $__mode === 'fixed' ? 'fixed level' : 'ladder' ?>.</p>
+        <p class="muted small">Set by the MD / ED: <?= $__mode === 'fixed' ? 'fixed level' : ($__mode === 'rate_card' ? 'Option 2 — per-client rate card' : 'Option 1 — the ladder') ?>.</p>
       <?php endif; ?>
     </fieldset>
     <label>Notes<input type="text" name="notes" maxlength="500" value="<?= $__v('notes') ?>" placeholder="Optional notes"></label>

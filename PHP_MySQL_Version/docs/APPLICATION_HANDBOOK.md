@@ -3215,6 +3215,14 @@ Quotation's printed validity. Tests: `ProspectD394Test` /
     suppliers and logistics partners (D-294, §6.4b).
   - **KYC** checklist must be complete before any commission is paid
     (D-252); Aadhaar last 4 digits only (D-251).
+  - **Documents offered by country (owner 4 Dec 2026):** the upload list
+    (portal and staff page) leaves out the Indian papers — PAN, Aadhaar,
+    GST, Form 16A — for an associate based abroad, and the non-resident
+    papers — tax residency, Form 10F, No-PE, Form 15CA / 15CB — for one
+    based in India (`AssociateDocumentRepository::uploadKinds`); the portal
+    refuses a kind not on his list. The reference placeholder is neutral
+    ("The number on the document, e.g. Z1234567"). On the Add-associate
+    form the commission level is asked only when "Fixed %" is chosen.
   - **KYC (D-290, 11 Nov 2026):** the ID document's type is chosen
     (Passport / National ID card / Residence permit / Driving licence,
     `associate_documents.id_doc_type`) and its number is 5–30 letters,

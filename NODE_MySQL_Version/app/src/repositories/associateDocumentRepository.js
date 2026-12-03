@@ -14,6 +14,17 @@ const KINDS = {
 const STAFF_ONLY_KINDS = ['video_kyc'];
 const ASSOCIATE_KINDS = ['pan', 'aadhaar', 'identity', 'bank_proof', 'agreement', 'address', 'gst', 'company', 'tax_residency', 'form_10f', 'no_pe', 'invoice', 'other'];
 
+/** Owner 4 Dec 2026: kinds only for an associate based in India, and only for one based abroad. */
+const INDIA_ONLY_KINDS = ['pan', 'aadhaar', 'gst', 'form_16a'];
+const ABROAD_ONLY_KINDS = ['tax_residency', 'form_10f', 'no_pe', 'form_15ca', 'form_15cb'];
+
+/** The kinds offered for upload (port of AssociateDocumentRepository::uploadKinds). */
+function uploadKinds(basedIn, staff = false) {
+  const kinds = staff ? Object.keys(KINDS) : ASSOCIATE_KINDS.filter((k) => k !== 'invoice');
+  const drop = basedIn === 'abroad' ? INDIA_ONLY_KINDS : (basedIn === 'india' ? ABROAD_ONLY_KINDS : []);
+  return kinds.filter((k) => !drop.includes(k));
+}
+
 /** idDocType — D-290: the ID document's type (kind 'identity'). */
 async function add(associateId, kind, fileId, payoutId, reference, byAssociate, userId, idDocType = null) {
   const r = await db.execute(
@@ -42,4 +53,4 @@ async function invoiceForPayout(payoutId) {
   return db.queryOne("SELECT * FROM associate_documents WHERE payout_id = :p AND kind = 'invoice' ORDER BY id DESC LIMIT 1", { p: payoutId });
 }
 
-module.exports = { KINDS, ASSOCIATE_KINDS, STAFF_ONLY_KINDS, add, forAssociate, find, invoiceForPayout };
+module.exports = { KINDS, ASSOCIATE_KINDS, STAFF_ONLY_KINDS, INDIA_ONLY_KINDS, ABROAD_ONLY_KINDS, uploadKinds, add, forAssociate, find, invoiceForPayout };
