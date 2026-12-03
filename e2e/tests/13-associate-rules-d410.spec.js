@@ -134,10 +134,12 @@ test.describe.serial('D-410: associate rules, client-price choice and payment ad
     await page.waitForURL(/\/associate$/);
     await page.goto('/associate/orders');
     const legend = page.locator('[data-badge-legend]');
-    await expect(legend.locator('.badge-notyet')).toContainText('Not earned yet — buyer still paying');
-    await expect(legend.locator('.badge-tobepaid')).toContainText('To be paid');
+    // D-453 (3 Dec 2026): the stages, the same words as the agreement.
+    await expect(legend.locator('.badge-inactive')).toContainText("Waiting for the buyer's advance");
+    await expect(legend.locator('.badge-notyet')).toContainText("Eligible — waiting for the buyer's full payment");
+    await expect(legend.locator('.badge-tobepaid')).toContainText('Earned — to be paid on [date]');
     await expect(legend.locator('.badge-active')).toContainText('Paid');
-    await expect(page.locator('[data-orders-intro]')).toContainText('every order of the clients you introduced');
+    await expect(page.locator('[data-orders-intro]')).toContainText('It is earned, and paid, only when the buyer has paid the order in full');
     await page.goto('/associate/profile');
     await expect(page.locator('[data-associate-no]')).toContainText(`A${String(associateId).padStart(4, '0')}`);
     await page.goto('/associate/commission');
