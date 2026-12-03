@@ -30,7 +30,8 @@ final class OrderFreightRepository
         )->execute([
             'order_id'          => $orderId,
             'rate'              => $data['confirmed_freight_rate'] ?: null,
-            'insurance'         => $data['insurance_amount'] ?: null,
+            // QA R11-N17 / R10-N02: a typed 0 is kept as 0 ("0" is falsy in PHP, so ?: would store it empty).
+            'insurance'         => isset($data['insurance_amount']) && trim((string) $data['insurance_amount']) !== '' ? $data['insurance_amount'] : null,
             'forwarder_name'    => $data['freight_forwarder_name'] ?? null,
             'forwarder_contact' => $data['freight_forwarder_contact'] ?? null,
             'forwarder_partner_id' => $data['freight_forwarder_partner_id'] ?? null,

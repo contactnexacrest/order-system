@@ -246,8 +246,8 @@ describe('D-245 worked examples (P6)', () => {
       incentive: 102851.5, incentive_state: 'estimated', after: 582825.18 });
 
     expect(await incentiveService.lockIfReady(orderId, admin)).toBeNull();
-    // QA R11 (D-440): the per-role split below still shows the figures before D-440 — recompute them at the next test run.
-    expect(await payouts(orderId)).toEqual({ accounts: 10908.41, associate: 121050.52, export: 8181.3, logistics: 16362.61, manager: 10908.41, marketing: 16362.61, sales: 40906.54 });
+    // QA R11 (D-440): the split of ₹1,02,851.50 over the roles (from the test run of 3 Dec 2026).
+    expect(await payouts(orderId)).toEqual({ accounts: 10826.48, associate: 121050.52, export: 8119.85, logistics: 16239.71, manager: 10826.47, marketing: 16239.71, sales: 40599.28 });
     const assoc = await db.queryOne("SELECT * FROM incentive_payouts WHERE order_id = :o AND payee_kind = 'associate'", { o: orderId });
     expect([String(assoc.due_on).slice(0, 10), String(assoc.payout_run_on).slice(0, 10)]).toEqual(['2026-11-24', '2026-12-05']);
     expect(await associateCommission.gstFor(assoc)).toBe(0); // no tax invoice yet

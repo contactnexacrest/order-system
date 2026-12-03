@@ -231,7 +231,7 @@ final class PricingSetupTest extends DbTestCase
         self::assertSame('A level called "Level 5" already exists.', $this->flash());
         $_POST = ['name' => 'Level 6', 'kind' => 'pct', 'value' => '60'];
         $this->render(fn () => (new PricingController())->addLevel([]));
-        self::assertStringContainsString('up to 50', $this->flash());
+        self::assertStringContainsString('up to 10', $this->flash()); // D-442: the highest commission % (was 50)
 
         // A level used by the ladder cannot be deleted, only deactivated.
         $level1 = (int) Database::connection()->query("SELECT id FROM commission_levels WHERE name = 'Level 1'")->fetchColumn();

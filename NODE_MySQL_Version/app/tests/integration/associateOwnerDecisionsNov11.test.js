@@ -273,7 +273,7 @@ describe('Associates — owner decisions 11 Nov 2026 (D-290 … D-294)', () => {
     expect([s.associate_payout_day, s.associate_payout_holiday_rule, s.associate_code_changes_per_year, s.associate_upgrade_after_orders]).toEqual(['20', 'after', '4', '5']);
     expect((await db.queryOne("SELECT reason FROM audit_log WHERE action_type = 'ASSOCIATE_SETTING_CHANGED' AND field_name = 'associate_payout_day' ORDER BY id DESC LIMIT 1")).reason).toBe('Finance pays vendors on the 20th.');
     expect((await post(md, '/associates/ladder', '/associates/ladder', { ...fields, associate_bank_wait_change_days: '91' })).message).toBe('Enter TDS as 0–30 % and each bank waiting time as 0–90 days.');
-    for (const [k, v] of Object.entries({ associate_payout_day: 'last', associate_payout_holiday_rule: 'before', associate_code_changes_per_year: '3', associate_upgrade_after_orders: '3' })) {
+    for (const [k, v] of Object.entries({ associate_payout_day: 'last', associate_payout_holiday_rule: 'before', associate_code_changes_per_year: '3', associate_upgrade_after_orders: '3', associate_payout_cutoff_day: '20' })) { // + the seeded cut-off day (the save above set 15)
       await incentiveRepository.setSetting(k, v, mdId);
     }
   });

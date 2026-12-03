@@ -217,7 +217,7 @@ describe('Pricing setup (D-245, P1)', () => {
     expect(await post(agent, from, '/pricing/commission-levels', { name: 'Level 5', kind: 'pct', value: '9' })).toBe('Level "Level 5" added.');
     const id = Number((await db.queryOne("SELECT id FROM commission_levels WHERE name = 'Level 5'")).id);
     expect(await post(agent, from, '/pricing/commission-levels', { name: 'Level 5', kind: 'pct', value: '3' })).toBe('A level called "Level 5" already exists.');
-    expect(await post(agent, from, '/pricing/commission-levels', { name: 'Level 6', kind: 'pct', value: '60' })).toContain('up to 50');
+    expect(await post(agent, from, '/pricing/commission-levels', { name: 'Level 6', kind: 'pct', value: '60' })).toContain('up to 10'); // D-442: the highest commission % (was 50)
 
     const level1 = Number((await db.queryOne("SELECT id FROM commission_levels WHERE name = 'Level 1'")).id);
     expect(await post(agent, from, `/pricing/commission-levels/${level1}/delete`, {})).toContain('is in use');
