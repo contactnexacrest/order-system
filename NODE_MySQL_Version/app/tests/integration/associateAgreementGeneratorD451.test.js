@@ -66,7 +66,7 @@ describe('Associate agreement generator (D-451)', () => {
     const a = await associate('rate_card', false);
     const r = await fill.build(a, 'agreement', 'wet');
     const all = (r.missing || []).join(' | ');
-    expect(all).toContain("The brand's website — Settings › Brands");
+    expect(all).not.toContain('website'); // the brand website is optional (owner 4 Dec 2026)
     expect(all).toContain("The associate's address");
     expect(all).toContain("The associate's ID proof");
     // The seeded placeholder CIN is refused too.
@@ -91,7 +91,23 @@ describe('Associate agreement generator (D-451)', () => {
     expect(t).toContain("NexaCrest signs by its authorised signatory's ink signature and affixes its company seal.");
     for (const never of ['Highest Commission Rate', 'Minimum Order Value', 'Example (for illustration only)', 'Counting Order', 'rc_max']) expect(t).not.toContain(never);
     expect(await media(r.buffer)).toHaveLength(1); // wet ink: only the logo — no seal or signature image in the file at all
+    // Owner 4 Dec 2026 (confirmed twice): no template instructions or red "*" marks; values in normal weight.
+    for (const never of ['Yellow fields', 'Fields marked', 'are mandatory']) expect(t).not.toContain(never);
+    const xml = await (await JSZip.loadAsync(r.buffer)).file('word/document.xml').async('string');
+    expect(xml).not.toContain('C0392B');
+    expect(xml).toMatch(/<w:r><w:rPr><w:rFonts[^>]*\/><w:sz w:val="18"\/><w:szCs w:val="18"\/><w:color w:val="000000"\/><\/w:rPr><w:t xml:space="preserve">Demo residence/); // the address is not bold
     expect(await text(r.buffer, 'word/footer1.xml')).toMatch(/ST[0-9A-F]{6}\/ASA\/\d{4}\/001/);
+  });
+
+  test('without a brand website the header line ends after the brand line', async () => {
+    const a = await associate('rate_card');
+    await db.execute('UPDATE associate_brands SET website = NULL WHERE id = :b', { b: Number(a.brand_id) });
+    brands.reset();
+    const r = await fill.build(a, 'agreement', 'wet');
+    expect(r.buffer).toBeTruthy();
+    const t = await text(r.buffer);
+    expect(t).toContain('a division of NexaCrest International Private Limited');
+    expect(t).not.toContain('Private Limited · ');
   });
 
   test('Option 1 with images fills his ladder and terms; the PDF says the same', async () => {
