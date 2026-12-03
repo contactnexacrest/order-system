@@ -3521,6 +3521,6 @@ SELECT r.id, 'destination_markets', 'all' FROM roles r
    AND NOT EXISTS (SELECT 1 FROM role_report_access x WHERE x.role_id = r.id AND x.report_key = 'destination_markets');
 -- D-451 (3 Dec 2026): printed on associate agreements. Enter the real CIN in Admin › Settings on the live site.
 INSERT INTO company_settings (setting_key, setting_value, value_type, category, description, is_sensitive)
-  SELECT * FROM (SELECT 'cin' AS k, 'U00000KA0000PTC000000' AS v, 'string' AS t, 'company' AS c, 'Corporate Identity Number (CIN), printed on associate agreements (D-451).' AS d, 0 AS s
-    UNION ALL SELECT 'agreement_place', 'Bengaluru, Karnataka, India', 'string', 'company', 'Place of signing printed on associate agreements (D-451).', 0) AS x
+  SELECT * FROM (SELECT 'cin' AS k, 'U00000KA0000PTC000000' AS v, 'string' AS t, 'company' AS c, 'Corporate Identity Number (CIN), printed on associate agreements.' AS d, 0 AS s
+    UNION ALL SELECT 'agreement_place', 'Bengaluru, Karnataka, India', 'string', 'company', 'Place of signing printed on associate agreements.', 0) AS x
   WHERE NOT EXISTS (SELECT 1 FROM company_settings cs WHERE cs.setting_key = x.k);

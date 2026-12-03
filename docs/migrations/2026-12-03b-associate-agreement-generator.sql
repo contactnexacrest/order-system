@@ -28,8 +28,8 @@ CREATE TABLE IF NOT EXISTS associate_agreement_documents (
   CONSTRAINT fk_agreement_docs_user FOREIGN KEY (generated_by) REFERENCES users(id)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
 INSERT INTO company_settings (setting_key, setting_value, value_type, category, description, is_sensitive)
-  SELECT * FROM (SELECT 'cin' AS k, 'U00000KA0000PTC000000' AS v, 'string' AS t, 'company' AS c, 'Corporate Identity Number (CIN), printed on associate agreements (D-451).' AS d, 0 AS s
-    UNION ALL SELECT 'agreement_place', 'Bengaluru, Karnataka, India', 'string', 'company', 'Place of signing printed on associate agreements (D-451).', 0) AS x
+  SELECT * FROM (SELECT 'cin' AS k, 'U00000KA0000PTC000000' AS v, 'string' AS t, 'company' AS c, 'Corporate Identity Number (CIN), printed on associate agreements.' AS d, 0 AS s
+    UNION ALL SELECT 'agreement_place', 'Bengaluru, Karnataka, India', 'string', 'company', 'Place of signing printed on associate agreements.', 0) AS x
   WHERE NOT EXISTS (SELECT 1 FROM company_settings cs WHERE cs.setting_key = x.k);
 INSERT INTO reference_library_documents (title, file_path, file_original_name, file_mime_type)
   SELECT * FROM (

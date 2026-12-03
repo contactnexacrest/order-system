@@ -31,8 +31,16 @@ final class DevServerBannerTest extends TestCase
 
     public function testIsDevServerDefaultsToFalse(): void
     {
+        $was = getenv('DEV_SERVER');
         unset($_ENV['DEV_SERVER']);
-        self::assertFalse(Env::isDevServer());
+        putenv('DEV_SERVER'); // a developer .env may set it for the whole process
+        try {
+            self::assertFalse(Env::isDevServer());
+        } finally {
+            if ($was !== false) {
+                putenv('DEV_SERVER=' . $was);
+            }
+        }
     }
 
     public function testIsDevServerIsTrueWhenEnvVarSet(): void
