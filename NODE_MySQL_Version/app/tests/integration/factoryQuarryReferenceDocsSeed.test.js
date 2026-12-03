@@ -63,6 +63,6 @@ describe('Factory/Quarry reference documents seed', () => {
       checked += 1;
     }
 
-    expect(checked).toBe(11); // D-445: + the Associate Agreement Addendum
+    expect(checked).toBe(15); // D-445: + the Associate Agreement Addendum; D-451: + the Option 2 and wet-ink templates
   });
 });
