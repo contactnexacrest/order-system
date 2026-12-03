@@ -214,6 +214,10 @@ describe('Associate commission period and no business totals (D-263)', () => {
   it('the setting is validated, MD-gated and audit-logged', async () => {
     const md = await user('Managing Director');
     const ed = await user('Executive Director');
+    // Test run 3 Dec 2026: start from the seeded payment run (last day, cut-off the 20th), not what an earlier file left.
+    for (const [k, v] of Object.entries({ associate_payout_run: 'monthly', associate_payout_day: 'last', associate_payout_cutoff_day: '20', associate_payout_holiday_rule: 'before' })) {
+      await incentiveRepository.setSetting(k, v, null);
+    }
     const set = await associateCommission.settings();
     const fields = {
       associate_tds_pct: '2', associate_bank_wait_days: '2', associate_commission_due_days: String(set.due_days), associate_payout_run: set.run,
