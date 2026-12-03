@@ -7069,3 +7069,49 @@ CREATE TABLE job_runs (
   last_ok_at        DATETIME NULL,
   updated_at        TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
+
+-- 2026-12-03a — Associate commission Option 2, per-client rate card (D-450 / D-454): commission_mode 'rate_card',
+-- associates.ended_for_cause_on, associate_agreement_periods, associate_client_rates.
+ALTER TABLE associates MODIFY COLUMN commission_mode ENUM('fixed','ladder','own_ladder','rate_card') NOT NULL DEFAULT 'ladder';
+ALTER TABLE associates ADD COLUMN ended_for_cause_on DATE NULL;
+CREATE TABLE IF NOT EXISTS associate_agreement_periods (
+  id              BIGINT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
+  associate_id    BIGINT UNSIGNED NOT NULL,
+  period_no       INT NOT NULL,
+  starts_on       DATE NOT NULL,
+  ends_on         DATE NOT NULL,
+  first_pct       DECIMAL(7,4) NOT NULL,
+  repeat_pct      DECIMAL(7,4) NOT NULL,
+  earning_months  INT NOT NULL,
+  source          VARCHAR(20) NOT NULL DEFAULT 'set',    -- set (by a person) / auto (renewed automatically, D-454)
+  reason          VARCHAR(300) NULL,
+  set_by          BIGINT UNSIGNED NULL,
+  reminded_at     DATETIME NULL,                          -- the one-month reminder was sent (D-454)
+  renewed_notice_at DATETIME NULL,                        -- the "renewed" notice was sent (D-454)
+  created_at      TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  UNIQUE KEY uq_associate_period (associate_id, period_no),
+  KEY idx_associate_period_dates (associate_id, starts_on),
+  CONSTRAINT fk_agreement_period_associate FOREIGN KEY (associate_id) REFERENCES associates(id),
+  CONSTRAINT fk_agreement_period_user FOREIGN KEY (set_by) REFERENCES users(id)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
+CREATE TABLE IF NOT EXISTS associate_client_rates (
+  client_id       BIGINT UNSIGNED NOT NULL PRIMARY KEY,
+  associate_id    BIGINT UNSIGNED NOT NULL,
+  period_id       BIGINT UNSIGNED NULL,
+  first_pct       DECIMAL(7,4) NOT NULL,
+  repeat_pct      DECIMAL(7,4) NOT NULL,
+  earning_months  INT NOT NULL,
+  first_order_id  BIGINT UNSIGNED NULL,
+  first_order_on  DATE NULL,
+  earns_until     DATE NULL,                              -- first order + earning months (or as changed by the MD / ED)
+  status          VARCHAR(10) NOT NULL DEFAULT 'active',  -- active / removed
+  reason          VARCHAR(300) NULL,                      -- why it was changed or removed (shown to the associate)
+  changed_by      BIGINT UNSIGNED NULL,
+  changed_at      DATETIME NULL,
+  created_at      TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  KEY idx_client_rates_associate (associate_id),
+  CONSTRAINT fk_client_rates_client FOREIGN KEY (client_id) REFERENCES clients(id),
+  CONSTRAINT fk_client_rates_associate FOREIGN KEY (associate_id) REFERENCES associates(id),
+  CONSTRAINT fk_client_rates_period FOREIGN KEY (period_id) REFERENCES associate_agreement_periods(id),
+  CONSTRAINT fk_client_rates_user FOREIGN KEY (changed_by) REFERENCES users(id)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;

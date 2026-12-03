@@ -17,6 +17,10 @@ $__show = static function (string $key, string $value): string {
         'min_order_inr' => '₹' . MoneyFormat::indian((float) $value, 0),
         'group_days' => $value . ' days',
         'price_rule' => AssociateRules::PRICE_RULES[$value] ?? $value,
+        'default_mode' => \App\Services\AssociateRateCard::MODES[$value] ?? $value,
+        'rc_first_pct', 'rc_repeat_pct' => rtrim(rtrim(number_format((float) $value, 2, '.', ''), '0'), '.') . ' %',
+        'rc_earning_months', 'rc_agreement_months' => $value . ' months',
+        'rc_min_order_inr' => (float) $value > 0 ? '₹' . MoneyFormat::indian((float) $value, 0) : 'none',
         'price_fixed_pct' => rtrim(rtrim(number_format((float) $value, 2, '.', ''), '0'), '.') . ' %',
         'price_requests_per_day' => $value . ' a day',
         'price_valid_days' => $value . ' days',
@@ -73,10 +77,10 @@ for ($i = 0; $i < 2; $i++) {
             <?php elseif ($kind === 'choice'): ?>
               <select name="<?= $key ?>" aria-label="<?= View::e($label) ?>">
                 <option value="">— follow company —</option>
-                <?php foreach (AssociateRules::PRICE_RULES as $k => $l): ?><option value="<?= $k ?>"<?= $own === $k ? ' selected' : '' ?>><?= View::e($l) ?></option><?php endforeach; ?>
+                <?php foreach (AssociateBrands::choices($key) as $k => $l): ?><option value="<?= $k ?>"<?= $own === $k ? ' selected' : '' ?>><?= View::e($l) ?></option><?php endforeach; ?>
               </select>
             <?php else: ?>
-              <input type="number" name="<?= $key ?>" min="<?= $min ?>" max="<?= $max ?>" step="<?= $kind === 'int' ? '1' : '0.01' ?>" value="<?= View::e((string) ($own ?? '')) ?>" placeholder="empty = company" aria-label="<?= View::e($label) ?>">
+              <input type="number" name="<?= $key ?>" min="<?= $min ?>" max="<?= $kind === 'rc_pct' ? \App\Services\AssociateRateCard::maxPct() : $max ?>" step="<?= $kind === 'int' ? '1' : '0.01' ?>" value="<?= View::e((string) ($own ?? '')) ?>" placeholder="empty = company" aria-label="<?= View::e($label) ?>">
             <?php endif; ?>
           </td>
           <td><?= $own !== null ? '<span class="badge badge-notyet">Own value</span>' : '<span class="badge badge-active">Company</span>' ?></td>

@@ -186,7 +186,7 @@ final class AssociateTopRate
         if (array_key_exists($key, self::$cache)) {
             return self::$cache[$key];
         }
-        if ($id === 0 || ($associate['commission_mode'] ?? 'ladder') === 'fixed') {
+        if ($id === 0 || !in_array($associate['commission_mode'] ?? 'ladder', ['ladder', 'own_ladder'], true)) { // D-450: not fixed % or Option 2
             return self::$cache[$key] = null;
         }
         $steps = self::steps($associate);

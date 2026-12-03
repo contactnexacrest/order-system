@@ -10,6 +10,34 @@ $__dis = $canPricing ? '' : ' disabled';
 <div class="card">
   <h1>Associates — commission settings</h1>
   <p class="muted">Commission is worked out on the final FOB value of the goods, line by line, at the commission level fixed on each order when its Proforma Invoice is issued, and only once the buyer has paid the order in full. The levels and the ladder are set in <a href="/pricing/commission-levels">Admin &rarr; Pricing &rarr; Commission levels</a>.</p>
+  <?php // D-450 (3 Dec 2026, mockup 1): the option new associates get, and Option 2's default rate card. Internal (D-452).
+    $__rc = \App\Repositories\IncentiveRepository::settings() + \App\Services\AssociateRateCard::DEFAULTS; $__rcDis = $canPricing ? '' : ' disabled'; ?>
+  <form method="post" action="/associates/rate-card-settings" id="rate-card" data-rate-card-settings>
+    <?= Csrf::field() ?>
+    <fieldset><legend>Commission option for new associates <?= $canPricing ? '' : '<small class="muted">(the MD, the ED and people with "Manage associate rules" change these)</small>' ?></legend>
+      <?php foreach (\App\Services\AssociateRateCard::MODES as $__k => $__l): ?>
+        <label class="checkbox-label"><input type="radio" name="associate_default_mode" value="<?= $__k ?>" required<?= (string) $__rc['associate_default_mode'] === $__k ? ' checked' : '' ?><?= $__rcDis ?>> <b><?= htmlspecialchars($__l) ?></b><?= $__k === 'rate_card' ? ' (default)' : '' ?>
+          <span class="help-line"><?= $__k === 'rate_card'
+            ? "The associate earns one % on a client's first order and another % on that client's repeat orders, for a set number of months from the first order. Each agreement can have its own rates; a client always keeps the rates of the agreement under which the associate brought him in."
+            : '2% → 5% → 7% → 10% by counting orders (D-410 / D-442). Commission only while the agreement is active.' ?></span></label>
+      <?php endforeach; ?>
+    </fieldset>
+    <fieldset><legend>Option 2 — default rate card</legend>
+      <div class="field-grid">
+        <label>Commission on a client's first order (%) *<input type="number" name="rc_first_pct" required min="0" max="<?= htmlspecialchars((string) (float) $__rc['rc_max_pct']) ?>" step="0.01" value="<?= htmlspecialchars((string) $__rc['rc_first_pct']) ?>" placeholder="e.g. 3"<?= $__rcDis ?>><span class="help-line">e.g. 3. You can enter 0 to <?= htmlspecialchars(\App\Services\AssociateRateCard::pct((float) $__rc['rc_max_pct'])) ?> (the highest % allowed).</span></label>
+        <label>Commission on a client's repeat orders (%) *<input type="number" name="rc_repeat_pct" required min="0" max="<?= htmlspecialchars((string) (float) $__rc['rc_max_pct']) ?>" step="0.01" value="<?= htmlspecialchars((string) $__rc['rc_repeat_pct']) ?>" placeholder="e.g. 2"<?= $__rcDis ?>><span class="help-line">e.g. 2. You can enter 0 to <?= htmlspecialchars(\App\Services\AssociateRateCard::pct((float) $__rc['rc_max_pct'])) ?> (the highest % allowed).</span></label>
+        <label>How long a client earns commission (months) *<input type="number" name="rc_earning_months" required min="1" max="120" step="1" value="<?= (int) $__rc['rc_earning_months'] ?>" placeholder="e.g. 36"<?= $__rcDis ?>><span class="help-line">Counted from the client's first order. e.g. 36 = 3 years. You can enter 1 to 120 months (10 years).</span></label>
+        <label>Length of one agreement (months) *<input type="number" name="rc_agreement_months" required min="1" max="60" step="1" value="<?= (int) $__rc['rc_agreement_months'] ?>" placeholder="e.g. 12"<?= $__rcDis ?>><span class="help-line">e.g. 12 = 1 year. A renewed agreement may keep these rates or have new ones. You can enter 1 to 60 months (5 years).</span></label>
+        <label>Highest commission % allowed <small class="muted">(MD only)</small> *<input type="number" name="rc_max_pct" required min="0.01" max="50" step="0.01" value="<?= htmlspecialchars((string) $__rc['rc_max_pct']) ?>" placeholder="e.g. 5"<?= ($canMd && $canPricing) ? '' : ' disabled' ?>><span class="help-line">No rate above this can be saved. 5 matches the 5 % already in the client's price, so commission never comes out of our margin. Never shown to associates.</span></label>
+        <label>Minimum order value for Option 2 (₹, 0 = none) *<input type="number" name="rc_min_order_inr" required min="0" step="1" value="<?= (int) $__rc['rc_min_order_inr'] ?>" placeholder="e.g. 0"<?= $__rcDis ?>><span class="help-line">0 = every order of the client earns within his months (D-450). Never shown to associates.</span></label>
+        <label class="full">Reason for the change (10–300 characters) *<input type="text" name="reason" minlength="10" maxlength="300" placeholder="e.g. New default agreed by the MD for 2027"<?= $__rcDis ?>></label>
+      </div>
+      <p class="note" data-rate-card-end-note>If the agreement simply ends (not renewed), his clients still earn commission until their months run out. If we end the agreement for fraud or a breach, all commission stops at once.</p>
+      <?php if ($canPricing): ?><div class="btn-row"><button type="submit">Save Option 2 defaults</button></div><?php endif; ?>
+    </fieldset>
+  </form>
+  <hr>
+  <h2>Option 1 — ladder, and settings for both options</h2>
   <form method="post" action="/associates/ladder">
     <?= Csrf::field() ?>
     <fieldset><legend>When commission is paid <?= $canPricing ? '' : '<small class="muted">(the MD, the ED and people with "Manage associate rules" change these)</small>' ?></legend>

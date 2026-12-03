@@ -299,6 +299,10 @@ final class AssociateCommission
      */
     public static function levelForAssociate(array $associate, ?int $excludeOrderId, ?float $orderInRangeInr = null): array
     {
+        // D-450 (3 Dec 2026): Option 2 — the client's first-order or repeat %, from the rate card he was registered under.
+        if (AssociateRateCard::isRateCard($associate)) {
+            return [AssociateRateCard::levelFor($associate, $excludeOrderId), null];
+        }
         if (($associate['commission_mode'] ?? 'ladder') === 'fixed') {
             return [!empty($associate['commission_level_id']) ? PricingRepository::findLevel((int) $associate['commission_level_id']) : null, null];
         }
@@ -327,7 +331,7 @@ final class AssociateCommission
     }
 
     /** D-291: the commission rules an associate can have (the MD sets it; the standard ladder is the default). */
-    public const RULE_LABELS = ['ladder' => 'Standard ladder', 'own_ladder' => 'Own ladder', 'fixed' => 'Fixed %'];
+    public const RULE_LABELS = ['rate_card' => 'Option 2 — per-client rate card', 'ladder' => 'Standard ladder', 'own_ladder' => 'Own ladder', 'fixed' => 'Fixed %']; // D-450: Option 2 added
 
     /** D-291: the ladder an associate follows — their own ladder when that is their rule (and it has steps), else the standard ladder. */
     public static function ladderFor(array $associate): array
@@ -378,7 +382,7 @@ final class AssociateCommission
             'changed_at' => $a['commission_rule_changed_at'] ?? null, 'reason' => $a['commission_rule_reason'] ?? null,
             'changed_by' => !empty($a['commission_rule_changed_by']) ? (\App\Repositories\UserRepository::findById((int) $a['commission_rule_changed_by'])['name'] ?? null) : null,
             'own_on_file' => $mode === 'own_ladder' && PricingRepository::ownLadder((int) $a['id']) !== []];
-        if ($mode === 'fixed') {
+        if ($mode === 'fixed' || $mode === 'rate_card') { // D-450: Option 2 has no ladder steps
             return $out;
         }
         $position = $out['count'] + 1;
@@ -464,9 +468,12 @@ final class AssociateCommission
                     associate_level_fixed_at = NOW(), associate_rate_pct = :r, associate_rate_source = :s, associate_included_pct = :inc
               WHERE id = :id AND associate_level_fixed_at IS NULL'
         )->execute(['a' => $a['id'], 'l' => $level['id'], 'n' => $level['name'], 'k' => $level['kind'], 'v' => $level['value'],
-            'r' => $level['kind'] === 'pct' ? $level['value'] : null, 's' => ($a['commission_mode'] ?? 'ladder') === 'fixed' ? 'fixed' : 'ladder',
+            'r' => $level['kind'] === 'pct' ? $level['value'] : null, 's' => AssociateRateCard::isRateCard($a) ? 'rate_card' : (($a['commission_mode'] ?? 'ladder') === 'fixed' ? 'fixed' : 'ladder'),
             // D-410: the % included in the client's price, fixed with the PI (the margin box and "paid from our margin" read it).
             'inc' => AssociateRules::includedPct($a, $level), 'id' => $orderId]);
+        if (AssociateRateCard::isRateCard($a)) {
+            AssociateRateCard::recordAtPi($a, $order, date('Y-m-d')); // D-450: the client's first order starts his earning period
+        }
         if ((int) $order['is_test_data'] !== 1 && (int) $order['is_sample_data'] !== 1) {
             // D-292: the associate is told only their %, never a level name.
             AssociateService::notify($a, 'order_created', "We have sent the proforma invoice for order {$order['order_reference']}. Your commission rate on this order is now final: " . self::rateLabel($level) . '.',

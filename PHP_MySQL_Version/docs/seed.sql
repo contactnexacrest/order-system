@@ -1994,7 +1994,11 @@ SELECT k, v FROM (
   UNION ALL SELECT 'associate_counting_threshold_inr', '1300000' UNION ALL SELECT 'associate_gst_pct', '18.00'
   UNION ALL SELECT 'associate_new_client_target', '4' UNION ALL SELECT 'associate_new_client_reminder_months', '3' UNION ALL SELECT 'associate_max_commission_pct', '10.00'
   -- Owner 4 Nov 2026: associate registration links last 7 days (D-253); a personal code may change 3 times a year (D-254).
-  UNION ALL SELECT 'associate_registration_link_days', '7' UNION ALL SELECT 'associate_code_changes_per_year', '3') d
+  UNION ALL SELECT 'associate_registration_link_days', '7' UNION ALL SELECT 'associate_code_changes_per_year', '3'
+  -- D-450 / D-454 (3 Dec 2026): new associates get Option 2 (per-client rate card): 3 % first order, 2 % repeat orders, for 36 months
+  -- from the client's first order; 12-month agreements renewing on the same rates; highest 5 %; no minimum order for Option 2.
+  UNION ALL SELECT 'associate_default_mode', 'rate_card' UNION ALL SELECT 'rc_first_pct', '3.00' UNION ALL SELECT 'rc_repeat_pct', '2.00'
+  UNION ALL SELECT 'rc_earning_months', '36' UNION ALL SELECT 'rc_agreement_months', '12' UNION ALL SELECT 'rc_max_pct', '5.00' UNION ALL SELECT 'rc_min_order_inr', '0') d
 WHERE NOT EXISTS (SELECT 1 FROM incentive_settings s WHERE s.setting_key = d.k);
 
 -- ---------------------------------------------------------------- staff permissions (AS-11)

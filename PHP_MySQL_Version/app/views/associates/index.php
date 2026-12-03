@@ -21,7 +21,7 @@
         <td><?= $a['based_in'] === 'india' ? 'India' : htmlspecialchars('Abroad' . ($a['country'] ? ' — ' . $a['country'] : '')) ?></td>
         <td><?= htmlspecialchars((string) ($a['personal_code'] ?? '—')) ?></td>
         <td><?= count($a['clients']) ?><?php foreach (array_slice($a['clients'], 0, 3) as $c): ?><br><small><a href="/clients/<?= (int) $c['id'] ?>"><?= htmlspecialchars((string) $c['company_legal_name']) ?></a></small><?php endforeach; ?></td>
-        <?php if ($canRules): ?><td><?= (int) $a['no_commission'] === 1 ? 'No commission' : (($a['commission_mode'] ?? 'ladder') === 'fixed' ? 'Fixed %: ' . htmlspecialchars((string) ($a['commission_level_name'] ?? '?')) : (($a['commission_mode'] ?? 'ladder') === 'own_ladder' ? 'Own ladder' : 'Standard ladder')) ?></td><?php endif; ?>
+        <?php if ($canRules): ?><td><?= (int) $a['no_commission'] === 1 ? 'No commission' : (($a['commission_mode'] ?? 'ladder') === 'fixed' ? 'Fixed %: ' . htmlspecialchars((string) ($a['commission_level_name'] ?? '?')) : (($a['commission_mode'] ?? 'ladder') === 'own_ladder' ? 'Own ladder' : (($a['commission_mode'] ?? 'ladder') === 'rate_card' ? 'Option 2 — per-client rate card' : 'Standard ladder'))) ?></td><?php endif; ?>
         <?php if ($canManage || $canBank): ?><td><?= $a['pending_bank'] > 0 ? '<span class="badge badge-pending">Change to check</span>' : '' ?><?= $a['awaiting_bank'] > 0 ? ' <span class="badge badge-inactive">Waiting for the associate to confirm</span>' : '' ?></td><?php endif; ?>
         <td><a class="btn-sm" href="/associates/<?= (int) $a['id'] ?>">Open</a></td>
       </tr>

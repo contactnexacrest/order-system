@@ -193,6 +193,14 @@ FROM (
          IF((SELECT COUNT(*) FROM information_schema.tables WHERE table_schema = DATABASE() AND table_name = 'role_report_access') = 1,
             'see the second table below', 'NEEDED')
   UNION ALL
+  SELECT '2026-12-03a',
+         'Associate commission Option 2 (per-client rate card): associate_agreement_periods, associate_client_rates, associates.ended_for_cause_on, rate_card mode, settings (D-450 / D-454)',
+         CASE (SELECT COUNT(*) FROM information_schema.tables WHERE table_schema = DATABASE() AND table_name IN ('associate_agreement_periods', 'associate_client_rates'))
+            + (SELECT COUNT(*) FROM information_schema.columns WHERE table_schema = DATABASE() AND table_name = 'associates' AND column_name = 'ended_for_cause_on')
+            + (SELECT COUNT(*) FROM information_schema.columns WHERE table_schema = DATABASE() AND table_name = 'associates' AND column_name = 'commission_mode' AND COLUMN_TYPE LIKE '%rate_card%')
+            + (SELECT COUNT(*) FROM incentive_settings WHERE setting_key IN ('associate_default_mode', 'rc_first_pct', 'rc_repeat_pct', 'rc_earning_months', 'rc_agreement_months', 'rc_max_pct', 'rc_min_order_inr'))
+              WHEN 11 THEN 'already done' WHEN 0 THEN 'NEEDED' ELSE 'PARTLY done - run it again' END
+  UNION ALL
   SELECT '2026-12-02i',
          'order_cost_entries.description widened to TEXT (QA R11-N06: long associate commission descriptions)',
          IF((SELECT DATA_TYPE FROM information_schema.columns WHERE table_schema = DATABASE() AND table_name = 'order_cost_entries' AND column_name = 'description') = 'text',

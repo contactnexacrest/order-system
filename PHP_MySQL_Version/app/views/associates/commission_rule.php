@@ -18,7 +18,7 @@ use App\Services\PricingService;
     <fieldset><legend>Rule *</legend>
       <?php foreach (AssociateCommission::RULE_LABELS as $__k => $__l): ?>
         <label class="checkbox-label"><input type="radio" name="rule" value="<?= $__k ?>" required<?= $chosen === $__k ? ' checked' : '' ?>> <?= htmlspecialchars($__l) ?>
-          <small class="muted"><?= ['ladder' => '— the default for every associate', 'own_ladder' => '— a copy of the standard ladder, changed for this associate; it overrides the standard ladder', 'fixed' => '— the same % on every order'][$__k] ?></small></label>
+          <small class="muted"><?= ['rate_card' => '— a % on each client\'s first order and another on his repeat orders, for the months set; the rates are on the associate\'s page (D-450)', 'ladder' => '— Option 1: moves up with counting orders', 'own_ladder' => '— a copy of the standard ladder, changed for this associate; it overrides the standard ladder', 'fixed' => '— the same % on every order'][$__k] ?></small></label>
       <?php endforeach; ?>
     </fieldset>
 

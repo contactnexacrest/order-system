@@ -153,6 +153,11 @@ final class AssociateService
         $lockUntil = date('Y-m-d', strtotime('+' . self::protectionMonths() . ' months'));
         Database::connection()->prepare('UPDATE clients SET associate_id = :a, associate_registered_on = :d, associate_locked_until = :l, associate_source = :s, associate_invitation_id = :i WHERE id = :id')
             ->execute(['a' => $associateId, 'd' => $registeredOn ?? date('Y-m-d'), 'l' => $lockUntil, 's' => $source, 'i' => $invitationId, 'id' => $clientId]);
+        // D-450: an Option 2 associate's client gets the rate card in force on his registration day (it never changes after).
+        $a = AssociateRepository::find($associateId);
+        if (AssociateRateCard::isRateCard($a)) {
+            AssociateRateCard::stampClient($clientId, $a, $registeredOn ?? date('Y-m-d'));
+        }
     }
 
     /**
@@ -188,7 +193,7 @@ final class AssociateService
         [$level] = (int) ($a['no_commission'] ?? 0) === 1 ? [null] : AssociateCommission::levelForAssociate($a, $orderId);
         Database::connection()->prepare('UPDATE orders SET associate_id = :a, associate_rate_pct = :r, associate_rate_source = :s WHERE id = :id')
             ->execute(['a' => $a['id'], 'r' => $level !== null && $level['kind'] === 'pct' ? $level['value'] : null,
-                's' => $level === null ? 'none' : (($a['commission_mode'] ?? 'ladder') === 'fixed' ? 'fixed' : 'ladder'), 'id' => $orderId]);
+                's' => $level === null ? 'none' : (AssociateRateCard::isRateCard($a) ? 'rate_card' : (($a['commission_mode'] ?? 'ladder') === 'fixed' ? 'fixed' : 'ladder')), 'id' => $orderId]);
         if ((int) $o['is_test_data'] === 1 || (int) $o['is_sample_data'] === 1) {
             return;
         }
