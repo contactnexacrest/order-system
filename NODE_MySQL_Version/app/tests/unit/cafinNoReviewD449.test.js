@@ -14,6 +14,10 @@ describe('D-449: the CAFIN needs no document review', () => {
     expect(service).toContain('throw new Error(NO_REVIEW_MESSAGE);');
     expect(read('src/server.js')).toContain('NO_REVIEW_TYPES.includes(doc.document_type_code)) continue; // D-449');
     expect(read('views/orders/show.njk')).toContain("{% if d.document_type_code == 'CAFIN' %}{# D-449 #}");
+    // Test run 3 Dec 2026: its panel says "Internal — no review needed", never "Not sent for review".
+    expect(read('views/orders/show.njk')).toContain("{% set reviewState = 'internal' %}");
+    expect(read('views/orders/show.njk')).toContain('<span class="review-pill info">Internal — no review needed</span>');
+    expect(read('views/orders/show.njk')).toContain('<strong>No review needed.</strong> The CAFIN is an internal document');
     expect(read('src/repositories/documentReviewRepository.js').split("dtc.code <> 'CAFIN'").length - 1).toBe(2);
   });
 });
