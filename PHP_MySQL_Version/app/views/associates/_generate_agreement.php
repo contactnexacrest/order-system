@@ -17,7 +17,7 @@ $__mdEd = \App\Controllers\AssociateAdminController::isMdOrEd();
   <h2>Generate agreement</h2>
   <p class="muted small">Everything is filled in from the app: company details from Company Settings, the brand, the associate's profile and KYC, and his commission terms (Option <?= (int) $__pv['option'] ?>). Nothing is left to type except the signatures, date and place at signing.</p>
   <?php if ($__missing !== []): ?>
-    <div class="alert alert-error" data-agreement-missing><b>Not made — add these first:</b><ul><?php foreach ($__missing as $__m): ?><li><?= htmlspecialchars((string) $__m) ?></li><?php endforeach; ?></ul></div>
+    <div class="review-banner bad" data-agreement-missing><b>Not made — add these first:</b><ul><?php foreach ($__missing as $__m): ?><li><?= htmlspecialchars((string) $__m) ?></li><?php endforeach; ?></ul></div>
   <?php endif; ?>
   <form method="post" action="/associates/<?= $id ?>/agreement-generate">
     <?= Csrf::field() ?>

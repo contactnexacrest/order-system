@@ -83,12 +83,12 @@ final class AssociateAgreementGeneratorD451Test extends DbTestCase
         $r = AssociateAgreementFill::build($a, 'agreement', 'wet');
         self::assertArrayHasKey('missing', $r);
         $all = implode(' | ', $r['missing']);
-        self::assertStringContainsString("The brand's website — Admin › Brands", $all);
+        self::assertStringContainsString("The brand's website — Settings › Brands", $all);
         self::assertStringContainsString("The associate's address", $all);
         self::assertStringContainsString("The associate's ID proof", $all);
         // The seeded placeholder CIN is refused too.
         Database::connection()->exec("UPDATE company_settings SET setting_value = 'U00000KA0000PTC000000' WHERE setting_key = 'cin'");
-        self::assertStringContainsString('CIN — Admin › Settings › Company', implode(' | ', AssociateAgreementFill::build($a, 'agreement', 'wet')['missing'] ?? []));
+        self::assertStringContainsString('CIN — Settings › Company', implode(' | ', AssociateAgreementFill::build($a, 'agreement', 'wet')['missing'] ?? []));
     }
 
     public function testOption2WetInkEveryFieldFilledNoSealImageNoInternalSettings(): void

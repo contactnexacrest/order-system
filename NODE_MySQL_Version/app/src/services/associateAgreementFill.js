@@ -134,7 +134,7 @@ async function values(a, kind, input = {}, today = null) {
   const c = async (k) => String((await settingsRepo.companyValue(k)) || '').trim();
   const brand = await require('./associateBrands').forAssociate(a);
   const brandName = need(brand && brand.name, "The associate's brand — choose it on this page (Brand)");
-  const brandSite = need(brand && brand.website, `The brand's website — Admin › Brands › ${(brand && brand.name) || 'the brand'}`);
+  const brandSite = need(brand && brand.website, `The brand's website — Settings › Brands › ${(brand && brand.name) || 'the brand'}`);
   const existing = await existingNumber(Number(a.id));
   let number;
   let effective;
@@ -157,22 +157,22 @@ async function values(a, kind, input = {}, today = null) {
   const payDay = settings.run === 'weekly' ? `Every ${commission.WEEKDAYS[settings.day]}`
     : (settings.last_day ? 'Last day of each month' : `${commission.ordinal(Number(settings.day))} of each month`);
   const cutoff = settings.run === 'monthly' && settings.cutoff_day > 0 ? `${commission.ordinal(Number(settings.cutoff_day))} of the month` : 'None — paid in the next payout';
-  const md = need(await c('md_name'), "Managing Director's name — Admin › Settings › Company (md_name)");
-  const mdTitle = need(await c('md_title'), "Managing Director's title — Admin › Settings › Company (md_title)");
+  const md = need(await c('md_name'), "Managing Director's name — Settings › Company (md_name)");
+  const mdTitle = need(await c('md_title'), "Managing Director's title — Settings › Company (md_title)");
   const place = String(input.place || '').trim() !== '' ? String(input.place).trim() : await c('agreement_place');
   const texts = {
     '[SC/ASA/YYYY/NNN]': number,
-    '[Bengaluru, Karnataka, India]': need(place, 'Place of signing — type it in the form (default: Admin › Settings › Company, agreement_place)'),
+    '[Bengaluru, Karnataka, India]': need(place, 'Place of signing — type it in the form (default: Settings › Company, agreement_place)'),
     '[DD Month YYYY]': longDate(effective),
     '[Agreement dated]': dated !== '' ? longDate(dated) : '',
     '[StoneCrest International]': brandName,
     '[stonecrestinternational.com]': brandSite,
-    '[Registered office address]': need(await c('registered_office'), 'Registered office — Admin › Settings › Company'),
+    '[Registered office address]': need(await c('registered_office'), 'Registered office — Settings › Company'),
     '[Corporate office address]': (await c('corporate_office')) || (await c('registered_office')),
-    '[CIN]': need(require('./setupChecklist').isPlaceholder('cin', await c('cin')) ? '' : await c('cin'), 'CIN — Admin › Settings › Company (cin): enter the real CIN'),
-    '[GSTIN]': need(await c('gstin'), 'Company GSTIN — Admin › Settings › Company'),
-    '[notices e-mail address]': need(await c('email'), 'Company e-mail — Admin › Settings › Company'),
-    '[+91-0000000000]': need(await c('phone'), 'Company phone — Admin › Settings › Company'),
+    '[CIN]': need(require('./setupChecklist').isPlaceholder('cin', await c('cin')) ? '' : await c('cin'), 'CIN — Settings › Company (cin): enter the real CIN'),
+    '[GSTIN]': need(await c('gstin'), 'Company GSTIN — Settings › Company'),
+    '[notices e-mail address]': need(await c('email'), 'Company e-mail — Settings › Company'),
+    '[+91-0000000000]': need(await c('phone'), 'Company phone — Settings › Company'),
     '[Name — Designation]': `${md} — ${mdTitle}`,
     '[Managing Director]': md,
     '[Founder & Managing Director]': mdTitle,
