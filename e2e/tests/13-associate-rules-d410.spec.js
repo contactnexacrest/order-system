@@ -100,7 +100,7 @@ test.describe.serial('D-410: associate rules, client-price choice and payment ad
     await expect(page.locator('[data-step-rule]')).toContainText('once the order\'s advance has cleared');
     await days.fill('20');
     await page.getByRole('button', { name: 'Save' }).click();
-    await expect(page.locator('.alert-error')).toContainText('Give the reason for changing the minimum order value or the days');
+    await expect(page.locator('.alert-error')).toContainText('Give the reason for changing the minimum order value, the days');
     await page.goto('/associates/ladder');
     await expect(page.locator('input[name="associate_group_days"]')).toHaveValue('15');
   });

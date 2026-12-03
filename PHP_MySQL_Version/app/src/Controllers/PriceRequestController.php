@@ -168,6 +168,20 @@ final class PriceRequestController
                 echo json_encode(['ok' => false, 'reason' => 'Client not found.']);
                 return;
             }
+            // D-441 (test run 3 Dec 2026): a new order is priced for its destination market from the start — the
+            // form's Country of destination, else the client's — and with the chosen payment terms (D-443 Value hold),
+            // as it will be once saved; before, the New Order form filled the Standard price for every client.
+            $__cod = trim((string) ($_GET['country_of_destination'] ?? ''));
+            if ($__cod === '' || !in_array($__cod, \App\Helpers\CountryList::names(), true)) {
+                $__client = $order['client_id'] !== null ? \App\Repositories\ClientRepository::find($order['client_id']) : null;
+                $__cod = (string) ($__client['country_of_destination'] ?? '');
+            }
+            $order['country_of_destination'] = $__cod !== '' ? $__cod : null;
+            $__preset = !empty($_GET['payment_preset_id']) ? \App\Repositories\PaymentPresetRepository::find((int) $_GET['payment_preset_id']) : null;
+            if ($__preset !== null) {
+                $order['payment_method'] = $__preset['payment_method'] ?? null;
+                $order['balance_trigger_option'] = $__preset['balance_trigger_option'] ?? null;
+            }
         }
         $ctx = OrderLinePricing::context($order);
         // D-270 (point 25): the line's unit and piece size — the quote and lowest come back per the line's unit.
