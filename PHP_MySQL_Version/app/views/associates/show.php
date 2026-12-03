@@ -279,7 +279,7 @@ $__sourceLabel = ['link' => 'buyer registration link', 'code' => 'personal code'
     <form method="post" action="/associates/<?= $id ?>/documents" enctype="multipart/form-data">
       <?= Csrf::field() ?>
       <div class="field-grid">
-        <?php $__docKinds = array_keys(AssociateDocumentRepository::KINDS); require __DIR__ . '/_doc_upload_fields.php'; ?>
+        <?php $__docKinds = AssociateDocumentRepository::uploadKinds((string) ($a['based_in'] ?? ''), true); require __DIR__ . '/_doc_upload_fields.php'; ?>
       </div>
       <button type="submit" class="btn-sm">Upload</button>
     </form>

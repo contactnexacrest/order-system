@@ -31,8 +31,8 @@
       <label>Agreement ends on<input type="date" name="agreement_ends_on" value="{{ a0.agreement_ends_on }}"></label>
       <label>Signed agreement (PDF){% if a0.agreement_file_id %} &middot; <a href="/associates/{{ a0.id }}/agreement">copy on file</a>, choose a file only to replace it{% endif %}<input type="file" name="agreement_file" accept=".pdf,application/pdf"{% if not a0.agreement_file_id %} data-required-if="agreement_signed_on" data-required-if-message="Attach the signed agreement (PDF) with its signing date."{% endif %}></label>
     </div>
-    <fieldset><legend>Commission (on the FOB value of the goods of every order of the clients introduced — ₹5 lakh or more, the first order always — paid once the buyer has paid in full)</legend>
-      <p class="muted small">D-245: the rate comes from the commission level below — a fixed level, or the ladder. When commission is paid, GST and the registration period: <a href="/associates/ladder">Commission settings</a>.</p>
+    <fieldset><legend>Commission (a % of the FOB value of the goods on the orders of the clients introduced, paid once the buyer has paid in full — which orders earn it depends on how the commission is set below)</legend>
+      <p class="muted small">The rate comes from how the commission is set below — Option 2 (per-client rate card), Option 1 (the ladder) or a fixed level. When commission is paid, GST and the registration period: <a href="/associates/ladder">Commission settings</a>.</p>
       <label class="checkbox"><input type="checkbox" name="no_commission" value="1"{{ ' checked' if a0.no_commission == 1 else '' }}> No commission for this associate (introductions only)</label>
     </fieldset>
     {# Owner decision D-245 (4 Nov 2026): a fixed commission level or the ladder (Admin → Pricing → Commission levels). Used for commission from phase P3. #}
@@ -49,8 +49,8 @@
               <option value="ladder"{{ ' selected' if cmode == 'ladder' }}>Option 1 — standard ladder (moves up with counting orders)</option>
               <option value="fixed"{{ ' selected' if cmode == 'fixed' }}>Fixed % (one commission level, stays until it is changed on the associate's page)</option>
             </select></label>
-          <label>Level (for a fixed level)
-            <select name="commission_level_id" data-required-if="commission_mode=fixed" data-required-if-message="Choose the commission level.">
+          <label data-show-when="commission_mode=fixed">Commission level *
+            <select name="commission_level_id" data-required-if="commission_mode=fixed" data-required-if-message="Choose the commission level for the fixed %.">
               <option value="">Choose…</option>
               {% for l in commissionLevels %}{% if l.is_active == 1 or (l.id | string) == clid %}
                 <option value="{{ l.id }}"{{ ' selected' if (l.id | string) == clid }}>{{ l.name }} — {{ l.label }}{{ '' if l.is_active == 1 else ' (inactive)' }}</option>
@@ -59,7 +59,7 @@
         </div>
         <p class="muted small">Commission is built into this associate's price. A change applies to new quotes only. <a href="/pricing/commission-levels">Commission levels and ladder</a></p>
       {% else %}
-        <p class="muted small">Set by the MD / ED: {{ 'fixed level' if cmode == 'fixed' else 'ladder' }}.</p>
+        <p class="muted small">Set by the MD / ED: {{ 'fixed level' if cmode == 'fixed' else ('Option 2 — per-client rate card' if cmode == 'rate_card' else 'Option 1 — the ladder') }}.</p>
       {% endif %}
     </fieldset>
     <label>Notes<input type="text" name="notes" maxlength="500" value="{{ a0.notes }}" placeholder="Optional notes"></label>

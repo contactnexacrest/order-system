@@ -76,7 +76,7 @@ $__usable = AssociateBankRepository::usable((int) $me['id']);
     <form method="post" action="/associate/documents" enctype="multipart/form-data">
       <?= Csrf::field() ?>
       <div class="field-grid">
-        <?php $__docKinds = array_values(array_filter(AssociateDocumentRepository::ASSOCIATE_KINDS, static fn (string $k): bool => $k !== 'invoice')); require dirname(__DIR__) . '/associates/_doc_upload_fields.php'; ?>
+        <?php $__docKinds = AssociateDocumentRepository::uploadKinds((string) ($me['based_in'] ?? '')); /* owner 4 Dec 2026: no Indian papers for an associate abroad */ require dirname(__DIR__) . '/associates/_doc_upload_fields.php'; ?>
       </div>
       <button type="submit" class="btn-sm">Upload</button>
     </form>

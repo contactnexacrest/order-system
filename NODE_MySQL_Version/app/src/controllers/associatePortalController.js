@@ -526,7 +526,7 @@ async function profile(req, res) {
     usableBankMasked: usable ? associateBankRepository.masked(usable) : null,
     documents: docs,
     docKinds: associateDocumentRepository.KINDS,
-    associateKinds: associateDocumentRepository.ASSOCIATE_KINDS.filter((k) => k !== 'invoice'),
+    associateKinds: associateDocumentRepository.uploadKinds(String(a.based_in || '')), // owner 4 Dec 2026: no Indian papers for an associate abroad
     kyc: await associateKyc.checklist(a, docs),
     kycLabels: associateKyc.STATUS_LABELS,
     docRules: associateKyc.REFERENCE_RULES, docOtherRule: associateKyc.OTHER_RULE, idDocTypes: associateKyc.ID_DOC_TYPES,
@@ -571,7 +571,7 @@ async function uploadDocument(req, res) {
   }
   const kind = String((req.body || {}).kind || '');
   const KINDS = associateDocumentRepository.KINDS;
-  if (!associateDocumentRepository.ASSOCIATE_KINDS.includes(kind) || kind === 'invoice') {
+  if (!associateDocumentRepository.uploadKinds(String(a.based_in || '')).includes(kind)) {
     flash.set(req, 'error', 'Choose what the document is.');
     res.redirect('/associate/profile');
     return;

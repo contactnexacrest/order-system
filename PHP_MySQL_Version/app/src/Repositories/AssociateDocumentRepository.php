@@ -21,6 +21,24 @@ final class AssociateDocumentRepository
     /** What an associate may upload themselves; the rest come from Accounts. */
     public const ASSOCIATE_KINDS = ['pan', 'aadhaar', 'identity', 'bank_proof', 'agreement', 'address', 'gst', 'company', 'tax_residency', 'form_10f', 'no_pe', 'invoice', 'other'];
 
+    /** Owner 4 Dec 2026: kinds only for an associate based in India, and only for one based abroad. */
+    public const INDIA_ONLY_KINDS = ['pan', 'aadhaar', 'gst', 'form_16a'];
+    public const ABROAD_ONLY_KINDS = ['tax_residency', 'form_10f', 'no_pe', 'form_15ca', 'form_15cb'];
+
+    /**
+     * The kinds offered for upload: the associate's own list (no invoice — that goes with a payout) or every kind for staff,
+     * without the Indian papers (PAN, Aadhaar, GST, Form 16A) for an associate based abroad and without the non-resident
+     * papers (tax residency, Form 10F, No-PE, Form 15CA/15CB) for one based in India.
+     *
+     * @return list<string>
+     */
+    public static function uploadKinds(?string $basedIn, bool $staff = false): array
+    {
+        $kinds = $staff ? array_keys(self::KINDS) : array_values(array_filter(self::ASSOCIATE_KINDS, static fn (string $k): bool => $k !== 'invoice'));
+        $drop = $basedIn === 'abroad' ? self::INDIA_ONLY_KINDS : ($basedIn === 'india' ? self::ABROAD_ONLY_KINDS : []);
+        return array_values(array_filter($kinds, static fn (string $k): bool => !in_array($k, $drop, true)));
+    }
+
     /** @param ?string $idDocType D-290: the ID document's type (kind 'identity') — AssociateKyc::ID_DOC_TYPES */
     public static function add(int $associateId, string $kind, int $fileId, ?int $payoutId, ?string $reference, bool $byAssociate, ?int $userId, ?string $idDocType = null): int
     {

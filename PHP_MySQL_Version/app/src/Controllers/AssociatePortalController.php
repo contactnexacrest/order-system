@@ -560,7 +560,7 @@ final class AssociatePortalController
             return;
         }
         $kind = (string) ($_POST['kind'] ?? '');
-        if (!in_array($kind, AssociateDocumentRepository::ASSOCIATE_KINDS, true) || $kind === 'invoice') {
+        if (!in_array($kind, AssociateDocumentRepository::uploadKinds((string) ($a['based_in'] ?? '')), true)) {
             Flash::set('error', 'Choose what the document is.');
             header('Location: /associate/profile');
             return;

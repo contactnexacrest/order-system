@@ -21,5 +21,5 @@ use App\Services\AssociateKyc;
     <?php foreach (AssociateKyc::ID_DOC_TYPES as $__t => $__tl): ?><option value="<?= htmlspecialchars($__t) ?>"><?= htmlspecialchars($__tl) ?></option><?php endforeach; ?>
   </select></label>
 <label>Document number / reference
-  <input type="text" name="reference" maxlength="50" placeholder="e.g. ABCDE1234F (PAN) or the last 4 Aadhaar digits" autocomplete="off" data-required-if="kind=identity" data-required-if-message="Enter the ID document's number (5 to 30 letters, digits, dashes, slashes or spaces)."></label>
+  <input type="text" name="reference" maxlength="50" placeholder="The number on the document, e.g. Z1234567" autocomplete="off" data-required-if="kind=identity" data-required-if-message="Enter the ID document's number (5 to 30 letters, digits, dashes, slashes or spaces)."></label>
 <label>File *<input type="file" name="document_file" required accept=".pdf,.jpg,.jpeg,.png"></label>
