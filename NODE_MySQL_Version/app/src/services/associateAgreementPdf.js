@@ -13,7 +13,7 @@ const EMU_PER_PT = 12700;
 const escHtml = (s) => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/'/g, '&#039;');
 const decodeXml = (s) => String(s).replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&quot;/g, '"').replace(/&apos;/g, "'").replace(/&#39;/g, "'").replace(/&amp;/g, '&');
 const twipsToPt = (v) => `${(parseInt(v, 10) / 20).toFixed(2).replace(/\.?0+$/, '')}pt`;
-const round = (v, d) => Math.round(v * 10 ** d) / 10 ** d;
+const round = (v, d) => require('../helpers/money').phpRound(v, d); // the same as PHP round() (HNT-L01)
 
 async function htmlFromDocx(buffer) {
   const zip = await JSZip.loadAsync(buffer);
