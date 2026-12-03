@@ -1,0 +1,151 @@
+'use strict';
+
+/**
+ * Owner decision D-451 (3 Dec 2026, confirmed twice): the associate agreement generated with no typing — Agreement or
+ * Addendum, wet ink (no seal / signature image in the file at all) or images, Word or PDF; every field filled, nothing made
+ * when something is missing, numbered in a series, kept in the register. With D-452 (no highest rate), D-453 (1.1(o), 6.1,
+ * cut-off) and D-454 (Option 2 renews automatically). PHP twin: tests/Integration/AssociateAgreementGeneratorD451Test.php.
+ */
+const bcrypt = require('bcrypt');
+const crypto = require('crypto');
+const JSZip = require('jszip');
+const request = require('supertest');
+const app = require('../../src/server');
+const db = require('../../src/config/db');
+const associateRepository = require('../../src/repositories/associateRepository');
+const brandRepository = require('../../src/repositories/associateBrandRepository');
+const incentiveRepository = require('../../src/repositories/incentiveRepository');
+const brands = require('../../src/services/associateBrands');
+const fill = require('../../src/services/associateAgreementFill');
+const pdf = require('../../src/services/associateAgreementPdf');
+
+describe('Associate agreement generator (D-451)', () => {
+  const PASSWORD = 'JestD451!12345';
+  let md;
+
+  afterAll(async () => {
+    await db.pool.end();
+  });
+
+  beforeEach(async () => {
+    brands.reset();
+    const role = await db.queryOne("SELECT id FROM roles WHERE name = 'Managing Director'");
+    md = (await db.execute(
+      `INSERT INTO users (name, email, phone, password_hash, role_id, is_active, force_password_change, two_fa_enabled, is_super_admin)
+       VALUES ('Jest D451 MD', :email, NULL, :hash, :r, 1, 0, 0, 0)`,
+      { email: `jest-d451-${crypto.randomBytes(4).toString('hex')}@email.com`, hash: await bcrypt.hash(PASSWORD, 4), r: role.id },
+    )).insertId;
+    for (const [k, v] of Object.entries({ associate_default_mode: 'rate_card', rc_first_pct: '3.00', rc_repeat_pct: '2.00', rc_earning_months: '36', rc_agreement_months: '12', rc_max_pct: '5.00' })) {
+      await incentiveRepository.setSetting(k, v, md);
+    }
+  });
+
+  async function associate(mode, complete = true) {
+    const tag = crypto.randomBytes(3).toString('hex');
+    const brand = await brandRepository.save(null, { code: `st${tag}`, name: `Stone Division ${tag}`, tagline: brands.DEFAULT_TAGLINE, products: 'Natural Stone',
+      website: complete ? 'stone.example.com' : null, email: null, status: 'active' }, md);
+    const id = (await db.execute(`INSERT INTO associates (name, status, commission_mode, agreement_signed_on, email, phone, address, pan, based_in, country, personal_code, brand_id)
+      VALUES (:n, 'active', :m, '2027-01-01', :e, '+91-0000000000', :ad, 'AAAAA0000A', 'india', 'India', :c, :b)`,
+    { n: `D451 Associate ${tag}`, m: mode, e: `d451-${tag}@email.com`, ad: complete ? 'Demo residence, 2 Demo Street, Pune 411001, India' : null, c: `D${tag.toUpperCase()}`, b: brand })).insertId;
+    if (complete) {
+      const f = (await db.execute("INSERT INTO file_store (file_origin, server_path, uuid_filename, original_filename, file_size_bytes, mime_type) VALUES ('RECEIVED', '/tmp/none.pdf', :u, 'id.pdf', 10, 'application/pdf')",
+        { u: `id-${crypto.randomBytes(6).toString('hex')}.pdf` })).insertId;
+      await db.execute("INSERT INTO associate_documents (associate_id, kind, file_id, uploaded_by_associate, status, reference, id_doc_type) VALUES (:a, 'identity', :f, 1, 'accepted', 'Z1234567', 'passport')", { a: id, f });
+    }
+    return associateRepository.find(id);
+  }
+
+  const text = async (buf, part = 'word/document.xml') => {
+    const z = await JSZip.loadAsync(buf);
+    return (await z.file(part).async('string')).replace(/<[^>]+>/g, '').replace(/&apos;/g, "'").replace(/&quot;/g, '"').replace(/&amp;/g, '&');
+  };
+  const media = async (buf) => Object.keys((await JSZip.loadAsync(buf)).files).filter((n) => n.startsWith('word/media/'));
+
+  test('nothing is made when something is missing, and the list says where', async () => {
+    const a = await associate('rate_card', false);
+    const r = await fill.build(a, 'agreement', 'wet');
+    const all = (r.missing || []).join(' | ');
+    expect(all).toContain("The brand's website — Admin › Brands");
+    expect(all).toContain("The associate's address");
+    expect(all).toContain("The associate's ID proof");
+  });
+
+  test('Option 2, wet ink: every field filled, no seal image, no internal settings', async () => {
+    const a = await associate('rate_card');
+    const r = await fill.build(a, 'agreement', 'wet', { place: 'Bengaluru, Karnataka, India' });
+    expect(r.buffer).toBeTruthy();
+    const t = await text(r.buffer);
+    expect(t).not.toMatch(/\[[^\]]{1,80}\]/);
+    expect(t).toContain(a.name);
+    expect(t).toContain('Passport — Z1234567');
+    expect(t).toContain('First-Order Rate3%');
+    expect(t).toContain('Repeat-Order Rate2%');
+    expect(t).toContain('Earning Period36 months');
+    expect(t).toContain('renews for the same period on the same Rate Card');
+    expect(t).toContain('"Commission-Eligible Order"');
+    expect(t).toContain('(Company seal)');
+    expect(t).toContain("NexaCrest signs by its authorised signatory's ink signature and affixes its company seal.");
+    for (const never of ['Highest Commission Rate', 'Minimum Order Value', 'Example (for illustration only)', 'Counting Order', 'rc_max']) expect(t).not.toContain(never);
+    expect(await media(r.buffer)).toHaveLength(1); // wet ink: only the logo — no seal or signature image in the file at all
+    expect(await text(r.buffer, 'word/footer1.xml')).toMatch(/ST[0-9A-F]{6}\/ASA\/\d{4}\/001/);
+  });
+
+  test('Option 1 with images fills his ladder and terms; the PDF says the same', async () => {
+    const a = await associate('ladder');
+    const r = await fill.build(a, 'agreement', 'images');
+    expect(r.buffer).toBeTruthy();
+    const t = await text(r.buffer);
+    expect(t).not.toMatch(/\[[^\]]{1,80}\]/);
+    expect(t).toContain('Counting Orders 1');
+    expect(t).not.toContain('Highest Commission Rate');
+    expect(await media(r.buffer)).toHaveLength(4); // logo, company seal, signature, Director seal
+    const html = await pdf.htmlFromDocx(r.buffer);
+    expect(html).toContain(a.name);
+    expect(html).toContain('data:image/');
+  });
+
+  test('the Addendum is for Option 1 only and uses his signed agreement', async () => {
+    expect((await fill.build(await associate('rate_card'), 'addendum', 'wet')).error).toBeTruthy();
+    const a1 = await associate('ladder');
+    expect(((await fill.build(a1, 'addendum', 'wet')).missing || []).join(' | ')).toContain('The number of the agreement he signed');
+    const r = await fill.build(a1, 'addendum', 'wet', { agreement_no: 'SC/ASA/2025/014' });
+    expect(r.buffer).toBeTruthy();
+    const t = await text(r.buffer);
+    expect(t).toContain('SC/ASA/2025/014');
+    expect(t).toContain('1 January 2027'); // AGREEMENT DATED: his signed date
+    expect(t).toContain('"Commission-Eligible Order"');
+  });
+
+  test('the number is next in the series and kept for the same associate', async () => {
+    const a = await associate('rate_card');
+    let b = await associate('rate_card');
+    const ra = await fill.build(a, 'agreement', 'wet');
+    await fill.record(a, 'agreement', 'wet', 'pdf', ra.number, ra.effective_on, md);
+    expect((await fill.build(a, 'agreement', 'wet')).number).toBe(ra.number); // generated again: the same number
+    const prefix = ra.number.slice(0, ra.number.lastIndexOf('/'));
+    await db.execute('UPDATE associates SET brand_id = :b WHERE id = :id', { b: Number(a.brand_id), id: Number(b.id) });
+    b = await associateRepository.find(Number(b.id));
+    expect((await fill.build(b, 'agreement', 'wet')).number).toBe(`${prefix}/002`);
+  });
+
+  test('the page: Generate makes a Word file, records it and writes the Audit Log', async () => {
+    const a = await associate('rate_card');
+    const agent = request.agent(app);
+    const csrfOf = (html) => html.match(/name="_csrf"\s+value="([^"]+)"/)[1];
+    let csrf = csrfOf((await agent.get('/login')).text);
+    const email = (await db.queryOne('SELECT email FROM users WHERE id = :id', { id: md })).email;
+    await agent.post('/login').type('form').send({ _csrf: csrf, email, password: PASSWORD });
+    const page = await agent.get(`/associates/${a.id}`);
+    expect(page.text).toContain('data-generate-agreement');
+    csrf = csrfOf(page.text);
+    const res = await agent.post(`/associates/${a.id}/agreement-generate`).type('form').buffer(true).parse((r, cb) => { const c = []; r.on('data', (d) => c.push(d)); r.on('end', () => cb(null, Buffer.concat(c))); })
+      .send({ _csrf: csrf, kind: 'agreement', signature: 'wet', format: 'docx', effective_on: '2027-01-01', place: 'Bengaluru, Karnataka, India' });
+    expect(res.status).toBe(200);
+    expect(res.headers['content-type']).toContain('wordprocessingml');
+    expect(await text(res.body)).toContain(a.name);
+    const row = await db.queryOne('SELECT * FROM associate_agreement_documents WHERE associate_id = :a', { a: Number(a.id) });
+    expect([row.kind, Number(row.option_no), row.signature, row.file_format]).toEqual(['agreement', 2, 'wet', 'docx']);
+    const audit = await db.queryOne("SELECT new_value FROM audit_log WHERE action_type = 'ASSOCIATE_AGREEMENT_GENERATED' AND entity_id = :a", { a: Number(a.id) });
+    expect(audit.new_value).toContain('Agreement, Option 2, wet ink, DOCX');
+  });
+});

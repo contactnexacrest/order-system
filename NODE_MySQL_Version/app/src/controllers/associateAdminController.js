@@ -431,6 +431,13 @@ async function show(req, res) {
   // D-450 / D-454: Option 2 — agreements and clients' rates (with "See associate commission rules").
   data.rateCard = data.rule && data.rule.mode === 'rate_card' ? await require('../services/associateRateCard').viewModel(a) : null;
   data.badgeOf = associatePortalRepository.badge; // D-453: the stage of each order's commission (data-stage)
+  // D-451: Generate agreement — the defaults, the number, and what was missing at the last try.
+  if (data.canPricing && canManage) {
+    data.agreementPreview = await require('../services/associateAgreementFill').preview(a);
+    data.agreementMissing = (req.session.agreement_missing || {})[Number(a.id)] || [];
+    if (req.session.agreement_missing) delete req.session.agreement_missing[Number(a.id)];
+    data.canAgreementImages = await isMdOrEd(req);
+  }
   res.renderView('associates/show', data, 'layout/base');
 }
 
@@ -579,24 +586,60 @@ async function downloadAgreement(req, res) {
  * D-445 (2 Dec 2026): the Agreement or the Addendum filled with this associate's details, ladder, highest rate,
  * new-client target and minimum order value (other placeholders stay yellow). "Manage associate rules" only.
  */
-async function downloadFilledAgreement(req, res) {
+/** D-451: the MD and the ED (the four MD role names) may print NexaCrest's seal and signature images. */
+async function isMdOrEd(req) {
+  if (!req.user || !req.user.role_id) return false;
+  const r = await db.queryOne('SELECT name FROM roles WHERE id = :id', { id: Number(req.user.role_id) });
+  return !!r && ['Managing Director', 'Founder & Managing Director', 'Executive Director', 'Founder & Executive Director'].includes(String(r.name)); // ReportAccess MD_ROLE_NAMES
+}
+
+/**
+ * D-451 (owner 3 Dec 2026, confirmed twice): "Generate agreement" — document, NexaCrest's signature, file. Every field
+ * is filled; if anything is missing the page says what and where, and no file is made. Audit Log + numbered register.
+ */
+async function generateAgreement(req, res) {
   const a = await found(req, res);
   if (!a) return;
+  const back = (msg) => {
+    flash.set(req, 'error', msg);
+    res.redirect(`/associates/${Number(a.id)}#generate-agreement`);
+  };
   if (!can(req, 'manage_associate_rules')) {
-    res.status(403).send('Downloading a filled agreement needs "Manage associate rules".');
+    res.status(403).send('Generating an agreement needs "Manage associate rules".');
     return;
   }
   const fill = require('../services/associateAgreementFill');
-  const kind = req.query.kind === 'addendum' ? 'addendum' : 'agreement';
-  const buf = await fill.build(a, kind);
-  if (!buf) {
-    res.status(404).send(`The template is missing from the Reference Library (upload ${fill.FILES[kind]}).`);
-    return;
+  const body = req.body || {};
+  const kind = String(body.kind || '');
+  const signature = String(body.signature || '');
+  const format = String(body.format || '');
+  if (!fill.KINDS[kind] || !fill.SIGNATURES[signature] || !fill.FORMATS[format]) return back("Choose the document, NexaCrest's signature and the file.");
+  if (signature === 'images' && !(await isMdOrEd(req))) return back('Only the MD or the ED can print the seal and signature images. Choose wet ink.');
+  const input = { agreement_no: String(body.agreement_no || '').trim(), agreement_dated: String(body.agreement_dated || '').trim(),
+    effective_on: String(body.effective_on || '').trim(), place: String(body.place || '').trim() };
+  const { todayIst } = require('../helpers/dbDateTime');
+  if (input.agreement_dated !== '' && (!/^\d{4}-\d{2}-\d{2}$/.test(input.agreement_dated) || input.agreement_dated > todayIst())) return back('The date of the signed agreement must be a real date, today or earlier.');
+  if (len(input.agreement_no) > 40) return back('The agreement number is at most 40 characters.');
+  if (input.effective_on !== '' && (!/^\d{4}-\d{2}-\d{2}$/.test(input.effective_on) || Number.isNaN(Date.parse(input.effective_on)))) return back('Agreement starts on: enter a real date.');
+  if (len(input.place) > 100) return back('Place of signing: at most 100 characters.');
+  const r = await fill.build(a, kind, signature, input);
+  if (r.missing) {
+    req.session.agreement_missing = { ...(req.session.agreement_missing || {}), [Number(a.id)]: r.missing }; // listed in the Generate agreement box
+    return back('The agreement was not made — some details are missing (listed below, with where to add them).');
   }
-  const name = `${kind === 'addendum' ? 'Associate Agreement Addendum - ' : 'Associate Agreement - '}${String(a.name).replace(/[^\p{L}\p{N} .-]/gu, '')}.docx`;
-  await auditLogRepository.log(req.user.id, 'ASSOCIATE_AGREEMENT_FILLED_DOWNLOADED', 'associates', Number(a.id), null, null, name);
-  res.setHeader('Content-Type', 'application/vnd.openxmlformats-officedocument.wordprocessingml.document');
-  res.setHeader('Content-Disposition', `attachment; filename="${name.replace(/"/g, '')}"`);
+  if (r.error) return back(r.error);
+  const title = `${kind === 'addendum' ? 'Associate Agreement Addendum' : 'Associate Agreement'} ${String(r.number).replace(/\//g, '-')} - ${String(a.name).replace(/[^\p{L}\p{N} .-]/gu, '')}`;
+  let buf = r.buffer;
+  if (format === 'pdf') {
+    buf = await require('../services/pdfRenderService').renderPdfFromHtml(await require('../services/associateAgreementPdf').htmlFromDocx(buf), fill.pdfReference(kind, r.number));
+  }
+  await fill.record(a, kind, signature, format, r.number, r.effective_on, req.user.id);
+  await auditLogRepository.log(req.user.id, 'ASSOCIATE_AGREEMENT_GENERATED', 'associates', Number(a.id), null, null,
+    `${r.number} — ${kind === 'addendum' ? 'Addendum' : 'Agreement'}, Option ${fill.optionOf(a)}, ${signature === 'wet' ? 'wet ink' : 'seal and signature images'}, ${format.toUpperCase()}`);
+  const name = `${title}.${format}`.replace(/[\x00-\x1F\x7F"/\\]/g, '-');
+  res.setHeader('Content-Type', format === 'pdf' ? 'application/pdf' : 'application/vnd.openxmlformats-officedocument.wordprocessingml.document');
+  res.setHeader('Content-Disposition', `attachment; filename="${name}"`);
+  res.setHeader('Cache-Control', 'private, no-store');
   res.send(buf);
 }
 
@@ -1579,7 +1622,7 @@ async function saveClientRates(req, res) {
 
 module.exports = {
   saveRateCardSettings, saveNextAgreement, saveClientRates, // D-450 / D-454
-  downloadFilledAgreement, // D-445
+  generateAgreement, isMdOrEd, // D-445 / D-451
   abroadCurrencyCodes,
   reviewDocument,
   recordVideoKyc,
