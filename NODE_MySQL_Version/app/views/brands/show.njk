@@ -42,7 +42,7 @@
             {% elif r.kind == 'choice' %}
               <select name="{{ r.key }}" aria-label="{{ r.label }}">
                 <option value="">— follow company —</option>
-                {% for k, l in priceRules %}<option value="{{ k }}"{{ ' selected' if r.own == k else '' }}>{{ l }}</option>{% endfor %}
+                {% for k, l in (r.choices or priceRules) %}<option value="{{ k }}"{{ ' selected' if r.own == k else '' }}>{{ l }}</option>{% endfor %}
               </select>
             {% else %}
               <input type="number" name="{{ r.key }}" min="{{ r.min }}" max="{{ r.max }}" step="{{ '1' if r.kind == 'int' else '0.01' }}" value="{{ r.own if r.own !== null else '' }}" placeholder="empty = company" aria-label="{{ r.label }}">

@@ -23,7 +23,7 @@
         <td>{% if a.based_in == 'india' %}India{% else %}Abroad{% if a.country %} — {{ a.country }}{% endif %}{% endif %}</td>
         <td>{{ a.personal_code or '—' }}</td>
         <td>{{ a.clients.length }}{% for c in a.clients.slice(0, 3) %}<br><small><a href="/clients/{{ c.id }}">{{ c.company_legal_name }}</a></small>{% endfor %}</td>
-        {% if canRules %}<td>{% if a.no_commission == 1 %}No commission{% elif a.commission_mode == 'fixed' %}Fixed %: {{ a.commission_level_name or '?' }}{% elif a.commission_mode == 'own_ladder' %}Own ladder{% else %}Standard ladder{% endif %}</td>{% endif %}
+        {% if canRules %}<td>{% if a.no_commission == 1 %}No commission{% elif a.commission_mode == 'fixed' %}Fixed %: {{ a.commission_level_name or '?' }}{% elif a.commission_mode == 'own_ladder' %}Own ladder{% elif a.commission_mode == 'rate_card' %}Option 2 — per-client rate card{% else %}Standard ladder{% endif %}</td>{% endif %}
         {% if canManage or canBank %}<td>{% if a.pending_bank > 0 %}<span class="badge badge-pending">Change to check</span>{% endif %}{% if a.awaiting_bank > 0 %} <span class="badge badge-inactive">Waiting for the associate to confirm</span>{% endif %}</td>{% endif %}
         <td><a class="btn-sm" href="/associates/{{ a.id }}">Open</a></td>
       </tr>

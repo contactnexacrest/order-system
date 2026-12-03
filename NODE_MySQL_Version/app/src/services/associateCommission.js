@@ -264,6 +264,9 @@ async function countingOrders(associateId, excludeOrderId = null) {
  * does not count. Returns [level, counting orders so far (ladder only)].
  */
 async function levelForAssociate(associate, excludeOrderId, orderInRangeInr = null) {
+  // D-450 (3 Dec 2026): Option 2 — the client's first-order or repeat %, from the rate card he was registered under.
+  const rateCard = require('./associateRateCard');
+  if (rateCard.isRateCard(associate)) return [await rateCard.levelFor(associate, excludeOrderId ?? null), null];
   if ((associate.commission_mode || 'ladder') === 'fixed') {
     return [associate.commission_level_id ? await pricingRepository.findLevel(Number(associate.commission_level_id)) : null, null];
   }
@@ -294,7 +297,7 @@ async function levelForAssociate(associate, excludeOrderId, orderInRangeInr = nu
 }
 
 /** D-291: the commission rules an associate can have (the MD sets it; the standard ladder is the default). */
-const RULE_LABELS = { ladder: 'Standard ladder', own_ladder: 'Own ladder', fixed: 'Fixed %' };
+const RULE_LABELS = { rate_card: 'Option 2 — per-client rate card', ladder: 'Standard ladder', own_ladder: 'Own ladder', fixed: 'Fixed %' }; // D-450: Option 2 added
 
 /** D-291: their own ladder when that is their rule (and it has steps), else the standard ladder. */
 async function ladderFor(associate) {
@@ -334,7 +337,7 @@ async function ruleProgress(a) {
     changed_at: a.commission_rule_changed_at || null, reason: a.commission_rule_reason || null, changed_by: changedBy ? changedBy.name : null,
     own_on_file: mode === 'own_ladder' && (await pricingRepository.ownLadder(Number(a.id))).length > 0,
   };
-  if (mode === 'fixed') return out;
+  if (mode === 'fixed' || mode === 'rate_card') return out; // D-450: Option 2 has no ladder steps
   const position = out.count + 1;
   const steps = (await ladderFor(a)).map((s) => ({ ...s }));
   for (const s of steps) {
@@ -445,10 +448,13 @@ async function fixLevelAtPi(orderId) {
             associate_level_fixed_at = NOW(), associate_rate_pct = :r, associate_rate_source = :s, associate_included_pct = :inc
       WHERE id = :id AND associate_level_fixed_at IS NULL`,
     { a: a.id, l: level.id, n: level.name, k: level.kind, v: level.value, r: level.kind === 'pct' ? level.value : null,
-      s: (a.commission_mode || 'ladder') === 'fixed' ? 'fixed' : 'ladder',
+      s: require('./associateRateCard').isRateCard(a) ? 'rate_card' : ((a.commission_mode || 'ladder') === 'fixed' ? 'fixed' : 'ladder'),
       // D-410: the % included in the client's price, fixed with the PI (the margin box and "paid from our margin" read it).
       inc: await rules().includedPct(a, level), id: orderId }
   );
+  if (require('./associateRateCard').isRateCard(a)) {
+    await require('./associateRateCard').recordAtPi(a, order, require('../helpers/dbDateTime').todayIst()); // D-450: the first order starts the earning period
+  }
   if (Number(order.is_test_data) !== 1 && Number(order.is_sample_data) !== 1) {
     // D-292: the associate is told only their %, never a level name.
     await require('./associateService').notify(a, 'order_created', `We have sent the proforma invoice for order ${order.order_reference}. Your commission rate on this order is now final: ${rateLabel(level)}.`,

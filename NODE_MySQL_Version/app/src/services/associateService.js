@@ -178,6 +178,10 @@ async function linkClient(clientId, associateId, source, invitationId, registere
     'UPDATE clients SET associate_id = :a, associate_registered_on = :d, associate_locked_until = :l, associate_source = :s, associate_invitation_id = :i WHERE id = :id',
     { a: associateId, d: registeredOn || todayIst(), l: lockUntil, s: source, i: invitationId ?? null, id: clientId }
   );
+  // D-450: an Option 2 associate's client gets the rate card in force on his registration day (it never changes after).
+  const rc = require('./associateRateCard');
+  const a = await require('../repositories/associateRepository').find(Number(associateId));
+  if (rc.isRateCard(a)) await rc.stampClient(clientId, a, registeredOn || todayIst());
 }
 
 /**
@@ -208,7 +212,7 @@ async function onOrderCreated(orderId, executor = db) {
   const [level] = Number(a.no_commission || 0) === 1 ? [null] : await associateCommission.levelForAssociate(a, orderId);
   await executor.execute(
     'UPDATE orders SET associate_id = :a, associate_rate_pct = :r, associate_rate_source = :s WHERE id = :id',
-    { a: a.id, r: level && level.kind === 'pct' ? level.value : null, s: !level ? 'none' : ((a.commission_mode || 'ladder') === 'fixed' ? 'fixed' : 'ladder'), id: orderId }
+    { a: a.id, r: level && level.kind === 'pct' ? level.value : null, s: !level ? 'none' : (require('./associateRateCard').isRateCard(a) ? 'rate_card' : ((a.commission_mode || 'ladder') === 'fixed' ? 'fixed' : 'ladder')), id: orderId }
   );
   if (Number(o.is_test_data) === 1 || Number(o.is_sample_data) === 1) return;
   await notify(a, 'order_created', `New order ${o.order_reference} from your client ${o.company_legal_name}. `

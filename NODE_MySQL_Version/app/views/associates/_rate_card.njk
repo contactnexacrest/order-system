@@ -1,0 +1,81 @@
+{# Port of _rate_card.php. D-450 / D-454 (owner 3 Dec 2026, mockups 2 and 3): Option 2 on the associate's staff page — his
+   agreements with their rate cards, "+ Next agreement (renewal)", and his clients with the rates each keeps ("Change rates /
+   remove": the MD, the ED and "Manage associate rules", with a reason). Shown with "See associate commission rules".
+   Expects id, canPricing and rateCard (associateRateCard.viewModel). #}
+<div data-rate-card>
+  <h3 id="agreements">Agreements and their rates</h3>
+  <div class="table-scroll"><table class="list" data-agreement-periods>
+    <tr><th>Agreement</th><th>From – to</th><th class="num">First order</th><th class="num">Repeat orders</th><th class="num">Earns for</th><th class="num">Clients registered</th><th>Set by</th></tr>
+    {% for p in rateCard.periods %}
+      <tr{% if p.isCurrent %} class="row-current"{% endif %}>
+        <td>{{ p.period_no }}{% if p.isCurrent %} <b>(current)</b>{% endif %}</td>
+        <td>{{ p.starts_on | shortDate }} – {{ p.ends_on | shortDate }}</td>
+        <td class="num">{{ p.firstText }}</td>
+        <td class="num">{{ p.repeatText }}</td>
+        <td class="num">{{ p.earning_months }} months</td>
+        <td class="num">{{ p.clients }}</td>
+        <td class="muted small">{{ 'Renewed automatically (same rates)' if p.source == 'auto' else (p.reason or '') }}</td>
+      </tr>
+    {% endfor %}
+  </table></div>
+  {% if rateCard.groups %}
+    <p class="note" data-groups>Paid now on {{ rateCard.groupCount }} groups of clients: {{ rateCard.groups }}.</p>
+  {% endif %}
+  {% if canPricing and rateCard.last %}
+    <details class="card" data-next-agreement><summary>+ Next agreement (renewal)</summary>
+      <form method="post" action="/associates/{{ id }}/rate-card/next">
+        <input type="hidden" name="_csrf" value="{{ csrfToken }}">
+        <div class="field-grid">
+          <label>Starts on *<input type="date" name="starts_on" required value="{{ rateCard.last.nextStart }}"></label>
+          <label>Length of this agreement (months) *<input type="number" name="months" required min="1" max="60" step="1" value="{{ rateCard.last.months }}" placeholder="e.g. 12"><span class="help-line">e.g. 12 = 1 year (1 to 60 months)</span></label>
+          <label>Commission on a new client's first order (%) *<input type="number" name="first_pct" required min="0" max="{{ rateCard.max }}" step="0.01" value="{{ rateCard.last.firstNum }}" placeholder="e.g. 3"><span class="help-line">Last agreement: {{ rateCard.last.firstText }}. Keeping the same is fine. (0 to {{ rateCard.maxText }})</span></label>
+          <label>Commission on his repeat orders (%) *<input type="number" name="repeat_pct" required min="0" max="{{ rateCard.max }}" step="0.01" value="{{ rateCard.last.repeatNum }}" placeholder="e.g. 2"><span class="help-line">Last agreement: {{ rateCard.last.repeatText }}. (0 to {{ rateCard.maxText }})</span></label>
+          <label>How long each new client earns (months) *<input type="number" name="earning_months" required min="1" max="120" step="1" value="{{ rateCard.last.earning_months }}" placeholder="e.g. 36"><span class="help-line">From the client's first order. Last agreement: {{ rateCard.last.earning_months }} months. (1 to 120)</span></label>
+          <label class="full">Reason *<input type="text" name="reason" required minlength="10" maxlength="300" placeholder="e.g. Renewal agreed in the yearly review"></label>
+        </div>
+        <p class="note">Clients registered from the start date get these rates. Clients registered before keep theirs. Starting on {{ rateCard.last.starts_on | shortDate }} changes the current agreement instead (for clients registered from now on).</p>
+        <button type="submit">Save the next agreement</button>
+      </form>
+    </details>
+  {% endif %}
+
+  <h3 id="client-rates">Clients and their rates</h3>
+  <div class="table-scroll"><table class="list" data-client-rates>
+    <tr><th>Client</th><th>Registered</th><th>Agreement</th><th class="num">First order</th><th class="num">Repeat</th><th>First order on</th><th>Earns until</th>{% if canPricing %}<th>Change</th>{% endif %}</tr>
+    {% for c in rateCard.clients %}
+      <tr data-client-rate="{{ c.client_id }}">
+        <td><a href="/clients/{{ c.client_id }}">{{ c.client_name }}</a></td>
+        <td>{{ (c.registered_on | shortDate) if c.registered_on else '—' }}</td>
+        <td>{{ c.agreement_no if c.agreement_no !== null else '—' }}</td>
+        <td class="num">{{ c.firstText }}</td>
+        <td class="num">{{ c.repeatText }}</td>
+        <td>{% if c.has_first %}{{ (c.first_order_on | shortDate) if c.first_order_on else '—' }}{% else %}<span class="muted">no order yet</span>{% endif %}</td>
+        <td>{% if c.state == 'removed' %}<span class="badge badge-lost">Removed</span> <small class="muted">{{ c.reason }}</small>
+            {% elif c.state == 'waiting' %}<span class="muted">starts at the first order</span>
+            {% elif c.state == 'ended' %}{{ c.ends | shortDate }} <span class="badge badge-inactive">ended</span>
+            {% else %}{{ (c.ends | shortDate) if c.ends else '—' }} <span class="badge {{ 'badge-warning' if c.state == 'soon' else 'badge-active' }}">{{ 'ends soon' if c.state == 'soon' else 'earning' }}</span>{% endif %}</td>
+        {% if canPricing %}<td>
+          {% if c.state != 'removed' %}
+          <details data-change-client-rates><summary class="btn-sm btn-secondary">Change rates / remove</summary>
+            <form method="post" action="/associates/{{ id }}/clients/{{ c.client_id }}/rates">
+              <input type="hidden" name="_csrf" value="{{ csrfToken }}">
+              <label class="checkbox-label"><input type="radio" name="action" value="change" checked> Change this client's rates</label>
+              <div class="field-grid">
+                <label>First order (%)<input type="number" name="first_pct" min="0" max="{{ rateCard.max }}" step="0.01" value="{{ c.firstNum }}" placeholder="e.g. 3" data-required-when="action=change"></label>
+                <label>Repeat orders (%)<input type="number" name="repeat_pct" min="0" max="{{ rateCard.max }}" step="0.01" value="{{ c.repeatNum }}" placeholder="e.g. 2" data-required-when="action=change"></label>
+                <label>Earns until<input type="date" name="earns_until" value="{{ c.ends }}"></label>
+              </div>
+              <label class="checkbox-label"><input type="radio" name="action" value="remove"> Remove this client from the associate <small class="muted">— no commission on orders whose PI is issued from today; orders whose PI was already sent keep theirs</small></label>
+              <label>Reason (shown to the associate) *<input type="text" name="reason" required minlength="10" maxlength="300" placeholder="e.g. Buyer confirmed the associate was not involved"></label>
+              <button type="submit" class="btn-sm">Save</button>
+            </form>
+          </details>
+          {% endif %}
+        </td>{% endif %}
+      </tr>
+    {% else %}
+      <tr><td colspan="8" class="muted">No clients yet.</td></tr>
+    {% endfor %}
+  </table></div>
+  <p class="muted small">Each client keeps the rates of the agreement under which he was registered, for the months set from his first order. "Change rates / remove": the MD, the ED and "Manage associate rules" only — a reason is required, the associate is told, the Audit Log keeps old and new.</p>
+</div>

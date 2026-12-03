@@ -5,6 +5,11 @@ declare(strict_types=1);
 namespace App\Tests\Integration;
 
 use App\Config\Database;
+use App\Helpers\Csrf;
+use App\Helpers\Flash;
+use App\Helpers\Router;
+use App\Services\AuthService;
+use App\Services\PermissionService;
 use App\Repositories\AssociateRepository;
 use App\Repositories\IncentiveRepository;
 use App\Services\AssociateCommission;
@@ -20,7 +25,54 @@ use App\Tests\Support\DbTestCase;
  */
 final class AssociateRateCardD450Test extends DbTestCase
 {
+    private static ?Router $router = null;
     private int $md;
+
+    private static function router(): Router
+    {
+        if (self::$router === null) {
+            $_SERVER['REQUEST_METHOD'] = 'GET';
+            $_SERVER['REQUEST_URI'] = '/__d450-routes-build__';
+            ob_start();
+            require dirname(__DIR__, 3) . '/public_html/index.php';
+            ob_end_clean();
+            restore_exception_handler();
+            self::$router = $router;
+        }
+        return self::$router;
+    }
+
+    protected function tearDown(): void
+    {
+        Flash::pull();
+        $_SESSION = [];
+        $_POST = [];
+        $_GET = [];
+        $_SERVER['REQUEST_URI'] = '/';
+        $_SERVER['REQUEST_METHOD'] = 'GET';
+        http_response_code(200);
+        parent::tearDown();
+    }
+
+    /** @return array{body: string, code: int} */
+    private function call(string $method, string $path, array $post = []): array
+    {
+        Flash::pull();
+        $_POST = $method === 'POST' ? $post + ['_csrf' => Csrf::token()] : [];
+        $_SERVER['REQUEST_METHOD'] = $method;
+        $_SERVER['REQUEST_URI'] = $path;
+        $_GET = [];
+        http_response_code(200);
+        PermissionService::resetCache();
+        \App\Services\AssociateBrands::reset();
+        ob_start();
+        try {
+            self::router()->dispatch($method, $path);
+        } finally {
+            $body = (string) ob_get_clean();
+        }
+        return ['body' => $body, 'code' => http_response_code()];
+    }
 
     protected function setUp(): void
     {
@@ -178,6 +230,61 @@ final class AssociateRateCardD450Test extends DbTestCase
         self::assertStringContainsString('Your agreement renews on 01 Jan 2028. All your clients keep their rates and earning periods.', $texts[0]);
         self::assertStringContainsString('Your agreement has been renewed until 31 Dec 2028.', $texts[1]);
         self::assertStringContainsString('3% on the first order, 2% on repeat orders, for 36 months', $texts[1]);
+    }
+
+    public function testTheScreensSettingsAssociatePageNextAgreementAndChangeOrRemove(): void
+    {
+        self::router();
+        $a = $this->associate(date('Y-m-d', strtotime('-2 months')));
+        $c = $this->client($a, date('Y-m-d', strtotime('-1 month')));
+        $_SESSION = ['_auth_user_id' => $this->md, '_session_version' => AuthService::sessionVersion() ?? 0];
+        $settings = $this->call('GET', '/associates/ladder');
+        self::assertStringContainsString('data-rate-card-settings', $settings['body']);
+        self::assertStringContainsString('Option 2 — per-client rate card', $settings['body']);
+        $page = $this->call('GET', '/associates/' . $a['id'])['body'];
+        self::assertStringContainsString('data-agreement-periods', $page);
+        self::assertStringContainsString('data-client-rate="' . $c . '"', $page);
+        self::assertStringContainsString('+ Next agreement (renewal)', $page);
+        // Next agreement: a wrong % is refused as typed; a right one is saved.
+        $p = AssociateRateCard::periods((int) $a['id'])[0];
+        $next = date('Y-m-d', strtotime($p['ends_on'] . ' +1 day'));
+        $form = ['starts_on' => $next, 'months' => '12', 'repeat_pct' => '2', 'earning_months' => '36', 'reason' => 'Renewal agreed in the yearly review'];
+        $this->call('POST', '/associates/' . $a['id'] . '/rate-card/next', $form + ['first_pct' => '9']);
+        self::assertCount(1, AssociateRateCard::periods((int) $a['id']));
+        $this->call('POST', '/associates/' . $a['id'] . '/rate-card/next', ['first_pct' => '4', 'repeat_pct' => '3'] + $form);
+        self::assertSame([3.0, 4.0], array_map(static fn (array $x): float => (float) $x['first_pct'], AssociateRateCard::periods((int) $a['id'])));
+        // Change a client's rates, then remove him (reason needed).
+        $this->call('POST', '/associates/' . $a['id'] . '/clients/' . $c . '/rates', ['action' => 'change', 'first_pct' => '4.5', 'repeat_pct' => '2.5', 'earns_until' => '', 'reason' => 'Agreed higher rates for this buyer']);
+        self::assertSame(4.5, (float) AssociateRateCard::clientRates($c)['first_pct']);
+        $this->call('POST', '/associates/' . $a['id'] . '/clients/' . $c . '/rates', ['action' => 'remove', 'reason' => 'Buyer confirmed the associate was not involved']);
+        self::assertSame('removed', AssociateRateCard::clientRates($c)['status']);
+        // Another associate's client is not found here.
+        $other = $this->associate(date('Y-m-d', strtotime('-2 months')));
+        $otherClient = $this->client($other, date('Y-m-d', strtotime('-1 month')));
+        self::assertSame(404, $this->call('POST', '/associates/' . $a['id'] . '/clients/' . $otherClient . '/rates', ['action' => 'remove', 'reason' => 'Should never be possible here'])['code']);
+        // Company defaults: above the highest % refused; saved with a reason.
+        $defaults = ['associate_default_mode' => 'rate_card', 'rc_repeat_pct' => '2', 'rc_earning_months' => '36', 'rc_agreement_months' => '12', 'rc_max_pct' => '5', 'rc_min_order_inr' => '0'];
+        $this->call('POST', '/associates/rate-card-settings', $defaults + ['rc_first_pct' => '6', 'reason' => 'Trying a rate above the highest']);
+        self::assertSame('3.00', IncentiveRepository::settings()['rc_first_pct']);
+        $this->call('POST', '/associates/rate-card-settings', $defaults + ['rc_first_pct' => '3.5', 'reason' => 'New default agreed by the MD for 2027']);
+        self::assertSame('3.50', IncentiveRepository::settings()['rc_first_pct']);
+    }
+
+    public function testThePortalShowsTheAssociateHisRatesNeverTheInternalSettings(): void
+    {
+        self::router();
+        $a = $this->associate(date('Y-m-d', strtotime('-2 months')));
+        $this->client($a, date('Y-m-d', strtotime('-1 month')));
+        Database::connection()->exec("UPDATE associates SET portal_enabled = 1, access_level = 'full' WHERE id = " . (int) $a['id']);
+        $_SESSION = ['_associate_portal_id' => (int) $a['id']];
+        $home = $this->call('GET', '/associate')['body'];
+        $clients = $this->call('GET', '/associate/clients')['body'];
+        foreach ([$home, $clients] as $html) {
+            self::assertDoesNotMatchRegularExpression('/highest commission|Highest commission|minimum order value|rc_max_pct|rc_min_order/', $html);
+        }
+        self::assertStringContainsString('data-your-commission', $home);
+        self::assertStringContainsString("<b>3%</b> on a new client's first order, <b>2%</b> on his repeat orders, for <b>36 months</b>", $home);
+        self::assertStringContainsString('Earns for 36 months from the first order', $clients);
     }
 
     public function testABrandSetsItsOwnDefaults(): void

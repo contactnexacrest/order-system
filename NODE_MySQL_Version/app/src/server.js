@@ -1304,6 +1304,10 @@ app.post('/associates/:id/access', requireAuth, requirePermissionAny(['manage_as
 app.post('/associates/:id/access/not-yet', requireAuth, requirePermissionAny(['manage_associates', 'manage_associate_rules']), verifyCsrf, asyncHandler(associateAccessController.notYet));
 app.get('/associates/ladder', requireAuth, requirePermissionAny(['manage_associates', 'manage_associate_rules']), asyncHandler(associateAdminController.ladder));
 app.post('/associates/ladder', requireAuth, requirePermissionAny(['manage_associates', 'manage_associate_rules']), verifyCsrf, asyncHandler(associateAdminController.saveLadder));
+// D-450 / D-454: Option 2 (per-client rate card) — company defaults, an associate's next agreement, a client's rates.
+app.post('/associates/rate-card-settings', requireAuth, requirePermission('manage_associate_rules'), verifyCsrf, asyncHandler(associateAdminController.saveRateCardSettings));
+app.post('/associates/:id/rate-card/next', requireAuth, requirePermission('manage_associate_rules'), verifyCsrf, asyncHandler(associateAdminController.saveNextAgreement));
+app.post('/associates/:id/clients/:clientId/rates', requireAuth, requirePermission('manage_associate_rules'), verifyCsrf, asyncHandler(associateAdminController.saveClientRates));
 app.get('/reports/associates', requireAuth, requirePermission('manage_associates'), asyncHandler(associateAdminController.report));
 app.get('/associates/:id', requireAuth, requirePermissionAny(['view_associates', 'manage_associates', 'manage_associate_bank']), asyncHandler(associateAdminController.show));
 app.get('/associates/:id/edit', requireAuth, requirePermission('manage_associates'), asyncHandler(associateAdminController.edit));

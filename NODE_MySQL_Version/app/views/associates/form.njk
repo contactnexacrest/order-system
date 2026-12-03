@@ -37,7 +37,7 @@
     </fieldset>
     {# Owner decision D-245 (4 Nov 2026): a fixed commission level or the ladder (Admin → Pricing → Commission levels). Used for commission from phase P3. #}
     <fieldset><legend>Commission level (D-245)</legend>
-      {% set cmode = a0.commission_mode or '' %}{% set clid = (a0.commission_level_id or '') | string %}
+      {% set cmode = a0.commission_mode or defaultMode or '' %}{# D-450: Option 2 by default #}{% set clid = (a0.commission_level_id or '') | string %}
       {% if a0.id %}{# D-291: an existing associate's rule is changed on their page, with a reason #}
         <p class="muted small">Commission rule: change it on the associate's page (Commission — the MD, the ED or people with "Manage associate rules", with a reason; new orders only).</p>
       {% elif canPricing %}
@@ -45,7 +45,8 @@
           <label>How the commission is set *
             <select name="commission_mode" required>
               <option value="">Choose…</option>
-              <option value="ladder"{{ ' selected' if cmode == 'ladder' }}>Standard ladder (moves up with counting orders)</option>
+              <option value="rate_card"{{ ' selected' if cmode == 'rate_card' }}>Option 2 — per-client rate card (a % on each client's first order and on his repeat orders)</option>
+              <option value="ladder"{{ ' selected' if cmode == 'ladder' }}>Option 1 — standard ladder (moves up with counting orders)</option>
               <option value="fixed"{{ ' selected' if cmode == 'fixed' }}>Fixed % (one commission level, stays until it is changed on the associate's page)</option>
             </select></label>
           <label>Level (for a fixed level)
