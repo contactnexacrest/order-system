@@ -52,9 +52,9 @@ describe('coo_type server-side whitelist (External QA report R-13)', () => {
 
   it('client create stores "TBC" as the To Be Confirmed fallback, not the raw text', async () => {
     const userId = await createTestUser();
-    const req = {country_of_destination: 'United Kingdom', 
+    const req = {
       user: { id: userId },
-      body: { company_legal_name: 'R-13 Test Buyer Ltd', billing_address_line1: '1 Test Street', billing_city: 'Test City', billing_country: 'Test Country', coo_type: 'TBC' },
+      body: { country_of_destination: 'United Kingdom', company_legal_name: 'R-13 Test Buyer Ltd', billing_address_line1: '1 Test Street', billing_city: 'Test City', billing_country: 'Test Country', coo_type: 'TBC' },
       params: {},
       session: {},
     };

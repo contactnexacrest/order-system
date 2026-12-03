@@ -73,7 +73,7 @@ function cbmCalculatedReason(figures) {
 const n2 = (v) => round2(Number(v)).toFixed(2); // HNT-L01: PHP round()
 const money = (v) => Number(v).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
 const auditLog = (...a) => require('../repositories/auditLogRepository').log(...a);
-const { round2 } = require('../helpers/money'); // HNT-L01: PHP round()
+const { round2, round4 } = require('../helpers/money'); // HNT-L01: PHP round()
 
 /** D-410: the client's associate sells this order — not set to "associate: no", and the associate takes commission. */
 async function associateSells(order, associate) {
@@ -855,7 +855,7 @@ async function approvalView(orderId, lineId) {
     const reservePerUnit = Number(f.reserve);
     let cutPerUnit = Math.min(reservePerUnit, Math.max(0, Number(f.staff_floor) - price));
     const r2 = (v) => round2(v);
-    const r4 = (v) => Math.round(v * 10000) / 10000;
+    const r4 = (v) => round4(v); // PHP round($v, 4) (HNT-L01)
     let assoc = null;
     if (ctx.associate && ctx.level) {
       // D-440 (26 Nov 2026): below the associate's lowest price the extra discount comes out of the associate's

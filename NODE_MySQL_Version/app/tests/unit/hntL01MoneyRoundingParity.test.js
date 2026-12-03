@@ -31,20 +31,18 @@ const CASES = JSON.parse(fs.readFileSync(path.join(__dirname, '..', 'fixtures', 
 
 /** Rounding that is not money, kept as it is (file → a piece of the line, and why). */
 const NOT_MONEY = [
+  // QA R11-N16 (2 Dec 2026): the CBM sites in productsController, pricingController and orderLinePricing now use round2().
   ['helpers/leadTimeDisplay.js', 'Math.round((days / 7) * 10) / 10', 'weeks'],
   ['controllers/ordersController.js', 'shortfallPct = Math.max(0, Math.round(', 'percentage short'],
-  ['controllers/productsController.js', 'Math.round(fit.fits_cbm * 100) / 100', 'CBM'],
   ['controllers/incentiveController.js', 'share_pct: Math.round(Number(share) * 100) / 100', 'role share %'],
   ['controllers/incentiveController.js', 'share_pct: Math.round(Number(newShare) * 100) / 100', 'role share %'],
   ['controllers/incentiveController.js', 'share = Math.round(Number(raw) * 100) / 100', 'role share %'],
   ['controllers/incentiveController.js', 'Math.round(recordedTds / tdsCalc.gross * 10000) / 100', 'TDS rate %'],
-  ['controllers/pricingController.js', 'Math.round(cha.fits_cbm * 100) / 100', 'CBM'],
   ['controllers/pricingController.js', 'Weight check:', 'CBM / tonnes'],
   ['services/amendmentService.js', 'Math.round((100 - advancePct - milestonePct) * 100) / 100', 'balance %'],
   ['services/amendmentService.js', 'Math.round((advancePct + milestones) * 100) / 100', 'percentages'],
   ['services/sampleDataService.js', 'const shortfallPct = Math.round(', 'percentage short'],
   ['services/orderLinePricing.js', 'Math.round(Number(thicknessCm) * 100) / 10', 'thickness mm'],
-  ['services/orderLinePricing.js', 'out.cbm = Math.round(out.cbm * 100) / 100', 'CBM'],
   ['services/orderLinePricing.js', 'margin_pct: price > 0 ? Math.round(', 'margin %'],
   ['services/fileUploadService.js', 'Math.round((parseInt(context.max_size_bytes, 10) / 1048576) * 10) / 10', 'megabytes'],
   ['services/priceRequestService.js', 'Math.round((1000 / adj.thickness_mm) * 100) / 100', 'm² per CBM'],
