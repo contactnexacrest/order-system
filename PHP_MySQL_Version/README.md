@@ -229,6 +229,8 @@ correctly once the password is changed.
    UPDATE company_settings SET setting_value = 'Real corporate office address, City – PIN, India' WHERE setting_key = 'corporate_office';   -- same as registered office if there is only one
    UPDATE company_settings SET setting_value = 'REAL-GSTIN-15-CHARS'      WHERE setting_key = 'gstin';      -- 15 characters, starts with the state code (29 = Karnataka)
    UPDATE company_settings SET setting_value = 'REAL-IEC-OR-PAN'          WHERE setting_key = 'iec_pan';    -- 10 characters
+   UPDATE company_settings SET setting_value = 'REAL-CIN-21-CHARS'        WHERE setting_key = 'cin';        -- Corporate Identity Number, 21 characters (Certificate of Incorporation / mca.gov.in), printed on associate agreements (D-451); seeded as U00000KA0000PTC000000
+   UPDATE company_settings SET setting_value = 'Bengaluru, Karnataka, India' WHERE setting_key = 'agreement_place'; -- place of signing printed on associate agreements (D-451); change if needed
    UPDATE company_settings SET setting_value = 'Real Director Name'       WHERE setting_key = 'director_name';  -- only if a director signs any document
 
    -- B. Bank details (where they print: PI, OC and CI bank section; buyers wire money to these)
