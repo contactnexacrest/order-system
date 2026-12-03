@@ -102,10 +102,10 @@
         <p style="margin-top:14px"><button type="submit" class="btn-sm">Set code</button></p>
       </form>
     {% if codes and codes.length %}
-      <table class="list"><tr><th>Code</th><th>From</th><th>To</th><th>Status</th></tr>
+      <div class="table-scroll"><table class="list"><tr><th>Code</th><th>From</th><th>To</th><th>Status</th></tr>
         {% for c in codes %}<tr><td style="font-family:monospace">{{ c.code }}</td><td>{{ (c.issued_at | shortDate) if c.issued_at else '—' }}</td><td>{{ (c.retired_at | shortDate) if c.retired_at else '—' }}</td>
           <td>{% if c.blocked_at %}Blocked — {{ c.blocked_reason }}{% elif c.code == a.personal_code %}Current{% else %}Still accepted (old links){% endif %}</td></tr>{% endfor %}
-      </table>
+      </table></div>
     {% endif %}
     </div>
   </div>
@@ -116,7 +116,7 @@
 
   <div class="section" id="clients">
     <h2>Clients introduced ({{ clients.length }})</h2>
-    <table class="list">
+    <div class="table-scroll"><table class="list">
       <tr><th>Client</th><th>Country</th><th>Registered</th><th>Came via</th><th>Protected until</th><th>Orders</th>{% if canChangeLink %}<th>Change</th>{% endif %}</tr>
       {% for c in clients %}
         <tr>
@@ -138,7 +138,7 @@
         </tr>
       {% endfor %}
       {% if clients.length == 0 %}<tr><td colspan="7" class="muted">No clients yet.</td></tr>{% endif %}
-    </table>
+    </table></div>
     {% if canManage %}
       <form method="post" action="/associates/{{ id }}/clients" class="inline-form">
         <input type="hidden" name="_csrf" value="{{ csrfToken }}">
@@ -158,20 +158,20 @@
   {% if canManage %}
   <div class="section" id="invitations">
     <h2>Buyer registration links and codes used</h2>
-    <table class="list">
+    <div class="table-scroll"><table class="list">
       <tr><th>Created</th><th>For</th><th>Kind</th><th>Status</th><th>Expires</th></tr>
       {% for i in invitations %}
         <tr><td>{{ (i.created_at | shortDate) if i.created_at else '—' }}</td><td>{{ i.company_name }}{% if i.country %} ({{ i.country }}){% endif %}</td>
           <td>{% if i.kind == 'personal_code' %}Personal code{% if i.code_used %} {{ i.code_used }}{% endif %}{% else %}Buyer registration link (one buyer){% endif %}</td><td>{{ invitationStatuses[i.status] or i.status }}</td><td>{{ (i.expires_at | shortDate) if i.expires_at else '—' }}</td></tr>
       {% endfor %}
       {% if invitations.length == 0 %}<tr><td colspan="5" class="muted">None yet.</td></tr>{% endif %}
-    </table>
+    </table></div>
   </div>
 
   {% if advices and advices.length %}{# D-410 (8): this associate's Commission Payment Advices (one per bank transfer) #}
   <div class="section" id="payment-advices">
     <h2>Payment advices</h2>
-    <table class="list" data-payment-advices>
+    <div class="table-scroll"><table class="list" data-payment-advices>
       <tr><th>Advice</th><th>Paid on</th><th>Bank reference</th><th class="num">Paid</th><th>Download</th>{% if canPricing %}<th>Correct</th>{% endif %}</tr>
       {% for v in advices %}
         <tr><td>{{ v.advice_no }}{% if v.revision > 0 %} Rev {{ v.revision }}<br><small class="muted">{{ v.revision_reason }}</small>{% endif %}{% if v.superseded_at %} <small class="muted">(superseded)</small>{% endif %}</td>
@@ -183,14 +183,14 @@
               <input type="text" name="reason" required minlength="10" maxlength="300" placeholder="e.g. Bank reference typed wrong" aria-label="Reason for the correction">
               <button type="submit" class="btn-sm btn-secondary">Make Rev</button></form>{% else %}—{% endif %}</td>{% endif %}</tr>
       {% endfor %}
-    </table>
+    </table></div>
     <p class="muted small">Made once when the payment is marked paid. A correction makes "Rev 1" with your reason; the earlier advice is kept and marked superseded.</p>
   </div>
   {% endif %}
 
   <div class="section" id="commission">
     <h2>Orders and commission</h2>
-    <table class="list">
+    <div class="table-scroll"><table class="list">
       <tr><th>Order</th><th>Client</th><th>Stage</th><th>FOB value</th><th>Buyer paid in full</th>{% if rule %}<th>Level</th><th>Ladder step <span class="help" title="Which ladder step this order is (D-410). Orders of the same client within the group days share one step; orders below the minimum do not count.">ℹ</span></th>{% endif %}<th>Commission</th></tr>
       {% for o in orders %}{% set cm = o.commission %}
         <tr><td><a href="/orders/{{ o.id }}">{{ o.order_reference }}</a></td><td>{{ o.company_legal_name }}</td><td>{{ o.stage }}</td>
@@ -199,9 +199,9 @@
           <td>{% if cm.amount !== null and cm.amount !== undefined %}{{ o.currency_code }} {{ cm.amount | money }}<br>{% endif %}<small>{{ cm.label }}</small></td></tr>
       {% endfor %}
       {% if orders.length == 0 %}<tr><td colspan="8" class="muted">No orders yet.</td></tr>{% endif %}
-    </table>
+    </table></div>
     <h3>Payouts</h3>
-    <table class="list">
+    <div class="table-scroll"><table class="list">
       <tr><th>Due / payout run</th><th>Order</th><th>Amount INR</th><th>Status</th><th>Paid</th><th>Invoice</th><th>Action</th></tr>
       {% for p in payouts %}{% set inv = invoiceByPayout[p.id] %}
         <tr><td>{% if p.due_on %}due {{ p.due_on | shortDate }}<br><small class="muted">run {{ p.payout_run_on | shortDate }}</small>{% else %}{{ p.incentive_month }}{% endif %}</td><td>{{ p.order_reference }}{% if p.note %}<br><small class="muted">{{ p.note }}</small>{% endif %}</td>
@@ -223,7 +223,7 @@
           </td></tr>
       {% endfor %}
       {% if payouts.length == 0 %}<tr><td colspan="7" class="muted">No payouts yet. Commission is earned once the buyer has paid an order in full.</td></tr>{% endif %}
-    </table>
+    </table></div>
     <p class="muted small">Accounts pay due payouts on <a href="/incentives/payouts">Incentive payouts</a>, only into a verified bank account. TDS (India, section 194H): {{ tdsPct | pct2 }}% unless the CA advises otherwise; abroad: Form 15CA/15CB.</p>
   </div>
   {% endif %}
@@ -233,13 +233,13 @@
   <div class="section" id="documents">
     <h2>KYC and documents</h2>
     {# Owner decision D-252 (A3): the KYC checklist; commission cannot be marked paid until every item is accepted. #}
-    <table class="list"><tr><th>KYC item</th><th>Status</th><th>Document</th></tr>
+    <div class="table-scroll"><table class="list"><tr><th>KYC item</th><th>Status</th><th>Document</th></tr>
       {% for i in kyc %}
         <tr><td>{{ i.label }}</td>
           <td><span class="badge {{ {'accepted': 'badge-success', 'rejected': 'badge-danger', 'pending': 'badge-warning'}[i.status] or '' }}">{{ i.status_label or kycLabels[i.status] }}</span></td>
           <td>{% if i.key == 'video' %}{% if i.video %}Seen on {{ i.video.on | shortDate }}{% if videoKycByName %} by {{ videoKycByName }}{% endif %}{% if i.video.note %} — {{ i.video.note }}{% endif %}{% else %}—{% endif %}{% elif i.doc %}{{ docKinds[i.doc.kind] or i.doc.kind }}{% if i.doc.id_doc_type %} — {{ idDocTypes[i.doc.id_doc_type] or i.doc.id_doc_type }}{% endif %}{% if i.doc.reference %} · {{ i.doc.reference }}{% endif %}{% elif i.by_nexacrest %}Agreement on the associate record{% else %}—{% endif %}</td></tr>
       {% endfor %}
-    </table>
+    </table></div>
     {% set __kycOk = true %}{% for i in kyc %}{% if i.status != 'accepted' %}{% set __kycOk = false %}{% endif %}{% endfor %}
     <p class="{{ 'muted' if __kycOk else 'review-banner bad' }} small">{{ 'KYC complete — commission can be paid.' if __kycOk else 'KYC not complete — commission cannot be marked paid until every item is accepted.' }}</p>
     {% if addressGrace %}<p class="small" data-address-grace>{{ addressGrace }}</p>{% endif %}{# D-290: 60 days for an associate accepted before 11 Nov 2026 #}
@@ -248,14 +248,14 @@
     <form method="post" action="/associates/{{ id }}/video-kyc" class="inline-form" enctype="multipart/form-data" data-video-kyc-form>
       <input type="hidden" name="_csrf" value="{{ csrfToken }}">
       <label class="small">Live video KYC seen on <input type="date" name="seen_on" required max="{{ todayIst }}" value="{{ todayIst }}"></label>
-      <input type="text" name="note" required minlength="10" maxlength="300" placeholder="e.g. Passport and electricity bill shown clearly; name and address match" aria-label="What was seen on the call" style="width:28em">
+      <input type="text" name="note" required minlength="10" maxlength="300" placeholder="e.g. Passport and electricity bill shown clearly; name and address match" aria-label="What was seen on the call" style="width:28em;max-width:100%">
       <label class="small">Recording or screenshots (optional)<input type="file" name="video_file" accept=".mp4,.mov,.webm,.3gp,.jpg,.jpeg,.png,.pdf"></label>
       <button type="submit" class="btn-sm btn-secondary">{{ 'Record again' if a.video_kyc_at else 'Record video KYC' }}</button>
     </form>
     <p class="muted small">A short live video call in which the associate holds up the ID proof and the address proof so that both are clearly readable. Record the date and what was seen. You may add the recording or screenshots of the call (MP4, MOV, WEBM, 3GP, JPG, PNG or PDF, up to 25 MB): it is kept with the KYC documents below; only staff with Manage associates or Manage associate bank can open it, and the associate does not see it.</p>
     {% endif %}
     <p class="muted small">ID proof and address proof are separate items, each checked on its own. The same document (e.g. a passport showing the address) may be uploaded under each; the app names the files "ID proof — name — date" and "Address proof — name — date".</p>
-    <table class="list">
+    <div class="table-scroll"><table class="list">
       <tr><th>Added</th><th>Document</th><th>Number / reference</th><th>From</th><th>Status</th>{% if canManage %}<th>Check</th>{% endif %}</tr>
       {% for d in documents %}
         <tr><td>{{ d.created_at | shortDate }}</td><td><a href="/associates/{{ id }}/documents/{{ d.id }}">{{ docKinds[d.kind] or d.kind }}</a>{% if d.id_doc_type %} <small class="muted">{{ idDocTypes[d.id_doc_type] or d.id_doc_type }}</small>{% endif %}</td><td>{{ d.reference or '' }}</td><td>{{ 'Associate' if d.uploaded_by_associate == 1 else 'NexaCrest' }}</td>
@@ -269,7 +269,7 @@
             </form></td>{% endif %}</tr>
       {% endfor %}
       {% if documents.length == 0 %}<tr><td colspan="6" class="muted">None yet.</td></tr>{% endif %}
-    </table>
+    </table></div>
     <form method="post" action="/associates/{{ id }}/documents" enctype="multipart/form-data">
       <input type="hidden" name="_csrf" value="{{ csrfToken }}">
       <div class="field-grid">
@@ -294,9 +294,9 @@
 
   <div class="section" id="history">
     <h2>History <small class="muted">(nobody can edit it)</small></h2>
-    <table class="list">
+    <div class="table-scroll"><table class="list">
       {% for e in events %}<tr><td>{{ e.created_at }}</td><td>{{ e.message }}</td></tr>{% endfor %}
-    </table>
+    </table></div>
   </div>
   {% endif %}
   {% endif %}

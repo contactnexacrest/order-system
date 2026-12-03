@@ -107,10 +107,10 @@ $__sourceLabel = ['link' => 'buyer registration link', 'code' => 'personal code'
         <p style="margin-top:14px"><button type="submit" class="btn-sm">Set code</button></p>
       </form>
     <?php if (!empty($codes)): ?>
-      <table class="list"><tr><th>Code</th><th>From</th><th>To</th><th>Status</th></tr>
+      <div class="table-scroll"><table class="list"><tr><th>Code</th><th>From</th><th>To</th><th>Status</th></tr>
         <?php foreach ($codes as $__c): ?><tr><td style="font-family:monospace"><?= htmlspecialchars((string) $__c['code']) ?></td><td><?= $__d($__c['issued_at']) ?></td><td><?= $__d($__c['retired_at']) ?></td>
           <td><?= !empty($__c['blocked_at']) ? 'Blocked — ' . htmlspecialchars((string) $__c['blocked_reason']) : ($__c['code'] === ($a['personal_code'] ?? '') ? 'Current' : 'Still accepted (old links)') ?></td></tr><?php endforeach; ?>
-      </table>
+      </table></div>
     <?php endif; ?>
     </div>
   </div>
@@ -121,7 +121,7 @@ $__sourceLabel = ['link' => 'buyer registration link', 'code' => 'personal code'
 
   <div class="section" id="clients">
     <h2>Clients introduced (<?= count($clients) ?>)</h2>
-    <table class="list">
+    <div class="table-scroll"><table class="list">
       <tr><th>Client</th><th>Country</th><th>Registered</th><th>Came via</th><th>Protected until</th><th>Orders</th><?php if ($canChangeLink): ?><th>Change</th><?php endif; ?></tr>
       <?php foreach ($clients as $c): ?>
         <tr>
@@ -143,7 +143,7 @@ $__sourceLabel = ['link' => 'buyer registration link', 'code' => 'personal code'
         </tr>
       <?php endforeach; ?>
       <?php if ($clients === []): ?><tr><td colspan="7" class="muted">No clients yet.</td></tr><?php endif; ?>
-    </table>
+    </table></div>
     <?php if ($canManage): ?>
       <form method="post" action="/associates/<?= $id ?>/clients" class="inline-form">
         <?= Csrf::field() ?>
@@ -163,20 +163,20 @@ $__sourceLabel = ['link' => 'buyer registration link', 'code' => 'personal code'
   <?php if ($canManage): ?>
   <div class="section" id="invitations">
     <h2>Buyer registration links and codes used</h2>
-    <table class="list">
+    <div class="table-scroll"><table class="list">
       <tr><th>Created</th><th>For</th><th>Kind</th><th>Status</th><th>Expires</th></tr>
       <?php foreach ($invitations as $i): ?>
         <tr><td><?= $__d($i['created_at']) ?></td><td><?= htmlspecialchars(trim($i['company_name'] . ' ' . ($i['country'] ? '(' . $i['country'] . ')' : ''))) ?></td>
           <td><?= $i['kind'] === 'personal_code' ? 'Personal code' . (!empty($i['code_used']) ? ' ' . htmlspecialchars((string) $i['code_used']) : '') : 'Buyer registration link (one buyer)' ?></td><td><?= htmlspecialchars(\App\Repositories\AssociateInvitationRepository::STATUSES[$i['status']] ?? $i['status']) ?></td><td><?= $__d($i['expires_at']) ?></td></tr>
       <?php endforeach; ?>
       <?php if ($invitations === []): ?><tr><td colspan="5" class="muted">None yet.</td></tr><?php endif; ?>
-    </table>
+    </table></div>
   </div>
 
   <?php if (!empty($advices)): // D-410 (8): this associate's Commission Payment Advices (one per bank transfer) ?>
   <div class="section" id="payment-advices">
     <h2>Payment advices</h2>
-    <table class="list" data-payment-advices>
+    <div class="table-scroll"><table class="list" data-payment-advices>
       <tr><th>Advice</th><th>Paid on</th><th>Bank reference</th><th class="num">Paid</th><th>Download</th><?php if ($canPricing): ?><th>Correct</th><?php endif; ?></tr>
       <?php foreach ($advices as $__v): ?>
         <tr><td><?= htmlspecialchars((string) $__v['advice_no']) ?><?= (int) $__v['revision'] > 0 ? ' Rev ' . (int) $__v['revision'] . '<br><small class="muted">' . htmlspecialchars((string) $__v['revision_reason']) . '</small>' : '' ?><?= !empty($__v['superseded_at']) ? ' <small class="muted">(superseded)</small>' : '' ?></td>
@@ -188,14 +188,14 @@ $__sourceLabel = ['link' => 'buyer registration link', 'code' => 'personal code'
               <input type="text" name="reason" required minlength="10" maxlength="300" placeholder="e.g. Bank reference typed wrong" aria-label="Reason for the correction">
               <button type="submit" class="btn-sm btn-secondary">Make Rev</button></form><?php else: ?>—<?php endif; ?></td><?php endif; ?></tr>
       <?php endforeach; ?>
-    </table>
+    </table></div>
     <p class="muted small">Made once when the payment is marked paid. A correction makes "Rev 1" with your reason; the earlier advice is kept and marked superseded.</p>
   </div>
   <?php endif; ?>
 
   <div class="section" id="commission">
     <h2>Orders and commission</h2>
-    <table class="list">
+    <div class="table-scroll"><table class="list">
       <tr><th>Order</th><th>Client</th><th>Stage</th><th>FOB value</th><th>Buyer paid in full</th><?php if ($rule !== null): ?><th>Level</th><th>Ladder step <span class="help" title="Which ladder step this order is (D-410). Orders of the same client within the group days share one step; orders below the minimum do not count.">ℹ</span></th><?php endif; ?><th>Commission</th></tr>
       <?php foreach ($orders as $o): $cm = $o['commission']; ?>
         <tr><td><a href="/orders/<?= (int) $o['id'] ?>"><?= htmlspecialchars((string) $o['order_reference']) ?></a></td><td><?= htmlspecialchars((string) $o['company_legal_name']) ?></td><td><?= htmlspecialchars((string) $o['stage']) ?></td>
@@ -204,9 +204,9 @@ $__sourceLabel = ['link' => 'buyer registration link', 'code' => 'personal code'
           <td><?= $cm['amount'] !== null ? htmlspecialchars((string) $o['currency_code']) . ' ' . $__money($cm['amount']) . '<br>' : '' ?><small><?= htmlspecialchars($cm['label']) ?></small></td></tr>
       <?php endforeach; ?>
       <?php if ($orders === []): ?><tr><td colspan="8" class="muted">No orders yet.</td></tr><?php endif; ?>
-    </table>
+    </table></div>
     <h3>Payouts</h3>
-    <table class="list">
+    <div class="table-scroll"><table class="list">
       <tr><th>Due / payout run</th><th>Order</th><th>Amount INR</th><th>Status</th><th>Paid</th><th>Invoice</th><th>Action</th></tr>
       <?php foreach ($payouts as $p): $inv = AssociateDocumentRepository::invoiceForPayout((int) $p['id']); ?>
         <tr><td><?= !empty($p['due_on']) ? 'due ' . $__d($p['due_on']) . '<br><small class="muted">run ' . $__d($p['payout_run_on']) . '</small>' : htmlspecialchars((string) $p['incentive_month']) ?></td><td><?= htmlspecialchars((string) $p['order_reference']) ?><?= $p['note'] ? '<br><small class="muted">' . htmlspecialchars((string) $p['note']) . '</small>' : '' ?></td>
@@ -228,7 +228,7 @@ $__sourceLabel = ['link' => 'buyer registration link', 'code' => 'personal code'
           </td></tr>
       <?php endforeach; ?>
       <?php if ($payouts === []): ?><tr><td colspan="7" class="muted">No payouts yet. Commission is earned once the buyer has paid an order in full.</td></tr><?php endif; ?>
-    </table>
+    </table></div>
     <p class="muted small">Accounts pay due payouts on <a href="/incentives/payouts">Incentive payouts</a>, only into a verified bank account. TDS (India, section 194H): <?= $__pct($tdsPct) ?> unless the CA advises otherwise; abroad: Form 15CA/15CB.</p>
   </div>
   <?php endif; ?>
@@ -238,13 +238,13 @@ $__sourceLabel = ['link' => 'buyer registration link', 'code' => 'personal code'
   <div class="section" id="documents">
     <h2>KYC and documents</h2>
     <?php // Owner decision D-252 (A3): the KYC checklist; commission cannot be marked paid until every item is accepted. ?>
-    <table class="list"><tr><th>KYC item</th><th>Status</th><th>Document</th></tr>
+    <div class="table-scroll"><table class="list"><tr><th>KYC item</th><th>Status</th><th>Document</th></tr>
       <?php foreach ($kyc as $__i): ?>
         <tr><td><?= htmlspecialchars($__i['label']) ?></td>
           <td><span class="badge <?= ['accepted' => 'badge-success', 'rejected' => 'badge-danger', 'pending' => 'badge-warning'][$__i['status']] ?? '' ?>"><?= htmlspecialchars($__i['status_label'] ?? \App\Services\AssociateKyc::STATUS_LABELS[$__i['status']]) ?></span></td>
           <td><?= $__i['key'] === 'video' ? ($__i['video'] !== null ? 'Seen on ' . $__d($__i['video']['on']) . ($__i['video']['by'] !== null ? ' by ' . htmlspecialchars((string) (\App\Repositories\UserRepository::findById($__i['video']['by'])['name'] ?? '')) : '') . ($__i['video']['note'] !== '' ? ' — ' . htmlspecialchars($__i['video']['note']) : '') : '—') : ($__i['doc'] !== null ? htmlspecialchars(AssociateDocumentRepository::KINDS[$__i['doc']['kind']] ?? $__i['doc']['kind']) . (!empty($__i['doc']['id_doc_type']) ? ' — ' . htmlspecialchars(\App\Services\AssociateKyc::ID_DOC_TYPES[$__i['doc']['id_doc_type']] ?? (string) $__i['doc']['id_doc_type']) : '') . (!empty($__i['doc']['reference']) ? ' · ' . htmlspecialchars((string) $__i['doc']['reference']) : '') : ($__i['by_nexacrest'] ? 'Agreement on the associate record' : '—')) ?></td></tr>
       <?php endforeach; ?>
-    </table>
+    </table></div>
     <?php $__missing = array_filter($kyc, static fn (array $i): bool => $i['status'] !== 'accepted'); ?>
     <p class="<?= $__missing === [] ? 'muted' : 'review-banner bad' ?> small"><?= $__missing === [] ? 'KYC complete — commission can be paid.' : 'KYC not complete — commission cannot be marked paid until every item is accepted.' ?></p>
     <?php if (($__grace = \App\Services\AssociateKyc::addressGraceNote($a)) !== null): // D-290: 60 days for an associate accepted before 11 Nov 2026 ?><p class="small" data-address-grace><?= htmlspecialchars($__grace) ?></p><?php endif; ?>
@@ -253,14 +253,14 @@ $__sourceLabel = ['link' => 'buyer registration link', 'code' => 'personal code'
     <form method="post" action="/associates/<?= $id ?>/video-kyc" class="inline-form" enctype="multipart/form-data" data-video-kyc-form>
       <?= Csrf::field() ?>
       <label class="small">Live video KYC seen on <input type="date" name="seen_on" required max="<?= date('Y-m-d') ?>" value="<?= date('Y-m-d') ?>"></label>
-      <input type="text" name="note" required minlength="10" maxlength="300" placeholder="e.g. Passport and electricity bill shown clearly; name and address match" aria-label="What was seen on the call" style="width:28em">
+      <input type="text" name="note" required minlength="10" maxlength="300" placeholder="e.g. Passport and electricity bill shown clearly; name and address match" aria-label="What was seen on the call" style="width:28em;max-width:100%">
       <label class="small">Recording or screenshots (optional)<input type="file" name="video_file" accept=".mp4,.mov,.webm,.3gp,.jpg,.jpeg,.png,.pdf"></label>
       <button type="submit" class="btn-sm btn-secondary"><?= !empty($a['video_kyc_at']) ? 'Record again' : 'Record video KYC' ?></button>
     </form>
     <p class="muted small">A short live video call in which the associate holds up the ID proof and the address proof so that both are clearly readable. Record the date and what was seen. You may add the recording or screenshots of the call (MP4, MOV, WEBM, 3GP, JPG, PNG or PDF, up to 25 MB): it is kept with the KYC documents below; only staff with Manage associates or Manage associate bank can open it, and the associate does not see it.</p>
     <?php endif; ?>
     <p class="muted small">ID proof and address proof are separate items, each checked on its own. The same document (e.g. a passport showing the address) may be uploaded under each; the app names the files "ID proof — name — date" and "Address proof — name — date".</p>
-    <table class="list">
+    <div class="table-scroll"><table class="list">
       <tr><th>Added</th><th>Document</th><th>Number / reference</th><th>From</th><th>Status</th><?php if ($canManage): ?><th>Check</th><?php endif; ?></tr>
       <?php foreach ($documents as $d): ?>
         <tr><td><?= $__d($d['created_at']) ?></td><td><a href="/associates/<?= $id ?>/documents/<?= (int) $d['id'] ?>"><?= htmlspecialchars(AssociateDocumentRepository::KINDS[$d['kind']] ?? $d['kind']) ?></a><?= !empty($d['id_doc_type']) ? ' <small class="muted">' . htmlspecialchars(\App\Services\AssociateKyc::ID_DOC_TYPES[$d['id_doc_type']] ?? (string) $d['id_doc_type']) . '</small>' : '' ?></td><td><?= htmlspecialchars((string) ($d['reference'] ?? '')) ?></td><td><?= (int) $d['uploaded_by_associate'] === 1 ? 'Associate' : 'NexaCrest' ?></td>
@@ -274,7 +274,7 @@ $__sourceLabel = ['link' => 'buyer registration link', 'code' => 'personal code'
             </form></td><?php endif; ?></tr>
       <?php endforeach; ?>
       <?php if ($documents === []): ?><tr><td colspan="6" class="muted">None yet.</td></tr><?php endif; ?>
-    </table>
+    </table></div>
     <form method="post" action="/associates/<?= $id ?>/documents" enctype="multipart/form-data">
       <?= Csrf::field() ?>
       <div class="field-grid">
@@ -299,9 +299,9 @@ $__sourceLabel = ['link' => 'buyer registration link', 'code' => 'personal code'
 
   <div class="section" id="history">
     <h2>History <small class="muted">(nobody can edit it)</small></h2>
-    <table class="list">
+    <div class="table-scroll"><table class="list">
       <?php foreach ($events as $e): ?><tr><td><?= htmlspecialchars((string) $e['created_at']) ?></td><td><?= htmlspecialchars((string) $e['message']) ?></td></tr><?php endforeach; ?>
-    </table>
+    </table></div>
   </div>
   <?php endif; ?>
   <?php endif; ?>

@@ -150,7 +150,7 @@ $__rule = $__c['rule'];
             <td><?= htmlspecialchars($__r['label']) ?></td>
             <td><?= rtrim(rtrim(number_format($__r['usual_pct'], 2), '0'), '.') ?>%</td>
             <td><?= $__r['people'] === [] ? '<span class="muted">nobody — its share goes to the others</span>' : htmlspecialchars(implode(', ', array_column($__r['people'], 'name'))) ?></td>
-            <td><?php if ($__edit): ?><input type="number" name="share_pct[<?= htmlspecialchars($__key) ?>]" min="0" max="100" step="0.01" style="width:6em" value="<?= htmlspecialchars(rtrim(rtrim(number_format($__r['custom_pct'] ?? $__r['pct'], 2, '.', ''), '0'), '.')) ?>" aria-label="<?= htmlspecialchars($__r['label']) ?> share on this order" placeholder="e.g. 30"><?php else: ?><?= $__r['gets_it'] ? rtrim(rtrim(number_format($__r['pct'], 2), '0'), '.') . '%' : '—' ?><?php endif; ?></td>
+            <td><?php if ($__edit): ?><input type="number" name="share_pct[<?= htmlspecialchars($__key) ?>]" min="0" max="100" step="0.01" style="width:6em;max-width:100%" value="<?= htmlspecialchars(rtrim(rtrim(number_format($__r['custom_pct'] ?? $__r['pct'], 2, '.', ''), '0'), '.')) ?>" aria-label="<?= htmlspecialchars($__r['label']) ?> share on this order" placeholder="e.g. 30"><?php else: ?><?= $__r['gets_it'] ? rtrim(rtrim(number_format($__r['pct'], 2), '0'), '.') . '%' : '—' ?><?php endif; ?></td>
             <td><?= $__r['gets_it'] ? number_format($__r['amount'], 2) . (count($__r['people']) > 1 ? ' (' . number_format($__r['each'], 2) . ' each)' : '') : '—' ?></td>
           </tr>
         <?php endforeach; ?>
