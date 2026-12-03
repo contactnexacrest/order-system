@@ -134,7 +134,7 @@ async function values(a, kind, input = {}, today = null) {
   const c = async (k) => String((await settingsRepo.companyValue(k)) || '').trim();
   const brand = await require('./associateBrands').forAssociate(a);
   const brandName = need(brand && brand.name, "The associate's brand — choose it on this page (Brand)");
-  const brandSite = need(brand && brand.website, `The brand's website — Settings › Brands › ${(brand && brand.name) || 'the brand'}`);
+  const brandSite = String((brand && brand.website) || '').trim(); // optional (owner 4 Dec 2026): without it the header line ends after the brand line
   const existing = await existingNumber(Number(a.id));
   let number;
   let effective;
@@ -210,6 +210,18 @@ async function values(a, kind, input = {}, today = null) {
   return { texts, missing: [...new Set(missing)], number, effective_on: effective };
 }
 
+/**
+ * Owner 4 Dec 2026 (confirmed twice): a generated copy carries no template instructions — the "Yellow fields …"
+ * sentence, the "Fields marked * …" line and the red "*" marks go; without a brand website the " · [website]" goes.
+ */
+function cleanXml(xml, hasWebsite) {
+  let out = xml.split(' Yellow fields are filled in for each Associate before the Agreement is issued.').join('');
+  out = out.replace(/<w:p>(?:(?!<\/w:p>)[\s\S])*?Fields marked (?:(?!<\/w:p>)[\s\S])*?<\/w:p>/g, '');
+  out = out.replace(/<w:r><w:rPr>(?:(?!<\/w:r>)[\s\S])*?<w:color w:val="C0392B"\/><\/w:rPr><w:t xml:space="preserve"> \*<\/w:t><\/w:r>/g, '');
+  if (!hasWebsite) out = out.replace(/ · <\/w:t><\/w:r><w:r>(?:(?!<\/w:r>)[\s\S])*?\[stonecrestinternational\.com\]<\/w:t><\/w:r>/g, '</w:t></w:r>');
+  return out;
+}
+
 /** Fills word XML: each "[placeholder]" run gets its value and loses its yellow highlight. */
 function fillXml(xml, texts) {
   let out = xml;
@@ -268,7 +280,7 @@ async function build(a, kind, signature, input = {}) {
   let left = [];
   for (const name of Object.keys(zip.files)) {
     if (name === 'word/document.xml' || /^word\/(footer|header)\d*\.xml$/.test(name)) {
-      let xml = fillXml(await zip.file(name).async('string'), v.texts);
+      let xml = fillXml(cleanXml(await zip.file(name).async('string'), v.texts['[stonecrestinternational.com]'] !== ''), v.texts);
       if (name === 'word/document.xml') xml = fillSignatureBox(xml, String(a.name), String(a.personal_code || ''));
       left = left.concat(leftovers(xml));
       zip.file(name, xml);
@@ -291,5 +303,5 @@ function pdfReference(kind, number) {
 
 module.exports = {
   FILES, KINDS, SIGNATURES, FORMATS, LADDER_PLACEHOLDER, ladderText, optionOf, longDate, idDocument, existingNumber, nextNumber, defaultEffective, preview,
-  values, fillXml, fillSignatureBox, leftovers, templatePath, build, record, pdfReference,
+  values, cleanXml, fillXml, fillSignatureBox, leftovers, templatePath, build, record, pdfReference,
 };

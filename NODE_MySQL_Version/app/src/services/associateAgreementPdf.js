@@ -5,7 +5,9 @@
  * (one source — the Word copy and the PDF can never differ): the Word XML that build_associate_agreement.py writes
  * (tables, shaded cells, paragraphs, bold / italic / coloured runs, images, page breaks) is turned into plain HTML and
  * printed by the app's PDF renderer (Chromium here, dompdf in PHP) with the running footer "<agreement no.> · Page n of N".
- * Only the structures the generator writes are handled. Port of PHP App\Services\AssociateAgreementPdf.
+ * Only the structures the generator writes are handled. Owner 4 Dec 2026 (confirmed twice): professional page flow —
+ * a clause section flows across pages with its heading kept beside its first clauses, a heading bar stays with what
+ * follows it, and a table's heading row repeats on the next page. Port of PHP App\Services\AssociateAgreementPdf.
  */
 const JSZip = require('jszip');
 
@@ -30,16 +32,75 @@ async function htmlFromDocx(buffer) {
   }
   const b = xml.match(/<w:body>([\s\S]*)<\/w:body>/);
   const body = (b ? b[1] : xml).replace(/<w:sectPr[\s\S]*?<\/w:sectPr>/g, '');
-  let html = '';
+  // Blocks in order. A heading bar is kept on the same page as what follows it; a long clause section flows
+  // across pages with its heading kept beside its first clauses (no heading alone at the bottom of a page).
+  const strip = (x) => x.replace(/<[^>]+>/g, '');
+  const blocks = [];
   for (const m of body.matchAll(/<w:tbl[ >][\s\S]*?<\/w:tbl>|<w:p[ >][\s\S]*?<\/w:p>|<w:p\/>/g)) {
-    html += m[0].startsWith('<w:tbl') ? table(m[0], images) : paragraph(m[0], images);
+    if (m[0].startsWith('<w:tbl')) blocks.push(tableBlock(m[0], images));
+    else blocks.push({ html: paragraph(m[0], images), bar: false, len: strip(m[0]).length, spacer: strip(m[0]).trim() === '' });
+  }
+  let html = '';
+  for (let i = 0; i < blocks.length; i += 1) {
+    const b = blocks[i];
+    if (b.bar) {
+      let j = i + 1;
+      let glue = '';
+      while (j < blocks.length && blocks[j].spacer) { glue += blocks[j].html; j += 1; }
+      if (j < blocks.length && blocks[j].len < 1800) { // bar + a short block: one unbreakable unit
+        html += `<div class="keep">${b.html}${glue}${blocks[j].html}</div>`;
+        i = j;
+        continue;
+      }
+      if (j < blocks.length && blocks[j].head !== undefined) { // bar + the first rows of a long table
+        html += `<div class="keep">${b.html}${glue}${blocks[j].head}</div>${blocks[j].tail}`;
+        i = j;
+        continue;
+      }
+    }
+    html += b.html;
   }
   return '<!DOCTYPE html><html><head><meta charset="UTF-8"><style>'
     + '@page { size: A4; margin: 12.7mm 15mm 18mm 15mm; }'
     + 'body { font-family: Aptos, Carlito, Calibri, sans-serif; font-size: 9pt; color: #000; margin: 0; }'
     + 'table { border-collapse: collapse; width: 100%; page-break-inside: auto; } tr { page-break-inside: avoid; }'
     + 'td { vertical-align: top; } p { margin: 0; line-height: 1.25; } .pb { page-break-before: always; height: 0; }'
+    + '.keep { page-break-inside: avoid; break-inside: avoid; } thead { display: table-header-group; }'
     + `</style></head><body>${html}</body></html>`;
+}
+
+/** A table as a block: a one-column "section" (heading row + clauses) becomes flowing boxes; a heading bar is marked. */
+function tableBlock(tbl, images) {
+  const grid = [...tbl.matchAll(/<w:gridCol w:w="(\d+)"\/>/g)].map((m) => m[1]);
+  const rows = tbl.match(/<w:tr[ >][\s\S]*?<\/w:tr>|<w:tr>[\s\S]*?<\/w:tr>/g) || [];
+  const len = tbl.replace(/<[^>]+>/g, '').length;
+  const navy = (tr) => /w:fill="17233A"/i.test(tr);
+  if (grid.length === 1) {
+    if (rows.length === 1 && navy(rows[0])) return { html: table(tbl, images), bar: true, len, spacer: false }; // a heading bar on its own
+    if (rows.length === 2 && navy(rows[0])) { // a clause section: heading + its clauses
+      const pr = tbl.match(/<w:tblPr>[\s\S]*?<\/w:tblPr>/);
+      const head = table(`<w:tbl>${pr ? pr[0] : ''}<w:tblGrid>${grid.map((w) => `<w:gridCol w:w="${w}"/>`).join('')}</w:tblGrid>${rows[0]}</w:tbl>`, images);
+      const ps = rows[1].replace(/<w:tcPr>[\s\S]*?<\/w:tcPr>/, '').match(/<w:p[ >][\s\S]*?<\/w:p>|<w:p\/>/g) || [];
+      const paras = ps.map((p) => paragraph(p, images));
+      const f = rows[1].match(/w:fill="([0-9A-Fa-f]{6})"/);
+      const fill = f ? f[1] : 'F9FAFB';
+      const box = (inner, extra) => `<div style="background:#${fill};border:0.5pt solid #D0D8E4;border-top:none;padding:3pt 8pt;${extra}">${inner}</div>`;
+      const first = paras.slice(0, 2).join('');
+      const rest = paras.slice(2).join('');
+      return { html: `<div class="keep">${head}${box(first, rest === '' ? 'margin-bottom:0;' : 'border-bottom:none;padding-bottom:0;')}</div>${rest !== '' ? box(rest, 'padding-top:0;') : ''}`, bar: false, len, spacer: false };
+    }
+  }
+  // A table with columns: its navy heading row repeats on each page; with a heading bar before it the first rows stay with the bar.
+  const html = table(tbl, images);
+  const out = { html, bar: false, len, spacer: false };
+  if (rows.length > 3) {
+    const cut = html.indexOf('</tr>', html.indexOf('</tr>', html.indexOf('</tr>') + 5) + 5);
+    if (cut !== -1) {
+      out.head = `${html.slice(0, cut + 5)}</table>`;
+      out.tail = html.slice(0, html.indexOf('>') + 1) + html.slice(cut + 5);
+    }
+  }
+  return out;
 }
 
 function table(tbl, images) {
@@ -47,8 +108,11 @@ function table(tbl, images) {
   const noBorders = (tb ? tb[1] : '').includes('w:val="none"');
   const total = [...tbl.matchAll(/<w:gridCol w:w="(\d+)"\/>/g)].reduce((t, m) => t + parseInt(m[1], 10), 0) || 1;
   let out = '<table style="width:100%;table-layout:fixed">';
-  for (const tr of tbl.match(/<w:tr[ >][\s\S]*?<\/w:tr>|<w:tr>[\s\S]*?<\/w:tr>/g) || []) {
-    out += '<tr>';
+  const allRows = tbl.match(/<w:tr[ >][\s\S]*?<\/w:tr>|<w:tr>[\s\S]*?<\/w:tr>/g) || [];
+  const cols = (tbl.match(/<w:gridCol /g) || []).length;
+  allRows.forEach((tr, ri) => {
+    const isHead = ri === 0 && cols > 1 && /w:fill="17233A"/i.test(tr) && allRows.length > 1;
+    out += isHead ? '<thead><tr>' : '<tr>';
     for (const tc of tr.match(/<w:tc>[\s\S]*?<\/w:tc>/g) || []) {
       const cw = tc.match(/<w:tcW w:w="(\d+)"/);
       const w = cw ? parseInt(cw[1], 10) : 0;
@@ -60,8 +124,8 @@ function table(tbl, images) {
       const content = (inner.match(/<w:p[ >][\s\S]*?<\/w:p>|<w:p\/>/g) || []).map((p) => paragraph(p, images)).join('');
       out += `<td style="width:${round(w / total * 100, 2)}%;background:#${cf ? cf[1] : 'FFFFFF'};padding:${mt ? twipsToPt(mt[1]) : '3pt'} ${ml ? twipsToPt(ml[1]) : '6pt'};${cellNoBorder ? 'border:none' : 'border:0.5pt solid #D0D8E4'}">${content}</td>`;
     }
-    out += '</tr>';
-  }
+    out += isHead ? '</tr></thead>' : '</tr>';
+  });
   return `${out}</table>`;
 }
 
