@@ -11,7 +11,7 @@ $__pct = static fn ($r): string => rtrim(rtrim(number_format((float) $r, 2), '0'
   <form method="post" action="<?= $editing ? '/associates/' . (int) $editing['id'] . '/update' : '/associates' ?>" enctype="multipart/form-data">
     <?= Csrf::field() ?>
     <div class="field-grid">
-      <label>Name *<input type="text" name="name" required maxlength="150" value="<?= $__v('name') ?>" placeholder="e.g. Full name as on PAN card"></label>
+      <label>Name *<input type="text" name="name" required maxlength="150" value="<?= $__v('name') ?>" placeholder="e.g. Full name as on the passport or ID"></label>
       <label>Based in *<select name="based_in" required><option value="">Choose…</option><option value="india"<?= ($__a['based_in'] ?? '') === 'india' ? ' selected' : '' ?>>India</option><option value="abroad"<?= ($__a['based_in'] ?? '') === 'abroad' ? ' selected' : '' ?>>Abroad</option></select></label>
       <label>Country<input type="text" name="country" maxlength="80" value="<?= $__v('country') ?>" placeholder="e.g. Netherlands"></label>
       <?php // D-264: India → always INR (no conversion, TDS in rupees); abroad → an active trading currency, USD by default. ?>
@@ -23,14 +23,14 @@ $__pct = static fn ($r): string => rtrim(rtrim(number_format((float) $r, 2), '0'
         <?php endforeach; ?>
       </select><span class="help-line">Abroad: paid in this currency by SWIFT — match the associate's bank account. The amount is fixed in this currency when the buyer completes payment.</span></label>
       <label>E-mail (portal login)<input type="email" name="email" maxlength="190" value="<?= $__v('email') ?>" placeholder="e.g. name@company.com"></label>
-      <label>Phone<input type="tel" name="phone" maxlength="40" value="<?= $__v('phone') ?>" placeholder="e.g. +91-0000000000"></label>
+      <label>Phone<input type="tel" name="phone" maxlength="40" value="<?= $__v('phone') ?>" placeholder="Country code and number, e.g. +[code] [number]"></label>
       <label>PAN (India)<input type="text" name="pan" maxlength="10" pattern="[A-Za-z]{5}[0-9]{4}[A-Za-z]" title="As on the PAN card, e.g. ABCDE1234F" value="<?= $__v('pan') ?>" placeholder="e.g. ABCDE1234F"></label>
-      <label>GSTIN<input type="text" name="gstin" maxlength="15" pattern="[0-9]{2}[A-Za-z0-9]{13}" title="15 characters" value="<?= $__v('gstin') ?>" placeholder="e.g. 29ABCDE1234F1Z5"></label>
+      <label>GSTIN (India)<input type="text" name="gstin" maxlength="15" pattern="[0-9]{2}[A-Za-z0-9]{13}" title="15 characters" value="<?= $__v('gstin') ?>" placeholder="e.g. 29ABCDE1234F1Z5"></label>
       <label>Tax ID (abroad)<input type="text" name="tax_id" maxlength="50" value="<?= $__v('tax_id') ?>" placeholder="e.g. NL123456789B01"></label>
       <label>Reports to <small class="muted">(their sales manager — for information)</small><select name="relationship_manager_id"><option value="">— none —</option>
         <?php foreach ($users as $u): ?><option value="<?= (int) $u['id'] ?>"<?= (int) ($__a['relationship_manager_id'] ?? 0) === (int) $u['id'] ? ' selected' : '' ?>><?= htmlspecialchars((string) $u['name']) ?></option><?php endforeach; ?>
       </select></label>
-      <label style="grid-column:1/-1">Address<textarea name="address" maxlength="1000" rows="2" placeholder="e.g. 12 MG Road, Bengaluru 560001"><?= $__v('address') ?></textarea></label>
+      <label style="grid-column:1/-1">Address<textarea name="address" maxlength="1000" rows="2" placeholder="House / flat no., street, city, postal code, country"><?= $__v('address') ?></textarea></label>
       <label>Agreement signed on<input type="date" name="agreement_signed_on" max="<?= date('Y-m-d') ?>" value="<?= $__v('agreement_signed_on') ?>"<?= !empty($__a['agreement_file_id']) ? ' required' : ' data-required-if="agreement_file" data-required-if-message="Enter the date the agreement was signed."' ?>></label>
       <label>Agreement ends on<input type="date" name="agreement_ends_on" value="<?= $__v('agreement_ends_on') ?>"></label>
       <label>Signed agreement (PDF)<?= !empty($__a['agreement_file_id']) ? ' &middot; <a href="/associates/' . (int) $__a['id'] . '/agreement">copy on file</a>, choose a file only to replace it' : '' ?><input type="file" name="agreement_file" accept=".pdf,application/pdf"<?= !empty($__a['agreement_file_id']) ? '' : ' data-required-if="agreement_signed_on" data-required-if-message="Attach the signed agreement (PDF) with its signing date."' ?>></label>
