@@ -707,27 +707,91 @@ final class AssociateAdminController
      * D-445 (2 Dec 2026): the Agreement or the Addendum filled with this associate's details, ladder, highest rate,
      * new-client target and minimum order value (other placeholders stay yellow). "Manage associate rules" only.
      */
-    public function downloadFilledAgreement(array $params): void
+    /** D-451: the MD and the ED (the four MD role names) may print NexaCrest's seal and signature images. */
+    public static function isMdOrEd(): bool
+    {
+        $u = self::user();
+        if ($u === [] || empty($u['role_id'])) {
+            return false;
+        }
+        $stmt = \App\Config\Database::connection()->prepare('SELECT name FROM roles WHERE id = :id');
+        $stmt->execute(['id' => (int) $u['role_id']]);
+        return in_array((string) $stmt->fetchColumn(), \App\Services\ReportAccess::MD_ROLE_NAMES, true);
+    }
+
+    /**
+     * D-451 (owner 3 Dec 2026, confirmed twice): "Generate agreement" — document, NexaCrest's signature, file. Every field
+     * is filled; if anything is missing the page says what and where, and no file is made. Audit Log + numbered register.
+     */
+    public function generateAgreement(array $params): void
     {
         $a = self::found($params);
         if ($a === null) {
             return;
         }
+        $back = static function (string $msg) use ($a): void {
+            Flash::set('error', $msg);
+            header('Location: /associates/' . (int) $a['id'] . '#generate-agreement');
+        };
         if (!self::can('manage_associate_rules')) {
             http_response_code(403);
-            echo 'Downloading a filled agreement needs "Manage associate rules".';
+            echo 'Generating an agreement needs "Manage associate rules".';
             return;
         }
-        $kind = ($_GET['kind'] ?? 'agreement') === 'addendum' ? 'addendum' : 'agreement';
-        $path = \App\Services\AssociateAgreementFill::build($a, $kind);
-        if ($path === null) {
-            http_response_code(404);
-            echo 'The template is missing from the Reference Library (upload ' . \App\Services\AssociateAgreementFill::FILES[$kind] . ').';
+        $kind = (string) ($_POST['kind'] ?? '');
+        $signature = (string) ($_POST['signature'] ?? '');
+        $format = (string) ($_POST['format'] ?? '');
+        if (!isset(\App\Services\AssociateAgreementFill::KINDS[$kind], \App\Services\AssociateAgreementFill::SIGNATURES[$signature], \App\Services\AssociateAgreementFill::FORMATS[$format])) {
+            $back('Choose the document, NexaCrest\'s signature and the file.');
             return;
         }
-        $name = ($kind === 'addendum' ? 'Associate Agreement Addendum - ' : 'Associate Agreement - ') . preg_replace('/[^\p{L}\p{N} .-]/u', '', (string) $a['name']) . '.docx';
-        AuditLogRepository::log((int) self::user()['id'], 'ASSOCIATE_AGREEMENT_FILLED_DOWNLOADED', 'associates', (int) $a['id'], null, null, $name);
-        self::sendFile($path, $name, 'application/vnd.openxmlformats-officedocument.wordprocessingml.document');
+        if ($signature === 'images' && !self::isMdOrEd()) {
+            $back('Only the MD or the ED can print the seal and signature images. Choose wet ink.');
+            return;
+        }
+        $input = ['agreement_no' => trim((string) ($_POST['agreement_no'] ?? '')), 'agreement_dated' => trim((string) ($_POST['agreement_dated'] ?? '')),
+            'effective_on' => trim((string) ($_POST['effective_on'] ?? '')), 'place' => trim((string) ($_POST['place'] ?? ''))];
+        if ($input['effective_on'] !== '' && (!preg_match('/^\d{4}-\d{2}-\d{2}$/', $input['effective_on']) || strtotime($input['effective_on']) === false)) {
+            $back('Agreement starts on: enter a real date.');
+            return;
+        }
+        if (mb_strlen($input['place']) > 100) {
+            $back('Place of signing: at most 100 characters.');
+            return;
+        }
+        if ($input['agreement_dated'] !== '' && (!preg_match('/^\d{4}-\d{2}-\d{2}$/', $input['agreement_dated']) || $input['agreement_dated'] > date('Y-m-d'))) {
+            $back('The date of the signed agreement must be a real date, today or earlier.');
+            return;
+        }
+        if (mb_strlen($input['agreement_no']) > 40) {
+            $back('The agreement number is at most 40 characters.');
+            return;
+        }
+        $r = \App\Services\AssociateAgreementFill::build($a, $kind, $signature, $input);
+        if (isset($r['missing'])) {
+            $_SESSION['agreement_missing'][(int) $a['id']] = $r['missing']; // listed in the Generate agreement box
+            $back('The agreement was not made — some details are missing (listed below, with where to add them).');
+            return;
+        }
+        if (isset($r['error'])) {
+            $back((string) $r['error']);
+            return;
+        }
+        $title = ($kind === 'addendum' ? 'Associate Agreement Addendum' : 'Associate Agreement') . ' ' . str_replace('/', '-', (string) $r['number'])
+            . ' - ' . preg_replace('/[^\p{L}\p{N} .-]/u', '', (string) $a['name']);
+        $path = (string) $r['path'];
+        if ($format === 'pdf') {
+            $pdf = \App\Services\DocumentGenerationService::renderStandalonePdf(\App\Services\AssociateAgreementPdf::htmlFromDocx($path),
+                \App\Services\AssociateAgreementFill::pdfReference($kind, (string) $r['number']));
+            @unlink($path);
+            $path = tempnam(sys_get_temp_dir(), 'agr') . '.pdf';
+            file_put_contents($path, $pdf);
+        }
+        \App\Services\AssociateAgreementFill::record($a, $kind, $signature, $format, (string) $r['number'], (string) $r['effective_on'], (int) self::user()['id']);
+        AuditLogRepository::log((int) self::user()['id'], 'ASSOCIATE_AGREEMENT_GENERATED', 'associates', (int) $a['id'], null, null,
+            $r['number'] . ' — ' . ($kind === 'addendum' ? 'Addendum' : 'Agreement') . ', Option ' . \App\Services\AssociateAgreementFill::optionOf($a)
+            . ', ' . ($signature === 'wet' ? 'wet ink' : 'seal and signature images') . ', ' . strtoupper($format));
+        self::sendFile($path, $title . '.' . $format, $format === 'pdf' ? 'application/pdf' : 'application/vnd.openxmlformats-officedocument.wordprocessingml.document');
         @unlink($path);
     }
 

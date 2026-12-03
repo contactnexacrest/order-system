@@ -193,6 +193,13 @@ FROM (
          IF((SELECT COUNT(*) FROM information_schema.tables WHERE table_schema = DATABASE() AND table_name = 'role_report_access') = 1,
             'see the second table below', 'NEEDED')
   UNION ALL
+  SELECT '2026-12-03b',
+         'Associate agreement generator: associate_agreement_documents, company settings cin and agreement_place, four Reference Library templates (D-451)',
+         CASE (SELECT COUNT(*) FROM information_schema.tables WHERE table_schema = DATABASE() AND table_name = 'associate_agreement_documents')
+            + (SELECT COUNT(*) FROM company_settings WHERE setting_key IN ('cin', 'agreement_place'))
+            + (SELECT COUNT(*) FROM reference_library_documents WHERE file_path LIKE '%associate_agreement_template_wet.docx' OR file_path LIKE '%associate_agreement_option2_template%' OR file_path LIKE '%associate_agreement_addendum_template_wet.docx')
+              WHEN 7 THEN 'already done' WHEN 0 THEN 'NEEDED' ELSE 'PARTLY done - run it again' END
+  UNION ALL
   SELECT '2026-12-03a',
          'Associate commission Option 2 (per-client rate card): associate_agreement_periods, associate_client_rates, associates.ended_for_cause_on, rate_card mode, settings (D-450 / D-454)',
          CASE (SELECT COUNT(*) FROM information_schema.tables WHERE table_schema = DATABASE() AND table_name IN ('associate_agreement_periods', 'associate_client_rates'))

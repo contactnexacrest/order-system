@@ -804,7 +804,7 @@ $router->post('/associates/{id}/portal/invite', [$associateAdmin, 'invitePortal'
 $router->post('/associates/{id}/portal/disable', [$associateAdmin, 'disablePortal'], [SessionAuth::required(), PermissionCheck::requires('manage_associates'), CsrfCheck::verify()]);
 $router->post('/associates/{id}/code', [$associateAdmin, 'setCode'], [SessionAuth::required(), PermissionCheck::requires('manage_associates'), CsrfCheck::verify()]);
 $router->get('/associates/{id}/view-as', [$associateAdmin, 'viewAs'], [SessionAuth::required(), PermissionCheck::requires('manage_associates')]);
-$router->get('/associates/{id}/agreement-filled', [$associateAdmin, 'downloadFilledAgreement'], [SessionAuth::required(), PermissionCheck::requires('manage_associates')]); // D-445
+$router->post('/associates/{id}/agreement-generate', [$associateAdmin, 'generateAgreement'], [SessionAuth::required(), PermissionCheck::requires('manage_associates'), CsrfCheck::verify()]); // D-445 / D-451
 $router->get('/associates/{id}/agreement', [$associateAdmin, 'downloadAgreement'], [SessionAuth::required(), PermissionCheck::requires('manage_associates')]);
 $router->post('/associates/{id}/clients', [$associateAdmin, 'linkClient'], [SessionAuth::required(), PermissionCheck::requires('manage_associates'), CsrfCheck::verify()]);
 $router->post('/associates/{id}/clients/{clientId}/unlink', [$associateAdmin, 'unlinkClient'], [SessionAuth::required(), PermissionCheck::requires('manage_associates'), CsrfCheck::verify()]);

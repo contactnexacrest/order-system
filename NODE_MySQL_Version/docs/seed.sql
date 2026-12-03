@@ -1512,6 +1512,10 @@ INSERT INTO reference_library_documents (title, file_path, file_original_name, f
   ('Mutual NDA — Commercial Counterparty (Template)', '__STORAGE_BASE_PATH__/assets/reference_library/nda_commercial_counterparty_template.docx', 'Mutual NDA - Commercial Counterparty (Template).docx', 'application/vnd.openxmlformats-officedocument.wordprocessingml.document'),
   ('Associate Agreement — Commission Structure (Template)', '__STORAGE_BASE_PATH__/assets/reference_library/associate_agreement_template.docx', 'Associate Agreement - Commission Structure (Template).docx', 'application/vnd.openxmlformats-officedocument.wordprocessingml.document'),
   ('Associate Agreement — Addendum (D-440 / D-441 / D-442) (Template)', '__STORAGE_BASE_PATH__/assets/reference_library/associate_agreement_addendum_template.docx', 'Associate Agreement - Addendum (Template).docx', 'application/vnd.openxmlformats-officedocument.wordprocessingml.document'),
+  ('Associate Agreement — wet ink (Template)', '__STORAGE_BASE_PATH__/assets/reference_library/associate_agreement_template_wet.docx', 'Associate Agreement - wet ink (Template).docx', 'application/vnd.openxmlformats-officedocument.wordprocessingml.document'),
+  ('Associate Agreement — Option 2, per-client rate card (Template)', '__STORAGE_BASE_PATH__/assets/reference_library/associate_agreement_option2_template.docx', 'Associate Agreement - Option 2 (Template).docx', 'application/vnd.openxmlformats-officedocument.wordprocessingml.document'),
+  ('Associate Agreement — Option 2, per-client rate card, wet ink (Template)', '__STORAGE_BASE_PATH__/assets/reference_library/associate_agreement_option2_template_wet.docx', 'Associate Agreement - Option 2 - wet ink (Template).docx', 'application/vnd.openxmlformats-officedocument.wordprocessingml.document'),
+  ('Associate Agreement — Addendum, wet ink (Template)', '__STORAGE_BASE_PATH__/assets/reference_library/associate_agreement_addendum_template_wet.docx', 'Associate Agreement - Addendum - wet ink (Template).docx', 'application/vnd.openxmlformats-officedocument.wordprocessingml.document'),
   ('Staff Confidentiality & NDA (Template)', '__STORAGE_BASE_PATH__/assets/reference_library/nda_staff_template.docx', 'Staff Confidentiality and NDA (Template).docx', 'application/vnd.openxmlformats-officedocument.wordprocessingml.document'),
   ('Supplier & Logistics Payments Guide (PDF)', '__STORAGE_BASE_PATH__/assets/reference_library/supplier_and_logistics_payments_guide.pdf', 'Supplier_and_Logistics_Payments_Guide.pdf', 'application/pdf'),
   ('Supplier & Logistics Payments Guide (Word)', '__STORAGE_BASE_PATH__/assets/reference_library/supplier_and_logistics_payments_guide.docx', 'Supplier_and_Logistics_Payments_Guide.docx', 'application/vnd.openxmlformats-officedocument.wordprocessingml.document');
@@ -3515,3 +3519,8 @@ INSERT INTO role_report_access (role_id, report_key, level)
 SELECT r.id, 'destination_markets', 'all' FROM roles r
  WHERE r.name IN ('Managing Director', 'Founder & Managing Director', 'Executive Director', 'Founder & Executive Director')
    AND NOT EXISTS (SELECT 1 FROM role_report_access x WHERE x.role_id = r.id AND x.report_key = 'destination_markets');
+-- D-451 (3 Dec 2026): printed on associate agreements. Enter the real CIN in Admin › Settings on the live site.
+INSERT INTO company_settings (setting_key, setting_value, value_type, category, description, is_sensitive)
+  SELECT * FROM (SELECT 'cin' AS k, 'U00000KA0000PTC000000' AS v, 'string' AS t, 'company' AS c, 'Corporate Identity Number (CIN), printed on associate agreements (D-451).' AS d, 0 AS s
+    UNION ALL SELECT 'agreement_place', 'Bengaluru, Karnataka, India', 'string', 'company', 'Place of signing printed on associate agreements (D-451).', 0) AS x
+  WHERE NOT EXISTS (SELECT 1 FROM company_settings cs WHERE cs.setting_key = x.k);
