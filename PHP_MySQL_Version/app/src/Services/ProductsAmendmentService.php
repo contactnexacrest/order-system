@@ -363,10 +363,11 @@ final class ProductsAmendmentService
     {
         $c = $t['currency'];
         $tail = ' All other terms of the Quotation / Proforma Invoice remain unchanged.';
-        if ($t['advance_received'] === null) {
-            return 'Advance payable as per the agreed payment terms: ' . $c . ' ' . number_format((float) $t['new_advance'], 2)
-                . ' (' . rtrim(rtrim(number_format((float) $t['advance_pct'], 2, '.', ''), '0'), '.') . '% of ' . $c . ' ' . number_format((float) $t['new_total'], 2) . ').'
-                . ' Balance payable as per the agreed payment terms: ' . $c . ' ' . number_format((float) $t['new_balance'], 2) . '.' . $tail;
+        // Test run 3 Dec 2026: totals stored before these keys existed read as empty, as before, without a PHP warning (same text).
+        if (($t['advance_received'] ?? null) === null) {
+            return 'Advance payable as per the agreed payment terms: ' . $c . ' ' . number_format((float) ($t['new_advance'] ?? 0), 2)
+                . ' (' . rtrim(rtrim(number_format((float) ($t['advance_pct'] ?? 0), 2, '.', ''), '0'), '.') . '% of ' . $c . ' ' . number_format((float) ($t['new_total'] ?? 0), 2) . ').'
+                . ' Balance payable as per the agreed payment terms: ' . $c . ' ' . number_format((float) ($t['new_balance'] ?? 0), 2) . '.' . $tail;
         }
         $r = $c . ' ' . number_format((float) $t['advance_received'], 2);
         if ((float) $t['excess'] > 0) {

@@ -206,7 +206,7 @@ final class OrderVendorBillRepository
         if ((float) ($b['carried_paid'] ?? 0) > 0.004) {
             $parts[] = 'advance paid on proforma ' . $b['replaces_bill_no'] . ' ' . $m((float) $b['carried_paid']);
         }
-        if ((float) $b['own_paid'] > 0.004) {
+        if ((float) ($b['own_paid'] ?? 0) > 0.004) {
             $parts[] = 'already paid on this bill ' . $m((float) $b['own_paid']);
         }
         return ['amount' => (float) $b['remaining'], 'working' => implode(' − ', $parts)];

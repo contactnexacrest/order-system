@@ -1170,14 +1170,14 @@ final class OrderLinePricing
         $profit = static fn (float $p, float $comm, float $res): float => ($p - $cost) * $qty - $comm - $res;
         $margin = $sw !== null ? ($sw['margin_pct'] ?? (float) $f['margin_pct']) : ($f['market_margin_pct'] ?? (float) $f['margin_pct']);
         $fx = (float) ($f['fx_rate'] ?? 0);
-        $other = $fx > 0 && $f['supplier_inr'] !== null ? $cost - (float) $f['supplier_inr'] / $fx : 0.0;
+        $other = $fx > 0 && ($f['supplier_inr'] ?? null) !== null ? $cost - (float) $f['supplier_inr'] / $fx : 0.0; // a worked-out per-CBM price has no supplier_inr (as Node)
         $limitInr = $fx > 0 ? max(0.0, ($price * (1 - (float) $margin / 100) - $other) * $fx) : null;
         return [
             'normal_price' => $normal, 'asked_price' => $price, 'switched' => $sw !== null, 'qty' => $qty,
             'commission' => $rate !== null ? [PricingEngine::round2($commNormal), PricingEngine::round2($commAsked)] : null,
             'reserve' => [PricingEngine::round2($reserveNormal), PricingEngine::round2($reserveAsked)],
             'profit' => [PricingEngine::round2($profit($normal, $commNormal, $reserveNormal)), PricingEngine::round2($profit($price, $commAsked, $reserveAsked))],
-            'supplier_inr' => $f['supplier_inr'] !== null ? (float) $f['supplier_inr'] : null,
+            'supplier_inr' => ($f['supplier_inr'] ?? null) !== null ? (float) $f['supplier_inr'] : null,
             'limit_inr' => $limitInr !== null ? PricingEngine::round2($limitInr) : null, 'limit_margin' => (float) $margin,
         ];
     }
