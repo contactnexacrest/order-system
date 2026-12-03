@@ -4,23 +4,38 @@ declare(strict_types=1);
 
 namespace App\Services;
 
+use App\Config\Database;
 use App\Config\Env;
 use App\Helpers\MoneyFormat;
+use App\Repositories\CompanySettingsRepository;
 
 /**
- * Owner decision D-445 (2 Dec 2026, confirmed twice; builds on D-438 and D-442 point 5c): "Download agreement (filled)"
- * on the associate page. The Word template from the Reference Library (the Agreement, or the one-page Addendum for an
- * associate who signed the earlier template) is filled with what the app knows about this associate — name, contact,
- * code, his own ladder (own → brand → company), the highest commission rate, his new-client target and the minimum
- * order value. Every other [placeholder] stays yellow, to be completed at signing. Nothing is stored; every download
- * is in the Audit Log. Node twin: src/services/associateAgreementFill.js (same values, same text).
+ * Owner decisions D-445 (2 Dec 2026) and D-451 (3 Dec 2026, confirmed twice): "Generate agreement" on the associate page.
+ * The staff member chooses the document (Agreement / Addendum), NexaCrest's signature (wet ink — no seal or signature image
+ * in the file at all — or the seal and signature images printed, MD / ED only) and the file (Word / PDF). The template of
+ * the associate's option (Option 1 the ladder, Option 2 the per-client rate card, D-450) is filled with EVERY field from
+ * Company Settings, the brand, the associate's profile and KYC, and his terms; only signatures, date and place stay for
+ * signing. If anything is missing the app lists what and where to add it and makes no file. Each copy gets the agreement
+ * number (next in the series; the associate keeps his number when it is generated again), a row in
+ * associate_agreement_documents and an Audit Log entry. Internal settings never appear (D-452).
+ * Node twin: src/services/associateAgreementFill.js (same values, same texts).
  */
 final class AssociateAgreementFill
 {
+    /** [kind][option][signature] => Reference Library file. The Addendum is for Option 1 associates only. */
     public const FILES = [
-        'agreement' => 'associate_agreement_template.docx',
-        'addendum' => 'associate_agreement_addendum_template.docx',
+        'agreement' => [
+            1 => ['images' => 'associate_agreement_template.docx', 'wet' => 'associate_agreement_template_wet.docx'],
+            2 => ['images' => 'associate_agreement_option2_template.docx', 'wet' => 'associate_agreement_option2_template_wet.docx'],
+        ],
+        'addendum' => [
+            1 => ['images' => 'associate_agreement_addendum_template.docx', 'wet' => 'associate_agreement_addendum_template_wet.docx'],
+        ],
     ];
+    public const KINDS = ['agreement' => 'Agreement', 'addendum' => 'Addendum (for an associate who signed the earlier agreement)'];
+    public const SIGNATURES = ['wet' => 'Wet ink — we sign and stamp by hand (no seal or signature image in the file)', 'images' => 'Seal and signature images printed (MD / ED only)'];
+    public const FORMATS = ['pdf' => 'PDF', 'docx' => 'Word'];
+    public const LADDER_PLACEHOLDER = '[2% — Counting Orders 1 to 5;  5% — 6 to 10;  7% — 11 to 20;  10% — 21 onward]';
 
     /** The associate's ladder as one line: "2% — Counting Orders 1 to 5;  5% — 6 to 10;  10% — 21 onward". */
     public static function ladderText(array $associate): string
@@ -37,94 +52,294 @@ final class AssociateAgreementFill
         return implode(';  ', $parts);
     }
 
-    /**
-     * What is filled in: [row label in Schedule A => value] and [exact placeholder text => value].
-     *
-     * @return array{rows: array<string,string>, texts: array<string,string>}
-     */
-    public static function values(array $a): array
+    public static function optionOf(array $associate): int
     {
-        $trim = static fn (float $v): string => rtrim(rtrim(number_format($v, 2, '.', ''), '0'), '.');
-        $rows = [
-            "The Associate's ladder" => self::ladderText($a),
-            'Highest Commission Rate' => $trim(AssociateTopRate::maxPct()) . '%',
-            'New-Client Target' => (string) AssociateTopRate::targetFor($a)[0],
-            'Minimum Order Value' => '₹' . MoneyFormat::indian(AssociateRules::minOrderInr((int) $a['id']), 0),
-        ];
-        $texts = [];
-        foreach ([
-            '[Associate full legal name as per ID]' => $a['name'] ?? null,
-            '[Full residential address]' => $a['address'] ?? null,
-            '[India / Country]' => $a['country'] ?? null,
-            '[PAN]' => $a['pan'] ?? null,
-            '[GSTIN / Not registered]' => $a['gstin'] ?? null,
-            '[Associate e-mail]' => $a['email'] ?? null,
-            '[Associate phone]' => $a['phone'] ?? null,
-            '[Code]' => $a['personal_code'] ?? null,
-        ] as $k => $v) {
-            if ($v !== null && trim((string) $v) !== '') {
-                $texts[$k] = trim((string) $v);
-            }
-        }
-        return ['rows' => $rows, 'texts' => $texts];
+        return AssociateRateCard::isRateCard($associate) ? 2 : 1;
     }
 
-    /** Fills word/document.xml: the run's text is replaced and its yellow highlight removed. */
-    public static function fillXml(string $xml, array $values): string
+    /** "3 December 2026". */
+    public static function longDate(string $ymd): string
     {
-        $esc = static fn (string $s): string => htmlspecialchars($s, ENT_XML1 | ENT_NOQUOTES, 'UTF-8');
-        $unhighlight = static function (string $xml, int $tAt, string $value) use ($esc): string {
-            $rStart = strrpos(substr($xml, 0, $tAt), '<w:r>');
-            $rEnd = strpos($xml, '</w:r>', $tAt);
-            if ($rStart === false || $rEnd === false) {
-                return $xml;
-            }
-            $run = substr($xml, $rStart, $rEnd - $rStart);
-            $run = str_replace('<w:highlight w:val="yellow"/>', '', $run);
-            $run = (string) preg_replace('#<w:t xml:space="preserve">.*?</w:t>#s', '<w:t xml:space="preserve">' . $esc($value) . '</w:t>', $run, 1);
-            return substr($xml, 0, $rStart) . $run . substr($xml, $rEnd);
-        };
-        foreach ($values['rows'] as $label => $value) {
-            $at = strpos($xml, '>' . $esc($label) . '</w:t>');
-            if ($at === false) {
-                continue;
-            }
-            $end = strpos($xml, '</w:tr>', $at);
-            $hl = strpos($xml, '<w:highlight w:val="yellow"/>', $at);
-            if ($end === false || $hl === false || $hl > $end) {
-                continue;
-            }
-            $tAt = strpos($xml, '<w:t xml:space="preserve">', $hl);
-            if ($tAt !== false && $tAt < $end) {
-                $xml = $unhighlight($xml, $tAt, $value);
+        $t = strtotime($ymd);
+        return $t === false ? $ymd : date('j F Y', $t);
+    }
+
+    public static function ordinal(int $n): string
+    {
+        return AssociateCommission::ordinal($n);
+    }
+
+    /** The associate's ID document as printed: "Passport — Z1234567", "Aadhaar — XXXX XXXX 1234" (D-290: only the last 4 kept). */
+    public static function idDocument(int $associateId): ?string
+    {
+        $stmt = Database::connection()->prepare("SELECT kind, reference, id_doc_type FROM associate_documents WHERE associate_id = :a AND kind IN ('identity', 'aadhaar')
+            AND status <> 'rejected' AND reference IS NOT NULL AND reference <> '' ORDER BY (status = 'accepted') DESC, id DESC LIMIT 1");
+        $stmt->execute(['a' => $associateId]);
+        $d = $stmt->fetch();
+        if (!$d) {
+            return null;
+        }
+        if ($d['kind'] === 'aadhaar') {
+            return 'Aadhaar — XXXX XXXX ' . $d['reference'];
+        }
+        return (AssociateKyc::ID_DOC_TYPES[(string) ($d['id_doc_type'] ?? '')] ?? 'ID document') . ' — ' . $d['reference'];
+    }
+
+    /** Agreement starts on (mockup 5): Option 2 — the start of his current agreement period; Option 1 — his signed date, else today. */
+    public static function defaultEffective(array $a, ?string $today = null): string
+    {
+        $today ??= date('Y-m-d');
+        if (AssociateRateCard::isRateCard($a)) {
+            $p = AssociateRateCard::currentPeriod($a);
+            if ($p !== null) {
+                return (string) $p['starts_on'];
             }
         }
-        foreach ($values['texts'] as $placeholder => $value) {
+        return !empty($a['agreement_signed_on']) ? substr((string) $a['agreement_signed_on'], 0, 10) : $today;
+    }
+
+    /** What the form shows before generating: the number (kept, or the next one) and the defaults. */
+    public static function preview(array $a): array
+    {
+        $brand = AssociateBrands::forAssociate($a);
+        $prefix = strtoupper(preg_replace('/[^A-Za-z0-9]/', '', (string) ($brand['code'] ?? '')) ?: 'NX');
+        $existing = self::existingNumber((int) $a['id']);
+        return ['number' => $existing['no'] ?? self::nextNumber($prefix, date('Y')), 'kept' => $existing !== null, 'effective_on' => self::defaultEffective($a),
+            'place' => trim((string) CompanySettingsRepository::companyValue('agreement_place')), 'option' => self::optionOf($a),
+            'agreement_dated' => !empty($a['agreement_signed_on']) ? substr((string) $a['agreement_signed_on'], 0, 10) : ''];
+    }
+
+    /** The agreement number the associate already has (latest generated), or null. */
+    public static function existingNumber(int $associateId): ?array
+    {
+        $stmt = Database::connection()->prepare("SELECT agreement_no, effective_on FROM associate_agreement_documents WHERE associate_id = :a AND kind = 'agreement' ORDER BY id DESC LIMIT 1");
+        $stmt->execute(['a' => $associateId]);
+        $r = $stmt->fetch();
+        return $r ? ['no' => (string) $r['agreement_no'], 'effective_on' => substr((string) $r['effective_on'], 0, 10)] : null;
+    }
+
+    /** Next number in the series: "<BRAND CODE>/ASA/<year>/<nnn>". */
+    public static function nextNumber(string $prefix, string $year): string
+    {
+        $stmt = Database::connection()->prepare('SELECT agreement_no FROM associate_agreement_documents WHERE agreement_no LIKE :p');
+        $stmt->execute(['p' => $prefix . '/ASA/' . $year . '/%']);
+        $max = 0;
+        foreach ($stmt->fetchAll(\PDO::FETCH_COLUMN) as $no) {
+            $max = max($max, (int) substr((string) $no, strrpos((string) $no, '/') + 1));
+        }
+        return sprintf('%s/ASA/%s/%03d', $prefix, $year, $max + 1);
+    }
+
+    /**
+     * Everything the template needs, and what is missing.
+     * $input (mockup 5): effective_on (Agreement starts on), place (Place of signing); for the Addendum agreement_no /
+     * agreement_dated when the app has no agreement of his on file.
+     *
+     * @return array{texts: array<string,string>, missing: list<string>, number: string, effective_on: string}
+     */
+    public static function values(array $a, string $kind, array $input = [], ?string $today = null): array
+    {
+        $today ??= date('Y-m-d');
+        $option = self::optionOf($a);
+        $missing = [];
+        $need = static function (?string $v, string $what) use (&$missing): string {
+            $v = trim((string) $v);
+            if ($v === '') {
+                $missing[] = $what;
+            }
+            return $v;
+        };
+        $c = static fn (string $k): string => trim((string) CompanySettingsRepository::companyValue($k));
+        $brand = AssociateBrands::forAssociate($a);
+        $brandName = $need($brand['name'] ?? null, "The associate's brand — choose it on this page (Brand)");
+        $brandSite = $need($brand['website'] ?? null, "The brand's website — Admin › Brands › " . ($brand['name'] ?? 'the brand'));
+        $prefix = strtoupper(preg_replace('/[^A-Za-z0-9]/', '', (string) ($brand['code'] ?? '')) ?: 'NX');
+
+        $existing = self::existingNumber((int) $a['id']);
+        if ($kind === 'addendum') {
+            $number = $need($existing['no'] ?? ($input['agreement_no'] ?? ''), 'The number of the agreement he signed — type it in the form');
+            $dated = $need(isset($existing) ? $existing['effective_on'] : (($a['agreement_signed_on'] ?? '') ?: ($input['agreement_dated'] ?? '')), 'The date of the agreement he signed — type it in the form, or record it on the associate (Agreement signed on)');
+            $effective = $today;
+        } else {
+            $number = $existing['no'] ?? self::nextNumber($prefix, substr($today, 0, 4));
+            $effective = self::defaultEffective($a, $today);
+            $dated = '';
+        }
+        if (preg_match('/^\d{4}-\d{2}-\d{2}$/', (string) ($input['effective_on'] ?? '')) === 1) {
+            $effective = (string) $input['effective_on'];
+        }
+        $india = ($a['based_in'] ?? 'india') === 'india';
+        $country = trim((string) ($a['country'] ?? '')) ?: ($india ? 'India' : '');
+        $gstin = trim((string) ($a['gstin'] ?? ''));
+        $settings = AssociateCommission::settings();
+        $payDay = $settings['run'] === 'weekly' ? 'Every ' . AssociateCommission::WEEKDAYS[$settings['day']]
+            : ($settings['last_day'] ? 'Last day of each month' : self::ordinal((int) $settings['day']) . ' of each month');
+        $cutoff = $settings['run'] === 'monthly' && $settings['cutoff_day'] > 0 ? self::ordinal((int) $settings['cutoff_day']) . ' of the month' : 'None — paid in the next payout';
+        $md = $need($c('md_name'), 'Managing Director\'s name — Admin › Settings › Company (md_name)');
+        $mdTitle = $need($c('md_title'), 'Managing Director\'s title — Admin › Settings › Company (md_title)');
+        $texts = [
+            '[SC/ASA/YYYY/NNN]' => $number,
+            '[Bengaluru, Karnataka, India]' => $need(trim((string) ($input['place'] ?? '')) !== '' ? trim((string) $input['place']) : $c('agreement_place'), 'Place of signing — type it in the form (default: Admin › Settings › Company, agreement_place)'),
+            '[DD Month YYYY]' => self::longDate($effective),
+            '[Agreement dated]' => $dated !== '' ? self::longDate($dated) : '',
+            '[StoneCrest International]' => $brandName,
+            '[stonecrestinternational.com]' => $brandSite,
+            '[Registered office address]' => $need($c('registered_office'), 'Registered office — Admin › Settings › Company'),
+            '[Corporate office address]' => $c('corporate_office') !== '' ? $c('corporate_office') : $c('registered_office'),
+            '[CIN]' => $need($c('cin'), 'CIN — Admin › Settings › Company (cin)'),
+            '[GSTIN]' => $need($c('gstin'), 'Company GSTIN — Admin › Settings › Company'),
+            '[notices e-mail address]' => $need($c('email'), 'Company e-mail — Admin › Settings › Company'),
+            '[+91-0000000000]' => $need($c('phone'), 'Company phone — Admin › Settings › Company'),
+            '[Name — Designation]' => $md . ' — ' . $mdTitle,
+            '[Managing Director]' => $md,
+            '[Founder & Managing Director]' => $mdTitle,
+            '[Associate full legal name as per ID]' => $need($a['name'] ?? null, "The associate's full legal name — Edit associate"),
+            '[Full residential address]' => $need($a['address'] ?? null, "The associate's address — his Profile in the portal, or Edit associate"),
+            '[India / Country]' => $need($country, "The associate's country — Edit associate"),
+            '[Passport / National ID / Aadhaar — number]' => $need(self::idDocument((int) $a['id']), "The associate's ID proof with its number — KYC documents on this page"),
+            '[PAN]' => $india ? $need($a['pan'] ?? null, "The associate's PAN — KYC documents on this page") : 'Not applicable',
+            '[GSTIN / Not registered]' => $gstin !== '' ? $gstin : 'Not registered',
+            '[registered / not registered]' => $gstin !== '' ? 'registered' : 'not registered',
+            '[Associate e-mail]' => $need($a['email'] ?? null, "The associate's e-mail — Edit associate"),
+            '[Associate phone]' => $need($a['phone'] ?? null, "The associate's phone — Edit associate"),
+            '[Code]' => $need($a['personal_code'] ?? null, "The associate's personal code — Personal code on this page"),
+            '[None / details]' => 'None',
+            '[No expiry / DD Month YYYY]' => !empty($a['agreement_ends_on']) ? self::longDate((string) $a['agreement_ends_on']) : 'No expiry',
+            '[6]' => (string) AssociateService::protectionMonths(),
+            '[30]' => (string) PriceRequestService::validDays($a),
+            '[Last day of each month]' => $payDay,
+            '[the Working Day before]' => $settings['holiday_rule'] === 'after' ? 'the next Working Day' : 'the Working Day before',
+            '[20th of the month]' => $cutoff,
+            '[USD 100]' => 'USD ' . rtrim(rtrim(number_format((float) $settings['abroad_min_usd'], 2, '.', ''), '0'), '.'),
+        ];
+        if ($option === 2) {
+            $p = AssociateRateCard::currentPeriod($a);
+            $texts += [
+                '[First-Order Rate]' => AssociateRateCard::pct((float) ($p['first_pct'] ?? 0)),
+                '[Repeat-Order Rate]' => AssociateRateCard::pct((float) ($p['repeat_pct'] ?? 0)),
+                '[Earning months]' => (string) (int) ($p['earning_months'] ?? 0),
+                '[Agreement months]' => (string) ($p !== null ? AssociateRateCard::monthsBetween((string) $p['starts_on'], (string) $p['ends_on']) : 0),
+            ];
+        } else {
+            $texts += [
+                self::LADDER_PLACEHOLDER => self::ladderText($a),
+                '[4]' => (string) AssociateTopRate::targetFor($a)[0],
+                '[₹13,00,000]' => '₹' . MoneyFormat::indian(AssociateRules::minOrderInr((int) $a['id']), 0),
+                '[15]' => (string) AssociateRules::groupDays((int) $a['id']),
+            ];
+        }
+        return ['texts' => $texts, 'missing' => array_values(array_unique($missing)), 'number' => $number, 'effective_on' => $effective];
+    }
+
+    /** Fills word XML: each "[placeholder]" run gets its value and loses its yellow highlight. */
+    public static function fillXml(string $xml, array $texts): string
+    {
+        $esc = static fn (string $s): string => htmlspecialchars($s, ENT_XML1 | ENT_NOQUOTES, 'UTF-8');
+        foreach ($texts as $placeholder => $value) {
             $needle = '<w:t xml:space="preserve">' . $esc($placeholder) . '</w:t>';
             while (($at = strpos($xml, $needle)) !== false) {
-                $xml = $unhighlight($xml, $at, $value);
+                $rStart = strrpos(substr($xml, 0, $at), '<w:r>');
+                $rEnd = strpos($xml, '</w:r>', $at);
+                if ($rStart === false || $rEnd === false) {
+                    $xml = substr_replace($xml, '<w:t xml:space="preserve">' . $esc($value) . '</w:t>', $at, strlen($needle));
+                    continue;
+                }
+                $run = substr($xml, $rStart, $rEnd - $rStart);
+                $run = str_replace(['<w:highlight w:val="yellow"/>', $needle], ['', '<w:t xml:space="preserve">' . $esc($value) . '</w:t>'], $run);
+                $xml = substr($xml, 0, $rStart) . $run . substr($xml, $rEnd);
             }
         }
         return $xml;
     }
 
-    /** The filled document as a temporary file path, or null when the template is missing. */
-    public static function build(array $associate, string $kind): ?string
+    /** The associate's own box under "FOR THE ASSOCIATE": Full Legal Name and Associate Code (the empty cell after each label). */
+    public static function fillSignatureBox(string $xml, string $name, string $code): string
     {
-        $file = self::FILES[$kind] ?? null;
+        foreach (['>Full Legal Name<' => $name, '>Associate Code<' => $code] as $label => $value) {
+            $at = strpos($xml, $label);
+            if ($at === false) {
+                continue;
+            }
+            $cell = strpos($xml, '</w:tc>', $at);
+            $blank = $cell !== false ? strpos($xml, '<w:t xml:space="preserve"> </w:t>', $cell) : false;
+            if ($blank !== false) {
+                $xml = substr_replace($xml, '<w:t xml:space="preserve">' . htmlspecialchars($value, ENT_XML1 | ENT_NOQUOTES, 'UTF-8') . '</w:t>', $blank, strlen('<w:t xml:space="preserve"> </w:t>'));
+            }
+        }
+        return $xml;
+    }
+
+    /** Placeholders still in the XML ("[...]" in a run of its own) — none may remain in a generated copy. */
+    public static function leftovers(string $xml): array
+    {
+        preg_match_all('#<w:t xml:space="preserve">(\[[^<\]]{1,120}\])</w:t>#', $xml, $m);
+        return array_values(array_unique(array_map(static fn (string $s): string => html_entity_decode($s, ENT_XML1, 'UTF-8'), $m[1])));
+    }
+
+    public static function templatePath(string $kind, int $option, string $signature): ?string
+    {
+        $file = self::FILES[$kind][$option][$signature] ?? null;
         $src = $file !== null ? rtrim(Env::storageBasePath(), '/') . '/assets/reference_library/' . $file : '';
-        if ($file === null || !is_file($src)) {
-            return null;
+        return $file !== null && is_file($src) ? $src : null;
+    }
+
+    /**
+     * Builds the filled Word file. Returns ['path' => tmp file] or ['missing' => [...]] / ['error' => text].
+     *
+     * @return array{path?: string, missing?: list<string>, error?: string, number?: string, effective_on?: string}
+     */
+    public static function build(array $a, string $kind, string $signature, array $input = []): array
+    {
+        $option = self::optionOf($a);
+        if ($kind === 'addendum' && $option !== 1) {
+            return ['error' => 'The Addendum is for associates on Option 1 (the ladder). An associate on Option 2 signs the Option 2 Agreement.'];
+        }
+        $src = self::templatePath($kind, $option, $signature);
+        if ($src === null) {
+            return ['error' => 'The template is missing from the Reference Library (upload ' . (self::FILES[$kind][$option][$signature] ?? '?') . ').'];
+        }
+        $v = self::values($a, $kind, $input);
+        if ($v['missing'] !== []) {
+            return ['missing' => $v['missing']];
         }
         $tmp = tempnam(sys_get_temp_dir(), 'agr') . '.docx';
         copy($src, $tmp);
         $zip = new \ZipArchive();
         if ($zip->open($tmp) !== true) {
-            return null;
+            return ['error' => 'The template could not be opened.'];
         }
-        $xml = (string) $zip->getFromName('word/document.xml');
-        $zip->addFromString('word/document.xml', self::fillXml($xml, self::values($associate)));
+        $left = [];
+        for ($i = 0; $i < $zip->numFiles; $i++) {
+            $name = (string) $zip->getNameIndex($i);
+            if ($name === 'word/document.xml' || preg_match('#^word/(footer|header)\d*\.xml$#', $name)) {
+                $xml = self::fillXml((string) $zip->getFromName($name), $v['texts']);
+                if ($name === 'word/document.xml') {
+                    $xml = self::fillSignatureBox($xml, (string) $a['name'], (string) ($a['personal_code'] ?? ''));
+                }
+                $left = array_merge($left, self::leftovers($xml));
+                $zip->addFromString($name, $xml);
+            }
+        }
         $zip->close();
-        return $tmp;
+        if ($left !== []) {
+            @unlink($tmp);
+            return ['error' => 'The template still has fields the app does not know: ' . implode(', ', array_unique($left)) . '.'];
+        }
+        return ['path' => $tmp, 'number' => $v['number'], 'effective_on' => $v['effective_on']];
+    }
+
+    /** Records the generated copy (and so the number in the series). */
+    public static function record(array $a, string $kind, string $signature, string $format, string $number, string $effectiveOn, int $userId): void
+    {
+        Database::connection()->prepare('INSERT INTO associate_agreement_documents (associate_id, kind, option_no, signature, file_format, agreement_no, effective_on, generated_by)
+            VALUES (:a, :k, :o, :s, :f, :n, :e, :u)')->execute(['a' => (int) $a['id'], 'k' => $kind, 'o' => self::optionOf($a), 's' => $signature, 'f' => $format,
+            'n' => $number, 'e' => $effectiveOn, 'u' => $userId]);
+    }
+
+    /** The footer line of the PDF (the Word file has it in its own footer). */
+    public static function pdfReference(string $kind, string $number): string
+    {
+        return ($kind === 'addendum' ? 'Addendum to the Associate Agreement · ' . $number . ' · Add.01' : 'Associate Agreement · ' . $number . ' · Rev.00')
+            . ' · Initials — NexaCrest: ________   Associate: ________';
     }
 }

@@ -7115,3 +7115,20 @@ CREATE TABLE IF NOT EXISTS associate_client_rates (
   CONSTRAINT fk_client_rates_period FOREIGN KEY (period_id) REFERENCES associate_agreement_periods(id),
   CONSTRAINT fk_client_rates_user FOREIGN KEY (changed_by) REFERENCES users(id)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
+-- 2026-12-03b — Associate agreement generator (D-451): every generated copy and its agreement number.
+CREATE TABLE IF NOT EXISTS associate_agreement_documents (
+  id              BIGINT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
+  associate_id    BIGINT UNSIGNED NOT NULL,
+  kind            VARCHAR(10) NOT NULL,                 -- agreement / addendum
+  option_no       TINYINT NOT NULL,                     -- 1 = the ladder, 2 = the per-client rate card
+  signature       VARCHAR(10) NOT NULL,                 -- wet / images
+  file_format     VARCHAR(5) NOT NULL,                  -- docx / pdf
+  agreement_no    VARCHAR(40) NOT NULL,
+  effective_on    DATE NOT NULL,
+  generated_by    BIGINT UNSIGNED NULL,
+  generated_at    TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  KEY idx_agreement_docs_associate (associate_id, kind),
+  KEY idx_agreement_docs_no (agreement_no),
+  CONSTRAINT fk_agreement_docs_associate FOREIGN KEY (associate_id) REFERENCES associates(id),
+  CONSTRAINT fk_agreement_docs_user FOREIGN KEY (generated_by) REFERENCES users(id)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;

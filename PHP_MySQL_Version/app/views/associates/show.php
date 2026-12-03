@@ -51,7 +51,7 @@ $__sourceLabel = ['link' => 'buyer registration link', 'code' => 'personal code'
       <tr><th>GST on commission</th><td><?= trim((string) ($a['gstin'] ?? '')) !== '' ? 'GST-registered — GST ' . htmlspecialchars(rtrim(rtrim(number_format((float) $commissionSettings['gst_pct'], 2), '0'), '.')) . '% is added on top of each commission once their tax invoice is on file' : 'Not GST-registered — no GST on commission' ?></td></tr>
       <tr><th>Agreement</th><td>signed <?= $__d($a['agreement_signed_on']) ?>, ends <?= $__d($a['agreement_ends_on']) ?><?php if (!empty($a['agreement_file_id'])): ?> · <a href="/associates/<?= $id ?>/agreement" class="small">Signed copy</a><?php endif; ?>
         <?php if (!empty($canPricing) && $canManage): // QA R11-N07: the page needs both; D-445: the Agreement / Addendum filled with this associate's details and commission terms ?>
-          <br><span class="small" data-agreement-filled>Download filled: <a href="/associates/<?= $id ?>/agreement-filled?kind=agreement">Agreement</a> · <a href="/associates/<?= $id ?>/agreement-filled?kind=addendum">Addendum</a> <span class="muted">(Word — his ladder, highest rate, new-client target and minimum order filled in; other yellow fields at signing)</span></span>
+          <br><a class="btn-sm btn-secondary" href="#generate-agreement" data-agreement-filled>Generate agreement</a>
         <?php endif; ?></td></tr>
       <tr><th>Commission</th><td>
         <?php if ((int) $a['no_commission'] === 1): ?><b>No commission</b> (introductions only)<?php else: ?>
@@ -118,6 +118,7 @@ $__sourceLabel = ['link' => 'buyer registration link', 'code' => 'personal code'
   <?php endif; ?>
 
   <?php require __DIR__ . '/_commission_rule.php'; // D-291 / D-292 ?>
+  <?php if (!empty($canPricing) && $canManage): require __DIR__ . '/_generate_agreement.php'; endif; // D-451 ?>
 
   <div class="section" id="clients">
     <h2>Clients introduced (<?= count($clients) ?>)</h2>

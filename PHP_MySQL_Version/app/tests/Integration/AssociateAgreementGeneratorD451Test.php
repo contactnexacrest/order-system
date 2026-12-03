@@ -1,0 +1,160 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Tests\Integration;
+
+use App\Config\Database;
+use App\Repositories\AssociateBrandRepository;
+use App\Repositories\AssociateRepository;
+use App\Repositories\IncentiveRepository;
+use App\Services\AssociateAgreementFill;
+use App\Services\AssociateAgreementPdf;
+use App\Services\AssociateBrands;
+use App\Tests\Support\DbTestCase;
+
+/**
+ * Owner decision D-451 (3 Dec 2026, confirmed twice): the associate agreement generated with no typing — Agreement or
+ * Addendum, wet ink (no seal / signature image in the file at all) or images, Word or PDF; every field filled, nothing made
+ * when something is missing, numbered in a series, kept in the register. With D-452 (no highest rate), D-453 (1.1(o), 6.1,
+ * cut-off) and D-454 (Option 2 renews automatically). Node twin: tests/integration/associateAgreementGeneratorD451.test.js.
+ */
+final class AssociateAgreementGeneratorD451Test extends DbTestCase
+{
+    private int $md;
+
+    protected function setUp(): void
+    {
+        parent::setUp();
+        AssociateBrands::reset();
+        $this->md = $this->createTestUser('Managing Director');
+        foreach (['associate_default_mode' => 'rate_card', 'rc_first_pct' => '3.00', 'rc_repeat_pct' => '2.00', 'rc_earning_months' => '36', 'rc_agreement_months' => '12', 'rc_max_pct' => '5.00'] as $k => $v) {
+            IncentiveRepository::setSetting($k, $v, $this->md);
+        }
+    }
+
+    private function associate(string $mode, bool $complete = true): array
+    {
+        $tag = bin2hex(random_bytes(3));
+        $brand = AssociateBrandRepository::save(null, ['code' => 'st' . $tag, 'name' => 'Stone Division ' . $tag, 'tagline' => AssociateBrands::DEFAULT_TAGLINE,
+            'products' => 'Natural Stone', 'website' => $complete ? 'stone.example.com' : null, 'email' => null, 'status' => 'active'], $this->md);
+        $pdo = Database::connection();
+        $pdo->prepare("INSERT INTO associates (name, status, commission_mode, agreement_signed_on, email, phone, address, pan, based_in, country, personal_code, brand_id)
+            VALUES (:n, 'active', :m, '2027-01-01', :e, '+91-0000000000', :ad, 'AAAAA0000A', 'india', 'India', :c, :b)")
+            ->execute(['n' => 'D451 Associate ' . $tag, 'm' => $mode, 'e' => 'd451-' . $tag . '@email.com', 'ad' => $complete ? 'Demo residence, 2 Demo Street, Pune 411001, India' : null,
+                'c' => 'D' . strtoupper($tag), 'b' => $brand]);
+        $id = (int) $pdo->lastInsertId();
+        if ($complete) {
+            $pdo->prepare("INSERT INTO file_store (file_origin, server_path, uuid_filename, original_filename, file_size_bytes, mime_type) VALUES ('RECEIVED', '/tmp/none.pdf', :u, 'id.pdf', 10, 'application/pdf')")
+                ->execute(['u' => 'id-' . bin2hex(random_bytes(6)) . '.pdf']);
+            $pdo->prepare("INSERT INTO associate_documents (associate_id, kind, file_id, uploaded_by_associate, status, reference, id_doc_type) VALUES (:a, 'identity', :f, 1, 'accepted', 'Z1234567', 'passport')")
+                ->execute(['a' => $id, 'f' => (int) $pdo->lastInsertId()]);
+        }
+        return AssociateRepository::find($id);
+    }
+
+    private static function text(string $docx, string $part = 'word/document.xml'): string
+    {
+        $z = new \ZipArchive();
+        $z->open($docx);
+        $x = (string) $z->getFromName($part);
+        $z->close();
+        return html_entity_decode((string) preg_replace('/<[^>]+>/', '', $x), ENT_XML1 | ENT_QUOTES, 'UTF-8');
+    }
+
+    private static function media(string $docx): array
+    {
+        $z = new \ZipArchive();
+        $z->open($docx);
+        $out = [];
+        for ($i = 0; $i < $z->numFiles; $i++) {
+            if (str_starts_with((string) $z->getNameIndex($i), 'word/media/')) {
+                $out[] = $z->getNameIndex($i);
+            }
+        }
+        $z->close();
+        return $out;
+    }
+
+    public function testNothingIsMadeWhenSomethingIsMissingAndTheListSaysWhere(): void
+    {
+        $a = $this->associate('rate_card', false);
+        $r = AssociateAgreementFill::build($a, 'agreement', 'wet');
+        self::assertArrayHasKey('missing', $r);
+        $all = implode(' | ', $r['missing']);
+        self::assertStringContainsString("The brand's website — Admin › Brands", $all);
+        self::assertStringContainsString("The associate's address", $all);
+        self::assertStringContainsString("The associate's ID proof", $all);
+    }
+
+    public function testOption2WetInkEveryFieldFilledNoSealImageNoInternalSettings(): void
+    {
+        $a = $this->associate('rate_card');
+        $r = AssociateAgreementFill::build($a, 'agreement', 'wet', ['place' => 'Bengaluru, Karnataka, India']);
+        self::assertArrayHasKey('path', $r, json_encode($r) ?: '');
+        $t = self::text($r['path']);
+        self::assertDoesNotMatchRegularExpression('/\[[^\]]{1,80}\]/', $t, 'no placeholder left');
+        self::assertStringContainsString((string) $a['name'], $t);
+        self::assertStringContainsString('Passport — Z1234567', $t);
+        self::assertStringContainsString('First-Order Rate3%', $t);
+        self::assertStringContainsString('Repeat-Order Rate2%', $t);
+        self::assertStringContainsString('Earning Period36 months', $t);
+        self::assertStringContainsString('renews for the same period on the same Rate Card', $t);
+        self::assertStringContainsString('"Commission-Eligible Order"', $t);
+        self::assertStringContainsString('(Company seal)', $t);
+        self::assertStringContainsString('NexaCrest signs by its authorised signatory\'s ink signature and affixes its company seal.', $t);
+        foreach (['Highest Commission Rate', 'Minimum Order Value', 'Example (for illustration only)', 'Counting Order', 'rc_max'] as $never) {
+            self::assertStringNotContainsString($never, $t);
+        }
+        self::assertCount(1, self::media($r['path']), 'wet ink: only the logo — no seal or signature image in the file at all');
+        self::assertMatchesRegularExpression('#ST[0-9A-F]{6}/ASA/\d{4}/001#', self::text($r['path'], 'word/footer1.xml'), 'the number is in the footer');
+        @unlink($r['path']);
+    }
+
+    public function testOption1WithImagesFillsHisLadderAndTermsAndThePdfSaysTheSame(): void
+    {
+        $a = $this->associate('ladder');
+        $r = AssociateAgreementFill::build($a, 'agreement', 'images');
+        self::assertArrayHasKey('path', $r, json_encode($r) ?: '');
+        $t = self::text($r['path']);
+        self::assertDoesNotMatchRegularExpression('/\[[^\]]{1,80}\]/', $t);
+        self::assertStringContainsString('Counting Orders 1', $t);
+        self::assertStringNotContainsString('Highest Commission Rate', $t);
+        self::assertCount(4, self::media($r['path']), 'logo, company seal, signature, Director seal');
+        $html = AssociateAgreementPdf::htmlFromDocx($r['path']);
+        self::assertStringContainsString(htmlspecialchars((string) $a['name']), $html);
+        self::assertStringContainsString('data:image/', $html);
+        $pdf = \App\Services\DocumentGenerationService::renderStandalonePdf($html, AssociateAgreementFill::pdfReference('agreement', $r['number']));
+        self::assertStringStartsWith('%PDF', $pdf);
+        @unlink($r['path']);
+    }
+
+    public function testTheAddendumIsForOption1OnlyAndUsesHisSignedAgreement(): void
+    {
+        $a2 = $this->associate('rate_card');
+        self::assertArrayHasKey('error', AssociateAgreementFill::build($a2, 'addendum', 'wet'));
+        $a1 = $this->associate('ladder');
+        $missing = AssociateAgreementFill::build($a1, 'addendum', 'wet');
+        self::assertStringContainsString('The number of the agreement he signed', implode(' | ', $missing['missing'] ?? []));
+        $r = AssociateAgreementFill::build($a1, 'addendum', 'wet', ['agreement_no' => 'SC/ASA/2025/014']);
+        self::assertArrayHasKey('path', $r, json_encode($r) ?: '');
+        $t = self::text($r['path']);
+        self::assertStringContainsString('SC/ASA/2025/014', $t);
+        self::assertStringContainsString('1 January 2027', $t, 'AGREEMENT DATED: his signed date');
+        self::assertStringContainsString('"Commission-Eligible Order"', $t);
+        @unlink($r['path']);
+    }
+
+    public function testTheNumberIsNextInTheSeriesAndKeptForTheSameAssociate(): void
+    {
+        $a = $this->associate('rate_card');
+        $b = $this->associate('rate_card');
+        $ra = AssociateAgreementFill::build($a, 'agreement', 'wet');
+        AssociateAgreementFill::record($a, 'agreement', 'wet', 'pdf', $ra['number'], $ra['effective_on'], $this->md);
+        self::assertSame($ra['number'], AssociateAgreementFill::build($a, 'agreement', 'wet')['number'], 'generated again: the same number');
+        $prefix = substr($ra['number'], 0, strrpos($ra['number'], '/'));
+        Database::connection()->prepare('UPDATE associates SET brand_id = :b WHERE id = :id')->execute(['b' => (int) $a['brand_id'], 'id' => (int) $b['id']]);
+        $b = AssociateRepository::find((int) $b['id']);
+        self::assertSame($prefix . '/002', AssociateAgreementFill::build($b, 'agreement', 'wet')['number']);
+    }
+}
