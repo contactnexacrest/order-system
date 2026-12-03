@@ -83,7 +83,7 @@ final class AssociateAgreementGeneratorD451Test extends DbTestCase
         $r = AssociateAgreementFill::build($a, 'agreement', 'wet');
         self::assertArrayHasKey('missing', $r);
         $all = implode(' | ', $r['missing']);
-        self::assertStringContainsString("The brand's website — Settings › Brands", $all);
+        self::assertStringNotContainsString('website', $all, 'the brand website is optional (owner 4 Dec 2026)');
         self::assertStringContainsString("The associate's address", $all);
         self::assertStringContainsString("The associate's ID proof", $all);
         // The seeded placeholder CIN is refused too.
@@ -111,7 +111,30 @@ final class AssociateAgreementGeneratorD451Test extends DbTestCase
             self::assertStringNotContainsString($never, $t);
         }
         self::assertCount(1, self::media($r['path']), 'wet ink: only the logo — no seal or signature image in the file at all');
+        // Owner 4 Dec 2026 (confirmed twice): no template instructions or red "*" marks; values in normal weight.
+        foreach (['Yellow fields', 'Fields marked', 'are mandatory'] as $never) {
+            self::assertStringNotContainsString($never, $t);
+        }
+        $z = new \ZipArchive();
+        $z->open($r['path']);
+        $xml = (string) $z->getFromName('word/document.xml');
+        $z->close();
+        self::assertStringNotContainsString('C0392B', $xml, 'no red marks');
+        self::assertMatchesRegularExpression('#<w:r><w:rPr><w:rFonts[^>]*/><w:sz w:val="18"/><w:szCs w:val="18"/><w:color w:val="000000"/></w:rPr><w:t xml:space="preserve">Demo residence#', $xml, 'the address is not bold');
         self::assertMatchesRegularExpression('#ST[0-9A-F]{6}/ASA/\d{4}/001#', self::text($r['path'], 'word/footer1.xml'), 'the number is in the footer');
+        @unlink($r['path']);
+    }
+
+    public function testWithoutABrandWebsiteTheHeaderLineEndsAfterTheBrandLine(): void
+    {
+        $a = $this->associate('rate_card');
+        Database::connection()->exec('UPDATE associate_brands SET website = NULL WHERE id = ' . (int) $a['brand_id']);
+        AssociateBrands::reset();
+        $r = AssociateAgreementFill::build($a, 'agreement', 'wet');
+        self::assertArrayHasKey('path', $r, json_encode($r) ?: '');
+        $t = self::text($r['path']);
+        self::assertStringContainsString('a division of NexaCrest International Private Limited', $t);
+        self::assertStringNotContainsString('Private Limited · ', $t);
         @unlink($r['path']);
     }
 

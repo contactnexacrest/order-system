@@ -27,7 +27,7 @@
     <table class="kv">
       <tr data-associate-brand><th>Brand</th><td>{% if brandOf %}<strong>{{ brandOf.name }}</strong> <span class="muted small">— {{ brandOf.tagline }}</span>{% else %}NexaCrest <span class="muted small">(no brand)</span>{% endif %}{# D-431 #}
         {% if canBrand and (usableBrands.length or brandOf) %}
-        <details class="inline-details"><summary class="small">Change brand</summary>
+        <details class="inline-details"><summary class="btn-sm btn-secondary" data-change-brand>Change brand</summary>
           <form method="post" action="/associates/{{ a.id }}/brand" class="inline-form" data-brand-change>
             <input type="hidden" name="_csrf" value="{{ csrfToken }}">
             <label>Brand <select name="brand_id"><option value="">NexaCrest (no brand)</option>

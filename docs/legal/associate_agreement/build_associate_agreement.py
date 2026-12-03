@@ -55,7 +55,8 @@ def runs(text, size=18, color='000000', bold=False, italic=False):
         if not part:
             continue
         if part.startswith('[['):
-            out.append(f'<w:r>{rpr(size, "000000", True, italic, True)}<w:t xml:space="preserve">[{escape(part[2:-2])}]</w:t></w:r>')
+            # The filled value takes the style of its line (owner 4 Dec 2026: labels bold, values normal).
+            out.append(f'<w:r>{rpr(size, color, bold, italic, True)}<w:t xml:space="preserve">[{escape(part[2:-2])}]</w:t></w:r>')
         elif part.startswith('**'):
             out.append(f'<w:r>{rpr(size, NAVY, True, italic)}<w:t xml:space="preserve">{escape(part[2:-2])}</w:t></w:r>')
         elif part == '{*}':
