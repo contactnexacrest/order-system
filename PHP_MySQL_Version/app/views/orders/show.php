@@ -2037,6 +2037,8 @@ if (PermissionService::can((int) $currentUser['id'], $currentUser['role_id'] !==
           // regardless of what its old reviews say, and must never be
           // offered a "Send to Buyer" action below.
           $reviewState = 'superseded';
+      } elseif (empty($reviews) && in_array((string) $d['document_type_code'], \App\Services\ReviewWorkflowService::NO_REVIEW_TYPES, true)) {
+          $reviewState = 'internal'; // D-449: the CAFIN needs no review (test run 3 Dec 2026: no "Not sent for review" warning)
       } elseif (empty($reviews)) {
           $reviewState = 'not_sent';
       } elseif ($anyRejected && $d['status'] === 'draft') {
@@ -2065,6 +2067,7 @@ if (PermissionService::can((int) $currentUser['id'], $currentUser['role_id'] !==
           <?= htmlspecialchars($d['document_type_code']) ?> <?= htmlspecialchars($d['document_reference'] ?? '—') ?> Rev.<?= (int) $d['revision_number'] ?> — <?= htmlspecialchars(str_replace('_', ' ', $d['status'])) ?>
           <?php if ($reviewState === 'superseded'): ?><span class="review-pill bad">⚠ INVALID — superseded by a newer revision</span>
           <?php elseif ($reviewState === 'not_sent'): ?><span class="review-pill warn">⚠ Not sent for review</span>
+          <?php elseif ($reviewState === 'internal'): ?><span class="review-pill info">Internal — no review needed</span>
           <?php elseif ($reviewState === 'under_review'): ?><span class="review-pill info">Under review</span>
           <?php elseif ($reviewState === 'rejected'): ?><span class="review-pill bad">Rejected — back to draft</span>
           <?php elseif ($reviewState === 'approved'): ?><span class="review-pill good">✓ Approved</span>
@@ -2074,7 +2077,7 @@ if (PermissionService::can((int) $currentUser['id'], $currentUser['role_id'] !==
         <div class="review-steps">
           <!-- Step 1: Assign Reviewers -->
           <div class="review-step">
-            <div class="review-step-num <?= empty($reviews) ? 'is-warn' : 'is-done' ?>">1</div>
+            <div class="review-step-num <?= empty($reviews) && $reviewState !== 'internal' ? 'is-warn' : 'is-done' ?>">1</div>
             <div class="review-step-body">
               <h3>Assign Reviewers<?php if (!empty($reviews)): ?><span class="review-pill info">Assigned</span><?php endif; ?></h3>
               <?php if (empty($reviews)): ?>
@@ -2116,6 +2119,8 @@ if (PermissionService::can((int) $currentUser['id'], $currentUser['role_id'] !==
               <h3>Approval Status</h3>
               <?php if ($reviewState === 'superseded'): ?>
                 <div class="review-banner bad">✕ <span><strong>INVALID — superseded.</strong> A newer revision of this document was approved after this one, so this copy no longer counts as valid and has been re-watermarked INVALID DOCUMENT — SUPERSEDED. It can no longer be sent to the buyer; use the latest revision instead.</span></div>
+              <?php elseif ($reviewState === 'internal'): ?>
+                <div class="review-banner info">ℹ <span><strong>No review needed.</strong> The CAFIN is an internal document — it never goes to the client (D-449).</span></div>
               <?php elseif ($reviewState === 'not_sent'): ?>
                 <div class="review-banner warn">⚠ <span><strong>Not yet sent for review.</strong> This document cannot be finalized or sent to the buyer until at least one reviewer is assigned above. Assign one now, before moving on to your next task.</span></div>
               <?php elseif ($reviewState === 'under_review'): ?>
