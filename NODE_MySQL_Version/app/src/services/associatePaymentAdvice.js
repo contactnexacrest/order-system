@@ -249,7 +249,7 @@ function environment() {
 
 async function html(advice) {
   const c = storedContext(advice);
-  return environment().render('CPA/payment_advice.njk', { ...c, assets: await require('./documentDataAssembler').assetsBlock(), order: {}, watermark: { enabled: false },
+  return environment().render('CPA/payment_advice.njk', { ...c, assets: await require('./documentDataAssembler').assetsBlock(), order: {}, watermark: await require('./documentGenerationService').finalWatermark(), // D-501
     meta: { document_reference: c.number, generated_date: c.paid_on } });
 }
 
@@ -294,7 +294,8 @@ async function docx(advice) {
     add(C.plain(TDS_TEXT(c.total_tds)));
   }
   add(C.plain(FOOT_TEXT, { italics: true, size: 16 }));
-  const doc = new Document({ styles: C.documentDefaultStyles(), sections: [{ properties: { page: C.PAGE_A4 }, children }] });
+  const wmHeader = C.watermarkHeader(await require('./documentGenerationService').finalWatermark()); // D-501: as on an approved order document's Word copy
+  const doc = new Document({ styles: C.documentDefaultStyles(), sections: [{ properties: { page: C.PAGE_A4 }, ...(wmHeader ? { headers: { default: wmHeader } } : {}), children }] });
   return Packer.toBuffer(doc);
 }
 

@@ -43,4 +43,17 @@ describe('Payment advice on one page (D-412)', () => {
     }
     expect(html).toContain('table.kv td { padding: 2.5pt 7pt; }');
   });
+
+  // D-501 (owner 5 Dec 2026, confirmed twice): the Final watermark of Settings › Watermarks, PDF and Word.
+  it('the advice carries the Final watermark', async () => {
+    const wm = await require('../../src/services/documentGenerationService').finalWatermark();
+    const html = await associatePaymentAdvice.html(advice());
+    expect(html).toContain(`<div class="watermark-text">${wm.text}</div>`);
+    if (wm.show_image) expect(html).toContain('class="watermark-image"'); // the logo, when its file is there
+    const JSZip = require('jszip');
+    const z = await JSZip.loadAsync(await associatePaymentAdvice.docx(advice()));
+    const headers = await Promise.all(Object.keys(z.files).filter((n) => /^word\/header\d*\.xml$/.test(n)).map((n) => z.file(n).async('string')));
+    expect(headers.join('')).toContain(wm.text);
+    if (process.env.D501_OUT) require('fs').writeFileSync(`${process.env.D501_OUT}/advice.html`, html);
+  });
 });

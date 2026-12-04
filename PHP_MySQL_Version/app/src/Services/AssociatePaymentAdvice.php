@@ -283,13 +283,14 @@ final class AssociatePaymentAdvice
         $twig = new TwigEnvironment(new TwigFilesystemLoader(dirname(__DIR__, 2) . '/templates'), ['cache' => false, 'autoescape' => 'html']);
         $twig->addFilter(new TwigFilter('markdown_lite', [\App\Helpers\MarkdownLite::class, 'toHtml'], ['is_safe' => ['html']]));
         $c = self::storedContext($advice);
-        return $twig->render('CPA/payment_advice.html.twig', $c + ['assets' => DocumentDataAssembler::assetsBlock(), 'order' => [], 'watermark' => ['enabled' => false],
+        return $twig->render('CPA/payment_advice.html.twig', $c + ['assets' => DocumentDataAssembler::assetsBlock(), 'order' => [], 'watermark' => DocumentGenerationService::finalWatermark(), // D-501
             'meta' => ['document_reference' => $c['number'], 'generated_date' => $c['paid_on']]]);
     }
 
     public static function pdf(array $advice): string
     {
-        return DocumentGenerationService::renderStandalonePdf(self::html($advice), (string) $advice['advice_no'] . ((int) $advice['revision'] > 0 ? ' Rev ' . (int) $advice['revision'] : ''));
+        return DocumentGenerationService::renderStandalonePdf(self::html($advice), (string) $advice['advice_no'] . ((int) $advice['revision'] > 0 ? ' Rev ' . (int) $advice['revision'] : ''),
+            DocumentGenerationService::finalWatermark()); // D-501: the Final watermark's logo on every page
     }
 
     public static function fileName(array $advice, string $ext): string
@@ -305,6 +306,7 @@ final class AssociatePaymentAdvice
         $phpWord = new \PhpOffice\PhpWord\PhpWord();
         Docx\DocxComponents::applyDefaultStyle($phpWord);
         $section = Docx\DocxComponents::addSection($phpWord);
+        Docx\DocxComponents::addWatermark($section, DocumentGenerationService::finalWatermark()); // D-501
         Docx\DocxComponents::addHeader($section, ['company' => $c['company'], 'assets' => DocumentDataAssembler::assetsBlock()], self::TITLE, null);
         Docx\DocxComponents::addMetaBar($section, $kv([['ADVICE NO.', $c['number'] . ($c['revision_label'] !== '' ? ' ' . $c['revision_label'] : '')], ['PAID ON', $c['paid_on']],
             ['BANK REFERENCE', $c['paid_reference'] !== '' ? $c['paid_reference'] : '—'], ['ASSOCIATE NO.', $c['associate_no']]]));

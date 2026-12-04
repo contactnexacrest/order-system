@@ -17,7 +17,8 @@ final class AssociateAgreementPdf
 {
     private const EMU_PER_PT = 12700;
 
-    public static function htmlFromDocx(string $docxPath): string
+    /** @param array<string,mixed>|null $watermark D-501: the Final watermark's text layer (DocumentGenerationService::finalWatermark()) */
+    public static function htmlFromDocx(string $docxPath, ?array $watermark = null): string
     {
         $zip = new \ZipArchive();
         if ($zip->open($docxPath) !== true) {
@@ -77,7 +78,8 @@ final class AssociateAgreementPdf
             . 'table { border-collapse: collapse; width: 100%; page-break-inside: auto; } tr { page-break-inside: avoid; }'
             . 'td { vertical-align: top; } p { margin: 0; line-height: 1.25; } .pb { page-break-before: always; height: 0; }'
             . '.keep { page-break-inside: avoid; } .sec-head { page-break-after: avoid; } thead { display: table-header-group; }'
-            . '</style></head><body>' . $html . '</body></html>';
+            . ($wm = DocumentGenerationService::watermarkTextHtml($watermark ?? []))['style']
+            . '</style></head><body>' . $wm['div'] . $html . '</body></html>';
     }
 
     private static function twipsToPt(string $v): string

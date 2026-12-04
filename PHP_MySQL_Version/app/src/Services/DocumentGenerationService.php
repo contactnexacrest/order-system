@@ -645,7 +645,7 @@ final class DocumentGenerationService
      * visible watermark (Business Rule #8: "No clean PDF exists in this
      * system"), just no longer the amber DRAFT one.
      */
-    private static function finalWatermark(): array
+    public static function finalWatermark(): array
     {
         $stmt = Database::connection()->query(
             "SELECT * FROM watermark_settings WHERE scope = 'global' AND is_draft_mode = 0 LIMIT 1"
@@ -1527,9 +1527,29 @@ final class DocumentGenerationService
      * documents) through the same PDF renderer and running footer as every
      * other document. The export documents do not use this.
      */
-    public static function renderStandalonePdf(string $html, ?string $reference): string
+    /** @param array<string,mixed>|null $watermark D-501: the watermark whose logo is drawn on every page (finalWatermark()) */
+    public static function renderStandalonePdf(string $html, ?string $reference, ?array $watermark = null): string
     {
-        return self::renderPdf($html, ['meta' => ['document_reference' => $reference]]);
+        return self::renderPdf($html, ['meta' => ['document_reference' => $reference]] + ($watermark !== null ? ['watermark' => $watermark] : []));
+    }
+
+    /**
+     * D-501 (owner 5 Dec 2026, confirmed twice): the watermark TEXT layer for a document whose HTML is not built on
+     * _layout.html.twig (the associate agreement PDF) — the same CSS as the layout. The logo is drawn per page by
+     * renderStandalonePdf(…, $watermark).
+     *
+     * @param array<string,mixed> $wm
+     * @return array{style: string, div: string}
+     */
+    public static function watermarkTextHtml(array $wm): array
+    {
+        if (empty($wm['enabled']) || empty($wm['show_text'])) {
+            return ['style' => '', 'div' => ''];
+        }
+        $e = static fn ($v): string => htmlspecialchars((string) $v, ENT_QUOTES, 'UTF-8');
+        return ['style' => '.watermark-text { position: fixed; top: 300px; left: 40px; font-size: ' . (float) $wm['font_size'] . 'px; color: ' . $e($wm['color'])
+            . '; opacity: ' . (float) $wm['opacity'] . '; transform: rotate(-' . (float) $wm['angle'] . 'deg); z-index: 0; }',
+            'div' => '<div class="watermark-text">' . $e($wm['text']) . '</div>'];
     }
 
     private static function renderPdf(string $html, array $context = []): string

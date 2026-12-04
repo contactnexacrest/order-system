@@ -69,7 +69,7 @@ final class AssociateAgreementGeneratorD451Test extends DbTestCase
         $z->open($docx);
         $out = [];
         for ($i = 0; $i < $z->numFiles; $i++) {
-            if (str_starts_with((string) $z->getNameIndex($i), 'word/media/')) {
+            if (str_starts_with((string) $z->getNameIndex($i), 'word/media/') && $z->getNameIndex($i) !== 'word/media/nx_watermark.png') { // D-501: the watermark is counted on its own
                 $out[] = $z->getNameIndex($i);
             }
         }
@@ -226,5 +226,36 @@ final class AssociateAgreementGeneratorD451Test extends DbTestCase
         self::assertStringContainsString('GSTIN (if registered): Not registered', $ti);
         self::assertStringContainsString('is not registered for GST;', $ti);
         @unlink($in['path']);
+    }
+
+    /** D-501 (owner 5 Dec 2026, confirmed twice): the Final watermark of Settings › Watermarks on every page, Word and PDF. */
+    public function testTheAgreementCarriesTheFinalWatermarkInWordAndPdf(): void
+    {
+        $wm = \App\Services\DocumentGenerationService::finalWatermark();
+        self::assertTrue($wm['enabled']);
+        foreach (['images', 'wet'] as $signature) {
+            $r = AssociateAgreementFill::build($this->associate('rate_card'), 'agreement', $signature);
+            self::assertArrayHasKey('path', $r, json_encode($r) ?: '');
+            $z = new \ZipArchive();
+            $z->open($r['path']);
+            self::assertNotFalse($z->getFromName('word/media/nx_watermark.png'), $signature);
+            self::assertStringContainsString('<v:imagedata r:id="rId1"', (string) $z->getFromName('word/header_nx_watermark.xml'));
+            self::assertStringContainsString('Target="header_nx_watermark.xml"', (string) $z->getFromName('word/_rels/document.xml.rels'));
+            self::assertStringContainsString('/word/header_nx_watermark.xml', (string) $z->getFromName('[Content_Types].xml'));
+            self::assertSame(1, substr_count((string) $z->getFromName('word/document.xml'), '<w:headerReference w:type="default" r:id="rIdNxWatermark"/>'));
+            $z->close();
+            $html = AssociateAgreementPdf::htmlFromDocx($r['path'], $wm);
+            self::assertStringContainsString('<div class="watermark-text">' . htmlspecialchars((string) $wm['text']) . '</div>', $html);
+            $pdf = \App\Services\DocumentGenerationService::renderStandalonePdf($html, 'SC/ASA/2026/999', $wm);
+            self::assertStringStartsWith('%PDF', $pdf);
+            if (($out = getenv('D501_OUT')) !== false && $out !== '') {
+                copy($r['path'], $out . '/agreement-' . $signature . '.docx');
+                file_put_contents($out . '/agreement-' . $signature . '.pdf', $pdf);
+            }
+            @unlink($r['path']);
+        }
+        // Switched off in Settings › Watermarks: nothing is added.
+        $html = AssociateAgreementPdf::htmlFromDocx(AssociateAgreementFill::build($this->associate('rate_card'), 'agreement', 'wet')['path'], ['enabled' => false]);
+        self::assertStringNotContainsString('watermark-text', $html);
     }
 }

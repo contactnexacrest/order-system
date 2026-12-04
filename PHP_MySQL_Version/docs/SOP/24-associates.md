@@ -473,6 +473,8 @@ On his page, **Commission & agreement → Agreement**:
    page comes back with the new copy in **All copies** (with "download", the file downloads by itself).
    The list keeps the **ACTIVE** copy on top and every other copy newest first, so the new copy is
    the second row (owner, 5 Dec 2026).
+   Every copy carries the company's Final watermark (Settings › Watermarks), like every approved
+   document; the payment advice carries it too (D-501).
    Use its **Download** link to check it before he sees anything (D-477).
 2. Once his KYC is complete, press **Make available to him** on the copy he should sign. He gets a
    portal notice and an e-mail.
