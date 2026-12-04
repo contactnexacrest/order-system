@@ -100,6 +100,16 @@ final class AssociateAgreementFill
         return $stmt->fetchColumn() !== false;
     }
 
+    /** D-500 follow-up (owner 5 Dec 2026): the stand-in typed as his ID number ("NOT-AVAILABLE"…), so the message can say what to correct. */
+    public static function idStandIn(int $associateId): ?string
+    {
+        $stmt = Database::connection()->prepare("SELECT reference FROM associate_documents WHERE associate_id = :a AND kind IN ('identity', 'aadhaar')
+            AND status <> 'rejected' AND reference IS NOT NULL AND reference <> '' ORDER BY (status = 'accepted') DESC, id DESC LIMIT 1");
+        $stmt->execute(['a' => $associateId]);
+        $ref = $stmt->fetchColumn();
+        return $ref !== false && self::isPlaceholder((string) $ref) ? trim((string) $ref) : null;
+    }
+
     /** D-500 (owner 5 Dec 2026, confirmed twice): a stand-in such as "NOT-AVAILABLE", "N/A", "None", "TBD" or "-" is not a real number. */
     public static function isPlaceholder(string $v): bool
     {
@@ -233,9 +243,11 @@ final class AssociateAgreementFill
             '[Associate full legal name as per ID]' => $need($a['name'] ?? null, "The associate's full legal name — Edit associate"),
             '[Full residential address]' => $need($a['address'] ?? null, "The associate's address — his Profile in the portal, or Edit associate"),
             '[India / Country]' => $need($country, "The associate's country — Edit associate"),
-            '[Passport / National ID / Aadhaar — number]' => $need(self::idDocument((int) $a['id']), self::hasIdUpload((int) $a['id'])
-                ? "The number of the associate's ID document — press \"Add number\" beside it under KYC and documents on this page"
-                : "The associate's ID proof — KYC documents on this page"),
+            '[Passport / National ID / Aadhaar — number]' => $need(self::idDocument((int) $a['id']), ($standIn = self::idStandIn((int) $a['id'])) !== null
+                ? "The number of the associate's ID document reads \"{$standIn}\", which is not a real number — press \"Edit\" beside it under KYC and documents on this page and type the number on the document"
+                : (self::hasIdUpload((int) $a['id'])
+                    ? "The number of the associate's ID document — press \"Add number\" beside it under KYC and documents on this page"
+                    : "The associate's ID proof — KYC documents on this page")),
             // Owner 4 Dec 2026 (confirmed twice): abroad, the line reads "Tax ID: <his tax ID or None given>" (cleanXml relabels it).
             '[PAN]' => $india ? $need($a['pan'] ?? null, "The associate's PAN — KYC documents on this page") : (trim((string) ($a['tax_id'] ?? '')) !== '' ? trim((string) $a['tax_id']) : 'None given'),
             '[GSTIN / Not registered]' => $gstin !== '' ? $gstin : 'Not registered',

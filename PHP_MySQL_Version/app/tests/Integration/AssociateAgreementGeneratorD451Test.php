@@ -258,4 +258,13 @@ final class AssociateAgreementGeneratorD451Test extends DbTestCase
         $html = AssociateAgreementPdf::htmlFromDocx(AssociateAgreementFill::build($this->associate('rate_card'), 'agreement', 'wet')['path'], ['enabled' => false]);
         self::assertStringNotContainsString('watermark-text', $html);
     }
+
+    /** D-500 follow-up (owner 5 Dec 2026): a stand-in ID number is refused, and the message names it and says "Edit". */
+    public function testAStandInIdNumberIsNamedInTheMessage(): void
+    {
+        $a = $this->associate('rate_card');
+        Database::connection()->prepare("UPDATE associate_documents SET reference = 'NOT-AVAILABLE' WHERE associate_id = :a AND kind = 'identity'")->execute(['a' => (int) $a['id']]);
+        $r = AssociateAgreementFill::build($a, 'agreement', 'wet');
+        self::assertContains('The number of the associate\'s ID document reads "NOT-AVAILABLE", which is not a real number — press "Edit" beside it under KYC and documents on this page and type the number on the document', $r['missing'] ?? []);
+    }
 }
