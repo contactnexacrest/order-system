@@ -1,4 +1,4 @@
 {#- D-491 (owner 4 Dec 2026): the read-only brand line under a category drop-down. The brand follows the category
     (D-433 / D-435 (6)); app.js updates the line when another category is chosen.
     Expects catGroups, catSelected and catHint. PHP twin: _category_brand.php. -#}
-<span class="category-brand" data-category-brand>{{ categoryBrandLine(catGroups, catSelected) }}</span>{% if catHint %}<small class="muted category-brand-hint">To change the brand, choose a category of the other brand.</small>{% endif -%}
+<span class="category-brand" data-category-brand>{{ categoryBrandLine(catGroups, catSelected) }}</span>{% if catHint %}<small class="muted category-brand-hint">To change the brand, choose a category of the other brand.</small>{% endif %}<p class="notice notice-warning" data-brand-warning hidden></p>{#- D-495: filled by app.js when the brand changes -#}

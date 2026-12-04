@@ -96,8 +96,10 @@ async function index(req, res) {
   // An inactive product says where it is used, so it is clear whether it may be deleted.
   const pcr = require('../repositories/productCategoryRepository');
   const catLabels = {};
-  for (const c of await pcr.tree()) catLabels[Number(c.id)] = pcr.displayName(c) + (c.brand_name ? ` · ${c.brand_name}` : '');
+  const catBrand = {};
+  for (const c of await pcr.tree()) { catLabels[Number(c.id)] = pcr.displayName(c) + (c.brand_name ? ` · ${c.brand_name}` : ''); catBrand[Number(c.id)] = String(c.brand_name || ''); }
   for (const product of products) {
+    product.brand_name = product.category_id ? (catBrand[Number(product.category_id)] || '') : ''; // D-495
     product.category_label = product.category_id ? (catLabels[Number(product.category_id)] || '') : ''; // D-435
     if (!Number(product.is_active)) {
       product.usage = await productRepository.usage(product.id);
@@ -158,6 +160,7 @@ async function index(req, res) {
   res.renderView('products/index', {
     products,
     catalogFilter, // D-435: brand / category filter
+    allBrandsUser: brandsSvc.userBrandId(req.user) === null, // D-495: may move products to another brand
     moveGroups: pcr.optionGroups(await pcr.pickable(brandsSvc.userBrandId(req.user))), // D-491
     query,
     searched,
@@ -211,6 +214,7 @@ async function formExtras(req, product) {
     hsCodes: await require('../repositories/hsCodeRepository').active(),
     categoryDefaultHs: String((category && category.default_hs_code) || ''),
     // D-492: Edit details offers the category (grouped by brand, D-491); the brand follows it.
+    categoryWasBrand: product ? (await require('../repositories/productCategoryRepository').brandOf(categoryId)).name : '', // D-495
     categoryGroups: product ? require('../repositories/productCategoryRepository').optionGroups(
       await require('../repositories/productCategoryRepository').choicesFor(categoryId, brandsSvc.userBrandId(req.user)), 'name') : [],
     categoryName: String((category && category.name) || ''),
@@ -494,9 +498,11 @@ async function readCategoryChange(req, product) {
   const pcr = require('../repositories/productCategoryRepository');
   const allowed = (await pcr.choicesFor(current, brandsSvc.userBrandId(req.user))).map((c) => Number(c.id));
   if (next <= 0 || !allowed.includes(next)) return [null, null, 'Choose one of the categories in the list.'];
+  // D-495: within the same brand a change is free; to another brand it needs a reason (Audit Log).
   const reason = String(body.category_reason || '').trim();
-  if ([...reason].length < 10) return [null, null, 'Give a reason for changing the category (at least 10 characters).'];
-  return [next, reason, null];
+  const crosses = (await pcr.brandOf(current)).id !== (await pcr.brandOf(next)).id;
+  if (crosses && [...reason].length < 10) return [null, null, 'Give a reason for moving this product to another brand (at least 10 characters).'];
+  return [next, reason || null, null];
 }
 
 async function update(req, res) {
@@ -1087,6 +1093,22 @@ async function moveCategory(req, res) {
     return;
   }
   const targetBrand = target.brand_id ? Number(target.brand_id) : null;
+  // D-495 (owner 4 Dec 2026, "A"): moving to another brand's category is allowed for staff who see all brands, with a
+  // reason (Audit Log); a brand manager never moves a product out of their brand (D-435 (4)).
+  const allBrands = brandsSvc.userBrandId(req.user) === null;
+  const moveReason = String(body.move_reason || '').trim();
+  if (allBrands) {
+    for (const pid0 of ids) {
+      const p0 = await productRepository.find(pid0);
+      if (p0 && (await productBrandId(p0)) !== targetBrand && Number(p0.category_id || 0) !== Number(target.id) && [...moveReason].length < 10) {
+        flash.set(req, 'error', 'Give a reason for moving products to another brand (at least 10 characters) — their prices and who may quote them change.');
+        res.redirect(back);
+        return;
+      }
+    }
+  }
+  const toBrand = pcr.brandLabel(target.brand_name !== undefined && target.brand_name !== null ? String(target.brand_name) : (await pcr.brandOf(Number(target.id))).name);
+  const crossed = [];
   let moved = 0;
   const refused = [];
   const already = []; // owner 4 Dec 2026: say which products were already in the category, instead of a bare "0 moved"
@@ -1095,7 +1117,7 @@ async function moveCategory(req, res) {
     if (!p) continue;
     const from = await productBrandId(p);
     const mayChange = (await brandsSvc.refusalForPath(`/products/${pid}`, 'POST', req.user)) === null;
-    if (!mayChange || (from !== null && from !== targetBrand)) {
+    if (!mayChange || (from !== targetBrand && !allBrands)) { // D-495: only staff who see all brands cross brands
       refused.push(String(p.name));
       continue;
     }
@@ -1105,14 +1127,17 @@ async function moveCategory(req, res) {
     }
     // Active or inactive makes no difference: any ticked product moves (owner 4 Dec 2026).
     await require('../config/db').execute('UPDATE catalog_products SET category_id = :c, updated_by = :u WHERE id = :id', { c: Number(target.id), u: req.user.id, id: pid });
-    await auditLogRepository.log(req.user.id, 'PRODUCT_CATEGORY_MOVED', 'catalog_products', pid, 'category_id', String(p.category_id ?? ''), String(target.id));
+    const brandMove = from !== targetBrand;
+    await auditLogRepository.log(req.user.id, 'PRODUCT_CATEGORY_MOVED', 'catalog_products', pid, 'category_id', String(p.category_id ?? ''), String(target.id), brandMove ? moveReason : null);
+    if (brandMove) crossed.push(String(p.name));
     moved += 1;
   }
   const name = pcr.displayName(target);
   const list = (n) => `${n.slice(0, 10).join(', ')}${n.length > 10 ? '…' : ''}`;
   flash.set(req, !refused.length && moved > 0 ? 'success' : 'error', `${moved} product(s) moved to ${name}.`
     + (already.length ? ` Already in ${name}, so not moved: ${list(already)}.` : '')
-    + (refused.length ? ` Not moved (another brand, or view only for you): ${refused.slice(0, 10).join(', ')}${refused.length > 10 ? '…' : ''}.` : ''));
+    + (crossed.length ? ` Now in the brand ${toBrand}: ${list(crossed)} — priced with its margin and buffer from now on; quotes already sent keep their prices.` : '')
+    + (refused.length ? ` Not moved (another brand — only staff who see all brands may move a product to another brand — or view only for you): ${refused.slice(0, 10).join(', ')}${refused.length > 10 ? '…' : ''}.` : ''));
   res.redirect(back);
 }
 

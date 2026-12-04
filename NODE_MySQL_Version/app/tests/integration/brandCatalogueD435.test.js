@@ -255,8 +255,16 @@ describe('Brand catalogue (D-435)', () => {
     expect(r.message).toContain(', so not moved: Movable');
     await post(agent, '/products/move-category', { 'product_ids[]': [String(pid)], category_id: String(sub), return_to: '/products' });
     expect(Number((await productRepository.find(pid)).category_id)).toBe(Number(sub));
+    // D-495 (owner 4 Dec 2026, "A"): staff who see all brands may move a product to another brand, with a reason.
     r = await post(agent, '/products/move-category', { 'product_ids[]': [String(pid)], category_id: String(other), return_to: '/products' });
-    expect(r.message).toContain('Not moved (another brand');
+    expect(r.message).toMatch(/^Give a reason for moving products to another brand/);
+    expect(Number((await productRepository.find(pid)).category_id)).toBe(Number(sub));
+    r = await post(agent, '/products/move-category', { 'product_ids[]': [String(pid)], category_id: String(other), move_reason: 'Created under the wrong brand', return_to: '/products' });
+    expect(r.message).toContain(`Now in the brand ${textile.name}: Movable`);
+    expect(Number((await productRepository.find(pid)).category_id)).toBe(Number(other));
+    const [mv] = await require('../../src/config/db').query("SELECT reason FROM audit_log WHERE action_type = 'PRODUCT_CATEGORY_MOVED' AND entity_id = :i ORDER BY id DESC LIMIT 1", { i: pid });
+    expect(mv.reason).toBe('Created under the wrong brand');
+    await post(agent, '/products/move-category', { 'product_ids[]': [String(pid)], category_id: String(sub), move_reason: 'Back to StoneCrest after the test', return_to: '/products' });
     expect(Number((await productRepository.find(pid)).category_id)).toBe(Number(sub));
 
     // D-491 (owner 4 Dec 2026): category drop-downs grouped by brand, sub-categories indented, a read-only brand line.
@@ -277,11 +285,15 @@ describe('Brand catalogue (D-435)', () => {
     expect(edit).toContain(`data-category-brand>Brand: ${stone.name} (from the category)</span>`);
     const p = await productRepository.find(pid);
     const form = { name: String(p.name), specifications: String(p.specifications), hs_code: String(p.hs_code), origin: 'India', is_active: '1' };
-    r = await post(agent, `/products/${pid}/update`, { ...form, category_id: String(main), category_reason: '' });
-    expect(r.message).toBe('Give a reason for changing the category (at least 10 characters).');
+    // D-495: within the same brand a change is free; to another brand it needs a reason.
+    r = await post(agent, `/products/${pid}/update`, { ...form, category_id: String(other), category_reason: '' });
+    expect(r.message).toBe('Give a reason for moving this product to another brand (at least 10 characters).');
     expect(Number((await productRepository.find(pid)).category_id)).toBe(Number(sub));
-    r = await post(agent, `/products/${pid}/update`, { ...form, category_id: String(main), category_reason: 'Back to the main category' });
+    r = await post(agent, `/products/${pid}/update`, { ...form, category_id: String(main), category_reason: '' });
     expect(r.message).toBe('Product updated.');
+    expect(Number((await productRepository.find(pid)).category_id)).toBe(Number(main));
+    r = await post(agent, `/products/${pid}/specifications/settings`, { category_id: String(other), cbm_from_mm: '', weight_t_per_cbm: '' });
+    expect(r.message).toContain('Give a reason for moving this product to another brand');
     expect(Number((await productRepository.find(pid)).category_id)).toBe(Number(main));
     r = await post(agent, `/products/${pid}/update`, { ...form, category_id: String(main), category_reason: '' });
     expect(r.message).toBe('Product updated.');

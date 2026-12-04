@@ -108,7 +108,7 @@ $__money = static fn (float $v): string => '₹' . \App\Helpers\MoneyFormat::ind
       <?php foreach ($products as $p): $__st = $p['standing']; $__o = $p['offers_view'] ?? null; $__u = $__unitOf($p);
         $__sub = array_values(array_filter([(string) ($p['hs_code'] ?? ''), (string) ($p['origin'] ?? '')], static fn (string $v): bool => trim($v) !== '')); $__sub[] = 'per ' . $__u; ?>
         <tr data-product-row="<?= (int) $p['id'] ?>">
-          <?php if ($canManage): ?><td class="col-select"><input type="checkbox" name="product_ids[]" value="<?= (int) $p['id'] ?>" form="move-category-form" aria-label="Select <?= View::e($p['name']) ?>"></td><?php endif; ?>
+          <?php if ($canManage): ?><td class="col-select"><input type="checkbox" name="product_ids[]" value="<?= (int) $p['id'] ?>" form="move-category-form" data-brand="<?= View::e((string) ($p['brand_name'] ?? '')) ?>" aria-label="Select <?= View::e($p['name']) ?>"></td><?php endif; ?>
           <td class="name-col"><a class="product-name" href="/products/<?= (int) $p['id'] ?>"><?= View::e($p['name']) ?></a><?php if (($p['approval_status'] ?? 'approved') !== 'approved'): // D-435 ?> <a class="badge <?= $p['approval_status'] === 'pending' ? 'badge-warning' : 'badge-danger' ?>" href="/products/<?= (int) $p['id'] ?>#approval" data-approval-badge><?= $p['approval_status'] === 'pending' ? 'Waiting for approval' : 'Not approved' ?></a><?php endif; ?><?= ($p['category_label'] ?? '') !== '' ? ' <small class="muted" data-category-label>' . View::e($p['category_label']) . '</small>' : '' ?><?php if (!empty($canBuildup) && ($p['ready_to_fix'] ?? 0) > 0): ?> <a class="badge badge-danger" href="/products/<?= (int) $p['id'] ?>#pricing-ready" title="Pricing ready? — something to fix before this product can be priced">Pricing: <?= (int) $p['ready_to_fix'] ?> to fix</a><?php endif; ?><?php if (!empty($canBuildup) && ($p['pricing']['overrides'] ?? []) !== []): ?> <span class="badge badge-warning" title="This product overrides a pricing value"><?= View::e(implode(', ', $p['pricing']['overrides'])) ?></span><?php endif; ?>
             <span class="name-sub"><?= View::e(implode(' · ', $__sub)) ?></span>
             <span class="name-sub sold-as-line" data-testid="sold-as-<?= (int) $p['id'] ?>">Sold as: <?= isset($__soldAs[(int) $p['id']]) ? View::e(implode(', ', array_column($__soldAs[(int) $p['id']], 'name'))) : '<span class="muted">not ticked (every specification)</span>' ?></span></td>
@@ -175,12 +175,16 @@ $__money = static fn (float $v): string => '₹' . \App\Helpers\MoneyFormat::ind
     <form method="post" action="/products/move-category" id="move-category-form" class="field-grid" data-move-category>
       <?= Csrf::field() ?>
       <input type="hidden" name="return_to" value="<?= View::e('/products?status=' . $status . ($searched ? '&q=' . rawurlencode($query) : '') . $catalogFilter['qs']) ?>">
-      <label>Move the ticked products to *<select name="category_id" required>
+      <label>Move the ticked products to *<select name="category_id" required data-category-select>
         <option value="">Choose…</option>
         <?php $__catGroups = $moveGroups; $__catSelected = null; require __DIR__ . '/_category_options.php'; // D-491 ?>
       </select></label>
+      <?php if (\App\Services\AssociateBrands::userBrandId() === null): // D-495 ?>
+      <label>Reason <small class="muted">(only when a ticked product goes to another brand · Audit Log)</small><input type="text" name="move_reason" maxlength="300" minlength="10" data-required-if-brand-changed="category_id" data-required-if-brand-changed-message="Give a reason for moving products to another brand (at least 10 characters)." placeholder="e.g. Created under the wrong brand; they are TextileCrest products"></label>
+      <p class="notice notice-warning full" data-brand-warning hidden></p>
+      <?php endif; ?>
       <div class="btn-row"><button type="submit" class="btn-sm">Move to category</button></div>
-      <p class="muted small">Only within the same brand. Their documents print from the new category's settings for orders priced from now on; orders already priced keep theirs.</p>
+      <p class="muted small">Within the same brand freely; to another brand only by staff who see all brands, with a reason (D-495). Their documents print from the new category's settings for orders priced from now on; orders already priced keep theirs.</p>
     </form>
     <?php endif; ?>
     </div>

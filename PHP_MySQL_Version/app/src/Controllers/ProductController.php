@@ -78,10 +78,13 @@ final class ProductController
         }
         // An inactive product says where it is used, so it is clear whether it may be deleted.
         $__cats = [];
+        $__catBrand = [];
         foreach (\App\Repositories\ProductCategoryRepository::tree() as $__c) {
             $__cats[(int) $__c['id']] = \App\Repositories\ProductCategoryRepository::displayName($__c) . (($__c['brand_name'] ?? '') !== '' ? ' · ' . $__c['brand_name'] : '');
+            $__catBrand[(int) $__c['id']] = (string) ($__c['brand_name'] ?? '');
         }
         foreach ($products as &$product) {
+            $product['brand_name'] = !empty($product['category_id']) ? ($__catBrand[(int) $product['category_id']] ?? '') : ''; // D-495
             $product['category_label'] = !empty($product['category_id']) ? ($__cats[(int) $product['category_id']] ?? '') : ''; // D-435
             if (empty($product['is_active'])) {
                 $product['usage'] = ProductRepository::usage((int) $product['id']);
@@ -468,6 +471,22 @@ final class ProductController
             return;
         }
         $targetBrand = !empty($target['brand_id']) ? (int) $target['brand_id'] : null;
+        // D-495 (owner 4 Dec 2026, "A"): moving to another brand's category is allowed for staff who see all brands, with a
+        // reason (Audit Log); a brand manager never moves a product out of their brand (D-435 (4)).
+        $allBrands = \App\Services\AssociateBrands::userBrandId() === null;
+        $moveReason = trim((string) ($_POST['move_reason'] ?? ''));
+        if ($allBrands) {
+            foreach ($ids as $__pid) {
+                $__p = ProductRepository::find($__pid);
+                if ($__p !== null && self::productBrandId($__p) !== $targetBrand && (int) ($__p['category_id'] ?? 0) !== (int) $target['id'] && mb_strlen($moveReason) < 10) {
+                    Flash::set('error', 'Give a reason for moving products to another brand (at least 10 characters) — their prices and who may quote them change.');
+                    header('Location: ' . $back);
+                    return;
+                }
+            }
+        }
+        $toBrand = \App\Repositories\ProductCategoryRepository::brandLabel((string) ($target['brand_name'] ?? \App\Repositories\ProductCategoryRepository::brandOf((int) $target['id'])['name']));
+        $crossed = [];
         $userId = (int) AuthService::currentUserId();
         $moved = 0;
         $refused = [];
@@ -479,7 +498,7 @@ final class ProductController
             }
             $from = self::productBrandId($p);
             $mayChange = \App\Services\AssociateBrands::refusalForPath("/products/{$pid}", 'POST') === null;
-            if (!$mayChange || ($from !== null && $from !== $targetBrand)) {
+            if (!$mayChange || ($from !== $targetBrand && !$allBrands)) { // D-495: only staff who see all brands cross brands
                 $refused[] = (string) $p['name'];
                 continue;
             }
@@ -490,14 +509,19 @@ final class ProductController
             // Active or inactive makes no difference: any ticked product moves (owner 4 Dec 2026).
             \App\Config\Database::connection()->prepare('UPDATE catalog_products SET category_id = :c, updated_by = :u WHERE id = :id')
                 ->execute(['c' => (int) $target['id'], 'u' => $userId, 'id' => $pid]);
-            AuditLogRepository::log($userId, 'PRODUCT_CATEGORY_MOVED', 'catalog_products', $pid, 'category_id', (string) ($p['category_id'] ?? ''), (string) $target['id']);
+            $__brandMove = $from !== $targetBrand;
+            AuditLogRepository::log($userId, 'PRODUCT_CATEGORY_MOVED', 'catalog_products', $pid, 'category_id', (string) ($p['category_id'] ?? ''), (string) $target['id'], $__brandMove ? $moveReason : null);
+            if ($__brandMove) {
+                $crossed[] = (string) $p['name'];
+            }
             $moved++;
         }
         $name = \App\Repositories\ProductCategoryRepository::displayName($target);
         $list = static fn (array $n): string => implode(', ', array_slice($n, 0, 10)) . (count($n) > 10 ? '…' : '');
         Flash::set($refused === [] && $moved > 0 ? 'success' : 'error', "{$moved} product(s) moved to {$name}."
             . ($already !== [] ? " Already in {$name}, so not moved: " . $list($already) . '.' : '')
-            . ($refused !== [] ? ' Not moved (another brand, or view only for you): ' . implode(', ', array_slice($refused, 0, 10)) . (count($refused) > 10 ? '…' : '') . '.' : ''));
+            . ($crossed !== [] ? ' Now in the brand ' . $toBrand . ': ' . $list($crossed) . ' — priced with its margin and buffer from now on; quotes already sent keep their prices.' : '')
+            . ($refused !== [] ? ' Not moved (another brand — only staff who see all brands may move a product to another brand — or view only for you): ' . implode(', ', array_slice($refused, 0, 10)) . (count($refused) > 10 ? '…' : '') . '.' : ''));
         header('Location: ' . $back);
     }
 
@@ -585,11 +609,13 @@ final class ProductController
         if ($new <= 0 || !in_array($new, $allowed, true)) {
             return [null, null, 'Choose one of the categories in the list.'];
         }
+        // D-495: within the same brand a change is free; to another brand it needs a reason (Audit Log).
         $reason = trim((string) ($_POST['category_reason'] ?? ''));
-        if (mb_strlen($reason) < 10) {
-            return [null, null, 'Give a reason for changing the category (at least 10 characters).'];
+        $crosses = \App\Repositories\ProductCategoryRepository::brandOf($current)['id'] !== \App\Repositories\ProductCategoryRepository::brandOf($new)['id'];
+        if ($crosses && mb_strlen($reason) < 10) {
+            return [null, null, 'Give a reason for moving this product to another brand (at least 10 characters).'];
         }
-        return [$new, $reason, null];
+        return [$new, $reason !== '' ? $reason : null, null];
     }
 
     /**

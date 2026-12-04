@@ -395,6 +395,16 @@ async function choicesFor(currentId, brandScope) {
   return list;
 }
 
+/** D-495: a category's brand (a sub-category follows its main category): { id (null = company-wide), name ('' = company-wide) }. */
+async function brandOf(categoryId) {
+  if (categoryId === null || categoryId === undefined) return { id: null, name: '' };
+  const c = (await tree()).find((x) => Number(x.id) === Number(categoryId));
+  return c ? { id: c.brand_id ? Number(c.brand_id) : null, name: String(c.brand_name || '') } : { id: null, name: '' };
+}
+
+/** D-495: how a brand is named in a message ('' = company-wide). */
+function brandLabel(name) { return name ? name : 'company-wide (no brand)'; }
+
 /** D-491: the brand line under a category drop-down for the chosen category id (null / unknown = none chosen yet). */
 function brandLine(groups, selected) {
   for (const g of groups || []) {
@@ -408,6 +418,8 @@ function brandLine(groups, selected) {
 }
 
 module.exports = {
+  brandOf,
+  brandLabel,
   choicesFor,
   optionGroups,
   brandLine,

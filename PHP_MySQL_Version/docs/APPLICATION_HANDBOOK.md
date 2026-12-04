@@ -3104,8 +3104,16 @@ Quotation's printed validity. Tests: `ProspectD394Test` /
   Copy all / Clear all; reason; "Manage pricing" by staff who see all brands; brand managers read it;
   `POST /admin/brands/{id}/pricing`, Audit Log `BRAND_PRICING_CHANGED`). Products list: Brand and Category filters,
   category label under each name, "Waiting for approval" / "Not approved" badge, tick boxes + "Move to category" (active and inactive products alike; products already in that category are named in the message as "Already in …, so not moved" — D-490)
-  (`POST /products/move-category`, same brand only, Audit Log `PRODUCT_CATEGORY_MOVED`). Pick from Products on an
+  (`POST /products/move-category`, same brand freely, another brand only for staff who see all brands with a reason — D-495, Audit Log `PRODUCT_CATEGORY_MOVED`). Pick from Products on an
   order line is grouped "Brand › Main › Sub".
+- **Changing a product's brand through its category (D-495; changes D-435 point 3).** One rule on Move to category,
+  Edit details and Specifications: within the same brand a category change is free; to another brand's category only
+  staff who see all brands (`AssociateBrands::userBrandId() === null`) may move it, with a reason of 10+ characters
+  (`move_reason` / `category_reason`; Audit Log `PRODUCT_CATEGORY_MOVED` / `PRODUCT_SPEC_FIELDS_CHANGED` with the reason);
+  a brand manager never moves a product out of their brand. The browser shows a warning (`[data-brand-warning]`: prices
+  from the new brand's margin, other costs and buffer; which associates may quote it; quotes already sent keep their
+  prices) and asks for the reason (`data-required-if-brand-changed`, `brandMoveFor()` in app.js; the old brand from the
+  select's `data-was-brand` or the ticked products' `data-brand`). `ProductCategoryRepository::brandOf` / `brandOf`.
 - **Associate commission — Option 1 and Option 2 (D-494).** `/pricing/commission-levels` (menu "Commission — Option 1
   and 2") has two tabs (`[data-page-tabs]`): **Option 1 — ladder levels** (the levels and the ladder, as before) and
   **Option 2 — rate cards** (`pricing/_commission_option2`): the five levels (company → brand → associate → each agreement

@@ -208,6 +208,27 @@ final class ProductCategoryRepository
         return $list;
     }
 
+    /**
+     * D-495: a category's brand (a sub-category follows its main category) — id (null = company-wide) and name ('' = company-wide).
+     *
+     * @return array{id: ?int, name: string}
+     */
+    public static function brandOf(?int $categoryId): array
+    {
+        foreach ($categoryId !== null ? self::tree() : [] as $c) {
+            if ((int) $c['id'] === $categoryId) {
+                return ['id' => !empty($c['brand_id']) ? (int) $c['brand_id'] : null, 'name' => (string) ($c['brand_name'] ?? '')];
+            }
+        }
+        return ['id' => null, 'name' => ''];
+    }
+
+    /** D-495: how a brand is named in a message ('' = company-wide). */
+    public static function brandLabel(string $name): string
+    {
+        return $name !== '' ? $name : 'company-wide (no brand)';
+    }
+
     /** D-491: the brand line under a category drop-down for the chosen category id (null / unknown = none chosen yet). */
     public static function brandLine(array $groups, int|string|null $selected): string
     {

@@ -910,6 +910,24 @@
   var PIECE_ALL_DECIMALS = { CBM: 3, SQM: 2, SQFT: 2, PCS: 0 };
   var PIECE_ONE_DECIMALS = { CBM: 4, SQM: 2, SQFT: 2 };
   function roundHalfUp(v, d) { return Number(Math.round(Number(Number(v).toFixed(6) + 'e' + d)) + 'e-' + d); }
+  // D-495: a category change that moves products to another brand — {from: [brands], to: brand} or null. The select is
+  // named <name> in the form; the old brand comes from its data-was-brand, or (Move to category) from the ticked products.
+  function brandMoveFor(form, name) {
+    var sel = form && form.elements ? form.elements.namedItem(name) : null;
+    if (!sel || !sel.options || sel.value === '') return null;
+    var opt = sel.options[sel.selectedIndex];
+    var to = opt ? (opt.getAttribute('data-brand') || '') : '';
+    var from = [];
+    if (sel.hasAttribute('data-was-brand')) {
+      from = [sel.getAttribute('data-was-brand') || ''];
+    } else if (form.id) {
+      Array.prototype.forEach.call(document.querySelectorAll('input[name="product_ids[]"][form="' + form.id + '"]:checked'), function (c) { from.push(c.getAttribute('data-brand') || ''); });
+    }
+    var diff = [];
+    from.forEach(function (b) { if (b !== to && diff.indexOf(b) < 0) diff.push(b); });
+    return diff.length ? { from: diff, to: to } : null;
+  }
+  function brandName(b) { return b !== '' ? b : 'company-wide (no brand)'; }
   function groupNum(v, d) { return Number(v).toLocaleString('en-US', { minimumFractionDigits: d, maximumFractionDigits: d }); }
   // D-489: rupees in Indian grouping (1,90,000.00) — the browser twin of MoneyFormat::indian / moneyFormat.indian.
   function inrGroup(v, d) {
@@ -1334,6 +1352,11 @@
       var pairRow = el.closest('tr');
       var filled = pairRow ? Array.prototype.some.call(pairRow.querySelectorAll('[data-row-pair], [data-row-pair-trigger]'), function (o) { return o !== el && o.value.trim() !== ''; }) : false; // D-485: an e-mail alone also asks for the company and country
       if (filled) return el.getAttribute('data-row-pair-message') || 'Fill this in too.';
+    }
+    // D-495: data-required-if-brand-changed="<select name>" — required when the chosen category moves the product(s)
+    // to another brand (the reason is kept in the Audit Log); within the same brand it may stay empty.
+    if (el.dataset.requiredIfBrandChanged && el.form && value === '' && brandMoveFor(el.form, el.dataset.requiredIfBrandChanged)) {
+      return el.dataset.requiredIfBrandChangedMessage || 'Give a reason for moving to another brand.';
     }
     // data-refuse-when="<name>=<value>": the form is not sent while that field
     // of the same form (enabled) has that value — e.g. D-244's "I typed
@@ -2656,6 +2679,31 @@
         var d = document.getElementById(a.getAttribute('data-open-details'));
         if (d && d.tagName === 'DETAILS') d.open = true;
       });
+    });
+    // D-495 (owner 4 Dec 2026, "A"): moving product(s) to another brand shows what changes, before saving.
+    function brandWarning(form) {
+      var box = form ? form.querySelector('[data-brand-warning]') : null;
+      if (!box) return;
+      var mv = brandMoveFor(form, 'category_id');
+      box.hidden = !mv;
+      if (!mv) { box.textContent = ''; return; }
+      var many = !form.querySelector('select[data-was-brand]');
+      var fromTxt = mv.from.map(brandName).join(', ');
+      var toTxt = brandName(mv.to);
+      var it = many ? 'them' : 'it';
+      // Associates see their own brand's products and the company-wide ones (D-435 (7)).
+      var who = mv.to === '' ? 'associates of every brand may quote ' + it
+        : (mv.from.indexOf('') >= 0 ? 'only ' + toTxt + "'s associates (and those without a brand) may quote " + it
+          : fromTxt + "'s associates can no longer quote " + it);
+      box.textContent = (many ? 'The ticked products leave ' : 'This product leaves ') + fromTxt + ' for ' + toTxt + ': from now on '
+        + (many ? 'they are' : 'it is') + ' priced with ' + (mv.to === '' ? "the company's" : toTxt + "'s") + ' margin, other costs and buffer; ' + who
+        + '; quotes already sent keep their prices. Give the reason below.';
+    }
+    document.querySelectorAll('select[data-category-select]').forEach(function (sel) {
+      if (sel.form) sel.addEventListener('change', function () { brandWarning(sel.form); });
+    });
+    document.querySelectorAll('input[name="product_ids[]"][form]').forEach(function (c) {
+      c.addEventListener('change', function () { brandWarning(document.getElementById(c.getAttribute('form'))); });
     });
     // D-491 (owner 4 Dec 2026): the read-only brand line under a category drop-down follows the chosen category.
     document.querySelectorAll('select[data-category-select]').forEach(function (sel) {

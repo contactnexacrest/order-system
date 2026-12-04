@@ -98,7 +98,7 @@
       {% endif %}
       {% for p in products %}{% set st = p.standing %}{% set o = p.offers_view %}
         <tr data-product-row="{{ p.id }}">
-          {% if canManage %}<td class="col-select"><input type="checkbox" name="product_ids[]" value="{{ p.id }}" form="move-category-form" aria-label="Select {{ p.name }}"></td>{% endif %}
+          {% if canManage %}<td class="col-select"><input type="checkbox" name="product_ids[]" value="{{ p.id }}" form="move-category-form" data-brand="{{ p.brand_name or '' }}" aria-label="Select {{ p.name }}"></td>{% endif %}
           <td class="name-col"><a class="product-name" href="/products/{{ p.id }}">{{ p.name }}</a>{% if p.approval_status and p.approval_status != 'approved' %} <a class="badge {{ 'badge-warning' if p.approval_status == 'pending' else 'badge-danger' }}" href="/products/{{ p.id }}#approval" data-approval-badge>{{ 'Waiting for approval' if p.approval_status == 'pending' else 'Not approved' }}</a>{% endif %}{% if p.category_label %} <small class="muted" data-category-label>{{ p.category_label }}</small>{% endif %}{% if canBuildup and p.ready_to_fix > 0 %} <a class="badge badge-danger" href="/products/{{ p.id }}#pricing-ready" title="Pricing ready? — something to fix before this product can be priced">Pricing: {{ p.ready_to_fix }} to fix</a>{% endif %}{% if canBuildup and p.pricing.overrides and p.pricing.overrides.length %} <span class="badge badge-warning" title="This product overrides a pricing value">{{ p.pricing.overrides | join(', ') }}</span>{% endif %}
             <span class="name-sub">{{ p.name_sub }}</span>
             {# D-384 (18 Nov 2026): each product's "Sold as" (its ticked specifications), one query for the page. #}
@@ -166,12 +166,16 @@
     <form method="post" action="/products/move-category" id="move-category-form" class="field-grid" data-move-category>
       <input type="hidden" name="_csrf" value="{{ csrfToken }}">
       <input type="hidden" name="return_to" value="/products?status={{ status }}{% if searched %}&q={{ query | urlencode }}{% endif %}{{ catalogFilter.qs }}">
-      <label>Move the ticked products to *<select name="category_id" required>
+      <label>Move the ticked products to *<select name="category_id" required data-category-select>
         <option value="">Choose…</option>
         {% set catGroups = moveGroups %}{% set catSelected = null %}{% include "products/_category_options.njk" %}{# D-491 #}
       </select></label>
+      {% if allBrandsUser %}{# D-495 #}
+      <label>Reason <small class="muted">(only when a ticked product goes to another brand · Audit Log)</small><input type="text" name="move_reason" maxlength="300" minlength="10" data-required-if-brand-changed="category_id" data-required-if-brand-changed-message="Give a reason for moving products to another brand (at least 10 characters)." placeholder="e.g. Created under the wrong brand; they are TextileCrest products"></label>
+      <p class="notice notice-warning full" data-brand-warning hidden></p>
+      {% endif %}
       <div class="btn-row"><button type="submit" class="btn-sm">Move to category</button></div>
-      <p class="muted small">Only within the same brand. Their documents print from the new category's settings for orders priced from now on; orders already priced keep theirs.</p>
+      <p class="muted small">Within the same brand freely; to another brand only by staff who see all brands, with a reason (D-495). Their documents print from the new category's settings for orders priced from now on; orders already priced keep theirs.</p>
     </form>
     {% endif %}
     </div>
