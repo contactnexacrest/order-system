@@ -1453,6 +1453,7 @@ td.nowrap{white-space:nowrap;}
   .portal-grid3,.portal-grid2{grid-template-columns:1fr;}
   .steps-list{display:block;}
   .todo-list li{flex-wrap:wrap;}
+  .todo-list .t{flex:1 1 calc(100% - 40px);}
   .todo-list li .btn-sm,.todo-list li form{margin-left:36px;}
   .portal-stack tr:has(th){display:none;}
   .portal-stack tr{display:block;padding:.6rem 0;border-bottom:1px solid var(--line);}
