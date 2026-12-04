@@ -80,7 +80,7 @@ $__soon = array_filter($clients, static fn (array $c): bool => empty($c['first_o
     <div class="tab-panel" id="invite" data-page-tab-panel>
       <?php if ($me['status'] !== 'active'): ?><p class="muted" data-code-not-active>You can invite clients once your account is active<?= $me['status'] === 'invited' ? ' — after we accept your documents and signed agreement.' : '.' ?></p><?php else: ?>
       <?php // D-479 (owner 4 Dec 2026): a link for each buyer only. D-480 (owner 4 Dec 2026, mockups approved): up to 10 buyers at once, typed or from a CSV; he sends each link himself. ?>
-      <h3 style="margin-top:0">Invite buyers: a link for each buyer</h3>
+      <h3 style="margin-top:0">Invite clients: a link for each buyer</h3>
       <p class="portal-help">Type each buyer's company and country — up to <?= \App\Controllers\AssociatePortalController::MAX_LINKS_AT_ONCE ?> at once. We make one link per buyer (each works once, for 30 days). Then send each buyer their own link from your e-mail or WhatsApp.</p>
       <?php if ($newLinks !== []): ?>
       <div data-new-links>
