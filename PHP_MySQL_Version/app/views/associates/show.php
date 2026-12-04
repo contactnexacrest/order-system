@@ -247,7 +247,10 @@ $__sourceLabel = ['link' => 'buyer registration link', 'code' => 'personal code'
       <?php endforeach; ?>
     </table></div>
     <?php $__missing = array_filter($kyc, static fn (array $i): bool => $i['status'] !== 'accepted'); ?>
-    <p class="<?= $__missing === [] ? 'muted' : 'review-banner bad' ?> small"><?= $__missing === [] ? 'KYC complete — commission can be paid.' : 'KYC not complete — commission cannot be marked paid until every item is accepted.' ?></p>
+    <p class="<?= $__missing === [] ? 'muted' : 'review-banner bad' ?> small"><?= $__missing === [] ? 'KYC complete — set his commission and send him the agreement to sign (Generate agreement, "Send to his portal").' : 'KYC not complete — the agreement can be sent to his portal, and commission paid, only once every item is accepted.' ?></p>
+    <?php $__ag = \App\Services\AssociateKyc::agreementStatus($a, $documents); // D-459: the signed agreement comes after KYC ?>
+    <p class="small" data-agreement-status><b>Signed agreement:</b> <?= htmlspecialchars(['accepted' => 'Accepted', 'pending' => 'Signed copy uploaded — check it in the list below (Accept / Reject)', 'rejected' => 'Signed copy rejected — waiting for a new one', 'to_sign' => 'Sent to his portal' . ($__ag['sent'] !== null ? ' (' . $__ag['sent']['agreement_no'] . ', ' . \App\Helpers\Dates::short(substr((string) $__ag['sent']['sent_to_portal_at'], 0, 10)) . ')' : '') . ' — waiting for his signed copy', 'not_sent' => 'Not sent yet'][$__ag['status']]) ?>.
+      <?php if ($a['status'] === 'invited'): $__wait = \App\Services\AssociateKyc::missingForActive($a); ?><br><?= $__wait === [] ? 'Everything is in — he becomes Active.' : 'He becomes Active by himself once these are done: ' . htmlspecialchars(implode(', ', $__wait)) . '.' ?><?php endif; ?></p>
     <?php if (($__grace = \App\Services\AssociateKyc::addressGraceNote($a)) !== null): // D-290: 60 days for an associate accepted before 11 Nov 2026 ?><p class="small" data-address-grace><?= htmlspecialchars($__grace) ?></p><?php endif; ?>
     <?php if (($__vgrace = \App\Services\AssociateKyc::videoGraceNote($a)) !== null): // D-417 ?><p class="small" data-video-grace><?= htmlspecialchars($__vgrace) ?></p><?php endif; ?>
     <?php if ($canManage): // D-417: staff record the live video KYC ?>

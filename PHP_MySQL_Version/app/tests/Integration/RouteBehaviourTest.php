@@ -576,6 +576,7 @@ final class RouteBehaviourTest extends DbTestCase
         // D-291: the MD's commission rule page.
         $this->assertPage($this->call('GET', "/associates/{$id}/commission-rule"), 'Commission rule — Route Associate', 'GET /associates/{id}/commission-rule');
         $this->assertDone($this->call('POST', "/associates/{$id}/commission-rule", ['rule' => 'ladder', 'reason' => 'Route test: keep the standard ladder.', 'confirmed' => '1', 'checked' => '1']), 'POST /associates/{id}/commission-rule', 'Nothing changed.');
+        $this->completeAssociateKyc($id); // D-459: an Invited associate becomes Active only after KYC and his accepted signed agreement
         $this->assertDone($this->call('POST', "/associates/{$id}/status", ['status' => 'active', 'reason' => 'Route test activation']), 'POST /associates/{id}/status');
 
         $this->assertDone($this->call('POST', "/associates/{$id}/portal/invite"), 'POST /associates/{id}/portal/invite', 

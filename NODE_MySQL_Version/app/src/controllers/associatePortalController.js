@@ -528,6 +528,7 @@ async function profile(req, res) {
     docKinds: associateDocumentRepository.KINDS,
     associateKinds: associateDocumentRepository.uploadKinds(String(a.based_in || '')), // owner 4 Dec 2026: no Indian papers for an associate abroad
     kyc: await associateKyc.checklist(a, docs),
+    agreementState: await associateKyc.agreementStatus(a, docs), agreementLabels: associateKyc.AGREEMENT_STATUS_LABELS, // D-459
     ...(await (async () => { const [c, u] = await associateKyc.videoCode(a); return { videoCode: c, videoUntil: u, videoSteps: associateKyc.videoSteps(c) }; })()), // D-456: his one-time code
     kycLabels: associateKyc.STATUS_LABELS,
     docRules: associateKyc.REFERENCE_RULES, docOtherRule: associateKyc.OTHER_RULE, idDocTypes: associateKyc.ID_DOC_TYPES,
@@ -798,6 +799,19 @@ async function downloadAgreement(req, res) {
   sendFile(res, file.server_path, file.original_filename, 'application/pdf');
 }
 
+/** D-459 (owner 4 Dec 2026): the agreement NexaCrest sent to his portal — he downloads it, signs it and uploads the signed copy. */
+async function downloadAgreementToSign(req, res) {
+  const a = await me(req);
+  const sent = await associateKyc.agreementSent(Number(a.id));
+  const file = sent ? await fileStoreRepository.find(Number(sent.file_id)) : null;
+  if (!file) {
+    notFound(res, 'No agreement has been sent to you yet.');
+    return;
+  }
+  await auditLogRepository.log(null, 'ASSOCIATE_AGREEMENT_DOWNLOADED_BY_ASSOCIATE', 'associates', Number(a.id), null, null, `${sent.agreement_no} — to sign`);
+  sendFile(res, file.server_path, file.original_filename, file.mime_type || 'application/pdf');
+}
+
 async function messages(req, res) {
   const a = await me(req);
   const rm = a.relationship_manager_id ? await userRepository.findById(Number(a.relationship_manager_id)) : null;
@@ -916,7 +930,7 @@ async function priceRequest(req, res) {
   });
 }
 
-module.exports = { removeDocument,
+module.exports = { downloadAgreementToSign, removeDocument,
   proposeCode,
   codeLink, showLogin, showBrandLogin, login, showCode, verifyCode, logout, showForgotPassword, forgotPassword, showSetPassword, setPassword, home, clients, createInvitation, cancelInvitation, chooseCode,
   orders, order, commission, uploadInvoice, profile, saveProfile, uploadDocument, requestBank, downloadDocument, downloadAgreement, paymentAdvice,

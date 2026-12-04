@@ -126,6 +126,11 @@ abstract class DbTestCase extends TestCase
             $pdo->prepare("INSERT INTO associate_documents (associate_id, kind, file_id, uploaded_by_associate, status) VALUES (:a, :k, :f, 1, 'accepted')")
                 ->execute(['a' => $associateId, 'k' => $item['kinds'][0], 'f' => (int) $pdo->lastInsertId()]);
         }
+        // D-459: the signed agreement is no longer a KYC item, but payouts (and Active) still need it.
+        $pdo->prepare("INSERT INTO file_store (file_origin, server_path, uuid_filename, original_filename, file_size_bytes, mime_type) VALUES ('RECEIVED', '/tmp/none.pdf', :u, 'agreement.pdf', 10, 'application/pdf')")
+            ->execute(['u' => 'kyc-' . bin2hex(random_bytes(6)) . '.pdf']);
+        $pdo->prepare("INSERT INTO associate_documents (associate_id, kind, file_id, uploaded_by_associate, status) VALUES (:a, 'agreement', :f, 1, 'accepted')")
+            ->execute(['a' => $associateId, 'f' => (int) $pdo->lastInsertId()]);
     }
 
     protected function createTestClient(?string $email = null): int

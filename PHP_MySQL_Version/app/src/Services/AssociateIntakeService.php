@@ -84,6 +84,9 @@ final class AssociateIntakeService
         if ($a === null) {
             return 'the associate no longer exists';
         }
+        if ($a['status'] === 'invited') { // D-459: his code and links work once his signed agreement is accepted
+            return 'the associate is not active yet';
+        }
         if ($a['status'] !== 'active') {
             return 'the associate is ' . str_replace('_', ' ', (string) $a['status']);
         }

@@ -782,6 +782,21 @@ final class AssociatePortalController
         AssociateAdminController::sendFile((string) $file['server_path'], (string) $file['original_filename'], 'application/pdf');
     }
 
+    /** D-459 (owner 4 Dec 2026): the agreement NexaCrest sent to his portal — he downloads it, signs it and uploads the signed copy. */
+    public function downloadAgreementToSign(array $params): void
+    {
+        $a = self::me();
+        $sent = \App\Services\AssociateKyc::agreementSent((int) $a['id']);
+        $file = $sent !== null ? \App\Repositories\FileStoreRepository::find((int) $sent['file_id']) : null;
+        if ($file === null) {
+            http_response_code(404);
+            echo 'No agreement has been sent to you yet.';
+            return;
+        }
+        AuditLogRepository::log(null, 'ASSOCIATE_AGREEMENT_DOWNLOADED_BY_ASSOCIATE', 'associates', (int) $a['id'], null, null, (string) $sent['agreement_no'] . ' — to sign');
+        AssociateAdminController::sendFile((string) $file['server_path'], (string) $file['original_filename'], (string) ($file['mime_type'] ?? 'application/pdf'));
+    }
+
     public function messages(array $params): void
     {
         $a = self::me();

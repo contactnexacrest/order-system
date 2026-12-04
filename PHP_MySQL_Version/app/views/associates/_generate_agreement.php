@@ -33,6 +33,11 @@ $__mdEd = \App\Controllers\AssociateAdminController::isMdOrEd();
       <label class="checkbox-label"><input type="radio" name="format" value="pdf" required checked> PDF <small class="muted">(to print or e-mail)</small></label>
       <label class="checkbox-label"><input type="radio" name="format" value="docx"> Word (.docx) <small class="muted">(if a clause must be edited)</small></label>
     </fieldset>
+    <?php $__kycDone = \App\Services\AssociateKyc::complete($a); ?>
+    <fieldset><legend>4. Then *</legend>
+      <label class="checkbox-label"><input type="radio" name="deliver" value="download" required checked> Download it <small class="muted">(to print, e-mail or check)</small></label>
+      <label class="checkbox-label"><input type="radio" name="deliver" value="portal"<?= $__kycDone ? '' : ' disabled' ?> data-deliver-portal> <b>Send it to his portal for signing</b> <small class="muted">— he downloads it, signs it and uploads the signed copy; once you accept it he becomes Active. <?= $__kycDone ? '' : 'Only once his KYC is complete.' ?></small></label>
+    </fieldset>
     <div class="field-grid">
       <label>Agreement number<input type="text" value="<?= htmlspecialchars((string) $__pv['number']) ?>" readonly aria-readonly="true" placeholder="e.g. SC/ASA/2026/001" data-agreement-number><span class="help-line"><?= $__pv['kept'] ? 'His number, kept from his earlier copy.' : 'Given by the app, next in the series.' ?></span></label>
       <label>Agreement starts on *<input type="date" name="effective_on" required value="<?= htmlspecialchars((string) $__pv['effective_on']) ?>"><span class="help-line"><?= (int) $__pv['option'] === 2 ? 'From his current agreement period.' : 'His signed date, or today.' ?></span></label>

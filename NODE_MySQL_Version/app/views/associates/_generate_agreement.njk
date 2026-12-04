@@ -23,6 +23,10 @@
       <label class="checkbox-label"><input type="radio" name="format" value="pdf" required checked> PDF <small class="muted">(to print or e-mail)</small></label>
       <label class="checkbox-label"><input type="radio" name="format" value="docx"> Word (.docx) <small class="muted">(if a clause must be edited)</small></label>
     </fieldset>
+    <fieldset><legend>4. Then *</legend>
+      <label class="checkbox-label"><input type="radio" name="deliver" value="download" required checked> Download it <small class="muted">(to print, e-mail or check)</small></label>
+      <label class="checkbox-label"><input type="radio" name="deliver" value="portal"{{ '' if kycComplete else ' disabled' }} data-deliver-portal> <b>Send it to his portal for signing</b> <small class="muted">— he downloads it, signs it and uploads the signed copy; once you accept it he becomes Active. {{ '' if kycComplete else 'Only once his KYC is complete.' }}</small></label>
+    </fieldset>
     <div class="field-grid">
       <label>Agreement number<input type="text" value="{{ __pv.number }}" readonly aria-readonly="true" placeholder="e.g. SC/ASA/2026/001" data-agreement-number><span class="help-line">{{ 'His number, kept from his earlier copy.' if __pv.kept else 'Given by the app, next in the series.' }}</span></label>
       <label>Agreement starts on *<input type="date" name="effective_on" required value="{{ __pv.effective_on }}"><span class="help-line">{{ 'From his current agreement period.' if __pv.option == 2 else 'His signed date, or today.' }}</span></label>

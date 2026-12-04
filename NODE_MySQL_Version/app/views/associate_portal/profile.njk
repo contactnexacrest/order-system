@@ -46,6 +46,17 @@
     </details>
   </div>
 
+  {# D-459: after KYC #}
+  <div class="section" id="agreement" data-my-agreement>
+    <h2>My agreement</h2>
+    <p>Status: <span class="badge {{ {'accepted': 'badge-success', 'rejected': 'badge-danger', 'pending': 'badge-warning', 'to_sign': 'badge-warning'}[agreementState.status] or '' }}">{{ agreementLabels[agreementState.status] }}</span>
+      {% if agreementState.status == 'rejected' and agreementState.doc and agreementState.doc.review_reason %}<br><small>{{ agreementState.doc.review_reason }}</small>{% endif %}</p>
+    {% if agreementState.sent and agreementState.status != 'accepted' %}
+      <p><a class="btn btn-sm" href="/associate/agreement/to-sign" data-agreement-to-sign>Download my agreement {{ agreementState.sent.agreement_no }}</a></p>
+      <ol class="small"><li>Print it and read it.</li><li>Initial every page and sign the signature box, with the date and place.</li><li>Scan or photograph all pages into one PDF.</li><li>Upload it below: choose "Signed agreement" as the document.</li></ol>
+    {% endif %}
+    <p class="muted small">Your account becomes active — and your personal code and links start working — once we have accepted your documents and bank details and your signed agreement.</p>
+  </div>
   <div class="section" id="kyc">
     <h2>My documents (identity and bank checks)</h2>
     {# Owner decision D-252 (A3): the KYC checklist — NexaCrest checks each document; commission is paid once all are accepted. #}
@@ -57,7 +68,7 @@
           <td>{% if i.key == 'video' %}{% if i.video %}Done on {{ i.video.on | shortDate }}{% elif i.status == 'pending' %}Your video was received — NexaCrest is checking it.{% else %}Record a short video and upload it below: choose "Video KYC (recorded video)" — the steps and your code are shown there.{% endif %}{% elif i.doc %}{{ docKinds[i.doc.kind] or i.doc.kind }}{% if i.doc.id_doc_type %} — {{ idDocTypes[i.doc.id_doc_type] or i.doc.id_doc_type }}{% endif %}{% if i.doc.reference %} · {{ i.doc.reference }}{% endif %}{% elif i.by_nexacrest %}On file at NexaCrest{% else %}—{% endif %}</td></tr>
       {% endfor %}
     </table>
-    <p class="muted small">We pay commission once we have accepted every document above and the video check is done.</p>
+    <p class="muted small">Once we have accepted every document above, we send you your agreement to sign (see My agreement). We pay commission once your signed agreement is accepted too.</p>
     {% if addressGrace %}<p class="small" data-address-grace>{{ addressGrace }}</p>{% endif %}{# D-290 #}
     {% if videoGrace %}<p class="small" data-video-grace>{{ videoGrace }}</p>{% endif %}{# D-417 #}
     <h3>All documents</h3>
@@ -81,7 +92,7 @@
       </div>
       <button type="submit" class="btn-sm">Upload</button>
     </form>
-    <p class="muted small">{{ 'India: PAN card, ID proof (Aadhaar card — we keep only its last 4 digits — or an ID document), address proof, bank proof, the signed agreement, GST certificate if registered.' if __india else 'Outside India: ID proof (passport, national ID card, residence permit or driving licence), address proof, bank proof, the signed agreement; also tax residency certificate, Form 10F, and a declaration that you have no fixed place of business in India ("no-PE declaration").' }}</p>
+    <p class="muted small">{{ 'India: PAN card, ID proof (Aadhaar card — we keep only its last 4 digits — or an ID document), address proof, bank proof, GST certificate if registered; then your signed agreement.' if __india else 'Outside India: ID proof (passport, national ID card, residence permit or driving licence), address proof, bank proof; also tax residency certificate, Form 10F, and a declaration that you have no fixed place of business in India ("no-PE declaration").' }}</p>
     <p class="muted small">Uploaded the wrong file? Press <b>Remove</b> next to it while it is still being checked, then upload the right one. Once NexaCrest has accepted or rejected a document it stays on your record.</p>
     <p class="muted small">ID proof and address proof are two separate uploads. If one document shows both (e.g. a passport with your current address), upload it once as "ID document" and once as "Address proof" — we check each on its own.</p>
   </div>

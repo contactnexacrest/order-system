@@ -388,6 +388,9 @@ async function show(req, res) {
       docKinds: associateDocumentRepository.KINDS,
       kyc: await associateKyc.checklist(a, docs),
       addressGrace: await associateKyc.addressGraceNote(a), // D-290
+      agreementState: await associateKyc.agreementStatus(a, docs), // D-459
+      activeWait: a.status === 'invited' ? await associateKyc.missingForActive(a) : null,
+      kycComplete: await associateKyc.complete(a),
       videoGrace: associateKyc.videoGraceNote(a), // D-417
       videoKycByName: a.video_kyc_by ? ((await require('../repositories/userRepository').findById(Number(a.video_kyc_by))) || {}).name || '' : '',
       todayIst: require('../helpers/dbDateTime').todayIst(),
@@ -458,6 +461,9 @@ async function changeStatus(req, res) {
     flash.set(req, 'error', 'Give the reason for the change (10 to 300 characters).');
   } else if (status === 'active' && !(await associateBankRepository.hasVerified(Number(a.id)))) {
     flash.set(req, 'error', 'An associate becomes Active once they have confirmed their bank details and NexaCrest has verified them.');
+  } else if (status === 'active' && a.status === 'invited' && (await associateKyc.missingForActive(a)).length) {
+    // D-459 (owner 4 Dec 2026): an Invited associate becomes Active only after KYC, verified bank details and his accepted signed agreement.
+    flash.set(req, 'error', `Not yet — still needed: ${(await associateKyc.missingForActive(a)).join(', ')}.`);
   } else {
     await associateRepository.setFields(Number(a.id), { status, status_reason: reason });
     await auditLogRepository.log(user.id, 'ASSOCIATE_STATUS_CHANGED', 'associates', Number(a.id), 'status', String(a.status), status);
@@ -615,6 +621,11 @@ async function generateAgreement(req, res) {
   const format = String(body.format || '');
   if (!fill.KINDS[kind] || !fill.SIGNATURES[signature] || !fill.FORMATS[format]) return back("Choose the document, NexaCrest's signature and the file.");
   if (signature === 'images' && !(await isMdOrEd(req))) return back('Only the MD or the ED can print the seal and signature images. Choose wet ink.');
+  const toPortal = String(body.deliver || 'download') === 'portal'; // D-459: send it to his portal for signing
+  if (toPortal) {
+    const kycWait = await associateKyc.missing(a);
+    if (kycWait.length) return back(`Send it to his portal once his KYC is complete — still needed: ${kycWait.join(', ')}. (You can still download a copy.)`);
+  }
   const input = { agreement_no: String(body.agreement_no || '').trim(), agreement_dated: String(body.agreement_dated || '').trim(),
     effective_on: String(body.effective_on || '').trim(), place: String(body.place || '').trim() };
   const { todayIst } = require('../helpers/dbDateTime');
@@ -632,6 +643,22 @@ async function generateAgreement(req, res) {
   let buf = r.buffer;
   if (format === 'pdf') {
     buf = await require('../services/pdfRenderService').renderPdfFromHtml(await require('../services/associateAgreementPdf').htmlFromDocx(buf), fill.pdfReference(kind, r.number));
+  }
+  if (toPortal) { // D-459: kept and sent to his portal; he downloads it, signs it and uploads the signed copy
+    const fs = require('fs');
+    const dir = `${require('../config/env').storageBasePath().replace(/\/+$/, '')}/associates/agreements`;
+    fs.mkdirSync(dir, { recursive: true });
+    const uuid = `${require('crypto').randomBytes(16).toString('hex')}.${format}`;
+    fs.writeFileSync(`${dir}/${uuid}`, buf);
+    const mime = format === 'pdf' ? 'application/pdf' : 'application/vnd.openxmlformats-officedocument.wordprocessingml.document';
+    const fileId = await require('../repositories/fileStoreRepository').insertGenerated(null, null, null, `${dir}/${uuid}`, uuid, `${title}.${format}`, buf.length, mime, req.user.id, true);
+    await fill.record(a, kind, signature, format, r.number, r.effective_on, req.user.id, fileId);
+    await auditLogRepository.log(req.user.id, 'ASSOCIATE_AGREEMENT_GENERATED', 'associates', Number(a.id), null, null,
+      `${r.number} — ${kind === 'addendum' ? 'Addendum' : 'Agreement'}, Option ${fill.optionOf(a)}, ${signature === 'wet' ? 'wet ink' : 'seal and signature images'}, ${format.toUpperCase()}, sent to his portal`);
+    await associateService.notify(a, 'agreement_to_sign', `Your agreement ${r.number} is ready. Download it in your portal (My profile → My agreement), sign it and upload the signed copy there. Your account becomes active once NexaCrest has accepted it.`, null, null, null, req.user.id);
+    flash.set(req, 'success', `Agreement ${r.number} sent to his portal — he signs it and uploads the signed copy; accept it under KYC and documents.`);
+    res.redirect(`/associates/${Number(a.id)}#generate-agreement`);
+    return;
   }
   await fill.record(a, kind, signature, format, r.number, r.effective_on, req.user.id);
   await auditLogRepository.log(req.user.id, 'ASSOCIATE_AGREEMENT_GENERATED', 'associates', Number(a.id), null, null,
@@ -836,6 +863,7 @@ async function verifyBank(req, res) {
     const mailed = await associateService.notify(a, 'bank_changed', `We have checked your bank account ${associateBankRepository.masked(b)}. We will pay into it from `
       + `${dates.short(String(b.usable_from))}. If you did not ask for this change, contact NexaCrest at once.`, null, null, null, uid);
     // D-280: "e-mailed" only when it was.
+    await associateKyc.activateIfReady(Number(a.id), uid); // D-459
     flash.set(req, 'success', `Verified. Usable from ${dates.short(String(b.usable_from))}${mailed ? '; the associate was e-mailed.' : '; the associate sees it in their portal (the e-mail could not be sent).'}`);
   }
   back(res, a.id, 'bank');

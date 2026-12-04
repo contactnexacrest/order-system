@@ -352,11 +352,12 @@ final class AssociateAgreementFill
     }
 
     /** Records the generated copy (and so the number in the series). */
-    public static function record(array $a, string $kind, string $signature, string $format, string $number, string $effectiveOn, int $userId): void
+    /** @param ?int $fileId D-459: the copy kept when it is sent to his portal for signing (sent_to_portal_at = now). */
+    public static function record(array $a, string $kind, string $signature, string $format, string $number, string $effectiveOn, int $userId, ?int $fileId = null): void
     {
-        Database::connection()->prepare('INSERT INTO associate_agreement_documents (associate_id, kind, option_no, signature, file_format, agreement_no, effective_on, generated_by)
-            VALUES (:a, :k, :o, :s, :f, :n, :e, :u)')->execute(['a' => (int) $a['id'], 'k' => $kind, 'o' => self::optionOf($a), 's' => $signature, 'f' => $format,
-            'n' => $number, 'e' => $effectiveOn, 'u' => $userId]);
+        Database::connection()->prepare('INSERT INTO associate_agreement_documents (associate_id, kind, option_no, signature, file_format, agreement_no, effective_on, generated_by, file_id, sent_to_portal_at)
+            VALUES (:a, :k, :o, :s, :f, :n, :e, :u, :fid, ' . ($fileId !== null ? 'NOW()' : 'NULL') . ')')->execute(['a' => (int) $a['id'], 'k' => $kind, 'o' => self::optionOf($a), 's' => $signature, 'f' => $format,
+            'n' => $number, 'e' => $effectiveOn, 'u' => $userId, 'fid' => $fileId]);
     }
 
     /** The footer line of the PDF (the Word file has it in its own footer). */

@@ -17,7 +17,7 @@ $__codeChosen = false;
   <?php if (!empty($access['registration_links'])): // D-261 ?>
   <div class="section">
     <h2>Invite a client</h2>
-    <?php if ($me['status'] !== 'active'): ?><p class="muted">You can invite clients once your account is active.</p><?php else: ?>
+    <?php if ($me['status'] !== 'active'): ?><p class="muted" data-code-not-active>You can invite clients once your account is active<?= $me['status'] === 'invited' ? ' — after we accept your documents, bank details and signed agreement. Your personal code and links appear here then.' : '.' ?></p><?php else: ?>
     <div class="field-grid">
       <div>
         <h3>Buyer registration link — for one buyer</h3>

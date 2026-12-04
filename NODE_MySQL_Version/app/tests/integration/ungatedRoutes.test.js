@@ -15,6 +15,7 @@ const EXPECTED = [
   // Owner decision 1 Nov 2026: the associate portal (its own sign-in, requireAssociateAuth) and the buyer's invitation link / e-mail code.
   'GET /associate associate',
   'GET /associate/agreement associate',
+  'GET /associate/agreement/to-sign associate', // D-459
   'GET /associate/clients associate',
   'GET /associate/commission associate',
   'GET /associate/documents/{} associate',
@@ -401,7 +402,7 @@ describe('Routes without a permission check (QA Round 5, R5-14)', () => {
       }
       checked++;
     }
-    expect(checked).toBe(30); // D-458: + POST /associate/documents/:id/remove; D-428: − GET /associate/clients/{id}/certificate; D-410: + GET /associate/payment-advices/{id}/{format}; D-283: + /associate/keep-alive; D-293: + GET/POST /associate/bank/confirm, POST /associate/bank/confirm/code, POST /associate/bank/not-me
+    expect(checked).toBe(31); // D-459: + GET /associate/agreement/to-sign; D-458: + POST /associate/documents/:id/remove; D-428: − GET /associate/clients/{id}/certificate; D-410: + GET /associate/payment-advices/{id}/{format}; D-283: + /associate/keep-alive; D-293: + GET/POST /associate/bank/confirm, POST /associate/bank/confirm/code, POST /associate/bank/not-me
     expect(wrong).toEqual([]);
   }, 60000);
 
@@ -458,13 +459,13 @@ describe('Routes without a permission check (QA Round 5, R5-14)', () => {
     for (const route of routes().filter((r) => r.method === 'GET' && !r.pattern.includes(':'))) {
       const agent = await agentFor(route.guard);
       const res = await agent.get(route.pattern);
-      const redirectsOnPurpose = ['/2fa', '/client/login/code', '/gallery/file', '/company-assets/preview', '/choose-department', '/associate/login/code', '/associate/logout', '/associate/agreement' /* 404 until a signed agreement is on file */, '/associate/prices' /* D-255: to the catalogue */, '/pricing/line-quote' /* D-255: 404 JSON without a product */, '/associate/bank/confirm' /* D-293: to the profile when nothing waits for confirmation */].includes(route.pattern);
+      const redirectsOnPurpose = ['/2fa', '/client/login/code', '/gallery/file', '/company-assets/preview', '/choose-department', '/associate/login/code', '/associate/logout', '/associate/agreement' /* 404 until a signed agreement is on file */, '/associate/agreement/to-sign' /* D-459: 404 until one is sent */, '/associate/prices' /* D-255: to the catalogue */, '/pricing/line-quote' /* D-255: 404 JSON without a product */, '/associate/bank/confirm' /* D-293: to the profile when nothing waits for confirmation */].includes(route.pattern);
       if (res.status >= 500 || (res.status !== 200 && !redirectsOnPurpose) || (res.status === 200 && (res.text || res.body || '').length === 0)) {
         failed.push(`${label(route)} → ${res.status}`);
       }
       checked++;
     }
-    expect(checked).toBe(42); // D-265: + GET /client/login/code; D-282: + GET /associate/forgot-password; D-310: + GET /approvals; D-293: + GET /associate/bank/confirm
+    expect(checked).toBe(43); // D-459: + GET /associate/agreement/to-sign; D-265: + GET /client/login/code; D-282: + GET /associate/forgot-password; D-310: + GET /approvals; D-293: + GET /associate/bank/confirm
     expect(failed).toEqual([]);
   }, 120000);
 

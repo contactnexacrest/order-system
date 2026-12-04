@@ -23,7 +23,7 @@
       <p class="small muted">Clients you registered under an earlier agreement keep the rates of that agreement until their months end.</p>
     </div>
   <?php endif; ?>
-  <?php if ($me['status'] !== 'active'): ?><div class="alert alert-warning">Your account is <?= htmlspecialchars(strtolower(\App\Repositories\AssociateRepository::STATUSES[$me['status']] ?? $me['status'])) ?>. <?= $me['status'] === 'invited' ? 'It becomes active once NexaCrest has checked your documents and bank details — add them under Profile.' : 'Contact your relationship manager.' ?></div><?php endif; ?>
+  <?php if ($me['status'] !== 'active'): ?><div class="alert alert-warning">Your account is <?= htmlspecialchars(strtolower(\App\Repositories\AssociateRepository::STATUSES[$me['status']] ?? $me['status'])) ?>. <?= $me['status'] === 'invited' ? 'It becomes active once NexaCrest has accepted your documents and bank details and your signed agreement (we send it to you once your documents are accepted) — see Profile. Your personal code and links work from then on.' : 'Contact your relationship manager.' ?></div><?php endif; ?>
   <?php $__kycMissing = \App\Services\AssociateKyc::missing($me); if ($__kycMissing !== [] || empty($me['address'])): ?>
     <?php // Owner decision D-253 / D-252: after the first login the associate completes the profile and the KYC documents. ?>
     <div class="alert alert-warning">Please complete <a href="/associate/profile#kyc">your profile and documents</a><?= $__kycMissing !== [] ? ' — still needed or being checked: ' . htmlspecialchars(implode(', ', $__kycMissing)) : '' ?><?= empty($me['address']) ? ($__kycMissing !== [] ? '; ' : ' — ') . 'your address' : '' ?>. We pay commission once we have accepted your documents.</div>
