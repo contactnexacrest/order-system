@@ -267,7 +267,17 @@ $__sourceLabel = ['link' => 'buyer registration link', 'code' => 'personal code'
     <div class="table-scroll"><table class="list">
       <tr><th>Added</th><th>Document</th><th>Number / reference</th><th>From</th><th>Status</th><?php if ($canManage): ?><th>Check</th><?php endif; ?></tr>
       <?php foreach ($documents as $d): ?>
-        <tr><td><?= $__d($d['created_at']) ?></td><td><a href="/associates/<?= $id ?>/documents/<?= (int) $d['id'] ?>"><?= htmlspecialchars(AssociateDocumentRepository::KINDS[$d['kind']] ?? $d['kind']) ?></a><?= !empty($d['id_doc_type']) ? ' <small class="muted">' . htmlspecialchars(\App\Services\AssociateKyc::ID_DOC_TYPES[$d['id_doc_type']] ?? (string) $d['id_doc_type']) . '</small>' : '' ?></td><td><?= htmlspecialchars((string) ($d['reference'] ?? '')) ?></td><td><?= (int) $d['uploaded_by_associate'] === 1 ? 'Associate' : 'NexaCrest' ?></td>
+        <tr><td><?= $__d($d['created_at']) ?></td><td><a href="/associates/<?= $id ?>/documents/<?= (int) $d['id'] ?>"><?= htmlspecialchars(AssociateDocumentRepository::KINDS[$d['kind']] ?? $d['kind']) ?></a><?= !empty($d['id_doc_type']) ? ' <small class="muted">' . htmlspecialchars(\App\Services\AssociateKyc::ID_DOC_TYPES[$d['id_doc_type']] ?? (string) $d['id_doc_type']) . '</small>' : '' ?></td><td><?= htmlspecialchars((string) ($d['reference'] ?? '')) ?>
+          <?php if ($canManage && !in_array((string) $d['kind'], \App\Services\AssociateKyc::REFERENCE_LOCKED_KINDS, true)): // owner 4 Dec 2026: staff correct the number ?>
+            <details data-edit-reference><summary class="small"><?= trim((string) ($d['reference'] ?? '')) === '' ? 'Add number' : 'Edit' ?></summary>
+              <form method="post" action="/associates/<?= $id ?>/documents/<?= (int) $d['id'] ?>/reference" class="inline-form">
+                <?= Csrf::field() ?>
+                <?php if ($d['kind'] === 'identity'): ?><select name="id_doc_type" required aria-label="Type of ID document"><option value="">Choose…</option><?php foreach (\App\Services\AssociateKyc::ID_DOC_TYPES as $__t => $__tl): ?><option value="<?= htmlspecialchars($__t) ?>"<?= (string) ($d['id_doc_type'] ?? '') === $__t ? ' selected' : '' ?>><?= htmlspecialchars($__tl) ?></option><?php endforeach; ?></select><?php endif; ?>
+                <?php [$__rp, $__rph, $__rt] = \App\Services\AssociateKyc::REFERENCE_RULES[$d['kind']] ?? \App\Services\AssociateKyc::OTHER_RULE; ?>
+                <input type="text" name="reference" maxlength="50" value="<?= htmlspecialchars($d['kind'] === 'aadhaar' ? substr((string) ($d['reference'] ?? ''), -4) : (string) ($d['reference'] ?? '')) ?>" pattern="<?= htmlspecialchars($__rp) ?>" title="<?= htmlspecialchars($__rt) ?>" placeholder="<?= htmlspecialchars($__rph) ?>" aria-label="Document number / reference"<?= $d['kind'] === 'identity' ? ' required' : '' ?>>
+                <button type="submit" class="btn-sm btn-secondary">Save</button>
+              </form></details>
+          <?php endif; ?></td><td><?= (int) $d['uploaded_by_associate'] === 1 ? 'Associate' : 'NexaCrest' ?></td>
           <td><?= htmlspecialchars(['accepted' => 'Accepted', 'rejected' => 'Rejected', 'received' => 'Not checked yet'][$d['status']] ?? (string) $d['status']) ?><?php if (!empty($d['reviewed_at'])): ?><br><small class="muted"><?= htmlspecialchars((string) ($d['reviewed_by_name'] ?? '')) ?>, <?= $__d($d['reviewed_at']) ?><?= !empty($d['review_reason']) ? ' — ' . htmlspecialchars((string) $d['review_reason']) : '' ?></small><?php endif; ?></td>
           <?php if ($canManage): ?><td>
             <form method="post" action="/associates/<?= $id ?>/documents/<?= (int) $d['id'] ?>/review" class="inline-form">

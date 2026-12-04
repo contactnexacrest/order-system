@@ -321,6 +321,25 @@ async function addressGraceNote(a, today = null) {
 }
 
 /** Staff accept or reject one document. Returns an error or null. */
+/** Owner 4 Dec 2026: kinds whose number staff may not correct here — bank and payment papers, and the video's code. */
+const REFERENCE_LOCKED_KINDS = ['bank_proof', 'invoice', 'form_16a', 'form_15ca', 'form_15cb', 'video_kyc'];
+
+/** Owner 4 Dec 2026: staff correct (or add) a document's number / reference and ID type. Same checks as an upload; audited. */
+async function correctReference(a, docId, reference, idDocType, userId) {
+  const doc = await associateDocumentRepository.find(docId);
+  if (!doc || Number(doc.associate_id) !== Number(a.id) || String(doc.status) === 'removed') return 'Document not found.';
+  if (REFERENCE_LOCKED_KINDS.includes(String(doc.kind))) return 'The number of a bank or payment document cannot be changed here.';
+  const [ref, type, error] = checkUpload(String(doc.kind), String(reference ?? ''), String(idDocType ?? ''));
+  if (error) return error;
+  const before = `${doc.id_doc_type || ''} ${doc.reference || ''}`.trim();
+  const after = `${type || ''} ${ref || ''}`.trim();
+  if (before === after) return 'Nothing changed.';
+  await db.execute('UPDATE associate_documents SET reference = :r, id_doc_type = :t WHERE id = :id', { r: ref, t: type ?? doc.id_doc_type ?? null, id: docId });
+  await require('../repositories/auditLogRepository').log(userId, 'ASSOCIATE_DOCUMENT_REFERENCE_CHANGED', 'associate_documents', Number(docId), 'reference', before, after,
+    `Corrected by staff: ${associateDocumentRepository.KINDS[doc.kind] || doc.kind}`);
+  return null;
+}
+
 async function review(a, docId, decision, reason, userId) {
   const doc = await associateDocumentRepository.find(docId);
   if (!doc || Number(doc.associate_id) !== Number(a.id) || String(doc.status) === 'removed') return 'Document not found.'; // D-458
@@ -360,5 +379,6 @@ module.exports = {
   REFERENCE_RULES, OTHER_RULE, STATUS_LABELS, ID_DOC_TYPES, ID_KINDS, ADDRESS_PROOF_GRACE_DAYS,
   normaliseReference, requiredItems, checklist, missing, missingForPayout, addressGraceNote, appFileName, idDocType, checkUpload, review, notifyStaffOfUpload,
   VIDEO_LABEL, videoGraceNote, recordVideo, videoInputError,
+  REFERENCE_LOCKED_KINDS, correctReference,
   AGREEMENT_LABEL, AGREEMENT_STATUS_LABELS, agreementStatus, agreementSent, complete, missingForActive, activateIfReady, VIDEO_CODE_DAYS, videoCode, videoSteps, VIDEO_STAFF_CHECKS,
 };

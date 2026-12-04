@@ -85,6 +85,39 @@ final class AssociateKyc
         return [$ref, $type, null];
     }
 
+    /** Owner 4 Dec 2026: kinds whose number staff may not correct here — bank and payment papers, and the video's code. */
+    public const REFERENCE_LOCKED_KINDS = ['bank_proof', 'invoice', 'form_16a', 'form_15ca', 'form_15cb', 'video_kyc'];
+
+    /**
+     * Owner 4 Dec 2026: staff correct (or add) the number / reference — and the ID type — of an associate's document, e.g.
+     * when he uploaded the ID without its number and the agreement needs it. Same checks as an upload; audited.
+     * @return ?string an error, or null when saved
+     */
+    public static function correctReference(array $a, int $docId, string $reference, string $idDocType, int $userId): ?string
+    {
+        $doc = AssociateDocumentRepository::find($docId);
+        if ($doc === null || (int) $doc['associate_id'] !== (int) $a['id'] || (string) $doc['status'] === 'removed') {
+            return 'Document not found.';
+        }
+        if (in_array((string) $doc['kind'], self::REFERENCE_LOCKED_KINDS, true)) {
+            return 'The number of a bank or payment document cannot be changed here.';
+        }
+        [$ref, $type, $error] = self::checkUpload((string) $doc['kind'], $reference, $idDocType);
+        if ($error !== null) {
+            return $error;
+        }
+        $before = trim(((string) ($doc['id_doc_type'] ?? '')) . ' ' . (string) ($doc['reference'] ?? ''));
+        $after = trim(((string) ($type ?? '')) . ' ' . (string) ($ref ?? ''));
+        if ($before === $after) {
+            return 'Nothing changed.';
+        }
+        Database::connection()->prepare('UPDATE associate_documents SET reference = :r, id_doc_type = :t WHERE id = :id')
+            ->execute(['r' => $ref, 't' => $type ?? $doc['id_doc_type'], 'id' => $docId]);
+        \App\Repositories\AuditLogRepository::log($userId, 'ASSOCIATE_DOCUMENT_REFERENCE_CHANGED', 'associate_documents', $docId, 'reference', $before, $after,
+            'Corrected by staff: ' . (AssociateDocumentRepository::KINDS[$doc['kind']] ?? $doc['kind']));
+        return null;
+    }
+
     /** D-290: the ID document type posted with an identity document, or an error. @return array{0: ?string, 1: ?string} */
     public static function idDocType(string $kind, string $posted): array
     {

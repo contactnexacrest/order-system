@@ -120,4 +120,33 @@ final class AssociateDocumentRemoveD458Test extends DbTestCase
         $this->call('GET', '/associate/documents/' . $pending);
         self::assertSame(404, http_response_code());
     }
+
+    public function testStaffCorrectADocumentNumberButNotBankOrPayment(): void
+    {
+        // Owner 4 Dec 2026: staff add or correct a document's number (and the ID type) — e.g. an ID uploaded without its number — but not bank or payment papers.
+        $id = AssociateRepository::create(['name' => 'D458 Ref ' . bin2hex(random_bytes(3)), 'based_in' => 'abroad', 'currency_code' => 'USD',
+            'email' => 'd458r-' . bin2hex(random_bytes(4)) . '@email.com', 'status' => 'invited', 'portal_enabled' => 1], $this->staff);
+        $idDoc = $this->doc($id, 'identity', true);
+        $bank = $this->doc($id, 'bank_proof', true);
+        $a = AssociateRepository::find($id);
+        self::assertNull(\App\Services\AssociateAgreementFill::idDocument($id), 'no number: the agreement cannot show it');
+        self::assertStringStartsWith('Choose the type of ID document', (string) AssociateKyc::correctReference($a, $idDoc, 'Z1234567', '', $this->staff));
+        self::assertNull(AssociateKyc::correctReference($a, $idDoc, 'z1234567', 'passport', $this->staff));
+        self::assertSame('Passport — Z1234567', \App\Services\AssociateAgreementFill::idDocument($id));
+        self::assertSame('Nothing changed.', AssociateKyc::correctReference($a, $idDoc, 'Z1234567', 'passport', $this->staff));
+        self::assertSame('The number of a bank or payment document cannot be changed here.', AssociateKyc::correctReference($a, $bank, '1234', '', $this->staff));
+        $audit = Database::connection()->query("SELECT old_value, new_value FROM audit_log WHERE action_type = 'ASSOCIATE_DOCUMENT_REFERENCE_CHANGED' AND entity_id = {$idDoc}")->fetch();
+        self::assertSame(['', 'passport Z1234567'], [(string) $audit['old_value'], $audit['new_value']]);
+
+        // The staff page offers "Add number" / "Edit" on the ID, not on the bank proof; the route saves it.
+        Database::connection()->exec("UPDATE users SET is_super_admin = 1 WHERE id = {$this->staff}");
+        $_SESSION = ['_auth_user_id' => $this->staff, '_session_version' => \App\Services\AuthService::sessionVersion() ?? 0];
+        \App\Services\PermissionService::resetCache();
+        $page = $this->call('GET', '/associates/' . $id)['body'];
+        self::assertStringContainsString('action="/associates/' . $id . '/documents/' . $idDoc . '/reference"', $page);
+        self::assertStringNotContainsString('/documents/' . $bank . '/reference', $page);
+        $r = $this->call('POST', '/associates/' . $id . '/documents/' . $idDoc . '/reference', ['reference' => 'AB-12/345', 'id_doc_type' => 'national_id']);
+        self::assertSame('Document number saved.', $r['flash']);
+        self::assertSame('National ID card — AB-12/345', \App\Services\AssociateAgreementFill::idDocument($id));
+    }
 }

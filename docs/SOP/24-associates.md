@@ -851,6 +851,17 @@ Associates already Active stay Active; payouts still wait for an accepted
 signed agreement, as before (a signed agreement NexaCrest put on the record
 counts). *Signed agreement:* on his page shows where it stands.
 
+**Correcting a document's number (4 Dec 2026).** If the associate uploaded a
+document without its number, or with a wrong one, open *KYC and documents →
+All documents* on his page and press **Add number** (or **Edit**) beside it:
+enter the number (for an ID document also choose its type) and **Save**. The
+same checks apply as for an upload (Aadhaar: last 4 digits only), the Audit
+Log keeps the old and new value, and the agreement uses the new number at
+once. Bank proof, commission invoices, Form 16A / 15CA / 15CB and the video
+cannot be changed here. His other details (address, phone, country, PAN,
+GSTIN, Tax ID …) are corrected with **Edit associate**; bank details only
+through the bank details flow.
+
 **Removing a wrong upload (D-458, 4 Dec 2026).** In his portal the associate
 sees a **Remove** button next to a document he uploaded that NexaCrest has not
 yet accepted or rejected (not a commission invoice); after "Are you sure?" it

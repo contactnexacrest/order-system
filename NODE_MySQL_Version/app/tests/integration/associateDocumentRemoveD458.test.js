@@ -98,4 +98,33 @@ describe('D-458 an associate removes his own Pending document', () => {
     expect(await associateKyc.review(await associateRepository.find(id), pending, 'accept', '', staffId)).toBe('Document not found.');
     expect((await p.get(`/associate/documents/${pending}`)).status).toBe(404);
   });
+
+  test('staff correct a document number, but not bank or payment papers', async () => {
+    // Owner 4 Dec 2026: e.g. an ID uploaded without its number, which the agreement needs.
+    const fill = require('../../src/services/associateAgreementFill');
+    const a = await associate('abroad');
+    const id = Number(a.id);
+    const idDoc = Number(await doc(id, 'identity', true));
+    const bank = Number(await doc(id, 'bank_proof', true));
+    expect(await fill.idDocument(id)).toBeNull();
+    expect(await associateKyc.correctReference(a, idDoc, 'Z1234567', '', staffId)).toMatch(/^Choose the type of ID document/);
+    expect(await associateKyc.correctReference(a, idDoc, 'z1234567', 'passport', staffId)).toBeNull();
+    expect(await fill.idDocument(id)).toBe('Passport — Z1234567');
+    expect(await associateKyc.correctReference(a, idDoc, 'Z1234567', 'passport', staffId)).toBe('Nothing changed.');
+    expect(await associateKyc.correctReference(a, bank, '1234', '', staffId)).toBe('The number of a bank or payment document cannot be changed here.');
+    const audit = await db.queryOne("SELECT old_value, new_value FROM audit_log WHERE action_type = 'ASSOCIATE_DOCUMENT_REFERENCE_CHANGED' AND entity_id = :d", { d: idDoc });
+    expect([String(audit.old_value || ''), audit.new_value]).toEqual(['', 'passport Z1234567']);
+
+    await db.execute('UPDATE users SET is_super_admin = 1, password_hash = :h WHERE id = :id', { h: await bcrypt.hash('JestD458!12345', 4), id: staffId });
+    const agent = request.agent(app);
+    const email = (await db.queryOne('SELECT email FROM users WHERE id = :id', { id: staffId })).email;
+    const loginCsrf = csrfOf((await agent.get('/login')).text);
+    await agent.post('/login').type('form').send({ _csrf: loginCsrf, email, password: 'JestD458!12345' });
+    const page = (await agent.get(`/associates/${id}`)).text;
+    expect(page).toContain(`action="/associates/${id}/documents/${idDoc}/reference"`);
+    expect(page).not.toContain(`/documents/${bank}/reference`);
+    const res = await agent.post(`/associates/${id}/documents/${idDoc}/reference`).type('form').send({ _csrf: csrfOf(page), reference: 'AB-12/345', id_doc_type: 'national_id' });
+    expect(res.status).toBe(302);
+    expect(await fill.idDocument(id)).toBe('National ID card — AB-12/345');
+  });
 });
