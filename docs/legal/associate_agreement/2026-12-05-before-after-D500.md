@@ -1,7 +1,7 @@
 # Associate Agreement — wording review, before / after (5 Dec 2026)
 
 Owner: "rather analyse the attached agreement and see if all wording are correct or need to improve anything";
-"agree, will go with recommendations, show before and after". Document rule: confirm 1 and confirm 2 before building.
+"agree, will go with recommendations, show before and after". Document rule: confirm 1 and confirm 2 before building. **Confirmed twice by the owner on 5 Dec 2026 and built (D-500).** Note: the Addendum has neither the "initial every page" line nor a witness block, so it is unchanged.
 
 Applies to: Option 1 (ladder) and Option 2 (rate card), wet ink and seal-and-signature images, Word and PDF.
 The Addendum (Option 1 only) carries none of the changed clauses except the signing line and the witness block (items 5 and 9).

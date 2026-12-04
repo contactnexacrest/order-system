@@ -83,11 +83,16 @@ async function hasIdUpload(associateId) {
   return !!(await db.queryOne("SELECT 1 AS x FROM associate_documents WHERE associate_id = :a AND kind IN ('identity', 'aadhaar') AND status NOT IN ('rejected', 'removed') LIMIT 1", { a: associateId }));
 }
 
+/** D-500 (owner 5 Dec 2026, confirmed twice): a stand-in such as "NOT-AVAILABLE", "N/A", "None", "TBD" or "-" is not a real number. */
+function isPlaceholder(v) {
+  return ['', 'notavailable', 'na', 'none', 'nil', 'tbd', 'tba', 'unknown', 'null', '0'].includes(String(v).toLowerCase().replace(/[^a-z0-9]/g, ''));
+}
+
 /** The associate's ID document as printed: "Passport — Z1234567", "Aadhaar — XXXX XXXX 1234" (D-290: only the last 4 kept). */
 async function idDocument(associateId) {
   const d = await db.queryOne(`SELECT kind, reference, id_doc_type FROM associate_documents WHERE associate_id = :a AND kind IN ('identity', 'aadhaar')
       AND status <> 'rejected' AND reference IS NOT NULL AND reference <> '' ORDER BY (status = 'accepted') DESC, id DESC LIMIT 1`, { a: associateId });
-  if (!d) return null;
+  if (!d || isPlaceholder(String(d.reference))) return null; // D-500: "NOT-AVAILABLE", "N/A", "TBD"… is not a number
   if (d.kind === 'aadhaar') return `Aadhaar — XXXX XXXX ${d.reference}`;
   return `${require('./associateKyc').ID_DOC_TYPES[String(d.id_doc_type || '')] || 'ID document'} — ${d.reference}`;
 }
@@ -330,6 +335,6 @@ function pdfReference(kind, number) {
 }
 
 module.exports = { hasIdUpload, associateToDo,
-  FILES, KINDS, SIGNATURES, FORMATS, LADDER_PLACEHOLDER, ladderText, optionOf, longDate, idDocument, existingNumber, nextNumber, defaultEffective, preview,
+  FILES, KINDS, SIGNATURES, FORMATS, LADDER_PLACEHOLDER, ladderText, optionOf, longDate, idDocument, isPlaceholder, existingNumber, nextNumber, defaultEffective, preview,
   values, cleanXml, fillXml, fillSignatureBox, leftovers, templatePath, build, record, pdfReference,
 };

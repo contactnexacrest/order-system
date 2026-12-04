@@ -947,8 +947,8 @@ need it before their first payout.
    the document, wet ink or the seal and signature images, PDF or Word, and
    **4. Then: Send it to his portal for signing** (offered only once KYC is
    complete). He is told by e-mail and in the portal.
-4. In his portal (*My profile → My agreement*) he downloads it, initials
-   every page, signs, scans it into one PDF and uploads it as **Signed
+4. In his portal (*My profile → My agreement*) he downloads it, signs
+   every page (D-475, D-500), scans it into one PDF and uploads it as **Signed
    agreement**.
 5. You accept the signed copy in *All documents*. With KYC complete he becomes
    **Active by himself** (Audit Log, e-mail to
