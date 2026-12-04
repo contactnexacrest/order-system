@@ -40,7 +40,7 @@
   {% endif %}
   <p>{% if access.clients %}Clients: <b>{{ clients.length }}</b>{% endif %}{% if access.registration_links %} · Buyer registration links open: <b>{{ openInvitations }}</b>
     {% if me.personal_code %} · Your personal code: <b>{{ me.personal_code }}</b>{% endif %}{% endif %}</p>
-  {% if access.registration_links %}<p><a class="btn-sm" href="/associate/clients">Invite a client</a></p>{% endif %}
+  {% if access.registration_links %}<p><a class="btn-sm btn-secondary" href="/associate/clients" data-invite-client>Invite a client</a></p>{% endif %}
 
   {% if access.orders %}{# D-261 #}
   <h2>Latest orders</h2>
