@@ -266,6 +266,14 @@ storage/
    -- UPDATE company_settings SET setting_value = 'REAL-ECGC-POLICY-NO' WHERE setting_key = 'ecgc_policy_no';
    -- UPDATE company_settings SET setting_value = '2027-03-31'          WHERE setting_key = 'ecgc_policy_valid_to';   -- YYYY-MM-DD
 
+   -- F. Department mailboxes (D-496): each department's e-mails go FROM its mailbox, replies come back to it and only it
+   --    gets a copy. Create each as a Zoho group mailbox that only that department can read. Leave one empty to use the
+   --    main address for that department. Use your real addresses (placeholders below).
+   UPDATE company_settings SET setting_value = 'sales@email.com'      WHERE setting_key = 'mailbox_sales';      -- Quotation, PI, OC, buyer links
+   UPDATE company_settings SET setting_value = 'accounts@email.com'   WHERE setting_key = 'mailbox_accounts';   -- Commercial Invoice, Debit Note, payments
+   UPDATE company_settings SET setting_value = 'purchase@email.com'   WHERE setting_key = 'mailbox_purchase';   -- supplier POs and supplier links
+   UPDATE company_settings SET setting_value = 'logistics@email.com'  WHERE setting_key = 'mailbox_logistics';  -- shipment readiness, BL copies
+
    -- E. The same LUT and bank numbers inside the staff checklists (Reference library)
    UPDATE internal_reference_docs SET content = REPLACE(content, 'AD000000000000X', 'REAL-LUT-ARN')              WHERE content LIKE '%AD000000000000X%';
    UPDATE internal_reference_docs SET content = REPLACE(content, 'Account No. 000000000000', 'Account No. REAL-ACCOUNT-NUMBER') WHERE content LIKE '%Account No. 000000000000%';

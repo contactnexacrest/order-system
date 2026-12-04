@@ -82,9 +82,9 @@ final class EmailService
         return $atPos !== false ? substr($fromAddress, $atPos + 1) : 'example.com';
     }
 
-    private static function configureMailerIdentity(\PHPMailer\PHPMailer\PHPMailer $mail): void
+    private static function configureMailerIdentity(\PHPMailer\PHPMailer\PHPMailer $mail, ?string $replyTo = null): void
     {
-        $replyTo = self::resolveReplyToAddress();
+        $replyTo = $replyTo ?? self::resolveReplyToAddress(); // D-496: a department e-mail replies to its own mailbox
         if ($replyTo !== '') {
             $mail->addReplyTo($replyTo);
         }
@@ -255,7 +255,7 @@ final class EmailService
      * @param string[] $cc
      * @return bool true if actually handed to a transport, false if only logged (dev fallback)
      */
-    public static function deliverWithAttachments(string $to, string $subject, string $body, array $attachments, array $cc = []): bool
+    public static function deliverWithAttachments(string $to, string $subject, string $body, array $attachments, array $cc = [], ?string $from = null, ?string $replyTo = null): bool
     {
         // QA batch 3 MAIL-10: an attachment whose file is missing fails the send
         // clearly (as on Node) — never a mail that says "please see the attached
@@ -283,10 +283,10 @@ final class EmailService
                 $mail->SMTPSecure = Env::get('SMTP_ENCRYPTION', 'tls');
                 $mail->Port       = (int) Env::get('SMTP_PORT', '587');
                 $mail->setFrom(
-                    Env::get('SMTP_FROM_ADDRESS', 'no-reply@example.com'),
+                    $from ?? Env::get('SMTP_FROM_ADDRESS', 'no-reply@example.com'), // D-496: the department mailbox
                     Env::get('SMTP_FROM_NAME', 'NexaCrest International Private Limited')
                 );
-                self::configureMailerIdentity($mail);
+                self::configureMailerIdentity($mail, $replyTo);
                 $mail->addAddress($to);
                 foreach ($cc as $ccAddress) {
                     $mail->addCC($ccAddress);

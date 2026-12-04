@@ -193,6 +193,11 @@ FROM (
          IF((SELECT COUNT(*) FROM information_schema.tables WHERE table_schema = DATABASE() AND table_name = 'role_report_access') = 1,
             'RUN IT (safe to run again; confirm with check_data_after_migrations.sql)', 'NEEDED')
   UNION ALL
+  SELECT '2026-12-04j',
+         'E-mails by department: the four mailbox settings mailbox_sales / _accounts / _purchase / _logistics (D-496)',
+         IF((SELECT COUNT(*) FROM company_settings WHERE setting_key IN ('mailbox_sales','mailbox_accounts','mailbox_purchase','mailbox_logistics')) = 4,
+            'already done', 'NEEDED')
+  UNION ALL
   SELECT '2026-12-04i',
          'Optional buyer e-mail on each associate buyer link: associate_invitations.buyer_email (D-485)',
          IF((SELECT COUNT(*) FROM information_schema.columns WHERE table_schema = DATABASE() AND table_name = 'associate_invitations' AND column_name = 'buyer_email') = 1,

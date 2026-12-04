@@ -43,7 +43,7 @@ final class ZohoMailService
      * @param string[] $cc docs/schema.sql Section AS mail-redirect CC list
      * @throws \RuntimeException on any missing config, HTTP failure, or unexpected response
      */
-    public static function send(string $to, string $subject, string $body, array $attachments = [], array $cc = []): bool
+    public static function send(string $to, string $subject, string $body, array $attachments = [], array $cc = [], ?string $from = null): bool
     {
         $clientId = (string) CompanySettingsRepository::get('zoho_client_id');
         $clientSecret = (string) CompanySettingsRepository::get('zoho_client_secret');
@@ -69,7 +69,7 @@ final class ZohoMailService
         }
 
         $payload = [
-            'fromAddress' => $fromAddress,
+            'fromAddress' => $from ?? $fromAddress, // D-496: the department mailbox (must be an alias of the Zoho account)
             'toAddress'   => $to,
             'subject'     => $subject,
             'content'     => $body,
