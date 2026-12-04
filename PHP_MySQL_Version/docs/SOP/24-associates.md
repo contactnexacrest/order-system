@@ -471,6 +471,8 @@ On his page, **Commission & agreement → Agreement**:
 1. **Generate agreement** (the D-451 choices). The copy is kept on his page — he does not see it yet.
    Choose "Keep it on his page and download it" or "Keep it on his page only". After Generate the
    page comes back with the new copy in **All copies** (with "download", the file downloads by itself).
+   The list keeps the **ACTIVE** copy on top and every other copy newest first, so the new copy is
+   the second row (owner, 5 Dec 2026).
    Use its **Download** link to check it before he sees anything (D-477).
 2. Once his KYC is complete, press **Make available to him** on the copy he should sign. He gets a
    portal notice and an e-mail.

@@ -39,25 +39,26 @@ async function forStaff(a, documents) {
   const roundDoc = ['pending', 'rejected'].includes(status) ? st.doc : null;
   const latestSent = st.sent;
   const d = (v) => (v ? dates.short(String(v).slice(0, 10)) : '—');
+  const ts = (v) => (v ? new Date(v instanceof Date ? v : String(v).replace(' ', 'T')).getTime() || 0 : 0); // for the newest-first order
 
   const rows = [];
   let listed = false;
   for (const f of fins) {
     const isCurrent = !!fin && Number(f.file_id) === Number(fin.id) && !f.replaced_at;
     listed = listed || isCurrent;
-    rows.push({ copy: 'Signed by both parties', number: String(f.agreement_no || '—'), added: d(f.uploaded_at), by: String(f.by_name || '—'),
+    rows.push({ copy: 'Signed by both parties', number: String(f.agreement_no || '—'), added: d(f.uploaded_at), at: ts(f.uploaded_at), by: String(f.by_name || '—'),
       status: f.replaced_at ? `Replaced ${d(f.replaced_at)} by ${f.replaced_by_name || '—'}: ${f.replaced_reason}` : (isCurrent ? (round ? 'Current agreement — a later one is being signed' : 'Final copy') : 'Earlier agreement'),
       active: isCurrent && !round, sees: isCurrent ? 'yes — his current agreement' : 'hidden from him',
       download: isCurrent ? `/associates/${id}/agreement` : `/associates/${id}/agreement-finals/${f.id}/download`, make_available: null });
   }
   if (fin && !listed) { // a copy from before D-476
-    rows.push({ copy: 'Signed by both parties', number: String((latestSent && latestSent.agreement_no) || (gen[0] && gen[0].agreement_no) || '—'), added: d(fin.uploaded_at), by: String(fin.by_name || '—'),
+    rows.push({ copy: 'Signed by both parties', number: String((latestSent && latestSent.agreement_no) || (gen[0] && gen[0].agreement_no) || '—'), added: d(fin.uploaded_at), at: ts(fin.uploaded_at), by: String(fin.by_name || '—'),
       status: round ? 'Current agreement — a later one is being signed' : 'Final copy', active: !round, sees: 'yes — his current agreement', download: `/associates/${id}/agreement`, make_available: null });
   }
   for (const u of uploads) {
     const us = String(u.status);
     const isRound = !!roundDoc && Number(u.id) === Number(roundDoc.id);
-    rows.push({ copy: 'Signed by him', number: String((latestSent && latestSent.agreement_no) || '—'), added: d(u.created_at), by: String(a.name),
+    rows.push({ copy: 'Signed by him', number: String((latestSent && latestSent.agreement_no) || '—'), added: d(u.created_at), at: ts(u.created_at), by: String(a.name),
       status: us === 'received' && !isRound ? 'Replaced by his newer upload' : ({ received: "Waiting for NexaCrest's signature", accepted: 'Accepted — signed by both uploaded', rejected: `Sent back: ${u.review_reason || ''}` }[us] || us),
       active: isRound && status === 'pending', sees: isRound ? 'yes — his upload' : 'hidden from him',
       download: `/associates/${id}/documents/${u.id}`, make_available: null });
@@ -67,7 +68,7 @@ async function forStaff(a, documents) {
     const isTheSent = !!latestSent && Number(g.id) === Number(latestSent.id);
     const shownToSign = isTheSent && ['to_sign', 'rejected'].includes(status);
     rows.push({ copy: `Generated — ${g.kind === 'addendum' ? 'Addendum, ' : ''}${g.signature === 'wet' ? 'wet ink' : 'seal and signature images'}, ${String(g.file_format).toUpperCase()}`,
-      number: String(g.agreement_no), added: d(g.generated_at), by: String(g.by_name || '—'),
+      number: String(g.agreement_no), added: d(g.generated_at), at: ts(g.generated_at), by: String(g.by_name || '—'),
       status: sent ? (shownToSign ? `Made available ${d(g.sent_to_portal_at)} — to sign` : (isTheSent ? 'Replaced by his signed copy' : `Made available ${d(g.sent_to_portal_at)} — replaced by a later copy`))
         : (!g.file_id ? 'Downloaded only (no copy kept)' : 'Not made available'),
       active: shownToSign && status === 'to_sign',
@@ -75,6 +76,10 @@ async function forStaff(a, documents) {
       download: g.file_id ? `/associates/${id}/agreement-documents/${g.id}/download` : null,
       make_available: g.file_id && !sent && status !== 'pending' ? `/associates/${id}/agreement-documents/${g.id}/make-available` : null });
   }
+
+  // Owner 5 Dec 2026 ("newly generated document seems buried"): the ACTIVE copy on top, then every other copy
+  // newest first, whatever its kind (before: grouped by kind, so a new generated copy sat under older rows).
+  rows.sort((x, y) => (Number(!x.active) - Number(!y.active)) || (y.at - x.at));
 
   // The five steps are for the agreement being signed now (a later round restarts them).
   const stepFinal = round ? null : fin;

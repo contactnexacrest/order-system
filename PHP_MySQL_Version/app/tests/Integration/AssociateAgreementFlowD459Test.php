@@ -296,6 +296,46 @@ final class AssociateAgreementFlowD459Test extends DbTestCase
         self::assertStringStartsWith('Renews every 12 months · current period ends ', \App\Repositories\AgreementRepository::expiresText($row));
     }
 
+    /** Owner 5 Dec 2026 (mockup approved): the ACTIVE copy on top, then every other copy newest first, whatever its kind. */
+    public function testTheActiveCopyIsOnTopAndTheRestNewestFirst(): void
+    {
+        $a = $this->invited();
+        $id = (int) $a['id'];
+        $pdo = Database::connection();
+        $this->completeAssociateKyc($id);
+        $pdo->exec("DELETE FROM associate_documents WHERE associate_id = {$id} AND kind = 'agreement'");
+        $pdo->exec("UPDATE associate_documents SET reference = 'Z1234567', id_doc_type = 'passport' WHERE associate_id = {$id} AND kind = 'identity'");
+        $file = static function (string $name) use ($pdo): int {
+            $pdo->exec("INSERT INTO file_store (file_origin, server_path, uuid_filename, original_filename, file_size_bytes, mime_type) VALUES ('RECEIVED', '/tmp/none.pdf', 'd5dec-" . bin2hex(random_bytes(5)) . ".pdf', '{$name}', 10, 'application/pdf')");
+            return (int) $pdo->lastInsertId();
+        };
+        $_SESSION = ['_auth_user_id' => $this->md, '_session_version' => AuthService::sessionVersion() ?? 0];
+        $generate = function () use ($id, $pdo): int {
+            $this->call('POST', '/associates/' . $id . '/agreement-generate', ['kind' => 'agreement', 'signature' => 'wet', 'format' => 'pdf', 'deliver' => 'keep', 'effective_on' => date('Y-m-d'), 'place' => 'Bengaluru, Karnataka, India']);
+            return (int) $pdo->query("SELECT id FROM associate_agreement_documents WHERE associate_id = {$id} ORDER BY id DESC LIMIT 1")->fetchColumn();
+        };
+        $this->call('POST', '/associates/' . $id . '/agreement-documents/' . $generate() . '/make-available');
+        AssociateDocumentRepository::add($id, 'agreement', $file('signed.pdf'), null, null, true, null);
+        self::assertNull(AssociateKyc::countersign(AssociateRepository::find($id), $file('signed-by-both.pdf'), $this->md));
+        // Everything so far happened yesterday; a new copy is generated today.
+        $pdo->exec("UPDATE associate_agreement_documents SET generated_at = generated_at - INTERVAL 1 DAY WHERE associate_id = {$id}");
+        $pdo->exec("UPDATE associate_documents SET created_at = created_at - INTERVAL 1 DAY WHERE associate_id = {$id}");
+        $pdo->exec("UPDATE associate_agreement_finals SET uploaded_at = uploaded_at - INTERVAL 1 DAY WHERE associate_id = {$id}");
+        $generate();
+
+        $a = AssociateRepository::find($id);
+        $rows = \App\Services\AssociateAgreementCopies::forStaff($a, AssociateDocumentRepository::forAssociate($id))['rows'];
+        self::assertTrue($rows[0]['active']);
+        self::assertSame('Signed by both parties', $rows[0]['copy']);
+        self::assertSame(['Generated — wet ink, PDF', 'Not made available'], [$rows[1]['copy'], $rows[1]['status']], 'the new copy is row 2');
+        self::assertNotNull($rows[1]['make_available']);
+        $rest = array_column(array_slice($rows, 1), 'at');
+        $sorted = $rest;
+        rsort($sorted);
+        self::assertSame($sorted, $rest, 'newest first after the ACTIVE copy');
+        self::assertCount(1, array_filter($rows, static fn (array $r): bool => $r['active']));
+    }
+
     public function testACodeOfAnAssociateNotActiveYetIsNotApplied(): void
     {
         $a = $this->invited();

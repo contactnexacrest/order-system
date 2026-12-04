@@ -196,6 +196,39 @@ describe('D-459 KYC → agreement to sign → Active', () => {
   });
 
   // D-476 (owner 4 Dec 2026: "rename it, yes 1 and 2"): a later agreement round, replacing the copy signed by both, the renamed card.
+  // Owner 5 Dec 2026 (mockup approved): the ACTIVE copy on top, then every other copy newest first, whatever its kind.
+  test('the ACTIVE copy is on top and the rest newest first', async () => {
+    const a0 = await invited();
+    const id = Number(a0.id);
+    await completeAssociateKyc(id);
+    await db.execute("DELETE FROM associate_documents WHERE associate_id = :a AND kind = 'agreement'", { a: id });
+    await db.execute("UPDATE associate_documents SET reference = 'Z1234567', id_doc_type = 'passport' WHERE associate_id = :a AND kind = 'identity'", { a: id });
+    const file = async (name) => Number((await db.execute("INSERT INTO file_store (file_origin, server_path, uuid_filename, original_filename, file_size_bytes, mime_type) VALUES ('RECEIVED', '/tmp/none.pdf', :u, :n, 10, 'application/pdf')",
+      { u: `d5dec-${crypto.randomBytes(5).toString('hex')}.pdf`, n: name })).insertId);
+    const s = await staff();
+    let page = (await s.get(`/associates/${id}`)).text;
+    await generate(s, id, csrfOf(page));
+    const docId = Number((await db.queryOne('SELECT id FROM associate_agreement_documents WHERE associate_id = :a ORDER BY id DESC LIMIT 1', { a: id })).id);
+    page = (await s.get(`/associates/${id}`)).text;
+    await s.post(`/associates/${id}/agreement-documents/${docId}/make-available`).type('form').send({ _csrf: csrfOf(page) });
+    await associateDocumentRepository.add(id, 'agreement', await file('signed.pdf'), null, null, true, null);
+    expect(await associateKyc.countersign(await associateRepository.find(id), await file('signed-by-both.pdf'), md)).toBeNull();
+    // Everything so far happened yesterday; a new copy is generated today.
+    await db.execute('UPDATE associate_agreement_documents SET generated_at = generated_at - INTERVAL 1 DAY WHERE associate_id = :a', { a: id });
+    await db.execute('UPDATE associate_documents SET created_at = created_at - INTERVAL 1 DAY WHERE associate_id = :a', { a: id });
+    await db.execute('UPDATE associate_agreement_finals SET uploaded_at = uploaded_at - INTERVAL 1 DAY WHERE associate_id = :a', { a: id });
+    page = (await s.get(`/associates/${id}`)).text;
+    await generate(s, id, csrfOf(page));
+
+    const { rows } = await require('../../src/services/associateAgreementCopies').forStaff(await associateRepository.find(id), await associateDocumentRepository.forAssociate(id));
+    expect([rows[0].active, rows[0].copy]).toEqual([true, 'Signed by both parties']);
+    expect([rows[1].copy.startsWith('Generated — '), rows[1].status]).toEqual([true, 'Not made available']); // the new copy is row 2
+    expect(rows[1].make_available).not.toBeNull();
+    const rest = rows.slice(1).map((r) => r.at);
+    expect(rest).toEqual([...rest].sort((x, y) => y - x)); // newest first after the ACTIVE copy
+    expect(rows.filter((r) => r.active).length).toBe(1);
+  });
+
   test('a later agreement round and replacing the copy signed by both', async () => {
     let a = await invited();
     const id = Number(a.id);
