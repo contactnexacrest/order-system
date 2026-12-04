@@ -230,19 +230,20 @@
 {% endif %}
 
 {% if recentActivity and recentActivity.length > 0 %}
-<div class="card page-wide">
+<div class="card page-wide" id="recent-activity">
   <h2 style="margin-top:0;">Recent Activity</h2>
+  <p class="muted small">{{ 'The latest actions by everyone, newest first.' if activityAll else 'Your own latest actions, newest first.' }}</p>
   <table class="list">
     <tr><th>When</th><th>Who</th><th>What</th><th>On</th></tr>
     {% for a in recentActivity %}
     <tr>
-      <td>{{ a.created_at | auditWhen }}</td>
+      <td class="nowrap">{{ a.created_at | auditWhen }}</td>
       <td>{{ a.user_name or 'System' }}</td>
       <td>{{ a.action_type | auditAction }}</td>
       <td>{{ a.entity_type | auditEntity(a.entity_id) }}</td>
     </tr>
     {% endfor %}
   </table>
-  <div class="btn-row">{% if permissions.view_audit_log %}<a class="btn-sm btn-secondary" href="/audit-log">Full Audit Log</a> {% endif %}<a class="btn-sm btn-secondary" href="/reports">Reports</a></div>
+  <div class="btn-row">{% if activityMore %}<a class="btn-sm btn-secondary" href="/?activity={{ activityMore }}#recent-activity" data-activity-more>Show more</a> {% endif %}{% if permissions.view_audit_log %}<a class="btn-sm btn-secondary" href="/audit-log">See all activity (Audit Log)</a> {% endif %}<a class="btn-sm btn-secondary" href="/reports">Reports</a></div>
 </div>
 {% endif %}

@@ -42,6 +42,7 @@ final class DashboardController
             'overdueFreight' => [],
             'complianceWarnings' => ['lut' => null, 'rcmc' => null],
             'recentActivity' => [],
+            'activityMore' => null,
             'searchTerm' => trim((string) ($_GET['q'] ?? '')),
             'searchResults' => [],
         ];
@@ -73,11 +74,15 @@ final class DashboardController
         $data['associateUpgrades'] = PermissionService::can($userId, $roleId, 'manage_associates') ? \App\Services\AssociateAccess::upgradeSuggestions() : [];
 
         if ($canViewReports) {
-            // D-268: the full app-wide feed only with the audit-log permission (Admin/MD); everyone else sees
-            // their own actions plus actions on the orders they can open (the Orders list's visibility rule).
-            $rows = PermissionService::can($userId, $roleId, 'view_audit_log')
-                ? AuditLogRepository::search(null, null, null, null, null, null, 15, 0)
-                : AuditLogRepository::recentVisibleTo($userId, self::openableOrderIds(), 15);
+            // D-466 (owner 4 Dec 2026, replaces D-268's wider feed): everyone sees only their own actions; the full
+            // app-wide feed only with the audit-log permission (Admin, MD, ED). 10 at first, "Show more" adds 10 (up to 100).
+            $shown = self::activityShown($_GET['activity'] ?? null);
+            $data['activityAll'] = PermissionService::can($userId, $roleId, 'view_audit_log');
+            $rows = $data['activityAll']
+                ? AuditLogRepository::search(null, null, null, null, null, null, $shown + 1, 0)
+                : AuditLogRepository::recentOwn($userId, $shown + 1);
+            $data['activityMore'] = count($rows) > $shown && $shown < self::ACTIVITY_MAX ? $shown + self::ACTIVITY_STEP : null;
+            $rows = array_slice($rows, 0, $shown);
             $data['recentActivity'] = \App\Services\AuditMoneyMask::maskAll($rows);
         }
 
@@ -90,12 +95,14 @@ final class DashboardController
         View::render('dashboard/index', $data, 'layout/base');
     }
 
-    /** @return list<int> D-268: the orders the signed-in user can open — the Orders list's rule (division, assignment, archived). */
-    private static function openableOrderIds(): array
+    public const ACTIVITY_STEP = 10;
+    public const ACTIVITY_MAX = 100;
+
+    /** D-466: how many Recent Activity entries to show — 10, 20 … 100 (anything else falls back to the nearest allowed). */
+    public static function activityShown($asked): int
     {
-        [$visSql, $visParams] = \App\Services\OrderAccessService::visibilitySql('o');
-        $stmt = \App\Config\Database::connection()->prepare('SELECT o.id FROM orders o WHERE 1 = 1' . $visSql);
-        $stmt->execute($visParams);
-        return array_map('intval', $stmt->fetchAll(\PDO::FETCH_COLUMN));
+        $n = (int) $asked;
+        $n = (int) (ceil(max($n, self::ACTIVITY_STEP) / self::ACTIVITY_STEP) * self::ACTIVITY_STEP);
+        return min($n, self::ACTIVITY_MAX);
     }
 }

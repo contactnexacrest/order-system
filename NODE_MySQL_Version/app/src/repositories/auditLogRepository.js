@@ -37,7 +37,13 @@ async function log(userId, actionType, entityType = null, entityId = null, field
   // notificationRepository.create() at the action itself.
 }
 
-async function search({ entityType = null, entityId = null, userId = null, actionType = null, dateFrom = null, dateTo = null, limit = 100, offset = 0, userIds = null } = {}) {
+/**
+ * The WHERE parts shared by search() and countMatching().
+ * D-466: q is one search box — the person's name, the action (typed as words or as the code), an order
+ * reference or a client's name. It never searches the old / new values or the reason, so it cannot be used
+ * to find an amount someone may not see (D-229).
+ */
+function filters({ entityType = null, entityId = null, userId = null, actionType = null, dateFrom = null, dateTo = null, userIds = null, q = null } = {}) {
   const where = [];
   const params = {};
   // D-379: the Audit log at Own / Department — only these people's actions (an empty list matches nothing).
@@ -50,43 +56,49 @@ async function search({ entityType = null, entityId = null, userId = null, actio
   if (actionType) { where.push('al.action_type = :action_type'); params.action_type = actionType; }
   if (dateFrom) { where.push('DATE(al.created_at) >= :date_from'); params.date_from = dateFrom; }
   if (dateTo) { where.push('DATE(al.created_at) <= :date_to'); params.date_to = dateTo; }
+  const text = String(q || '').trim();
+  if (text !== '') {
+    const like = `%${text.replace(/[\\%_]/g, (m) => `\\${m}`)}%`;
+    where.push(`(u.name LIKE :q_name OR al.action_type LIKE :q_action
+      OR (al.entity_type = 'orders' AND al.entity_id IN (SELECT id FROM orders WHERE order_reference LIKE :q_order))
+      OR (al.entity_type = 'clients' AND al.entity_id IN (SELECT id FROM clients WHERE company_legal_name LIKE :q_client)))`);
+    params.q_name = like;
+    params.q_action = `%${text.replace(/\s+/g, '_').toUpperCase().replace(/[\\%]/g, (m) => `\\${m}`)}%`;
+    params.q_order = like;
+    params.q_client = like;
+  }
+  return { where, params };
+}
 
+function maskSecretRows(rows) {
+  // Owner decision 1 Nov 2026 (C-14): a Zoho secret edited before secrets were masked may sit in an older row; never shown again.
+  const secretSetting = require('../helpers/secretSetting');
+  return rows.map((r) => (r.entity_type === 'company_settings' && secretSetting.isSecret(r.field_name)
+    ? { ...r, old_value: secretSetting.forAudit(r.old_value), new_value: secretSetting.forAudit(r.new_value) } : r));
+}
+
+async function search({ limit = 100, offset = 0, ...rest } = {}) {
+  const { where, params } = filters(rest);
   let sql = `SELECT al.*, u.name AS user_name FROM audit_log al LEFT JOIN users u ON u.id = al.user_id`;
   if (where.length) sql += ' WHERE ' + where.join(' AND ');
   // D-268: id breaks ties within the same second, so "latest first" is stable.
   sql += ` ORDER BY al.created_at DESC, al.id DESC LIMIT ${parseInt(limit, 10)} OFFSET ${parseInt(offset, 10)}`;
+  return maskSecretRows(await db.query(sql, params));
+}
 
-  // Owner decision 1 Nov 2026 (C-14): a Zoho secret edited before secrets were masked may sit in an older row; never shown again.
-  const secretSetting = require('../helpers/secretSetting');
-  return (await db.query(sql, params)).map((r) => (r.entity_type === 'company_settings' && secretSetting.isSecret(r.field_name)
-    ? { ...r, old_value: secretSetting.forAudit(r.old_value), new_value: secretSetting.forAudit(r.new_value) } : r));
+/** D-466: how many entries match the same filters as search() — for "Page 2 of 14". */
+async function countMatching(opts = {}) {
+  const { where, params } = filters(opts);
+  const rows = await db.query(`SELECT COUNT(*) AS n FROM audit_log al LEFT JOIN users u ON u.id = al.user_id${where.length ? ' WHERE ' + where.join(' AND ') : ''}`, params);
+  return Number(rows[0].n);
 }
 
 /**
- * D-268: the dashboard's Recent Activity for staff without the audit-log
- * permission — only their own actions, plus actions on the orders in
- * orderIds (the orders they can open, by the Orders list's own visibility
- * rule). Another person's login, or anything they did outside those
- * orders, is never included.
+ * D-466 (owner 4 Dec 2026, replaces D-268's "plus actions on the orders they can open"): the dashboard's
+ * Recent Activity for everyone without the audit-log permission — only their own actions.
  */
-async function recentVisibleTo(userId, orderIds, limit = 15) {
-  const where = [`al.user_id = ${parseInt(userId, 10)}`];
-  const ids = (orderIds || []).map((id) => parseInt(id, 10)).filter((id) => Number.isInteger(id)).join(',');
-  if (ids !== '') {
-    where.push(`(al.entity_type IN ('orders', 'order_payment_status') AND al.entity_id IN (${ids}))`);
-    where.push(`(al.entity_type = 'documents' AND al.entity_id IN (SELECT id FROM documents WHERE order_id IN (${ids})))`);
-    where.push(`(al.entity_type = 'disputes' AND al.entity_id IN (SELECT id FROM disputes WHERE order_id IN (${ids})))`);
-    where.push(`(al.entity_type = 'amendments' AND al.entity_id IN (SELECT id FROM amendments WHERE order_id IN (${ids})))`);
-    where.push(`(al.entity_type = 'email_log' AND al.entity_id IN (SELECT id FROM email_log WHERE order_id IN (${ids})))`);
-    where.push(`(al.entity_type = 'order_supplier_po' AND al.entity_id IN (SELECT id FROM order_supplier_po WHERE order_id IN (${ids})))`);
-  }
-  const sql = `SELECT al.*, u.name AS user_name
-     FROM audit_log al LEFT JOIN users u ON u.id = al.user_id
-     WHERE ${where.join(' OR ')}
-     ORDER BY al.created_at DESC, al.id DESC LIMIT ${parseInt(limit, 10)}`;
-  const secretSetting = require('../helpers/secretSetting');
-  return (await db.query(sql, {})).map((r) => (r.entity_type === 'company_settings' && secretSetting.isSecret(r.field_name)
-    ? { ...r, old_value: secretSetting.forAudit(r.old_value), new_value: secretSetting.forAudit(r.new_value) } : r));
+async function recentOwn(userId, limit = 10) {
+  return search({ userId: parseInt(userId, 10), limit, offset: 0 });
 }
 
 async function distinctActionTypes() {
@@ -129,4 +141,4 @@ async function forOrder(orderId) {
   );
 }
 
-module.exports = { log, search, recentVisibleTo, distinctActionTypes, forOrder };
+module.exports = { log, search, countMatching, recentOwn, distinctActionTypes, forOrder };

@@ -71,8 +71,51 @@ final class AuditLogRepository
         ?string $dateTo = null,
         int $limit = 100,
         int $offset = 0,
-        ?array $userIds = null
+        ?array $userIds = null,
+        ?string $q = null
     ): array {
+        [$where, $params] = self::filters($entityType, $entityId, $userId, $actionType, $dateFrom, $dateTo, $userIds, $q);
+        $sql = 'SELECT al.*, u.name AS user_name
+                FROM audit_log al LEFT JOIN users u ON u.id = al.user_id';
+        if ($where) {
+            $sql .= ' WHERE ' . implode(' AND ', $where);
+        }
+        // D-268: id breaks ties within the same second, so "latest first" is stable.
+        $sql .= ' ORDER BY al.created_at DESC, al.id DESC LIMIT ' . (int) $limit . ' OFFSET ' . (int) $offset;
+
+        $stmt = Database::connection()->prepare($sql);
+        $stmt->execute($params);
+        return self::maskSecrets($stmt->fetchAll());
+    }
+
+    /** D-466: how many entries match the same filters as search() — for "Page 2 of 14". */
+    public static function countMatching(
+        ?string $entityType = null,
+        ?int $entityId = null,
+        ?int $userId = null,
+        ?string $actionType = null,
+        ?string $dateFrom = null,
+        ?string $dateTo = null,
+        ?array $userIds = null,
+        ?string $q = null
+    ): int {
+        [$where, $params] = self::filters($entityType, $entityId, $userId, $actionType, $dateFrom, $dateTo, $userIds, $q);
+        $sql = 'SELECT COUNT(*) FROM audit_log al LEFT JOIN users u ON u.id = al.user_id' . ($where ? ' WHERE ' . implode(' AND ', $where) : '');
+        $stmt = Database::connection()->prepare($sql);
+        $stmt->execute($params);
+        return (int) $stmt->fetchColumn();
+    }
+
+    /**
+     * The WHERE parts shared by search() and countMatching().
+     * D-466: $q is one search box — the person's name, the action (typed as words or as the code), an order
+     * reference or a client's name. It never searches the old / new values or the reason, so it cannot be
+     * used to find an amount someone may not see (D-229).
+     *
+     * @return array{0: list<string>, 1: array<string, mixed>}
+     */
+    private static function filters(?string $entityType, ?int $entityId, ?int $userId, ?string $actionType, ?string $dateFrom, ?string $dateTo, ?array $userIds, ?string $q): array
+    {
         $where = [];
         $params = [];
         // D-379: the Audit log at Own / Department — only these people's actions (an empty list matches nothing).
@@ -103,47 +146,29 @@ final class AuditLogRepository
             $where[] = 'DATE(al.created_at) <= :date_to';
             $params['date_to'] = $dateTo;
         }
-
-        $sql = 'SELECT al.*, u.name AS user_name
-                FROM audit_log al LEFT JOIN users u ON u.id = al.user_id';
-        if ($where) {
-            $sql .= ' WHERE ' . implode(' AND ', $where);
+        $q = trim((string) $q);
+        if ($q !== '') {
+            $like = '%' . addcslashes($q, '%_\\') . '%';
+            $where[] = "(u.name LIKE :q_name OR al.action_type LIKE :q_action
+                OR (al.entity_type = 'orders' AND al.entity_id IN (SELECT id FROM orders WHERE order_reference LIKE :q_order))
+                OR (al.entity_type = 'clients' AND al.entity_id IN (SELECT id FROM clients WHERE company_legal_name LIKE :q_client)))";
+            $params['q_name'] = $like;
+            $params['q_action'] = '%' . addcslashes(strtoupper((string) preg_replace('/\s+/', '_', $q)), '%\\') . '%';
+            $params['q_order'] = $like;
+            $params['q_client'] = $like;
         }
-        // D-268: id breaks ties within the same second, so "latest first" is stable.
-        $sql .= ' ORDER BY al.created_at DESC, al.id DESC LIMIT ' . (int) $limit . ' OFFSET ' . (int) $offset;
-
-        $stmt = Database::connection()->prepare($sql);
-        $stmt->execute($params);
-        return self::maskSecrets($stmt->fetchAll());
+        return [$where, $params];
     }
 
     /**
-     * D-268: the dashboard's Recent Activity for staff without the audit-log
-     * permission — only their own actions, plus actions on the orders in
-     * $orderIds (the orders they can open, by the Orders list's own
-     * visibility rule). Another person's login, or anything they did
-     * outside those orders, is never included.
+     * D-466 (owner 4 Dec 2026, replaces D-268's "plus actions on the orders they can open"): the dashboard's
+     * Recent Activity for everyone without the audit-log permission — only their own actions.
      *
-     * @param list<int> $orderIds
      * @return array<int, array<string,mixed>>
      */
-    public static function recentVisibleTo(int $userId, array $orderIds, int $limit = 15): array
+    public static function recentOwn(int $userId, int $limit = 10): array
     {
-        $where = ['al.user_id = ' . (int) $userId];
-        $ids = implode(',', array_map('intval', $orderIds));
-        if ($ids !== '') {
-            $where[] = "(al.entity_type IN ('orders', 'order_payment_status') AND al.entity_id IN ({$ids}))";
-            $where[] = "(al.entity_type = 'documents' AND al.entity_id IN (SELECT id FROM documents WHERE order_id IN ({$ids})))";
-            $where[] = "(al.entity_type = 'disputes' AND al.entity_id IN (SELECT id FROM disputes WHERE order_id IN ({$ids})))";
-            $where[] = "(al.entity_type = 'amendments' AND al.entity_id IN (SELECT id FROM amendments WHERE order_id IN ({$ids})))";
-            $where[] = "(al.entity_type = 'email_log' AND al.entity_id IN (SELECT id FROM email_log WHERE order_id IN ({$ids})))";
-            $where[] = "(al.entity_type = 'order_supplier_po' AND al.entity_id IN (SELECT id FROM order_supplier_po WHERE order_id IN ({$ids})))";
-        }
-        $sql = 'SELECT al.*, u.name AS user_name
-                FROM audit_log al LEFT JOIN users u ON u.id = al.user_id
-                WHERE ' . implode(' OR ', $where) . '
-                ORDER BY al.created_at DESC, al.id DESC LIMIT ' . (int) $limit;
-        return self::maskSecrets(Database::connection()->query($sql)->fetchAll());
+        return self::search(null, null, $userId, null, null, null, $limit, 0);
     }
 
     /** @return string[] distinct action_type values, for the filter dropdown */

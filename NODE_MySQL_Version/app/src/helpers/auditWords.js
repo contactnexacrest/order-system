@@ -18,6 +18,9 @@ const ACTIONS = {
   ASSOCIATE_LOGIN: 'Associate signed in to the portal',
 };
 
+/** Short forms written in capitals ("Amendment MD approved", "PI generated"). */
+const ABBREVIATIONS = ['md', 'ed', 'pi', 'qt', 'po', 'kyc', 'lc', 'ci', 'bl', 'cafin', 'gst', 'tds', 'fx', 'ecgc', 'csv', 'pdf', 'docx', 'cha', 'hs', 'ca', 'fy', 'sop', 'otp', 'id', 'fob', 'inr', 'usd', 'utr'];
+
 const ENTITIES = {
   users: 'User',
   user_department_memberships: 'Department membership',
@@ -34,7 +37,9 @@ function action(code) {
   const c = String(code || '').trim();
   if (c === '') return '—';
   if (ACTIONS[c]) return ACTIONS[c];
-  return ucfirst(c.toLowerCase().replace(/_/g, ' ').replace(/\b2fa\b/, 'with code'));
+  const words = c.toLowerCase().replace(/_/g, ' ').replace(/\b2fa\b/, 'with code')
+    .replace(new RegExp(`\\b(${ABBREVIATIONS.join('|')})\\b`, 'g'), (m) => m.toUpperCase());
+  return ucfirst(words.replace(/zoho/g, 'Zoho'));
 }
 
 function entity(table, id) {

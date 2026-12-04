@@ -1432,3 +1432,5 @@ details.report-details[open] > summary .report-name::before{transform:rotate(90d
 /* Audit 4 Dec 2026: search boxes (Associates, Agreements, Market countries) look like every other field and are wide enough for their hint. */
 input[type=search]{padding:0.55rem 0.75rem;border:1px solid var(--line);border-radius:10px;font-size:0.95rem;color:var(--ink);background:#fff;font-family:inherit;min-width:18rem;max-width:100%;}
 input[type=search]:focus{outline:none;border-color:var(--navy);box-shadow:0 0 0 3px var(--navy-soft);}
+/* D-466: a date-and-time cell stays on one line. */
+td.nowrap{white-space:nowrap;}

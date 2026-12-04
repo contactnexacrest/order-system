@@ -34,6 +34,7 @@ async function index(req, res) {
     overdueFreight: [],
     complianceWarnings: { lut: null, rcmc: null },
     recentActivity: [],
+    activityMore: null,
     searchTerm,
     searchResults: [],
   };
@@ -68,11 +69,15 @@ async function index(req, res) {
   }
 
   if (canViewReports) {
-    // D-268: the full app-wide feed only with the audit-log permission (Admin/MD); everyone else sees
-    // their own actions plus actions on the orders they can open (the Orders list's visibility rule).
-    const rows = permissions.view_audit_log
-      ? await auditLogRepository.search({ limit: 15, offset: 0 })
-      : await auditLogRepository.recentVisibleTo(user.id, await openableOrderIds(user.id, permissions), 15);
+    // D-466 (owner 4 Dec 2026, replaces D-268's wider feed): everyone sees only their own actions; the full
+    // app-wide feed only with the audit-log permission (Admin, MD, ED). 10 at first, "Show more" adds 10 (up to 100).
+    const shown = activityShown(req.query.activity);
+    data.activityAll = Boolean(permissions.view_audit_log);
+    let rows = data.activityAll
+      ? await auditLogRepository.search({ limit: shown + 1, offset: 0 })
+      : await auditLogRepository.recentOwn(user.id, shown + 1);
+    data.activityMore = rows.length > shown && shown < ACTIVITY_MAX ? shown + ACTIVITY_STEP : null;
+    rows = rows.slice(0, shown);
     data.recentActivity = await auditMoneyMask.maskAll(req.permissions, rows);
   }
 
@@ -86,11 +91,13 @@ async function index(req, res) {
   res.renderView('dashboard/index', data, 'layout/base');
 }
 
-/** D-268: the orders the signed-in user can open — the Orders list's rule (division, assignment, archived). */
-async function openableOrderIds(userId, permissions) {
-  const { sql, params } = require('../services/orderAccessService').visibilitySql(userId, permissions, 'o');
-  const rows = await require('../config/db').query(`SELECT o.id FROM orders o WHERE 1 = 1${sql}`, params);
-  return rows.map((r) => Number(r.id));
+const ACTIVITY_STEP = 10;
+const ACTIVITY_MAX = 100;
+
+/** D-466: how many Recent Activity entries to show — 10, 20 … 100 (anything else falls back to the nearest allowed). */
+function activityShown(asked) {
+  const n = parseInt(asked, 10) || 0;
+  return Math.min(Math.ceil(Math.max(n, ACTIVITY_STEP) / ACTIVITY_STEP) * ACTIVITY_STEP, ACTIVITY_MAX);
 }
 
-module.exports = { index };
+module.exports = { index, activityShown };

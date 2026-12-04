@@ -12,7 +12,7 @@ use App\Repositories\OrderRepository;
 /** Spec Section 14/17 — Audit Log viewer. Read-only; no delete anywhere. */
 final class AuditLogController
 {
-    private const PAGE_SIZE = 100;
+    private const PAGE_SIZE = 25; // D-466 (owner 4 Dec 2026): 25 per page with "Page X of Y" (was 100)
     private const CSV_HEADERS = ['When', 'User', 'Action', 'Entity', 'Field', 'Old', 'New', 'Reason'];
 
     /**
@@ -84,35 +84,51 @@ final class AuditLogController
         $actionType = trim((string) ($_GET['action_type'] ?? '')) ?: null;
         $dateFrom = trim((string) ($_GET['date_from'] ?? '')) ?: null;
         $dateTo = trim((string) ($_GET['date_to'] ?? '')) ?: null;
-        $page = max(1, (int) ($_GET['page'] ?? 1));
+        $q = mb_substr(trim((string) ($_GET['q'] ?? '')), 0, 100) ?: null; // D-466: one search box
+        // Owner decision D-379: Own = the viewer's own actions, Department = the actions of the people of their departments.
+        $scope = \App\Services\ReportAccess::peopleScope('audit_log');
+        $total = AuditLogRepository::countMatching($entityType, $entityId, $userId, $actionType, $dateFrom, $dateTo, $scope, $q);
+        $pages = max(1, (int) ceil($total / self::PAGE_SIZE));
+        $page = min($pages, max(1, (int) ($_GET['page'] ?? 1)));
 
-        $rows = AuditLogRepository::search(
-            $entityType,
-            $entityId,
-            $userId,
-            $actionType,
-            $dateFrom,
-            $dateTo,
-            self::PAGE_SIZE,
-            (self::PAGE_SIZE) * ($page - 1),
-            // Owner decision D-379: Own = the viewer's own actions, Department = the actions of the people of their departments.
-            \App\Services\ReportAccess::peopleScope('audit_log')
-        );
+        $rows = AuditLogRepository::search($entityType, $entityId, $userId, $actionType, $dateFrom, $dateTo,
+            self::PAGE_SIZE, self::PAGE_SIZE * ($page - 1), $scope, $q);
         $rows = \App\Services\AuditMoneyMask::maskAll($rows);
 
         View::render('audit_log/index', [
             'rows'        => $rows,
             'page'        => $page,
+            'pages'       => $pages,
+            'total'       => $total,
             'pageSize'    => self::PAGE_SIZE,
             'actionTypes' => AuditLogRepository::distinctActionTypes(),
+            'people'      => self::people($scope),
             'filters'     => [
-                'entity_type' => $entityType,
-                'entity_id'   => $entityId,
+                'q'           => $q,
                 'user_id'     => $userId,
                 'action_type' => $actionType,
                 'date_from'   => $dateFrom,
                 'date_to'     => $dateTo,
+                'entity_type' => $entityType,
+                'entity_id'   => $entityId,
             ],
         ], 'layout/base');
+    }
+
+    /**
+     * D-466: the "Person" picker — staff by name (not a user number). At Own / Department level only the
+     * people whose actions the viewer may see.
+     *
+     * @param list<int>|null $scope
+     * @return list<array{id:int,name:string}>
+     */
+    public static function people(?array $scope): array
+    {
+        if ($scope === []) {
+            return [];
+        }
+        $sql = 'SELECT id, name FROM users' . ($scope !== null ? ' WHERE id IN (' . implode(',', array_map('intval', $scope)) . ')' : '') . ' ORDER BY name';
+        return array_map(static fn (array $r): array => ['id' => (int) $r['id'], 'name' => (string) $r['name']],
+            \App\Config\Database::connection()->query($sql)->fetchAll());
     }
 }
