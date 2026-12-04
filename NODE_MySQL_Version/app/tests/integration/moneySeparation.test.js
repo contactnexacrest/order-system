@@ -78,6 +78,20 @@ describe('Money separation (D-214 phase 2)', () => {
     }
   });
 
+  it('classifies every document type and closes an unknown one (D-496)', async () => {
+    // D-496 (owner 4 Dec 2026, "must be future proof"): a new document type must be put in a money group (or the no-money
+    // list) — until then only people who see every kind of money see it.
+    const codes = (await require('../../src/config/db').query('SELECT code FROM document_types')).map((r) => String(r.code));
+    expect(codes.length).toBeGreaterThan(0);
+    expect(codes.filter((c) => !moneyVisibility.isClassified(c))).toEqual([]);
+    const sales = { view_selling_prices: true, view_buyer_payments: true };
+    const md = { view_selling_prices: true, view_buyer_payments: true, view_purchase_prices: true, view_logistics_costs: true, view_buyer_invoices: true };
+    expect(moneyVisibility.canSeeDocument(sales, 'NEWTYPE')).toBe(false);
+    expect(moneyVisibility.canSeeDocument(sales, 'PL')).toBe(true);
+    expect(moneyVisibility.canSeeDocument(sales, 'CI')).toBe(false);
+    expect(moneyVisibility.canSeeDocument(md, 'NEWTYPE')).toBe(true);
+  });
+
   it('gives every document its money class', () => {
     for (const code of ['QT', 'PI', 'OC', 'AMD', 'BUYERPO', 'COOPREP']) {
       expect([code, moneyVisibility.documentClass(code)]).toEqual([code, moneyVisibility.SELLING]);

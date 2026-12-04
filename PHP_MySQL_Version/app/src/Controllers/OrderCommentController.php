@@ -54,6 +54,16 @@ final class OrderCommentController
     {
         $orderId = (int) $params['id'];
         $fileId = (int) $params['fileId'];
+        // D-496: only someone who may open this order gets its comment attachments (as the order page and file downloads).
+        $order = \App\Repositories\OrderRepository::find($orderId);
+        $actor = \App\Services\AuthService::currentUser();
+        $denied = $order === null || $actor === null ? 'Order not found.'
+            : \App\Services\OrderAccessService::denialReason($order, (int) $actor['id'], $actor['role_id'] !== null ? (int) $actor['role_id'] : null);
+        if ($denied !== null) {
+            http_response_code($order === null ? 404 : 403);
+            echo $denied;
+            return;
+        }
         $file = OrderCommentRepository::findAttachmentForOrder($fileId, $orderId);
         if (!$file || !is_file($file['server_path'])) {
             http_response_code(404);

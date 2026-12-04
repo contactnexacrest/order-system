@@ -57,10 +57,37 @@ final class MoneyVisibility
     }
 
     /** Whether the signed-in person may see the money a document type carries. */
+    /**
+     * D-496 (owner 4 Dec 2026, "must be future proof"): document types that carry no money — anyone who may open the
+     * order sees them. CAFIN has its own rule (view_cafin). Any other type not in DOCUMENT_CLASSES is CLOSED: only people
+     * who see every kind of money (Finance, MD / ED, Admin) see it until it is classified (MoneySeparationTest checks that
+     * every document type is listed).
+     */
+    public const NO_MONEY_DOCUMENTS = ['PL', 'ANNEXA', 'BLE', 'CHECKLIST', 'CHECKLIST_3_PACKING', 'CHECKLIST_4_SHIPPING',
+        'SOP_A_SALES', 'SOP_B_SALES', 'STAGEGATE', 'WALLREF'];
+    public const OWN_RULE_DOCUMENTS = ['CAFIN'];
+
+    /** D-496: whether a document type is classified (money class, no money, or its own rule). */
+    public static function isClassified(string $typeCode): bool
+    {
+        return isset(self::DOCUMENT_CLASSES[$typeCode]) || in_array($typeCode, self::NO_MONEY_DOCUMENTS, true) || in_array($typeCode, self::OWN_RULE_DOCUMENTS, true);
+    }
+
     public static function canSeeDocument(?string $typeCode): bool
     {
         $class = self::documentClass($typeCode);
-        return $class === null || self::can($class);
+        if ($class !== null) {
+            return self::can($class);
+        }
+        if ($typeCode === null || $typeCode === '' || self::isClassified($typeCode)) {
+            return true;
+        }
+        foreach (array_keys(self::PERMISSIONS) as $c) { // D-496: an unclassified type is closed by default
+            if (!self::can($c)) {
+                return false;
+            }
+        }
+        return true;
     }
 
     /** Order costs and expense receipts: Finance and management only. */
