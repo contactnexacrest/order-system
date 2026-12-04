@@ -87,7 +87,7 @@ const SUBJECTS = {
   clawback: 'commission adjustment', bank_changed: 'your bank details changed', bank_rejected: 'your new bank details were not accepted', link_changed: 'a client link changed',
   lock_ending: 'your client registration ends soon', registration_lapsed: 'a client is no longer linked to you', agreement_ending: 'agreement ending soon', portal_invite: 'your portal login link',
   document_accepted: 'your document was accepted', document_rejected: 'please upload a document again', code_changed: 'your personal code changed', price_ready: 'your price is ready',
-  agreement_to_sign: 'your agreement is ready to sign', status_changed: 'your account status changed',
+  agreement_to_sign: 'your agreement is ready to sign', agreement_signed_both: 'your agreement is signed by both parties', status_changed: 'your account status changed',
 };
 
 /** A notice in the associate's portal and, where useful, an e-mail. */

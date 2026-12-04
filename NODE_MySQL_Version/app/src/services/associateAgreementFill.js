@@ -316,9 +316,11 @@ async function build(a, kind, signature, input = {}) {
 
 /** Records the generated copy (and so the number in the series). */
 /** fileId — D-459: the copy kept when it is sent to his portal for signing (sent_to_portal_at = now). */
-async function record(a, kind, signature, format, number, effectiveOn, userId, fileId = null) {
+/** fileId: the kept copy (D-475: every generated copy is kept); sent: true = shown in his portal now, null = the D-459 rule (sent when a file is kept). */
+async function record(a, kind, signature, format, number, effectiveOn, userId, fileId = null, sent = null) {
+  const shown = sent === null ? fileId !== null : !!sent;
   await db.execute(`INSERT INTO associate_agreement_documents (associate_id, kind, option_no, signature, file_format, agreement_no, effective_on, generated_by, file_id, sent_to_portal_at)
-                    VALUES (:a, :k, :o, :s, :f, :n, :e, :u, :fid, ${fileId !== null ? 'NOW()' : 'NULL'})`, { a: Number(a.id), k: kind, o: optionOf(a), s: signature, f: format, n: number, e: effectiveOn, u: userId, fid: fileId });
+                    VALUES (:a, :k, :o, :s, :f, :n, :e, :u, :fid, ${shown ? 'NOW()' : 'NULL'})`, { a: Number(a.id), k: kind, o: optionOf(a), s: signature, f: format, n: number, e: effectiveOn, u: userId, fid: fileId });
 }
 
 /** The footer line of the PDF (the Word file has it in its own footer). */

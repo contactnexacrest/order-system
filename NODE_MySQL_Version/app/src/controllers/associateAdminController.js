@@ -441,6 +441,7 @@ async function show(req, res) {
     data.canAgreementImages = await isMdOrEd(req);
   }
   // D-468: the next step, the five key facts, "Waiting for you" and the tab counts (staff with the full page).
+  data.agreementCopies = data.documents ? await require('../services/associateAgreementCopies').forStaff(a, data.documents) : null; // D-475
   data.sv = data.documents && data.kyc ? await require('../services/associateStaffView').summary(a, data.kyc, data.documents, data.banks || [], data.usableBank || null, data.clients || [], data.orders || [], data.messages || []) : null;
   res.renderView('associates/show', data, 'layout/base');
 }
@@ -620,11 +621,7 @@ async function generateAgreement(req, res) {
   const format = String(body.format || '');
   if (!fill.KINDS[kind] || !fill.SIGNATURES[signature] || !fill.FORMATS[format]) return back("Choose the document, NexaCrest's signature and the file.");
   if (signature === 'images' && !(await isMdOrEd(req))) return back('Only the MD or the ED can print the seal and signature images. Choose wet ink.');
-  const toPortal = String(body.deliver || 'download') === 'portal'; // D-459: send it to his portal for signing
-  if (toPortal) {
-    const kycWait = await associateKyc.missing(a);
-    if (kycWait.length) return back(`Send it to his portal once his KYC is complete — still needed: ${kycWait.join(', ')}. (You can still download a copy.)`);
-  }
+  const keepOnly = String(body.deliver || 'download') === 'keep'; // D-475: every copy is kept on his page; "Make available to him" is a separate step
   const input = { agreement_no: String(body.agreement_no || '').trim(), agreement_dated: String(body.agreement_dated || '').trim(),
     effective_on: String(body.effective_on || '').trim(), place: String(body.place || '').trim() };
   const { todayIst } = require('../helpers/dbDateTime');
@@ -643,30 +640,80 @@ async function generateAgreement(req, res) {
   if (format === 'pdf') {
     buf = await require('../services/pdfRenderService').renderPdfFromHtml(await require('../services/associateAgreementPdf').htmlFromDocx(buf), fill.pdfReference(kind, r.number));
   }
-  if (toPortal) { // D-459: kept and sent to his portal; he downloads it, signs it and uploads the signed copy
-    const fs = require('fs');
-    const dir = `${require('../config/env').storageBasePath().replace(/\/+$/, '')}/associates/agreements`;
-    fs.mkdirSync(dir, { recursive: true });
-    const uuid = `${require('crypto').randomBytes(16).toString('hex')}.${format}`;
-    fs.writeFileSync(`${dir}/${uuid}`, buf);
-    const mime = format === 'pdf' ? 'application/pdf' : 'application/vnd.openxmlformats-officedocument.wordprocessingml.document';
-    const fileId = await require('../repositories/fileStoreRepository').insertGenerated(null, null, null, `${dir}/${uuid}`, uuid, `${title}.${format}`, buf.length, mime, req.user.id, true);
-    await fill.record(a, kind, signature, format, r.number, r.effective_on, req.user.id, fileId);
-    await auditLogRepository.log(req.user.id, 'ASSOCIATE_AGREEMENT_GENERATED', 'associates', Number(a.id), null, null,
-      `${r.number} — ${kind === 'addendum' ? 'Addendum' : 'Agreement'}, Option ${fill.optionOf(a)}, ${signature === 'wet' ? 'wet ink' : 'seal and signature images'}, ${format.toUpperCase()}, sent to his portal`);
-    await associateService.notify(a, 'agreement_to_sign', `Your agreement ${r.number} is ready. Download it in your portal (My profile → My agreement), sign it and upload the signed copy there. Your account becomes active once NexaCrest has accepted it.`, null, null, null, req.user.id);
-    flash.set(req, 'success', `Agreement ${r.number} sent to his portal — he signs it and uploads the signed copy; accept it under KYC and documents.`);
-    res.redirect(`/associates/${Number(a.id)}#generate-agreement`);
-    return;
-  }
-  await fill.record(a, kind, signature, format, r.number, r.effective_on, req.user.id);
+  // D-475 (owner 4 Dec 2026): every generated copy is kept on his page (staff only) until "Make available to him".
+  const fsm = require('fs');
+  const dir = `${require('../config/env').storageBasePath().replace(/\/+$/, '')}/associates/agreements`;
+  fsm.mkdirSync(dir, { recursive: true });
+  const uuid = `${require('crypto').randomBytes(16).toString('hex')}.${format}`;
+  fsm.writeFileSync(`${dir}/${uuid}`, buf);
+  const mime = format === 'pdf' ? 'application/pdf' : 'application/vnd.openxmlformats-officedocument.wordprocessingml.document';
+  const fileId = await require('../repositories/fileStoreRepository').insertGenerated(null, null, null, `${dir}/${uuid}`, uuid, `${title}.${format}`, buf.length, mime, req.user.id, true);
+  await fill.record(a, kind, signature, format, r.number, r.effective_on, req.user.id, fileId, false);
   await auditLogRepository.log(req.user.id, 'ASSOCIATE_AGREEMENT_GENERATED', 'associates', Number(a.id), null, null,
     `${r.number} — ${kind === 'addendum' ? 'Addendum' : 'Agreement'}, Option ${fill.optionOf(a)}, ${signature === 'wet' ? 'wet ink' : 'seal and signature images'}, ${format.toUpperCase()}`);
+  if (keepOnly) {
+    flash.set(req, 'success', `Agreement ${r.number} made and kept on his page (not shown to him). Press "Make available to him" on it when he should sign it.`);
+    res.redirect(`/associates/${Number(a.id)}#agreement-copies`);
+    return;
+  }
   const name = `${title}.${format}`.replace(/[\x00-\x1F\x7F"/\\]/g, '-');
-  res.setHeader('Content-Type', format === 'pdf' ? 'application/pdf' : 'application/vnd.openxmlformats-officedocument.wordprocessingml.document');
+  res.setHeader('Content-Type', mime);
   res.setHeader('Content-Disposition', `attachment; filename="${name}"`);
   res.setHeader('Cache-Control', 'private, no-store');
   res.send(buf);
+}
+
+async function agreementDocument(associateId, docId) {
+  return (await db.queryOne('SELECT * FROM associate_agreement_documents WHERE id = :id AND associate_id = :a', { id: Number(docId) || 0, a: Number(associateId) })) || null;
+}
+
+/** D-475: the generated copy NexaCrest chose is shown in his portal to sign; he is e-mailed (portal notice + e-mail). */
+async function makeAgreementAvailable(req, res) {
+  const a = await found(req, res);
+  if (!a) return;
+  const back = (type, msg) => { flash.set(req, type, msg); res.redirect(`/associates/${Number(a.id)}#agreement-copies`); };
+  const doc = await agreementDocument(a.id, req.params.docId);
+  let error = null;
+  if (!doc || !doc.file_id) error = 'That copy was not kept, so it cannot be made available — generate it again.';
+  else if (doc.sent_to_portal_at) error = 'That copy is already available to him.';
+  else if (!(await associateKyc.complete(a))) error = 'Only once his KYC is complete (D-459).';
+  else if (['pending', 'accepted'].includes((await associateKyc.agreementStatus(a)).status)) error = 'He has already signed an agreement — upload the copy signed by both, or send his copy back first.';
+  if (error) return back('error', error);
+  await db.execute('UPDATE associate_agreement_documents SET sent_to_portal_at = NOW() WHERE id = :id', { id: Number(doc.id) });
+  await auditLogRepository.log(req.user.id, 'ASSOCIATE_AGREEMENT_MADE_AVAILABLE', 'associates', Number(a.id), null, null, String(doc.agreement_no));
+  await associateService.notify(a, 'agreement_to_sign', `Your agreement ${doc.agreement_no} is ready. Log in to your portal (My profile → Agreement), download it, sign every page and upload the signed copy there. Your account becomes active once NexaCrest has signed it too.`, null, null, null, req.user.id);
+  return back('success', `Agreement ${doc.agreement_no} is now in his portal to sign — he was told by e-mail and a portal notice.`);
+}
+
+/** D-475: staff download any kept generated copy. */
+async function downloadAgreementDocument(req, res) {
+  const a = await found(req, res);
+  if (!a) return;
+  const doc = await agreementDocument(a.id, req.params.docId);
+  const file = doc && doc.file_id ? await fileStoreRepository.find(Number(doc.file_id)) : null;
+  if (!file) {
+    res.status(404).send('That copy was not kept.');
+    return;
+  }
+  await auditLogRepository.log(req.user.id, 'ASSOCIATE_AGREEMENT_DOWNLOADED', 'associates', Number(a.id), null, null, file.original_filename);
+  sendFile(res, file.server_path, file.original_filename, file.mime_type || 'application/pdf');
+}
+
+/** D-475: NexaCrest uploads the copy signed by both — that accepts his signed copy and (D-459) makes him Active. */
+async function uploadAgreementSignedByBoth(req, res) {
+  const a = await found(req, res);
+  if (!a) return;
+  const back = (type, msg) => { flash.set(req, type, msg); res.redirect(`/associates/${Number(a.id)}#agreement-copies`); };
+  if ((await associateKyc.agreementStatus(a)).status !== 'pending') return back('error', "He has not uploaded a signed agreement waiting for NexaCrest's signature.");
+  let fileId;
+  try {
+    fileId = await fileUploadService.handleUpload(req, 'document', 'associate_agreement', 'associates/agreements', null, null, req.user.id, null, a.name, 'Associate agreement signed by both parties');
+  } catch (e) {
+    return back('error', e.message);
+  }
+  const error = await associateKyc.countersign(a, fileId, req.user.id);
+  const now = await associateRepository.find(Number(a.id));
+  return back(error ? 'error' : 'success', error || `Copy signed by both uploaded — he can download it in his portal.${now && now.status === 'active' && a.status !== 'active' ? ' He is now Active.' : ''}`);
 }
 
 // ------------------------------------------------------------ client links (guarantee 3)
@@ -1739,6 +1786,7 @@ async function saveClientRates(req, res) {
 module.exports = { correctDocumentReference,
   saveRateCardSettings, saveNextAgreement, saveClientRates, // D-450 / D-454
   generateAgreement, isMdOrEd, // D-445 / D-451
+  makeAgreementAvailable, downloadAgreementDocument, uploadAgreementSignedByBoth, // D-475
   abroadCurrencyCodes,
   reviewDocument,
   recordVideoKyc,

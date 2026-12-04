@@ -52,7 +52,7 @@ final class AssociateStaffPageD468Test extends DbTestCase
     public function testShortLabels(): void
     {
         self::assertSame('ID proof', AssociateStaffView::shortLabel('ID proof (Aadhaar card, passport or other ID document)'));
-        self::assertSame(['check it', 'send it to his portal'], AssociateStaffView::STAFF_ACTIONS);
+        self::assertSame(['check it', 'make it available', 'sign it for NexaCrest'], AssociateStaffView::STAFF_ACTIONS); // D-475
     }
 
     public function testTheStaffPageHasTheNextStepFactsWaitingAndTabs(): void

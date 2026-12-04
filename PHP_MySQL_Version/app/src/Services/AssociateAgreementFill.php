@@ -385,11 +385,15 @@ final class AssociateAgreementFill
     }
 
     /** Records the generated copy (and so the number in the series). */
-    /** @param ?int $fileId D-459: the copy kept when it is sent to his portal for signing (sent_to_portal_at = now). */
-    public static function record(array $a, string $kind, string $signature, string $format, string $number, string $effectiveOn, int $userId, ?int $fileId = null): void
+    /**
+     * @param ?int $fileId the kept copy (D-475: every generated copy is kept on his page)
+     * @param ?bool $sent true = shown in his portal now (sent_to_portal_at = now); null = the D-459 rule (sent when a file is kept)
+     */
+    public static function record(array $a, string $kind, string $signature, string $format, string $number, string $effectiveOn, int $userId, ?int $fileId = null, ?bool $sent = null): void
     {
+        $sent ??= $fileId !== null;
         Database::connection()->prepare('INSERT INTO associate_agreement_documents (associate_id, kind, option_no, signature, file_format, agreement_no, effective_on, generated_by, file_id, sent_to_portal_at)
-            VALUES (:a, :k, :o, :s, :f, :n, :e, :u, :fid, ' . ($fileId !== null ? 'NOW()' : 'NULL') . ')')->execute(['a' => (int) $a['id'], 'k' => $kind, 'o' => self::optionOf($a), 's' => $signature, 'f' => $format,
+            VALUES (:a, :k, :o, :s, :f, :n, :e, :u, :fid, ' . ($sent ? 'NOW()' : 'NULL') . ')')->execute(['a' => (int) $a['id'], 'k' => $kind, 'o' => self::optionOf($a), 's' => $signature, 'f' => $format,
             'n' => $number, 'e' => $effectiveOn, 'u' => $userId, 'fid' => $fileId]);
     }
 

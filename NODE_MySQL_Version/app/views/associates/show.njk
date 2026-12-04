@@ -37,7 +37,7 @@
     <div class="tabs-nav" role="tablist">
       {% if canManage %}<button type="button" class="tab-btn" data-tab-target="tab-overview" aria-selected="true">Overview</button>{% endif %}
       {% if full %}<button type="button" class="tab-btn" data-tab-target="tab-kyc" aria-selected="false">KYC &amp; documents{% if sv and sv.counts.kyc > 0 %} <span class="portal-count">{{ sv.counts.kyc }}</span>{% endif %}</button>{% endif %}
-      <button type="button" class="tab-btn" data-tab-target="tab-commission" aria-selected="false">Commission &amp; agreement</button>
+      <button type="button" class="tab-btn" data-tab-target="tab-commission" aria-selected="false">Commission &amp; agreement{% if sv and sv.counts.commission > 0 %} <span class="portal-count">1</span>{% endif %}</button>
       <button type="button" class="tab-btn" data-tab-target="tab-clients" aria-selected="false">Clients &amp; links</button>
       {% if full and canManage %}<button type="button" class="tab-btn" data-tab-target="tab-orders" aria-selected="false">Orders &amp; payouts</button>{% endif %}
       {% if full %}<button type="button" class="tab-btn" data-tab-target="tab-bank" aria-selected="false">Bank{% if sv and sv.counts.bank > 0 %} <span class="portal-count">{{ sv.counts.bank }}</span>{% endif %}</button>{% endif %}
@@ -113,9 +113,9 @@
       {% endfor %}
     </table></div>
     {% set __kycOk = true %}{% for i in kyc %}{% if i.status != 'accepted' %}{% set __kycOk = false %}{% endif %}{% endfor %}
-    <p class="{{ 'muted' if __kycOk else 'review-banner bad' }} small">{{ 'KYC complete — set his commission and send him the agreement to sign (Generate agreement, "Send to his portal").' if __kycOk else 'KYC not complete — the agreement can be sent to his portal, and commission paid, only once every item is accepted.' }}</p>
+    <p class="{{ 'muted' if __kycOk else 'review-banner bad' }} small">{{ 'KYC complete — set his commission, generate the agreement and press "Make available to him" (Commission & agreement).' if __kycOk else 'KYC not complete — the agreement can be sent to his portal, and commission paid, only once every item is accepted.' }}</p>
     {# D-459: the signed agreement comes after KYC #}
-    {% set __agLabels = {'accepted': 'Accepted', 'pending': 'Signed copy uploaded — check it in the list below (Accept / Reject)', 'rejected': 'Signed copy rejected — waiting for a new one', 'not_sent': 'Not sent yet'} %}
+    {% set __agLabels = {'accepted': 'Signed by both parties', 'pending': 'Signed by him — sign it for NexaCrest and upload the copy signed by both (Commission & agreement)', 'rejected': 'Signed copy rejected — waiting for a new one', 'not_sent': 'Not sent yet'} %}
     <p class="small" data-agreement-status><b>Signed agreement:</b> {% if agreementState.status == 'to_sign' %}Sent to his portal ({{ agreementState.sent.agreement_no }}, {{ agreementState.sent.sent_to_portal_at | shortDate }}) — waiting for his signed copy{% else %}{{ __agLabels[agreementState.status] }}{% endif %}.
       {% if a.status == 'invited' %}<br>{% if activeWait.length == 0 %}Everything is in — he becomes Active.{% else %}He becomes Active by himself once these are done: {{ activeWait | join(', ') }}.{% endif %}{% endif %}</p>
     {% if addressGrace %}<p class="small" data-address-grace>{{ addressGrace }}</p>{% endif %}{# D-290: 60 days for an associate accepted before 11 Nov 2026 #}
@@ -148,7 +148,8 @@
           {% if canManage %}<td>
             <form method="post" action="/associates/{{ id }}/documents/{{ d.id }}/review" class="inline-form">
               <input type="hidden" name="_csrf" value="{{ csrfToken }}">
-              <select name="decision" required aria-label="Accept or reject"><option value="">Choose…</option><option value="accept">Accept</option><option value="reject">Reject</option></select>
+              {% if d.kind == 'agreement' %}<a class="small" href="#agreement-copies">Sign it and upload the copy signed by both</a> · {% endif %}{# D-475: accepted only by uploading the copy signed by both #}
+              <select name="decision" required aria-label="Accept or reject"><option value="">Choose…</option>{% if d.kind != 'agreement' %}<option value="accept">Accept</option>{% endif %}<option value="reject">{{ 'Send back to him' if d.kind == 'agreement' else 'Reject' }}</option></select>
               <input type="text" name="reason" maxlength="300" placeholder="Reason (needed to reject)" aria-label="Reason" data-required-when="decision=reject" data-required-when-message="Say why it is rejected (at least 10 characters) — the associate sees it." minlength="10">
               <button type="submit" class="btn-sm btn-secondary">Save</button>
             </form></td>{% endif %}</tr>
@@ -166,6 +167,7 @@
   </div>
   {% endif %}
   <div class="tab-panel" id="tab-commission" data-page-tab-panel>
+  {% if canManage and agreementCopies %}{% include "associates/_agreement_copies.njk" %}{% endif %}{# D-475 #}
   {% include "associates/_commission_rule.njk" %}{# D-291 / D-292 #}
   {% if canPricing and canManage and agreementPreview %}{% include "associates/_generate_agreement.njk" %}{% endif %}{# D-451 #}
   </div>

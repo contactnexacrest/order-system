@@ -76,7 +76,7 @@ describe('D-459 KYC → agreement to sign → Active', () => {
   }
 
   const generate = (agent, id, csrf) => agent.post(`/associates/${id}/agreement-generate`).type('form')
-    .send({ _csrf: csrf, kind: 'agreement', signature: 'wet', format: 'docx', deliver: 'portal', effective_on: todayIst(), place: 'Bengaluru, Karnataka, India' });
+    .send({ _csrf: csrf, kind: 'agreement', signature: 'wet', format: 'docx', deliver: 'keep', effective_on: todayIst(), place: 'Bengaluru, Karnataka, India' });
 
   test('the whole flow from KYC to Active', async () => {
     let a = await invited();
@@ -85,10 +85,10 @@ describe('D-459 KYC → agreement to sign → Active', () => {
 
     const s = await staff();
     let page = (await s.get(`/associates/${id}`)).text;
-    expect(page).toContain('value="portal" disabled data-deliver-portal');
+    // D-475: Generate keeps the copy on his page; "Make available to him" is a separate step, only once KYC is complete.
+    expect(page).toContain('data-agreement-copies');
+    expect(page).not.toContain('value="portal"');
     expect(page).toContain('Signed agreement:</b> Not sent yet');
-    await generate(s, id, csrfOf(page));
-    expect(await associateKyc.agreementSent(id)).toBeNull(); // refused while KYC is open
 
     await completeAssociateKyc(id);
     await db.execute("DELETE FROM associate_documents WHERE associate_id = :a AND kind = 'agreement'", { a: id });
@@ -102,34 +102,72 @@ describe('D-459 KYC → agreement to sign → Active', () => {
     await s.post(`/associates/${id}/status`).type('form').send({ _csrf: csrfOf(page), status: 'active', reason: 'Trying to activate before the agreement' });
     expect((await associateRepository.find(id)).status).toBe('invited');
 
+    // Generate keeps it on his page only; "Make available" is refused while any KYC item is open again.
     page = (await s.get(`/associates/${id}`)).text;
     expect((await generate(s, id, csrfOf(page))).status).toBe(302);
-    const sent = await associateKyc.agreementSent(id);
-    expect(sent).not.toBeNull();
+    expect(await associateKyc.agreementSent(id)).toBeNull(); // kept, not shown to him
+    const docId = Number((await db.queryOne('SELECT id FROM associate_agreement_documents WHERE associate_id = :a ORDER BY id DESC LIMIT 1', { a: id })).id);
+    await db.execute("UPDATE associate_documents SET status = 'received' WHERE associate_id = :a AND kind = 'address'", { a: id });
+    page = (await s.get(`/associates/${id}`)).text;
+    await s.post(`/associates/${id}/agreement-documents/${docId}/make-available`).type('form').send({ _csrf: csrfOf(page) });
+    expect(await associateKyc.agreementSent(id)).toBeNull();
+    await db.execute("UPDATE associate_documents SET status = 'accepted' WHERE associate_id = :a AND kind = 'address'", { a: id });
+
+    // Made available to him (portal notice + e-mail); the copy signed by both cannot be uploaded before he signs.
+    page = (await s.get(`/associates/${id}`)).text;
+    expect((await s.post(`/associates/${id}/agreement-documents/${docId}/make-available`).type('form').send({ _csrf: csrfOf(page) })).status).toBe(302);
+    expect(await associateKyc.agreementSent(id)).not.toBeNull();
     expect((await associateKyc.agreementStatus(a)).status).toBe('to_sign');
-    expect((await db.queryOne("SELECT new_value FROM audit_log WHERE action_type = 'ASSOCIATE_AGREEMENT_GENERATED' AND entity_id = :a ORDER BY id DESC LIMIT 1", { a: id })).new_value).toMatch(/sent to his portal$/);
+    expect((await db.queryOne("SELECT action_type FROM audit_log WHERE entity_id = :a AND action_type LIKE 'ASSOCIATE_AGREEMENT_%' ORDER BY id DESC LIMIT 1", { a: id })).action_type).toBe('ASSOCIATE_AGREEMENT_MADE_AVAILABLE');
+    expect((await db.queryOne("SELECT message FROM associate_events WHERE associate_id = :a AND event = 'agreement_to_sign' ORDER BY id DESC LIMIT 1", { a: id })).message).toContain('sign every page');
 
     const p = await portal(a);
-    const profile = (await p.get('/associate/profile')).text;
+    let profile = (await p.get('/associate/profile')).text;
     expect(profile).toContain('data-my-agreement');
     expect(profile).toContain('Ready to sign — download it, sign it and upload the signed copy');
+    expect(profile).toContain('Sign every page, and sign the signature box at the end with the date and place.');
     expect(profile).toContain('href="/associate/agreement/to-sign"');
     const dl = await p.get('/associate/agreement/to-sign').buffer(true).parse((r, cb) => { const c = []; r.on('data', (d) => c.push(d)); r.on('end', () => cb(null, Buffer.concat(c))); });
     expect(dl.status).toBe(200);
     expect(dl.body.slice(0, 2).toString()).toBe('PK'); // the Word file
     expect((await p.get('/associate/clients')).text).toContain('data-code-not-active');
 
+    // He uploads the signed copy: the unsigned copy is no longer shown; "Accept" alone does not finish it.
     const f = (await db.execute("INSERT INTO file_store (file_origin, server_path, uuid_filename, original_filename, file_size_bytes, mime_type) VALUES ('RECEIVED', '/tmp/none.pdf', :u, 'signed.pdf', 10, 'application/pdf')",
       { u: `sg-${crypto.randomBytes(4).toString('hex')}.pdf` })).insertId;
     const doc = Number(await associateDocumentRepository.add(id, 'agreement', f, null, null, true, null));
     expect((await associateKyc.agreementStatus(await associateRepository.find(id))).status).toBe('pending');
-    expect(await associateKyc.review(await associateRepository.find(id), doc, 'accept', '', md)).toBeNull();
+    profile = (await p.get('/associate/profile')).text;
+    expect(profile).toContain('data-agreement-waiting');
+    expect(profile).not.toContain('href="/associate/agreement/to-sign"');
+    expect((await p.get('/associate/agreement/to-sign')).text).toContain('No agreement has been sent to you yet.');
+    expect(await associateKyc.review(await associateRepository.find(id), doc, 'accept', '', md)).toMatch(/^To accept his signed agreement, sign it for NexaCrest/);
+    expect((await associateRepository.find(id)).status).toBe('invited');
+    page = (await s.get(`/associates/${id}`)).text;
+    expect(page).toContain('data-agreement-waiting');
+    expect(page).toContain('data-agreement-final-form');
+
+    // NexaCrest uploads the copy signed by both (real upload): he becomes Active by himself and sees only that copy.
+    const up = await s.post(`/associates/${id}/agreement-signed-by-both`).field('_csrf', csrfOf(page)).attach('document', Buffer.from('%PDF-1.4 signed by both'), { filename: 'signed-by-both.pdf', contentType: 'application/pdf' });
+    expect(up.status).toBe(302);
     const after = await associateRepository.find(id);
     expect(after.status).toBe('active');
+    expect((await associateKyc.agreementStatus(after)).status).toBe('accepted');
     expect(await associateKyc.missingForPayout(after)).toEqual([]);
     expect((await db.queryOne("SELECT new_value FROM audit_log WHERE action_type = 'ASSOCIATE_STATUS_CHANGED' AND entity_id = :a ORDER BY id DESC LIMIT 1", { a: id })).new_value).toBe('active');
+    expect(Number((await db.queryOne("SELECT COUNT(*) AS n FROM audit_log WHERE action_type = 'ASSOCIATE_AGREEMENT_COUNTERSIGNED' AND entity_id = :a", { a: id })).n)).toBe(1);
+    expect((await db.queryOne("SELECT message FROM associate_events WHERE associate_id = :a AND event = 'agreement_signed_both' ORDER BY id DESC LIMIT 1", { a: id })).message).toContain('signed by both parties');
     expect((await db.queryOne("SELECT message FROM associate_events WHERE associate_id = :a AND event = 'status_changed' ORDER BY id DESC LIMIT 1", { a: id })).message).toContain('your account is now active');
+    profile = (await p.get('/associate/profile')).text;
+    expect(profile).toContain('data-agreement-final');
+    expect(profile).toContain('Download my agreement (signed by both)');
     expect((await p.get('/associate/clients')).text).not.toContain('data-code-not-active');
+
+    // Staff still see every copy, the final one marked ACTIVE.
+    page = (await s.get(`/associates/${id}`)).text;
+    expect(page).toContain('Signed by both parties</td>');
+    expect(page).toContain('<span class="active-tag">ACTIVE</span> Final copy');
+    expect(page).toContain('Replaced by his signed copy');
   });
 
   test('the portal says what he must add for his agreement', async () => {

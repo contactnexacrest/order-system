@@ -823,11 +823,7 @@ final class AssociateAdminController
         $kind = (string) ($_POST['kind'] ?? '');
         $signature = (string) ($_POST['signature'] ?? '');
         $format = (string) ($_POST['format'] ?? '');
-        $toPortal = ($_POST['deliver'] ?? 'download') === 'portal'; // D-459: send it to his portal for signing
-        if ($toPortal && ($__kycWait = \App\Services\AssociateKyc::missing($a)) !== []) {
-            $back('Send it to his portal once his KYC is complete — still needed: ' . implode(', ', $__kycWait) . '. (You can still download a copy.)');
-            return;
-        }
+        $keepOnly = ($_POST['deliver'] ?? 'download') === 'keep'; // D-475: every copy is kept on his page; "Make available to him" is a separate step
         if (!isset(\App\Services\AssociateAgreementFill::KINDS[$kind], \App\Services\AssociateAgreementFill::SIGNATURES[$signature], \App\Services\AssociateAgreementFill::FORMATS[$format])) {
             $back('Choose the document, NexaCrest\'s signature and the file.');
             return;
@@ -874,30 +870,101 @@ final class AssociateAdminController
             $path = tempnam(sys_get_temp_dir(), 'agr') . '.pdf';
             file_put_contents($path, $pdf);
         }
-        if ($toPortal) { // D-459: kept and sent to his portal; he downloads it, signs it and uploads the signed copy
-            $dir = rtrim(\App\Config\Env::storageBasePath(), '/') . '/associates/agreements';
-            if (!is_dir($dir)) {
-                mkdir($dir, 0755, true);
-            }
-            $uuid = bin2hex(random_bytes(16)) . '.' . $format;
-            $mime = $format === 'pdf' ? 'application/pdf' : 'application/vnd.openxmlformats-officedocument.wordprocessingml.document';
-            rename($path, $dir . '/' . $uuid);
-            $fileId = \App\Repositories\FileStoreRepository::insertGenerated(null, null, null, $dir . '/' . $uuid, $uuid, $title . '.' . $format, (int) filesize($dir . '/' . $uuid), $mime, (int) self::user()['id'], true);
-            \App\Services\AssociateAgreementFill::record($a, $kind, $signature, $format, (string) $r['number'], (string) $r['effective_on'], (int) self::user()['id'], $fileId);
-            AuditLogRepository::log((int) self::user()['id'], 'ASSOCIATE_AGREEMENT_GENERATED', 'associates', (int) $a['id'], null, null,
-                $r['number'] . ' — ' . ($kind === 'addendum' ? 'Addendum' : 'Agreement') . ', Option ' . \App\Services\AssociateAgreementFill::optionOf($a)
-                . ', ' . ($signature === 'wet' ? 'wet ink' : 'seal and signature images') . ', ' . strtoupper($format) . ', sent to his portal');
-            AssociateService::notify($a, 'agreement_to_sign', 'Your agreement ' . $r['number'] . ' is ready. Download it in your portal (My profile → My agreement), sign it and upload the signed copy there. Your account becomes active once NexaCrest has accepted it.', null, null, null, (int) self::user()['id']);
-            Flash::set('success', 'Agreement ' . $r['number'] . ' sent to his portal — he signs it and uploads the signed copy; accept it under KYC and documents.');
-            header('Location: /associates/' . (int) $a['id'] . '#generate-agreement');
-            return;
+        // D-475 (owner 4 Dec 2026): every generated copy is kept on his page (staff only) until "Make available to him".
+        $dir = rtrim(\App\Config\Env::storageBasePath(), '/') . '/associates/agreements';
+        if (!is_dir($dir)) {
+            mkdir($dir, 0755, true);
         }
-        \App\Services\AssociateAgreementFill::record($a, $kind, $signature, $format, (string) $r['number'], (string) $r['effective_on'], (int) self::user()['id']);
+        $uuid = bin2hex(random_bytes(16)) . '.' . $format;
+        $mime = $format === 'pdf' ? 'application/pdf' : 'application/vnd.openxmlformats-officedocument.wordprocessingml.document';
+        rename($path, $dir . '/' . $uuid);
+        $fileId = \App\Repositories\FileStoreRepository::insertGenerated(null, null, null, $dir . '/' . $uuid, $uuid, $title . '.' . $format, (int) filesize($dir . '/' . $uuid), $mime, (int) self::user()['id'], true);
+        \App\Services\AssociateAgreementFill::record($a, $kind, $signature, $format, (string) $r['number'], (string) $r['effective_on'], (int) self::user()['id'], $fileId, false);
         AuditLogRepository::log((int) self::user()['id'], 'ASSOCIATE_AGREEMENT_GENERATED', 'associates', (int) $a['id'], null, null,
             $r['number'] . ' — ' . ($kind === 'addendum' ? 'Addendum' : 'Agreement') . ', Option ' . \App\Services\AssociateAgreementFill::optionOf($a)
             . ', ' . ($signature === 'wet' ? 'wet ink' : 'seal and signature images') . ', ' . strtoupper($format));
-        self::sendFile($path, $title . '.' . $format, $format === 'pdf' ? 'application/pdf' : 'application/vnd.openxmlformats-officedocument.wordprocessingml.document');
-        @unlink($path);
+        if ($keepOnly) {
+            Flash::set('success', 'Agreement ' . $r['number'] . ' made and kept on his page (not shown to him). Press "Make available to him" on it when he should sign it.');
+            header('Location: /associates/' . (int) $a['id'] . '#agreement-copies');
+            return;
+        }
+        self::sendFile($dir . '/' . $uuid, $title . '.' . $format, $mime);
+    }
+
+    /** D-475: the generated copy NexaCrest chose is shown in his portal to sign; he is e-mailed (portal notice + e-mail). */
+    public function makeAgreementAvailable(array $params): void
+    {
+        $a = self::found($params);
+        if ($a === null) {
+            return;
+        }
+        $doc = self::agreementDocument((int) $a['id'], (int) ($params['docId'] ?? 0));
+        $error = $doc === null || empty($doc['file_id']) ? 'That copy was not kept, so it cannot be made available — generate it again.'
+            : (!empty($doc['sent_to_portal_at']) ? 'That copy is already available to him.'
+            : (!\App\Services\AssociateKyc::complete($a) ? 'Only once his KYC is complete (D-459).'
+            : (in_array(\App\Services\AssociateKyc::agreementStatus($a)['status'], ['pending', 'accepted'], true) ? 'He has already signed an agreement — upload the copy signed by both, or send his copy back first.' : null)));
+        if ($error !== null) {
+            Flash::set('error', $error);
+            header('Location: /associates/' . (int) $a['id'] . '#agreement-copies');
+            return;
+        }
+        \App\Config\Database::connection()->prepare('UPDATE associate_agreement_documents SET sent_to_portal_at = NOW() WHERE id = :id')->execute(['id' => (int) $doc['id']]);
+        AuditLogRepository::log((int) self::user()['id'], 'ASSOCIATE_AGREEMENT_MADE_AVAILABLE', 'associates', (int) $a['id'], null, null, (string) $doc['agreement_no']);
+        AssociateService::notify($a, 'agreement_to_sign', 'Your agreement ' . $doc['agreement_no'] . ' is ready. Log in to your portal (My profile → Agreement), download it, sign every page and upload the signed copy there. Your account becomes active once NexaCrest has signed it too.', null, null, null, (int) self::user()['id']);
+        Flash::set('success', 'Agreement ' . $doc['agreement_no'] . ' is now in his portal to sign — he was told by e-mail and a portal notice.');
+        header('Location: /associates/' . (int) $a['id'] . '#agreement-copies');
+    }
+
+    /** D-475: staff download any kept generated copy. */
+    public function downloadAgreementDocument(array $params): void
+    {
+        $a = self::found($params);
+        if ($a === null) {
+            return;
+        }
+        $doc = self::agreementDocument((int) $a['id'], (int) ($params['docId'] ?? 0));
+        $file = $doc !== null && !empty($doc['file_id']) ? \App\Repositories\FileStoreRepository::find((int) $doc['file_id']) : null;
+        if ($file === null) {
+            http_response_code(404);
+            echo 'That copy was not kept.';
+            return;
+        }
+        AuditLogRepository::log((int) self::user()['id'], 'ASSOCIATE_AGREEMENT_DOWNLOADED', 'associates', (int) $a['id'], null, null, (string) $file['original_filename']);
+        self::sendFile((string) $file['server_path'], (string) $file['original_filename'], (string) ($file['mime_type'] ?? 'application/pdf'));
+    }
+
+    /** D-475: NexaCrest uploads the copy signed by both — that accepts his signed copy and (D-459) makes him Active. */
+    public function uploadAgreementSignedByBoth(array $params): void
+    {
+        $a = self::found($params);
+        if ($a === null) {
+            return;
+        }
+        if (\App\Services\AssociateKyc::agreementStatus($a)['status'] !== 'pending') {
+            Flash::set('error', 'He has not uploaded a signed agreement waiting for NexaCrest\'s signature.');
+            header('Location: /associates/' . (int) $a['id'] . '#agreement-copies');
+            return;
+        }
+        try {
+            $fileId = FileUploadService::handleUpload('document', 'associate_agreement', 'associates/agreements', null, null, (int) self::user()['id'], null, (string) $a['name'], 'Associate agreement signed by both parties');
+        } catch (\Throwable $e) {
+            Flash::setErrorFromException($e);
+            header('Location: /associates/' . (int) $a['id'] . '#agreement-copies');
+            return;
+        }
+        $error = \App\Services\AssociateKyc::countersign($a, (int) $fileId, (int) self::user()['id']);
+        $now = \App\Repositories\AssociateRepository::find((int) $a['id']);
+        Flash::set($error === null ? 'success' : 'error', $error ?? ('Copy signed by both uploaded — he can download it in his portal.' . (($now['status'] ?? '') === 'active' && ($a['status'] ?? '') !== 'active' ? ' He is now Active.' : '')));
+        header('Location: /associates/' . (int) $a['id'] . '#agreement-copies');
+    }
+
+    /** @return array<string,mixed>|null */
+    private static function agreementDocument(int $associateId, int $docId): ?array
+    {
+        $stmt = \App\Config\Database::connection()->prepare('SELECT * FROM associate_agreement_documents WHERE id = :id AND associate_id = :a');
+        $stmt->execute(['id' => $docId, 'a' => $associateId]);
+        $row = $stmt->fetch();
+        return $row === false ? null : $row;
     }
 
     public static function sendFile(string $path, string $name, string $mime): void

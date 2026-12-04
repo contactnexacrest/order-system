@@ -198,7 +198,8 @@ async function agreementSent(associateId) {
     { a: associateId })) || null;
 }
 
-const AGREEMENT_STATUS_LABELS = { accepted: 'Accepted', pending: 'Signed copy received — being checked', rejected: 'Signed copy not accepted — please upload it again',
+// D-475: 'pending' = he signed, NexaCrest has not signed yet; 'accepted' = signed by both parties.
+const AGREEMENT_STATUS_LABELS = { accepted: 'Signed by both parties', pending: 'Signed by you — waiting for NexaCrest', rejected: 'Signed copy not accepted — please upload it again',
   to_sign: 'Ready to sign — download it, sign it and upload the signed copy', not_sent: 'Not sent yet — NexaCrest sends it once your documents are accepted' };
 
 /** D-459: true when every KYC item is accepted (no grace). */
@@ -221,10 +222,10 @@ async function activateIfReady(associateId, userId) {
   const associateRepository = require('../repositories/associateRepository');
   const a = await associateRepository.find(Number(associateId));
   if (!a || a.status !== 'invited' || (await missingForActive(a)).length) return false;
-  const reason = 'Signed agreement accepted and KYC complete (D-459, D-462).';
+  const reason = 'Agreement signed by both parties and KYC complete (D-459, D-462, D-475).';
   await associateRepository.setFields(Number(associateId), { status: 'active', status_reason: reason });
   await require('../repositories/auditLogRepository').log(userId, 'ASSOCIATE_STATUS_CHANGED', 'associates', Number(associateId), 'status', 'invited', 'active', reason);
-  await require('./associateService').notify(a, 'status_changed', 'Your signed agreement was accepted and your account is now active. Your personal code and links work from now on — share them with your buyers (Clients in your portal).', null, null, null, userId);
+  await require('./associateService').notify(a, 'status_changed', 'Your agreement is signed by both parties and your account is now active. Your personal code and links work from now on — share them with your buyers (Clients in your portal).', null, null, null, userId);
   return true;
 }
 
@@ -355,6 +356,9 @@ async function review(a, docId, decision, reason, userId) {
   const why = String(reason ?? '').trim();
   if (decision === 'reject' && len(why) < 10) return 'Say why the document is rejected (at least 10 characters) — the associate sees it.';
   if (len(why) > 300) return 'The reason can be up to 300 characters.';
+  if (decision === 'accept' && doc.kind === 'agreement') { // D-475: accepted only by uploading the copy signed by both
+    return 'To accept his signed agreement, sign it for NexaCrest and upload the copy signed by both (Commission & agreement → Agreement).';
+  }
   const status = decision === 'accept' ? 'accepted' : 'rejected';
   await db.execute('UPDATE associate_documents SET status = :s, reviewed_by = :u, reviewed_at = NOW(), review_reason = :r WHERE id = :id',
     { s: status, u: userId, r: why !== '' ? why : null, id: docId });
@@ -368,7 +372,9 @@ async function review(a, docId, decision, reason, userId) {
   const label = associateDocumentRepository.KINDS[doc.kind] || doc.kind;
   await require('../repositories/auditLogRepository').log(userId, status === 'accepted' ? 'ASSOCIATE_DOCUMENT_ACCEPTED' : 'ASSOCIATE_DOCUMENT_REJECTED', 'associate_documents', Number(docId), 'status', String(doc.status), status);
   await require('./associateService').notify(a, status === 'accepted' ? 'document_accepted' : 'document_rejected',
-    status === 'accepted' ? `Your ${label} was accepted.` : `Your ${label} was not accepted: ${why} Please upload it again in your portal (My profile).`, null, null, null, userId);
+    status === 'accepted' ? `Your ${label} was accepted.` : (doc.kind === 'agreement'
+      ? `We could not accept your signed agreement: ${why} Please upload it again in your portal (My profile → Agreement).`
+      : `Your ${label} was not accepted: ${why} Please upload it again in your portal (My profile).`), null, null, null, userId);
   if (status === 'accepted') await activateIfReady(Number(a.id), userId); // D-459: the last missing piece may have just been accepted
   return null;
 }
@@ -380,12 +386,34 @@ async function notifyStaffOfUpload(a, kind) {
   // D-281: in-app for everyone who manages associates; e-mailed to the associate's relationship manager.
   await notificationRepository.notifyRouted(await require('../repositories/permissionRepository').usersWithPermission('manage_associates'),
     await require('./staffRouting').forAssociate(a),
-    'associate_document_uploaded', null, [...`Associate ${a.name} uploaded a ${label} — check it on their page (KYC).`].slice(0, 500).join(''));
+    'associate_document_uploaded', null, [...(kind === 'agreement'
+      ? `Associate ${a.name} uploaded his signed agreement — check it, sign it for NexaCrest and upload the copy signed by both on his page (Commission & agreement).`
+      : `Associate ${a.name} uploaded a ${label} — check it on their page (KYC).`)].slice(0, 500).join(''));
+}
+
+/**
+ * D-475 (owner 4 Dec 2026: "active after both sign"): NexaCrest signs the agreement he signed and uploads the copy signed
+ * by both. That accepts his signed copy, keeps the final copy on his record (he sees only that one from now on), tells
+ * him, and makes him Active when everything else is in place (D-459, D-462). Port of AssociateKyc::countersign.
+ */
+async function countersign(a, fileId, userId) {
+  const st = await agreementStatus(a);
+  if (st.status !== 'pending' || !st.doc) return "He has not uploaded a signed agreement waiting for NexaCrest's signature.";
+  await db.execute("UPDATE associate_documents SET status = 'accepted', reviewed_by = :u, reviewed_at = NOW(), review_reason = NULL WHERE id = :id", { u: userId, id: Number(st.doc.id) });
+  const fields = { agreement_file_id: Number(fileId) };
+  if (!a.agreement_signed_on) fields.agreement_signed_on = require('../helpers/dbDateTime').todayIst();
+  await require('../repositories/associateRepository').setFields(Number(a.id), fields);
+  const no = String((st.sent && st.sent.agreement_no) || '');
+  await require('../repositories/auditLogRepository').log(userId, 'ASSOCIATE_AGREEMENT_COUNTERSIGNED', 'associates', Number(a.id), 'agreement_file_id',
+    a.agreement_file_id ? String(a.agreement_file_id) : '', String(fileId), no !== '' ? `Agreement ${no}` : null);
+  await require('./associateService').notify(a, 'agreement_signed_both', `NexaCrest has signed your agreement${no !== '' ? ` ${no}` : ''}. Your copy signed by both parties is in your portal (My profile → Agreement) — download it and keep it.`, null, null, null, userId);
+  await activateIfReady(Number(a.id), userId);
+  return null;
 }
 
 module.exports = {
   REFERENCE_RULES, OTHER_RULE, STATUS_LABELS, ID_DOC_TYPES, ID_KINDS, ADDRESS_PROOF_GRACE_DAYS,
-  normaliseReference, requiredItems, checklist, missing, missingForPayout, addressGraceNote, appFileName, idDocType, checkUpload, review, notifyStaffOfUpload,
+  normaliseReference, requiredItems, checklist, missing, missingForPayout, addressGraceNote, appFileName, idDocType, checkUpload, review, notifyStaffOfUpload, countersign,
   VIDEO_LABEL, videoGraceNote, recordVideo, videoInputError,
   REFERENCE_LOCKED_KINDS, correctReference,
   BANK_PROOF_LABEL, bankProofAccepted,

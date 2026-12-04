@@ -148,10 +148,15 @@ describe('Associates Batch 2 (owner, 4 Nov 2026)', () => {
     expect(block).toContain('KYC is not complete');
     expect(block).toContain('Bank proof');
 
-    for (const d of [pan, aad, addr, agr, gst]) {
+    for (const d of [pan, aad, addr, gst]) {
       await call(associateAdminController.reviewDocument, { as: admin, params: { id: String(a.id), docId: String(d) }, body: { decision: 'accept', reason: '' } });
       expect(flash().type).toBe('success');
     }
+    // D-475: his signed agreement is not "accepted" — NexaCrest signs it and uploads the copy signed by both.
+    await call(associateAdminController.reviewDocument, { as: admin, params: { id: String(a.id), docId: String(agr) }, body: { decision: 'accept', reason: '' } });
+    expect(flash().type).toBe('error');
+    const finalFile = Number((await db.queryOne('SELECT file_id FROM associate_documents WHERE id = :id', { id: Number(agr) })).file_id);
+    expect(await associateKyc.countersign(await require('../../src/repositories/associateRepository').find(Number(a.id)), finalFile, admin)).toBeNull();
     const bank2 = await doc(a.id, 'bank_proof');
     expect(await associateKyc.bankProofAccepted(a)).toBe(false); // D-462: bank proof is outside KYC, still needed before a payout
     await call(associateAdminController.reviewDocument, { as: admin, params: { id: String(a.id), docId: String(bank2) }, body: { decision: 'accept' } });

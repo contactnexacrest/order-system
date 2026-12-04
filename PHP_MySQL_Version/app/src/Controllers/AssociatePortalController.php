@@ -822,6 +822,10 @@ final class AssociatePortalController
     {
         $a = self::me();
         $sent = \App\Services\AssociateKyc::agreementSent((int) $a['id']);
+        // D-475: once he has uploaded his signed copy, the unsigned copy is no longer shown to him (again only if it is sent back).
+        if ($sent !== null && !in_array(\App\Services\AssociateKyc::agreementStatus($a)['status'], ['to_sign', 'rejected'], true)) {
+            $sent = null;
+        }
         $file = $sent !== null ? \App\Repositories\FileStoreRepository::find((int) $sent['file_id']) : null;
         if ($file === null) {
             self::notFound('No agreement has been sent to you yet.'); // audit 4 Dec 2026: inside the portal layout, not bare text

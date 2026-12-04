@@ -104,13 +104,20 @@
     <div class="tab-panel" id="agreement" data-page-tab-panel data-my-agreement>
       <p>Status: <span class="badge {{ {'accepted': 'badge-success', 'rejected': 'badge-danger', 'pending': 'badge-warning', 'to_sign': 'badge-warning'}[agreementState.status] or '' }}">{{ agreementLabels[agreementState.status] }}</span>
         {% if agreementState.status == 'rejected' and agreementState.doc and agreementState.doc.review_reason %}<br><small>{{ agreementState.doc.review_reason }}</small>{% endif %}</p>
-      {% if agreementState.sent and agreementState.status != 'accepted' %}
+      {# D-475 (owner 4 Dec 2026, mockup agreement-2): one copy at a time — the copy to sign, then his own signed copy, then the copy signed by both. #}
+      {% if agreementState.sent and agreementState.status in ['to_sign', 'rejected'] %}
         <p><a class="btn btn-sm" href="/associate/agreement/to-sign" data-agreement-to-sign>Download my agreement {{ agreementState.sent.agreement_no }}</a></p>
-        <ol class="small"><li>Print it and read it.</li><li>Initial every page and sign the signature box, with the date and place.</li><li>Scan or photograph all pages into one PDF.</li><li>Upload it in the Documents tab: choose "Signed agreement" as the document.</li></ol>
-        {% if 'agreement' in associateKinds %}<p><a class="btn-sm btn-secondary" href="#upload-document" data-fill="kind=agreement">Upload the signed agreement</a></p>{% endif %}
+        <ol class="small" data-sign-steps><li>Print it and read it.</li><li>Sign every page, and sign the signature box at the end with the date and place.</li><li>Scan or photograph all pages into one PDF.</li><li>Upload it here: choose "Signed agreement" as the document.</li></ol>
+        {% if 'agreement' in associateKinds %}<p><a class="btn-sm btn-secondary" href="#upload-document" data-fill="kind=agreement">Upload my signed agreement</a></p>{% endif %}
+      {% elif agreementState.status == 'pending' %}
+        <p data-agreement-waiting>You uploaded your signed agreement{% if agreementState.doc and agreementState.doc.created_at %} on {{ agreementState.doc.created_at | shortDate }}{% endif %}. NexaCrest will sign it too and put the copy signed by both here. We will e-mail you.</p>
+        <p class="small">Your signed copy: <a href="/associate/documents/{{ agreementState.doc.id }}">Download</a>{% if 'agreement' in associateKinds %} · <a href="#upload-document" data-fill="kind=agreement">Upload a corrected copy</a>{% endif %}</p>
+      {% elif agreementState.status == 'accepted' and me.agreement_file_id %}
+        <p data-agreement-final>Your agreement{% if agreementState.sent %} {{ agreementState.sent.agreement_no }}{% endif %} is signed by both parties{% if me.agreement_ends_on %} · ends {{ me.agreement_ends_on | shortDate }}{% endif %}.</p>
+        <p><a class="btn btn-sm" href="/associate/agreement">Download my agreement (signed by both)</a></p>
+        <p class="muted small">This is your copy to keep.</p>
       {% endif %}
-      {% if me.agreement_file_id %}<p><a href="/associate/agreement">Download my signed agreement</a></p>{% endif %}
-      <p class="muted small">Your account becomes active — and your personal code and links start working — once we have accepted your documents and your signed agreement. Your bank details can follow later — we need them before your first payment.</p>
+      <p class="muted small">Your account becomes active — and your personal code and links start working — once we have accepted your documents and your agreement is signed by both parties. Your bank details can follow later — we need them before your first payment.</p>
     </div>
 
     <div class="tab-panel" id="bank" data-page-tab-panel>
