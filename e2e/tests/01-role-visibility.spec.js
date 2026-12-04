@@ -196,6 +196,8 @@ test.describe('Role-based navigation visibility', () => {
     const bar = page.getByTestId('order-action-bar');
     await expect(bar.getByRole('link', { name: 'Edit order' })).toBeVisible();
     await expect(bar.getByRole('link', { name: 'Documents' })).toBeVisible();
+    // D-473: Duplicate, Archive, Mark as lost and Request cancellation live in "More".
+    await bar.getByText('More', { exact: false }).first().click();
     await expect(bar.getByRole('button', { name: 'Duplicate order' })).toBeVisible();
     await expect(page.getByText('Edit Order Details')).toHaveCount(0);
     await page.mouse.wheel(0, 3000);
