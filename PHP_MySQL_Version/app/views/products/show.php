@@ -63,6 +63,11 @@
     </p>
   <?php endif; ?>
 
+  <?php // D-492 (owner 4 Dec 2026, mockups 3-4): the product page in tabs (D-472 style). Each part is captured and
+  // only a tab with something in it is shown (what a person may see is unchanged). A link to an anchor inside a tab
+  // (e.g. #destination-markets) opens that tab.
+  $__tabHtml = []; ?>
+  <?php ob_start(); ?>
   <div class="section">
     <h2>Specifications</h2>
     <p><?= nl2br(View::e($product['specifications'])) ?></p>
@@ -77,11 +82,14 @@
 
 
   <?php include __DIR__ . '/_pricing_ready.php'; ?>
-
+  <?php $__tabHtml['overview'] = trim((string) ob_get_clean()); ?>
+  <?php ob_start(); ?>
   <?php include __DIR__ . '/_pricing.php'; ?>
-
+  <?php $__tabHtml['pricing'] = trim((string) ob_get_clean()); ?>
+  <?php ob_start(); ?>
   <?php include __DIR__ . '/_unit_prices.php'; // D-339 ?>
-
+  <?php $__tabHtml['units'] = trim((string) ob_get_clean()); ?>
+  <?php ob_start(); ?>
   <?php if ($canViewPricing): ?>
   <div class="section">
     <?php // Owner decision D-335 (12 Nov 2026): "Costs to FOB" replaces the old default cost components. ?>
@@ -94,32 +102,6 @@
     </div>
   </div>
   <?php endif; ?>
-
-  <div class="section">
-    <h2>Images</h2>
-    <div class="asset-grid">
-      <?php foreach ($images as $img): ?>
-        <div class="asset-tile" style="position:relative">
-          <img src="/products/images/<?= (int) $img['id'] ?>/view" alt="Product image" class="asset-preview">
-          <?php if ($canManage): ?>
-            <form method="post" action="/products/images/<?= (int) $img['id'] ?>/delete" style="position:absolute;top:4px;right:4px" onsubmit="return confirm('Remove this image?');">
-              <?= Csrf::field() ?>
-              <button type="submit" class="btn-sm btn-danger" title="Remove image">&times;</button>
-            </form>
-          <?php endif; ?>
-        </div>
-      <?php endforeach; ?>
-      <?php if (empty($images)): ?><p class="muted">No images uploaded yet.</p><?php endif; ?>
-    </div>
-    <?php if ($canManage): ?>
-      <form method="post" action="/products/<?= (int) $product['id'] ?>/images/upload" enctype="multipart/form-data" style="margin-top:0.75rem">
-        <?= Csrf::field() ?>
-        <input type="file" name="image" accept=".png,.jpg,.jpeg" required aria-label="Image">
-        <button type="submit" class="btn-sm">Upload Image</button>
-      </form>
-    <?php endif; ?>
-  </div>
-
   <?php if ($canViewPricing && !empty($canSeeSuppliers)): ?>
   <div class="section">
     <h2>Suppliers</h2>
@@ -253,4 +235,40 @@
   <?php else: ?>
     <p class="muted">You do not have permission to view supplier prices or misc charges for this product.</p>
   <?php endif; ?>
+  <?php $__tabHtml['suppliers'] = trim((string) ob_get_clean()); ?>
+  <?php ob_start(); ?>
+  <div class="section">
+    <h2>Images</h2>
+    <div class="asset-grid">
+      <?php foreach ($images as $img): ?>
+        <div class="asset-tile" style="position:relative">
+          <img src="/products/images/<?= (int) $img['id'] ?>/view" alt="Product image" class="asset-preview">
+          <?php if ($canManage): ?>
+            <form method="post" action="/products/images/<?= (int) $img['id'] ?>/delete" style="position:absolute;top:4px;right:4px" onsubmit="return confirm('Remove this image?');">
+              <?= Csrf::field() ?>
+              <button type="submit" class="btn-sm btn-danger" title="Remove image">&times;</button>
+            </form>
+          <?php endif; ?>
+        </div>
+      <?php endforeach; ?>
+      <?php if (empty($images)): ?><p class="muted">No images uploaded yet.</p><?php endif; ?>
+    </div>
+    <?php if ($canManage): ?>
+      <form method="post" action="/products/<?= (int) $product['id'] ?>/images/upload" enctype="multipart/form-data" style="margin-top:0.75rem">
+        <?= Csrf::field() ?>
+        <input type="file" name="image" accept=".png,.jpg,.jpeg" required aria-label="Image">
+        <button type="submit" class="btn-sm">Upload Image</button>
+      </form>
+    <?php endif; ?>
+  </div>
+  <?php $__tabHtml['images'] = trim((string) ob_get_clean()); ?>
+  <?php $__tabLabels = ['overview' => 'Overview', 'pricing' => $pricingFull !== null ? 'Price build-up & markets' : 'Price', 'units' => 'Prices in other units',
+      'suppliers' => 'Suppliers & costs' . (!empty($canSeeSuppliers) && $canViewPricing ? ' (' . count($suppliers ?? []) . ')' : ''), 'images' => 'Images (' . count($images ?? []) . ')'];
+  $__tabShown = array_filter($__tabHtml, static fn (string $h): bool => $h !== ''); ?>
+  <div class="staff-tabs product-tabs" data-page-tabs>
+    <div class="tabs-nav" role="tablist">
+      <?php foreach (array_keys($__tabShown) as $__i => $__k): ?><button type="button" class="tab-btn" data-tab-target="product-<?= $__k ?>" aria-selected="<?= $__i === 0 ? 'true' : 'false' ?>"><?= View::e($__tabLabels[$__k]) ?></button><?php endforeach; ?>
+    </div>
+    <?php foreach ($__tabShown as $__k => $__h): ?><div id="product-<?= $__k ?>" data-page-tab-panel><?= $__h ?></div><?php endforeach; ?>
+  </div>
 </div>
