@@ -181,6 +181,10 @@ describe('Associate agreement generator (D-451)', () => {
     expect(t).not.toContain('PAN (if resident in India)');
     expect(t).not.toContain('GSTIN (if registered)');
     expect(t).toContain('resident in Germany and is not registered for GST in India;');
+    // Owner 4 Dec 2026 (confirmed twice): Clause 7.5 — the signed Agreement apart from KYC; video KYC recorded or live.
+    expect(t).toContain("No Commission is paid until this Agreement, signed by the Associate, has been accepted by NexaCrest and the Associate's KYC is complete");
+    expect(t).toContain('bank proof and a video KYC (recorded by the Associate or on a live call), and also PAN');
+    expect(t).not.toContain('a live video KYC call');
     await db.execute('UPDATE associates SET tax_id = NULL WHERE id = :id', { id: Number(a.id) });
     r = await fill.build(await associateRepository.find(Number(a.id)), 'agreement', 'images');
     expect(await text(r.buffer)).toContain('Tax ID: None given');
