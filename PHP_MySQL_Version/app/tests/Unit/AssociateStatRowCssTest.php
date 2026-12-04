@@ -27,7 +27,8 @@ final class AssociateStatRowCssTest extends TestCase
     public function testBothViewsThatUseTheBoxesStillUseTheStyledClassNames(): void
     {
         $views = dirname(__DIR__, 2) . '/views';
-        foreach (['/associate_portal/home.php', '/associates/_portal_access.php'] as $v) {
+        // D-467 (4 Dec 2026): the associate's Home uses the portal tiles (portal-tile) instead.
+        foreach (['/associates/_portal_access.php'] as $v) {
             $html = (string) file_get_contents($views . $v);
             self::assertStringContainsString('class="stat-row"', $html, $v);
             self::assertStringContainsString('class="stat-label"', $html, $v);

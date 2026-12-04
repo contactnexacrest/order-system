@@ -186,7 +186,7 @@ final class AssociatePortalRoutesTest extends DbTestCase
         // Owner 25 Nov 2026: no old "Last day for orders that earn commission" column (D-410: every order earns);
         // a sign-up without an order shows when it ends, a client with an order stays the associate's.
         self::assertStringNotContainsString('Last day for orders', $page['body']);
-        self::assertStringContainsString('Signed up — ends on', $page['body']);
+        self::assertStringContainsString('Signed up</span><div class="portal-help" style="margin:0">Ends on', $page['body']); // D-467: a status chip and the date
         $this->createTestOrder($mine);
         $this->asAssociate($a);
         self::assertStringContainsString('Yours while your agreement runs', $this->call('GET', '/associate/clients')['body']);

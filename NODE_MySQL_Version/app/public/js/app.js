@@ -3020,3 +3020,65 @@
   }
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', payPreview); else payPreview();
 })();
+
+// D-467 (owner 4 Dec 2026): page tabs (associate portal — My clients, My profile). Zero-JS-safe: without JS every
+// panel shows stacked. With JS only one panel shows; a link to an anchor inside a panel (e.g. /associate/profile#kyc
+// after an upload) opens that panel; a field the browser finds invalid opens its panel; [data-fill="name=value"]
+// on a link fills that field in the panel it points to (a document row's "Upload" picks the document kind).
+(function () {
+  function init() {
+    var groups = document.querySelectorAll('[data-page-tabs]');
+    Array.prototype.forEach.call(groups, function (group) {
+      var buttons = group.querySelectorAll('[data-tab-target]');
+      var panels = group.querySelectorAll('[data-page-tab-panel]');
+      function activate(id, push) {
+        var found = false;
+        Array.prototype.forEach.call(panels, function (p) { if (p.id === id) { found = true; } });
+        if (!found) { return false; }
+        Array.prototype.forEach.call(panels, function (p) { p.hidden = p.id !== id; });
+        Array.prototype.forEach.call(buttons, function (b) { b.setAttribute('aria-selected', String(b.getAttribute('data-tab-target') === id)); });
+        if (push && window.history && window.history.replaceState) { window.history.replaceState(null, '', '#' + id); }
+        return true;
+      }
+      function panelOf(el) {
+        while (el && el !== group) { if (el.hasAttribute && el.hasAttribute('data-page-tab-panel')) { return el; } el = el.parentNode; }
+        return null;
+      }
+      function openFor(hash) {
+        if (!hash) { return false; }
+        var target = document.getElementById(hash);
+        if (!target) { return false; }
+        var panel = target.hasAttribute('data-page-tab-panel') ? target : panelOf(target);
+        if (!panel) { return false; }
+        activate(panel.id, false);
+        if (target !== panel) { target.scrollIntoView({ block: 'start' }); }
+        return true;
+      }
+      Array.prototype.forEach.call(buttons, function (b) {
+        b.addEventListener('click', function () { activate(b.getAttribute('data-tab-target'), true); });
+      });
+      if (!openFor(window.location.hash.replace('#', '')) && buttons.length) { activate(buttons[0].getAttribute('data-tab-target'), false); }
+      window.addEventListener('hashchange', function () { openFor(window.location.hash.replace('#', '')); });
+      document.addEventListener('invalid', function (e) {
+        var panel = panelOf(e.target);
+        if (panel && panel.hidden) { activate(panel.id, false); }
+      }, true);
+      group.addEventListener('click', function (e) {
+        var link = e.target && e.target.closest ? e.target.closest('a[href^="#"]') : null;
+        if (!link) { return; }
+        var id = link.getAttribute('href').slice(1);
+        if (openFor(id)) {
+          e.preventDefault();
+          var fill = link.getAttribute('data-fill');
+          var holder = document.getElementById(id);
+          if (fill && holder) {
+            var parts = fill.split('=');
+            var field = holder.querySelector('[name="' + parts[0] + '"]');
+            if (field) { field.value = parts.slice(1).join('='); field.dispatchEvent(new Event('change', { bubbles: true })); if (field.focus) { field.focus(); } }
+          }
+        }
+      });
+    });
+  }
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init); else init();
+})();

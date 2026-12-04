@@ -1,0 +1,133 @@
+'use strict';
+
+/**
+ * D-467 (owner 4 Dec 2026, mockups docs/mockups/2026-12-04-associate-portal approved): what the
+ * associate portal's Home, My clients and My profile pages show up front — the "To do" list, the
+ * getting-started checklist, the status chip, the order progress bar, and the notices without the
+ * lines written for NexaCrest staff. Port of App\Services\AssociatePortalView.
+ */
+const associateKyc = require('./associateKyc');
+const associateClientHelp = require('./associateClientHelp');
+const associateBankRepository = require('../repositories/associateBankRepository');
+const associateDocumentRepository = require('../repositories/associateDocumentRepository');
+
+const STATUS_CHIPS = {
+  active: ['chip-ok', 'Active'], invited: ['chip-wait', 'Getting started'], suspended: ['chip-no', 'Suspended'],
+  ended: ['chip-grey', 'Agreement ended'], inactive: ['chip-grey', 'Inactive'],
+};
+
+/** Events written for NexaCrest staff — kept in his history, not shown as notices. */
+const STAFF_ONLY_EVENTS = ['registered', 'portal_invite', 'portal_disabled'];
+const STAFF_ONLY_EVENT_PREFIXES = ['lock_ending_', 'agreement_ending_'];
+
+/** What each KYC item is and how to give it — shown beside the row (D-465). */
+const KYC_HELP = {
+  pan: 'A clear photo or scan of the front of your PAN card.',
+  id_india: 'Aadhaar card, passport or other ID document. For an Aadhaar card we keep only its last 4 digits.',
+  id_abroad: 'Passport, national ID card, residence permit or driving licence.',
+  address: 'A document that shows your name and your current address.',
+  gst: 'Your GST registration certificate.',
+  video: 'A short video in which you show your ID proof and address proof and say the code shown when you choose "Video KYC".',
+};
+
+/** The upload kind a row's button preselects. */
+const KYC_UPLOAD_KIND = { pan: 'pan', id: 'identity', address: 'address', gst: 'gst', video: 'video_kyc' };
+
+function kycHelp(key, india) {
+  return key === 'id' ? KYC_HELP[india ? 'id_india' : 'id_abroad'] : (KYC_HELP[key] || '');
+}
+
+function statusChip(status) {
+  const s = String(status || '');
+  return STATUS_CHIPS[s] || ['chip-grey', s.charAt(0).toUpperCase() + s.slice(1)];
+}
+
+function isStaffOnlyEvent(event) {
+  const e = String(event || '');
+  return STAFF_ONLY_EVENTS.includes(e) || STAFF_ONLY_EVENT_PREFIXES.some((p) => e.startsWith(p));
+}
+
+function notices(events, limit) {
+  return (events || []).filter((e) => !isStaffOnlyEvent(e.event)).slice(0, limit);
+}
+
+/** The 9 stages as a bar: 'd' done, 'c' current, '' to come. */
+function stageBar(current, orderStatus = '') {
+  const n = Math.max(0, Math.min(9, parseInt(current, 10) || 0));
+  const out = [];
+  for (let i = 1; i <= 9; i += 1) {
+    out.push(orderStatus === 'complete' ? 'd' : (i < n ? 'd' : (i === n ? 'c' : '')));
+  }
+  return out;
+}
+
+/** The getting-started checklist on My profile. */
+async function steps(a, documents = null) {
+  const docs0 = documents || await associateDocumentRepository.forAssociate(Number(a.id));
+  const india = (a.based_in || 'india') === 'india';
+  const kyc = await associateKyc.checklist(a, docs0);
+  const docs = kyc.filter((i) => i.key !== 'video');
+  const video = kyc.find((i) => i.key === 'video') || null;
+  const docsLeft = docs.filter((i) => i.status !== 'accepted').length;
+  const filled = (v) => String(v || '').trim() !== '';
+  const detailsDone = filled(a.phone) && filled(a.address) && (!india || filled(a.pan));
+  const agreement = (await associateKyc.agreementStatus(a, docs0)).status;
+  const bankDone = (await associateBankRepository.usable(Number(a.id))) !== null;
+  const agreementText = { accepted: 'accepted', pending: 'signed copy being checked', rejected: 'please upload it again', to_sign: 'ready to download and sign', not_sent: 'we send it once your documents are accepted' };
+  const items = [
+    { key: 'details', label: 'Your details', detail: india ? 'address, phone and PAN' : 'address and phone', done: detailsDone, tab: 'contact' },
+    { key: 'documents', label: 'ID and address proof', detail: docsLeft === 0 ? 'accepted' : (docsLeft === 1 ? '1 still needed or being checked' : `${docsLeft} still needed or being checked`), done: docsLeft === 0, tab: 'kyc' },
+    { key: 'video', label: 'Video KYC', detail: video && video.status === 'accepted' ? 'accepted' : (video && video.status === 'pending' ? 'received — being checked' : 'record a short video'), done: !video || video.status === 'accepted', tab: 'kyc' },
+    { key: 'agreement', label: 'Sign the agreement', detail: agreementText[agreement] || '', done: agreement === 'accepted', tab: 'agreement' },
+    { key: 'bank', label: 'Bank details', detail: bankDone ? 'checked' : 'can follow — needed before your first payment', done: bankDone, tab: 'bank' },
+  ];
+  const done = items.filter((i) => i.done).length;
+  let next = true;
+  for (const [n, i] of items.entries()) {
+    i.number = n + 1;
+    i.cls = i.done ? 'done' : (next ? '' : 'later');
+    if (!i.done) next = false;
+  }
+  return { items, done, total: items.length, all: done === items.length, pct: Math.round((100 * done) / items.length) };
+}
+
+/** The "To do" list on Home: what needs him first, each with its button. */
+async function todo(a, access, invitations) {
+  const out = [];
+  const done = [];
+  const missing = await associateKyc.missing(a);
+  const noAddress = String(a.address || '').trim() === '';
+  if (missing.length || noAddress) {
+    out.push({
+      title: 'Complete your profile and documents',
+      detail: `${missing.length ? `Still needed or being checked: ${missing.join(', ')}${noAddress ? '; your address' : ''}` : 'Still needed: your address'}. We pay commission once we have accepted your documents.`,
+      url: '/associate/profile#kyc', button: 'Open my documents',
+    });
+  }
+  const agreement = await associateKyc.agreementStatus(a);
+  if (agreement.status === 'to_sign') {
+    out.push({ title: 'Sign your agreement', detail: 'Download it, sign it and upload the signed copy. Your account becomes active once we accept it.', url: '/associate/profile#agreement', button: 'Open my agreement' });
+  } else if (agreement.status === 'rejected') {
+    out.push({ title: 'Upload your signed agreement again', detail: String((agreement.doc && agreement.doc.review_reason) || 'NexaCrest could not accept the signed copy.'), url: '/associate/profile#agreement', button: 'Open my agreement' });
+  }
+  if (a.status === 'active' && (await associateBankRepository.usable(Number(a.id))) === null) {
+    const open = (await associateBankRepository.forAssociate(Number(a.id))).filter((b) => ['awaiting_confirmation', 'pending'].includes(b.status));
+    if (open.length === 0) {
+      out.push({ title: 'Add your bank details', detail: 'We need them before your first payment. Only our accounts team sees them.', url: '/associate/profile#bank', button: 'Add bank details' });
+    }
+  }
+  if (access && access.registration_links) {
+    for (const inv of invitations || []) {
+      const s = await associateClientHelp.state(inv);
+      if (s.actions.includes('resend')) {
+        out.push({ title: `${String(inv.company_name || '').trim()} has not confirmed their e-mail yet`, detail: 'Resend the confirmation e-mail, or correct the address if it was typed wrongly. It does not stop NexaCrest preparing the quotation.', url: '/associate/clients#clients', button: 'Open' });
+      }
+    }
+  }
+  if (missing.length === 0 && agreement.status === 'accepted') {
+    done.push({ title: 'Documents and agreement', detail: 'All accepted.' });
+  }
+  return { todo: out, done };
+}
+
+module.exports = { STATUS_CHIPS, STAFF_ONLY_EVENTS, STAFF_ONLY_EVENT_PREFIXES, KYC_HELP, KYC_UPLOAD_KIND, kycHelp, statusChip, isStaffOnlyEvent, notices, stageBar, steps, todo };

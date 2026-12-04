@@ -1,11 +1,62 @@
-{# Expects: me, statuses (STATUSES map), totals {earned, waiting, paid, held, months}, clients, orders (latest 5, each with stage and commission),
-   events (notices: created_at, message, read_at, is_notice), openInvitations (count of created/opened/registered invitations). #}
-<div class="card page-wide">
-  <h1>Welcome, {{ me.name }}</h1>
+{# D-467 (owner 4 Dec 2026, mockup 1 approved): Home — To do first, money at a glance, code and link with Copy,
+   the clients' orders with a progress bar, and notices meant for him (no lines written for NexaCrest staff).
+   Expects: me, statuses, totals, totalsText, clients, orders (latest 5 with stage_bar), chip, todo {todo, done}, notices, moreNotices,
+   homeCodeLink, topRate, rcPeriod, addressGrace, access. #}
+<div class="page-wide">
+  <div class="portal-hello">
+    <div><h1>Welcome, {{ me.name }} <span class="chip {{ chip[0] }}" data-status-chip>{{ chip[1] }}</span></h1>
+      <div class="portal-help">Associate no. A{{ ('0000' + me.id).slice(-4) }}{% if access.messages %} · Questions? <a href="/associate/messages">Send NexaCrest a message</a>{% endif %}</div></div>
+    <div class="btn-row">
+      {% if access.registration_links and me.status == 'active' %}<a class="btn btn-sm" href="/associate/clients#invite" data-invite-client>Invite a client</a>{% endif %}
+      {% if access.catalogue %}<a class="btn-sm btn-secondary" href="/associate/catalogue">Check a price</a>{% endif %}
+    </div>
+  </div>
   <p class="alert alert-info small" data-buyer-tip>{{ buyerTip }}</p>{# D-431 #}
+  {% if me.status != 'active' %}<div class="alert alert-warning">{% if me.status == 'invited' %}Your account becomes active once NexaCrest has accepted your documents and your signed agreement (we send it to you once your documents are accepted). Your personal code and links work from then on; your bank details are needed only before your first payment.{% else %}Your account is {{ (statuses[me.status] or me.status) | lower }}. Contact your relationship manager.{% endif %}</div>{% endif %}
+
+  {% if access.commission %}{# D-261 #}
+  {# D-264: the order currency (USD) is the figure an associate sees; rupees only on a fixed line, for an associate in India. #}
+  <div class="portal-grid3" data-money-tiles>
+    <div class="portal-box portal-tile"><span class="k">Earned in the last {{ totals.months }} months</span><span class="v">{{ totalsText.earned }}</span><span class="s">commission on orders the buyer has paid in full</span></div>
+    <div class="portal-box portal-tile"><span class="k">Waiting to be paid</span><span class="v">{{ totalsText.waiting }}</span><span class="s">paid in our monthly payment — <a href="/associate/commission">see when</a></span></div>
+    <div class="portal-box portal-tile"><span class="k">Paid in the last {{ totals.months }} months</span><span class="v">{{ totalsText.paid }}</span><span class="s">into your bank account{% if totals.held > 0 %} · on hold: {{ totalsText.held }}{% endif %}</span></div>
+  </div>
+  {% endif %}
+
+  <div class="portal-grid2">
+    <div class="portal-box" data-todo>
+      <h2>To do{% if todo.todo.length %} <span class="portal-count">{{ todo.todo.length }}</span>{% endif %}</h2>
+      <ul class="todo-list">
+        {% for t in todo.todo %}
+          <li><span class="n">{{ loop.index }}</span><span class="t"><b>{{ t.title }}</b><span>{{ t.detail }}</span></span><a class="btn btn-sm" href="{{ t.url }}">{{ t.button }}</a></li>
+        {% endfor %}
+        {% for t in todo.done %}
+          <li><span class="n done">&#10003;</span><span class="t"><b>{{ t.title }}</b><span>{{ t.detail }}</span></span></li>
+        {% endfor %}
+        {% if not todo.todo.length and not todo.done.length %}<li><span class="t"><span>Nothing to do right now.</span></span></li>{% endif %}
+      </ul>
+      {% if addressGrace %}<p class="small" data-address-grace>{{ addressGrace }}</p>{% endif %}{# D-290 #}
+    </div>
+    {% if access.registration_links %}
+    <div class="portal-box" data-invite-box>
+      <h2>Invite a client</h2>
+      {% if me.status != 'active' or not me.personal_code %}
+        <p class="portal-help">You can invite clients once your account is active. Your personal code and quotation link appear here then.</p>
+      {% else %}
+        <p class="portal-help">Give a buyer your personal code or your quotation link. When they fill in their details with it, they become your client.</p>
+        <b class="small">Your personal code</b>
+        <div class="copy-row"><code>{{ me.personal_code }}</code><button type="button" class="btn-sm btn-secondary" data-copy="{{ me.personal_code }}">Copy</button></div>
+        <b class="small">Your quotation link</b>
+        <div class="copy-row"><code>{{ homeCodeLink }}</code><button type="button" class="btn-sm btn-secondary" data-copy="{{ homeCodeLink }}">Copy</button></div>
+        <div class="btn-row"><a class="btn-sm btn-secondary" href="/associate/clients#invite">Create a link for one buyer</a></div>
+      {% endif %}
+    </div>
+    {% endif %}
+  </div>
+
   {# D-442 (owner 2 Dec 2026): once at the top rate of his ladder, the associate always sees where he stands. #}
   {% if topRate and topRate.reached %}
-    <div class="card" data-new-clients>
+    <div class="portal-box" data-new-clients>
       <h2>Your rate and new clients</h2>
       {% if topRate.ended_on %}
         <p>No new client in a year at the lowest step: your agreement ends on <b>{{ topRate.ended_on | shortDate }}</b>.</p>
@@ -17,42 +68,32 @@
   {% endif %}
   {# D-450 (owner 3 Dec 2026, mockup 4): Option 2 — his rates for new clients now; earlier clients keep theirs. #}
   {% if rcPeriod and access.commission %}
-    <div class="card" data-your-commission>
+    <div class="portal-box" data-your-commission>
       <h2>Your commission</h2>
       <p>Your current agreement ({{ rcPeriod.starts_on | shortDate }} – {{ rcPeriod.ends_on | shortDate }}): <b>{{ rcPeriod.firstText }}</b> on a new client's first order, <b>{{ rcPeriod.repeatText }}</b> on his repeat orders, for <b>{{ rcPeriod.earning_months }} months</b> from his first order.</p>
       <p class="small muted">Clients you registered under an earlier agreement keep the rates of that agreement until their months end.</p>
     </div>
   {% endif %}
-  {% if me.status != 'active' %}<div class="alert alert-warning">Your account is {{ (statuses[me.status] or me.status) | lower }}. {{ 'It becomes active once NexaCrest has accepted your documents and your signed agreement (we send it to you once your documents are accepted) — see Profile. Your personal code and links work from then on; your bank details are needed only before your first payment.' if me.status == 'invited' else 'Contact your relationship manager.' }}</div>{% endif %}
-  {% if kycMissing.length or not me.address %}
-    {# Owner decision D-253 / D-252: after the first login the associate completes the profile and the KYC documents. #}
-    <div class="alert alert-warning">Please complete <a href="/associate/profile#kyc">your profile and documents</a>{% if kycMissing.length %} — still needed or being checked: {{ kycMissing | join(', ') }}{% endif %}{% if not me.address %}{{ '; ' if kycMissing.length else ' — ' }}your address{% endif %}. We pay commission once we have accepted your documents.</div>
-  {% endif %}
-  {% if addressGrace %}<p class="small" data-address-grace>{{ addressGrace }}</p>{% endif %}{# D-290 #}
-  {% if access.commission %}{# D-261 #}
-  <div class="stat-row">
-    {# D-264: the order currency (USD) is the figure an associate sees; rupees only on a fixed line, for an associate in India. #}
-    <div class="stat"><div class="stat-label">Earned in the last {{ totals.months }} months</div><div class="stat-value">{{ totalsText.earned }}</div></div>
-    <div class="stat"><div class="stat-label">Waiting to be paid</div><div class="stat-value">{{ totalsText.waiting }}</div></div>
-    <div class="stat"><div class="stat-label">Paid in the last {{ totals.months }} months</div><div class="stat-value">{{ totalsText.paid }}</div></div>
-    {% if totals.held > 0 %}<div class="stat"><div class="stat-label">On hold</div><div class="stat-value">{{ totalsText.held }}</div></div>{% endif %}
-  </div>
-  {% endif %}
-  <p>{% if access.clients %}Clients: <b>{{ clients.length }}</b>{% endif %}{% if access.registration_links %} · Buyer registration links open: <b>{{ openInvitations }}</b>
-    {% if me.personal_code %} · Your personal code: <b>{{ me.personal_code }}</b>{% endif %}{% endif %}</p>
-  {% if access.registration_links %}<p><a class="btn-sm btn-secondary" href="/associate/clients" data-invite-client>Invite a client</a></p>{% endif %}
 
   {% if access.orders %}{# D-261 #}
-  <h2>Latest orders</h2>
-  <table class="list"><tr><th>Order</th><th>Client</th><th>Stage</th>{% if access.commission %}<th>Your commission</th>{% endif %}</tr>
-    {% for o in orders %}<tr><td><a href="/associate/orders/{{ o.id }}">{{ o.order_reference }}</a></td><td>{{ o.company_legal_name }}</td><td>{{ o.stage }}</td>{% if access.commission %}<td>{% include "associate_portal/_commission_cell.njk" %}</td>{% endif %}</tr>{% endfor %}
-    {% if orders.length == 0 %}<tr><td colspan="4" class="muted">No orders yet.</td></tr>{% endif %}
-  </table>
+  <div class="portal-box">
+    <h2>Latest orders of my clients</h2>
+    <table class="list portal-stack"><tr><th>Order</th><th>Client</th><th>Where it is now</th>{% if access.commission %}<th>Your commission</th>{% endif %}</tr>
+      {% for o in orders %}<tr><td><a href="/associate/orders/{{ o.id }}">{{ o.order_reference }}</a><div class="portal-help" style="margin:0">{{ o.created_at | shortDate }}</div></td><td>{{ o.company_legal_name }}</td>
+        <td>{{ o.stage }}<span class="stage-bar" aria-hidden="true">{% for s in o.stage_bar %}<i class="{{ s }}"></i>{% endfor %}</span></td>
+        {% if access.commission %}<td>{% include "associate_portal/_commission_cell.njk" %}</td>{% endif %}</tr>{% endfor %}
+      {% if orders.length == 0 %}<tr><td colspan="4" class="muted">No orders yet.</td></tr>{% endif %}
+    </table>
+    <div class="btn-row"><a class="btn-sm btn-secondary" href="/associate/orders">All orders</a></div>
+  </div>
   {% endif %}
 
-  <h2>Notices</h2>
-  <table class="list">
-    {% for e in events %}<tr><td style="white-space:nowrap">{{ e.created_at | shortDate }}</td><td>{% if not e.read_at and e.is_notice == 1 %}<b>{{ e.message }}</b>{% else %}{{ e.message }}{% endif %}</td></tr>{% endfor %}
-    {% if events.length == 0 %}<tr><td class="muted">Nothing yet.</td></tr>{% endif %}
-  </table>
+  <div class="portal-box" id="notices">
+    <h2>Notices</h2>
+    <table class="list portal-stack">
+      {% for e in notices %}<tr><td class="nowrap portal-help">{{ e.created_at | shortDate }}</td><td>{% if not e.read_at and e.is_notice == 1 %}<b>{{ e.message }}</b>{% else %}{{ e.message }}{% endif %}</td></tr>{% endfor %}
+      {% if notices.length == 0 %}<tr><td class="muted">Nothing yet.</td></tr>{% endif %}
+    </table>
+    {% if moreNotices %}<div class="btn-row"><a class="btn-sm btn-secondary" href="/associate?notices=all#notices">All notices</a></div>{% endif %}
+  </div>
 </div>

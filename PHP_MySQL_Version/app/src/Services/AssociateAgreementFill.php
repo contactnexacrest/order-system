@@ -87,7 +87,7 @@ final class AssociateAgreementFill
             $out[] = 'Your PAN — enter it under Contact and tax details on this page.';
         }
         if (!self::hasIdUpload((int) $a['id'])) { // owner 4 Dec 2026: the number may be added by NexaCrest from the document
-            $out[] = 'Your ID proof — upload it under My documents (choose "ID document" or "Aadhaar card").';
+            $out[] = 'Your ID proof — upload it in the Documents tab (choose "ID document" or "Aadhaar card").';
         }
         return $out;
     }

@@ -703,16 +703,28 @@ challans →** opens `/associates/tds` (D-235).
 2. Log in at `/associate/login` with e-mail and password, then the 6-digit
    code e-mailed each time. Five wrong passwords lock the login for 15
    minutes.
-3. **Home**: commission totals — **Earned in the last N months**, **Waiting
+3. **Home** (redesigned 4 Dec 2026, D-467): at the top a **To do** box —
+   each item with its button: *Complete your profile and documents*, *Sign
+   your agreement*, *Add your bank details* (once active, before the first
+   payment), *<company> has not confirmed their e-mail yet* — and an
+   **Invite a client** box with the personal code and the quotation link,
+   each with a **Copy** button. Below: commission totals — **Earned in the last N months**, **Waiting
    to be paid**, **Paid in the last N months**, **On hold** (N is the
    "Commission period shown to associates" setting, default 12) — latest
-   orders and notices. "Earned" counts commission by its incentive month;
+   orders (with a small bar showing where each order is in the 9 stages) and
+   the latest 5 notices (**All notices** shows the rest). Lines written for
+   NexaCrest staff (e.g. "Set-password link e-mailed", "Associate registered
+   by …", "Reminder sent") are not shown as notices. "Earned" counts commission by its incentive month;
    "Paid" counts what was paid out (after TDS) by the payment date; "Waiting"
    and "On hold" are everything still unpaid, whatever its month. The portal
    never shows a count or total of orders or of business (owner rule, D-263).
    On an order sold below its normal price, the order page shows **This order's price and your
    commission**: the normal and the agreed price per line and his commission at each (D-441).
-4. **My clients**: create buyer registration links, see and copy the
+4. **My clients** (D-467: tiles *Your clients*, *Waiting for the buyer*,
+   *Registration ends soon*, then four tabs — **My clients** (the stuck
+   requests first, with their buttons, then the registered clients; each
+   order number opens the order), **Invite a client**, **Links and
+   requests**, **My code**): create buyer registration links, see and copy the
    personal code and the quotation link (with the code), change the code
    (D-254, below), registered clients with how they came ("came via"),
    their orders (only when the level shows orders), protection and
@@ -753,8 +765,15 @@ challans →** opens `/associates/tds` (D-235).
    check uses the request's prices, and the request shows "Became an order".
 6. **Orders** (with the per-order commission statement), **Commission** (the
    last N months plus anything still unpaid; statement, invoice upload per payout, tax
-   certificates), **Messages**, **Profile** (contact and tax details,
-   bank details, documents, agreement download).
+   certificates), **Messages**, **My profile** (D-467: a **Getting started**
+   checklist — 1 Your details, 2 ID and address proof, 3 Video KYC, 4 Sign the
+   agreement, 5 Bank details, "N of 5 done" — while anything is open; then the
+   tabs **My details** (contact and tax details), **Documents** (each document
+   row says what it is and how to give it, with its own **Upload** /
+   **Record or upload video** button that picks the document in the upload
+   form), **Agreement**, **Bank details** and **How commission works**). A
+   red number on a tab counts what is still open there. A link such as
+   `/associate/profile#kyc` opens that tab. The menu marks the page you are on.
 
 ## A buyer never sees an error from a code or link (owner decision 4 Nov 2026, A6)
 

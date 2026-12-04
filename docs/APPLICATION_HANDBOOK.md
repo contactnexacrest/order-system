@@ -1566,6 +1566,29 @@ code (`/associate/login`, `/associate/login/code`, middleware
 `AssociateAuth`). A buyer login never opens it, and an associate never sees
 a buyer's portal.
 
+**Page layout (D-467, 4 Dec 2026; mockups docs/mockups/2026-12-04-associate-portal).**
+`AssociatePortalView` (Node `associatePortalView.js`) feeds three pages.
+*Home*: status chip (Active / Getting started / Suspended / Agreement ended),
+**To do** (complete profile and documents → `/associate/profile#kyc`; sign or
+re-upload the agreement → `#agreement`; once active and no bank account or
+open bank request, add bank details → `#bank`; every request whose buyer has
+not confirmed the e-mail → `/associate/clients#clients`), **Invite a client**
+(code and quotation link with Copy), the money tiles, the latest 5 orders with
+a 9-segment stage bar, and 5 notices (`?notices=all` up to 100) — events
+`registered`, `portal_invite`, `portal_disabled`, `lock_ending_*` and
+`agreement_ending_*` are staff wording and are never listed as notices.
+*My clients*: tiles (clients, waiting for the buyer, registration ending
+within 30 days) and tabs `#clients` (waiting requests with the D-463 buttons,
+then registered clients; each order a link), `#invite`, `#links`, `#code`.
+*My profile*: "Getting started — N of 5" (details: phone, address and PAN in
+India; ID and address proof; video KYC; signed agreement; usable bank
+account) and tabs `#contact`, `#kyc`, `#agreement`, `#bank`, `#commission`;
+each KYC row has a help line (`KYC_HELP`) and an Upload button
+(`data-fill="kind=…"`). Tabs are sitewide in `app.js` (`[data-page-tabs]`,
+panels `[data-page-tab-panel]`): without JavaScript every panel shows; a
+`#hash` opens its panel; a field found invalid opens its panel. The menu marks
+the current page (`is-current`).
+
 **Wording and pages (D-465, 4 Dec 2026).** A link to a document, payment
 advice or agreement that is not there opens the portal's own "Not found"
 page (never a bare text page). The order page says "When we pay: In our

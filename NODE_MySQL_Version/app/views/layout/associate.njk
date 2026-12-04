@@ -31,14 +31,17 @@
   </div>
   {% if me and me.id %}
   <nav class="topbar-nav">
-    <a href="/associate">Home{{ (' (' ~ unread ~ ' new)') if unread else '' }}</a>
+    {# D-467: the page you are on is marked in the menu. #}
+    {% set __path = (currentPath or '') | replace(r/\/+$/, '') %}
+    {% macro cur(href, path) %}{% if (href == '/associate' and path == '/associate') or (href != '/associate' and (path == href or path.indexOf(href + '/') == 0)) %} class="is-current" aria-current="page"{% endif %}{% endmacro %}
+    <a href="/associate"{{ cur('/associate', __path) }}>Home{{ (' (' ~ unread ~ ' new)') if unread else '' }}</a>
     {# D-261: only what the access level shows (the server refuses the rest too) #}
-    {% if not access or access.clients %}<a href="/associate/clients">My clients</a>{% endif %}
-    {% if not access or access.orders %}<a href="/associate/orders">Orders</a>{% endif %}
-    {% if not access or access.catalogue %}<a href="/associate/catalogue">Catalogue</a>{% endif %}
-    {% if not access or access.commission or access.tds_certificates %}<a href="/associate/commission">Commission</a>{% endif %}
-    {% if not access or access.messages %}<a href="/associate/messages">Messages</a>{% endif %}
-    <a href="/associate/profile">Profile</a>
+    {% if not access or access.clients %}<a href="/associate/clients"{{ cur('/associate/clients', __path) }}>My clients</a>{% endif %}
+    {% if not access or access.orders %}<a href="/associate/orders"{{ cur('/associate/orders', __path) }}>Orders</a>{% endif %}
+    {% if not access or access.catalogue %}<a href="/associate/catalogue"{{ cur('/associate/catalogue', __path) }}>Catalogue</a>{% endif %}
+    {% if not access or access.commission or access.tds_certificates %}<a href="/associate/commission"{{ cur('/associate/commission', __path) }}>Commission</a>{% endif %}
+    {% if not access or access.messages %}<a href="/associate/messages"{{ cur('/associate/messages', __path) }}>Messages</a>{% endif %}
+    <a href="/associate/profile"{{ cur('/associate/profile', __path) }}>My profile</a>
     {% if viewAs %}<form method="post" action="/associate/logout" style="margin-left:auto"><input type="hidden" name="_csrf" value="{{ csrfToken }}"><button type="submit" class="topbar-nav-logout">End staff view</button></form>{% else %}
     <form method="post" action="/associate/logout" style="margin-left:auto"><input type="hidden" name="_csrf" value="{{ csrfToken }}"><button type="submit" class="topbar-nav-logout">Log out</button></form>{% endif %}
   </nav>

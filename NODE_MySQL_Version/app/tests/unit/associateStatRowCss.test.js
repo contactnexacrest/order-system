@@ -19,7 +19,8 @@ describe('Associate .stat-row boxes are styled', () => {
   });
 
   it('both views that use the boxes still use the styled class names', () => {
-    for (const v of ['associate_portal/home.njk', 'associates/_portal_access.njk']) {
+    // D-467 (4 Dec 2026): the associate's Home uses the portal tiles (portal-tile) instead.
+    for (const v of ['associates/_portal_access.njk']) {
       const html = fs.readFileSync(path.join(__dirname, '../../views', v), 'utf8');
       expect(html).toContain('class="stat-row"');
       expect(html).toContain('class="stat-label"');

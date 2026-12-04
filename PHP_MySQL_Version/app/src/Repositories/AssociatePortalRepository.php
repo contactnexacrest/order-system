@@ -51,9 +51,11 @@ final class AssociatePortalRepository
             $stmt->execute(['c' => $c['id']]);
             $c['first_order_on'] = $stmt->fetchColumn() ?: null;
             $c['came_via'] = self::cameVia($c);
-            $ord = Database::connection()->prepare("SELECT order_reference FROM orders WHERE client_id = :c AND status NOT IN ('cancelled','lost') AND is_test_data = 0 ORDER BY id");
+            $ord = Database::connection()->prepare("SELECT id, order_reference FROM orders WHERE client_id = :c AND status NOT IN ('cancelled','lost') AND is_test_data = 0 ORDER BY id");
             $ord->execute(['c' => $c['id']]);
-            $c['order_refs'] = array_map('strval', $ord->fetchAll(\PDO::FETCH_COLUMN));
+            $__rows = $ord->fetchAll();
+            $c['order_refs'] = array_map(static fn (array $r): string => (string) $r['order_reference'], $__rows);
+            $c['order_ids'] = array_map(static fn (array $r): int => (int) $r['id'], $__rows); // D-467: each order is a link
             $out[] = $c;
         }
         return $out;

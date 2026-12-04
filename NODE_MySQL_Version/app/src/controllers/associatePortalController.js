@@ -17,6 +17,7 @@ const permissionRepository = require('../repositories/permissionRepository');
 const userRepository = require('../repositories/userRepository');
 const csv = require('../helpers/csv');
 const associateCodeService = require('../services/associateCodeService');
+const portalView = require('../services/associatePortalView'); // D-467
 const associateKyc = require('../services/associateKyc');
 const associatePortalService = require('../services/associatePortalService');
 const twoFactorService = require('../services/twoFactorService');
@@ -258,8 +259,21 @@ async function home(req, res) {
     statuses: associateRepository.STATUSES,
     ...(await (async () => { const totals = await associatePortalRepository.totals(id); return { totals, totalsText: totalsText(totals) }; })()),
     clients: await associatePortalRepository.clients(id),
-    orders: await visibleOrders(await me(req), (await associatePortalRepository.orders(id)).slice(0, 5)),
-    events: await associateEventRepository.forAssociate(id, null, 10),
+    orders: (await visibleOrders(await me(req), (await associatePortalRepository.orders(id)).slice(0, 5)))
+      .map((o) => ({ ...o, stage_bar: portalView.stageBar(o.current_stage_number, String(o.status || '')) })), // D-467
+    events: await associateEventRepository.forAssociate(id, null, 150), // D-467: notices are filtered and limited below
+    ...(await (async () => { // D-467: Home — status chip, To do, notices without the staff-only lines
+      const all = await associateEventRepository.forAssociate(id, null, 150);
+      const showAll = String(req.query.notices || '') === 'all';
+      const acc = await associateAccess.features(a);
+      return {
+        chip: portalView.statusChip(a.status),
+        todo: await portalView.todo(a, acc, invitations),
+        notices: portalView.notices(all, showAll ? 100 : 5),
+        moreNotices: !showAll && portalView.notices(all, 6).length > 5,
+        homeCodeLink: codeLink(a),
+      };
+    })()),
     invitations,
     openInvitations: invitations.filter((i) => ['created', 'opened', 'registered'].includes(i.status)).length,
     topRate: await require('../services/associateTopRate').viewModel(a), // D-442
@@ -290,6 +304,7 @@ async function clients(req, res) {
     i.usable = associateInvitationRepository.isUsable(i);
     i.help = await require('../services/associateClientHelp').state(i); // D-463
   }
+  const waiting = invitations.filter((i) => i.help.actions.includes('resend')); // D-467: "Waiting for the buyer"
   const newLink = req.session._associate_new_link || null;
   delete req.session._associate_new_link;
   const rc = require('../services/associateRateCard');
@@ -301,9 +316,12 @@ async function clients(req, res) {
     c.rc = r ? { removed: String(r.status) === 'removed', hasFirst: !!(await rc.firstOrder(r)), earning_months: Number(r.earning_months), earns_until: r.earns_until,
       firstText: rc.pct(r.first_pct), repeatText: rc.pct(r.repeat_pct) } : null;
   }
+  const in30 = new Date(Date.now() + (5.5 * 3600 + 30 * 86400) * 1000).toISOString().slice(0, 10);
   await render(req, res, 'clients', {
     isRateCard: isRc,
     clients: list,
+    waiting, // D-467
+    endsSoon: list.filter((c) => !c.first_order_on && c.associate_locked_until && String(c.associate_locked_until).slice(0, 10) <= in30).length,
     invitations,
     invitationStatuses: associateInvitationRepository.STATUSES,
     askReasons: require('../services/associateClientHelp').ASK_REASONS, // D-463
@@ -558,7 +576,14 @@ async function profile(req, res) {
     documents: docs,
     docKinds: associateDocumentRepository.KINDS,
     associateKinds: associateDocumentRepository.uploadKinds(String(a.based_in || '')), // owner 4 Dec 2026: no Indian papers for an associate abroad
-    kyc: await associateKyc.checklist(a, docs),
+    kyc: await (async () => { // D-467: each row with what it is, how to give it, and its upload button
+      const list = await associateKyc.checklist(a, docs);
+      const kinds = associateDocumentRepository.uploadKinds(String(a.based_in || ''));
+      return list.map((i) => { const kind = portalView.KYC_UPLOAD_KIND[i.key] || null; return { ...i, help: portalView.kycHelp(i.key, (a.based_in || 'india') === 'india'), uploadKind: kind && kinds.includes(kind) ? kind : null }; });
+    })(),
+    steps: await portalView.steps(a, docs), // D-467
+    kycOpen: (await associateKyc.checklist(a, docs)).filter((i) => ['missing', 'rejected'].includes(i.status)).length,
+    chip: portalView.statusChip(a.status),
     agreementState: await associateKyc.agreementStatus(a, docs), agreementLabels: associateKyc.AGREEMENT_STATUS_LABELS, // D-459
     agreementToDo: (await associateKyc.agreementStatus(a, docs)).status === 'accepted' ? [] : await require('../services/associateAgreementFill').associateToDo(a), // owner 4 Dec 2026
     ...(await (async () => { const [c, u] = await associateKyc.videoCode(a); return { videoCode: c, videoUntil: u, videoSteps: associateKyc.videoSteps(c) }; })()), // D-456: his one-time code

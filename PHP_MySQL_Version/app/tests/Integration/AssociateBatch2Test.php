@@ -118,7 +118,7 @@ final class AssociateBatch2Test extends DbTestCase
         $html = $this->render(fn () => (new AssociatePortalController())->profile([]));
         self::assertStringContainsString('data-pattern="[0-9]{4}"', $html);
         self::assertStringContainsString('>Aadhaar card</option>', $html);
-        self::assertStringContainsString('My documents (identity and bank checks)', $html);
+        self::assertStringContainsString('data-kyc-checklist', $html); // D-467: the Documents tab
     }
 
     public function testKycChecklistReviewAndPayoutGate(): void
