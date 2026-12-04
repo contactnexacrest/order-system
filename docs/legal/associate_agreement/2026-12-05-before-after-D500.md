@@ -1,0 +1,33 @@
+# Associate Agreement — wording review, before / after (5 Dec 2026)
+
+Owner: "rather analyse the attached agreement and see if all wording are correct or need to improve anything";
+"agree, will go with recommendations, show before and after". Document rule: confirm 1 and confirm 2 before building.
+
+Applies to: Option 1 (ladder) and Option 2 (rate card), wet ink and seal-and-signature images, Word and PDF.
+The Addendum (Option 1 only) carries none of the changed clauses except the signing line and the witness block (items 5 and 9).
+Nothing about commission, money or rates changes — only wording, plus one check in the generator (item 11).
+
+| # | Where | Before | After |
+|---|---|---|---|
+| 1 | 1.1 (k) — Option 2 | "Earning Period" — the number of months in Schedule A, counted from the date of a Client's first Order, during which that Client's Orders earn Commission. "Rate Card" — the First-Order Rate, the Repeat-Order Rate and the Earning Period in Schedule A, as set for each Agreement Period. | (k) "Earning Period" — the number of months in Schedule A, counted from the date of the Proforma Invoice of a Client's first Order, during which that Client's Orders earn Commission. |
+| 1 | 1.1 (p) — Option 2, new | — | (p) "Rate Card" — the commission percentages (the First-Order Rate and the Repeat-Order Rate) and the Earning Period set out in Schedule A for an Agreement Period. |
+| 1 | 1.1 (q) — Option 2, new | — | (q) "Agreement Period" — the period in Schedule A for which this Agreement runs, and each renewal of it. |
+| 1 | Schedule A, Earning Period — Option 2 | From the date of the Client's first Order (Clauses 4.4 and 6.1). | From the date of the Proforma Invoice of the Client's first Order (Clauses 4.4 and 6.1). |
+| 2 | 4.1 — both | A Buyer becomes the Associate's Client when (a) the Buyer registers with NexaCrest through the Associate's personal registration link or using the Associate's personal code, and (b) NexaCrest checks and accepts the registration. … | A Buyer becomes the Associate's Client when (a) the Buyer registers with NexaCrest through a registration link that the Associate created for that Buyer in the Portal, and (b) NexaCrest checks and accepts the registration. … (rest unchanged) |
+| 2 | 4.2 — both | If more than one associate introduces the same Buyer, the Buyer belongs to the associate whose registration link or personal code the Buyer used, as shown in NexaCrest's records. | If more than one associate introduces the same Buyer, the Buyer belongs to the associate whose link for that Buyer the Buyer used, as shown in NexaCrest's records. |
+| 3 | 13.5 — Option 2 | Clauses 1, 7 (for Commission already earned), 8, 9, 10, 11, 12.2, 14, 15, 16, 17 and 18 survive the end of this Agreement. | Clauses 1, 4.4, 6 and 7 (for Commission already earned and for Orders under Clause 13.4), 8, 9, 10, 11, 12.2, 13.4, 14, 15, 16, 17 and 18 survive the end of this Agreement. |
+| 3 | 13.5 — Option 1 | (same as above) | Clauses 1, 6 and 7 (for Commission already earned and for Orders under Clause 13.4), 8, 9, 10, 11, 12.2, 13.4, 14, 15, 16, 17 and 18 survive the end of this Agreement. *(In Option 1 a Client stays his only while the Agreement is in force, Clause 4.4, so 4.4 is not listed.)* |
+| 4 | 9.1 — both | During this Agreement and for twenty-four (24) months after it ends for any reason, the Associate shall not, directly or indirectly (…): | During this Agreement and for twenty-four (24) months after it ends for any reason, and, for each Client, for as long as the Associate still earns Commission on that Client under Clause 13.4 if that is longer, the Associate shall not, directly or indirectly (…): |
+| 5 | 18.6 — both | … For the Associate, a scanned or pasted image of a signature alone is not a valid signature. Each page is initialled by both Parties. | … For the Associate, a scanned or pasted image of a signature alone is not a valid signature. Each page is signed by both Parties. |
+| 5 | Line above the signatures — both, and the Addendum | … the Associate may instead sign electronically under Clause 18.6. Both Parties initial every page. | … the Associate may instead sign electronically under Clause 18.6. Both Parties sign every page. |
+| 5 | Footer — both | Signature — NexaCrest: ____ Associate: ____ | unchanged (every page is signed, D-475) |
+| 6 | 7.2 — both | Payout. Earned Commission is paid in NexaCrest's payout on the payout day and according to the cut-off day stated in Schedule A. | Payout. Earned Commission is paid on the payout day in Schedule A: Commission earned by the cut-off day is paid in that month's payout, and Commission earned after it in the next month's payout. |
+| 7 | Schedule A, Minimum payout abroad — both | Value: USD 100 (equivalent). How it works: Smaller amounts due to an Associate outside India are carried forward to the next payout. | Value: USD 100. How it works: An Associate outside India is paid when the Rupee amounts due add up to at least this, valued in US dollars at the exchange rate at which each Commission was fixed (Clause 7.1); smaller amounts are carried forward to the next payout. *(This is exactly how the app already decides.)* |
+| 8 | 16.1 — both | … or by courier or registered post to the address stated above. … | … or by courier or registered post to the address stated above (for NexaCrest, its Corporate Office). … |
+| 9 | Signatures page — both, and the Addendum | Witness 1 / Witness 2 boxes (signature, name, address) | Removed (not needed in Indian law for this agreement; meaningless for e-signing; hard for associates abroad; blank boxes look unfinished). |
+| 10 | Brand website in the header — data, not wording | StoneCrestinternational.com | stonecrestinternational.com — corrected in Admin › Company › Brand (no code change) |
+| 11 | Generator check — app, both stacks | An ID number of "NOT-AVAILABLE" (or "N/A", "NA", "None", "TBD", "-") is accepted and printed in the agreement. | The generator refuses such a value and lists it as missing ("The associate's ID document number — his Profile in the portal, or Edit associate"), like any other missing detail. |
+
+Not changed: "Rate Card" stays as the name (D-450); the footer stays "Signature" (D-475); the 24-month period stays (item 4 only extends it while he still earns). For the lawyer: 14.3 (₹5,00,000 / 10 %) and 9.1 under Section 27 of the Indian Contract Act; 17.3 for an associate abroad (international arbitration).
+
+After the build: both stacks' Word templates rebuilt from `build_associate_agreement.py` (Reference Library + `reference_templates/contract/`), an associate who already signed keeps his signed copy; only copies generated from now on carry the new wording.
