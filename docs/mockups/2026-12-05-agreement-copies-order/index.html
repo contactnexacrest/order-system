@@ -1,0 +1,63 @@
+<!doctype html>
+<html><head><meta charset="utf-8"><title>Agreement copies order</title>
+<link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;600;700&display=swap" rel="stylesheet">
+<style>
+body{font-family:Poppins,Arial,sans-serif;background:#f4f6fa;margin:0;padding:24px;color:#1f2937;font-size:13px}
+h1{font-size:20px;margin:0 0 4px}
+.sub{color:#555;margin:0 0 18px}
+.wrap{display:grid;grid-template-columns:1fr 1fr;gap:22px;align-items:start}
+.card{background:#fff;border:1px solid #e3e6ee;border-radius:10px;padding:14px 16px}
+.card h2{font-size:15px;margin:0 0 2px}
+.card .why{color:#666;font-size:12px;margin:0 0 10px}
+.tag{display:inline-block;font-size:11px;font-weight:700;padding:2px 8px;border-radius:10px;margin-left:6px;vertical-align:middle}
+.tag.rec{background:#e6f4ea;color:#1e7a3c}
+.tag.now{background:#fdecea;color:#b42318}
+table{border-collapse:collapse;width:100%}
+th{background:#e8eefb;color:#0b2a6b;text-align:left;padding:7px 6px;font-size:12px}
+td{padding:7px 6px;border-bottom:1px solid #f0e6cf;vertical-align:top;font-size:12px}
+tr.active td{background:#eef8f1}
+tr.new td{background:#fff7e0}
+.badge{background:#1e7a3c;color:#fff;font-size:10px;font-weight:700;padding:2px 7px;border-radius:9px}
+.newb{background:#b45309;color:#fff;font-size:10px;font-weight:700;padding:2px 7px;border-radius:9px}
+.muted{color:#8a8a8a;font-size:11px}
+a{color:#0b3a9e}
+.btn{display:inline-block;background:#0b2a8a;color:#fff;font-weight:700;font-size:11px;padding:6px 10px;border-radius:6px;margin-top:4px;text-align:center}
+.arrow{color:#b42318;font-weight:700}
+.note{margin-top:10px;font-size:12px;background:#f6f8fc;border-left:3px solid #0b2a8a;padding:8px 10px}
+.hist summary{cursor:pointer;color:#0b3a9e;font-weight:600;margin-top:8px}
+</style></head><body>
+<h1>Associate › Agreement copies — order of the rows</h1>
+<p class="sub">Same rows, same columns, same buttons. Only the order changes.</p>
+<div class="wrap">
+
+<div class="card">
+<h2>Now <span class="tag now">new copy is buried</span></h2>
+<p class="why">Grouped by kind: signed by both → his uploads → generated. The copy made on 5 Dec sits 3rd, between older rows.</p>
+<table>
+<tr><th>Copy</th><th>Added</th><th>Status</th><th>He sees</th><th></th></tr>
+<tr class="active"><td>Signed by both parties</td><td>04 Dec 2026</td><td><span class="badge">ACTIVE</span> Final copy</td><td>yes — his current agreement</td><td><a>Download</a></td></tr>
+<tr><td>Signed by him</td><td>04 Dec 2026</td><td>Accepted — signed by both uploaded</td><td class="muted">hidden from him</td><td><a>Download</a></td></tr>
+<tr class="new"><td>Generated — wet ink, PDF <span class="arrow">← new</span></td><td>05 Dec 2026</td><td>Not made available</td><td class="muted">never shown</td><td><a>Download</a><br><span class="btn">Make available to him</span></td></tr>
+<tr><td>Generated — wet ink, PDF</td><td>04 Dec 2026</td><td>Replaced by his signed copy</td><td class="muted">hidden from him</td><td><a>Download</a></td></tr>
+<tr><td>Generated — wet ink, PDF</td><td>04 Dec 2026</td><td>Not made available</td><td class="muted">never shown</td><td><a>Download</a><br><span class="btn">Make available to him</span></td></tr>
+<tr><td>Generated — wet ink, PDF</td><td>04 Dec 2026</td><td>Downloaded only (no copy kept)</td><td class="muted">never shown</td><td></td></tr>
+</table>
+</div>
+
+<div class="card">
+<h2>After <span class="tag rec">recommended</span></h2>
+<p class="why">ACTIVE copy stays on top; every other copy newest first (by exact date and time), whatever its kind. The newest copy is always row 2.</p>
+<table>
+<tr><th>Copy</th><th>Added</th><th>Status</th><th>He sees</th><th></th></tr>
+<tr class="active"><td>Signed by both parties</td><td>04 Dec 2026</td><td><span class="badge">ACTIVE</span> Final copy</td><td>yes — his current agreement</td><td><a>Download</a></td></tr>
+<tr class="new"><td>Generated — wet ink, PDF</td><td>05 Dec 2026</td><td>Not made available</td><td class="muted">never shown</td><td><a>Download</a><br><span class="btn">Make available to him</span></td></tr>
+<tr><td>Signed by him</td><td>04 Dec 2026</td><td>Accepted — signed by both uploaded</td><td class="muted">hidden from him</td><td><a>Download</a></td></tr>
+<tr><td>Generated — wet ink, PDF</td><td>04 Dec 2026</td><td>Not made available</td><td class="muted">never shown</td><td><a>Download</a><br><span class="btn">Make available to him</span></td></tr>
+<tr><td>Generated — wet ink, PDF</td><td>04 Dec 2026</td><td>Replaced by his signed copy</td><td class="muted">hidden from him</td><td><a>Download</a></td></tr>
+<tr><td>Generated — wet ink, PDF</td><td>04 Dec 2026</td><td>Downloaded only (no copy kept)</td><td class="muted">never shown</td><td></td></tr>
+</table>
+<div class="note">Rows from the same day follow their exact time (newest first). The time is not shown; the "Added" column stays a date. The highlight on the new row is only to point it out here — nothing new is added to the page.</div>
+</div>
+
+</div>
+</body></html>

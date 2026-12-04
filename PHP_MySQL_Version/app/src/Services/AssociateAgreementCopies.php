@@ -68,20 +68,20 @@ final class AssociateAgreementCopies
         foreach ($finals as $f) {
             $isCurrent = $final !== null && (int) $f['file_id'] === (int) $final['id'] && empty($f['replaced_at']);
             $listed = $listed || $isCurrent;
-            $rows[] = ['copy' => 'Signed by both parties', 'number' => (string) ($f['agreement_no'] ?? '—'), 'added' => $d($f['uploaded_at']), 'by' => (string) ($f['by_name'] ?? '—'),
+            $rows[] = ['copy' => 'Signed by both parties', 'number' => (string) ($f['agreement_no'] ?? '—'), 'added' => $d($f['uploaded_at']), 'at' => (string) ($f['uploaded_at'] ?? ''), 'by' => (string) ($f['by_name'] ?? '—'),
                 'status' => !empty($f['replaced_at']) ? 'Replaced ' . $d($f['replaced_at']) . ' by ' . (string) ($f['replaced_by_name'] ?? '—') . ': ' . (string) $f['replaced_reason']
                     : ($isCurrent ? ($round ? 'Current agreement — a later one is being signed' : 'Final copy') : 'Earlier agreement'),
                 'active' => $isCurrent && !$round, 'sees' => $isCurrent ? 'yes — his current agreement' : 'hidden from him',
                 'download' => $isCurrent ? '/associates/' . $id . '/agreement' : '/associates/' . $id . '/agreement-finals/' . (int) $f['id'] . '/download', 'make_available' => null];
         }
         if ($final !== null && !$listed) { // a copy from before D-476
-            $rows[] = ['copy' => 'Signed by both parties', 'number' => (string) ($latestSent['agreement_no'] ?? ($gen[0]['agreement_no'] ?? '—')), 'added' => $d($final['uploaded_at']), 'by' => (string) ($final['by_name'] ?? '—'),
+            $rows[] = ['copy' => 'Signed by both parties', 'number' => (string) ($latestSent['agreement_no'] ?? ($gen[0]['agreement_no'] ?? '—')), 'added' => $d($final['uploaded_at']), 'at' => (string) ($final['uploaded_at'] ?? ''), 'by' => (string) ($final['by_name'] ?? '—'),
                 'status' => $round ? 'Current agreement — a later one is being signed' : 'Final copy', 'active' => !$round, 'sees' => 'yes — his current agreement', 'download' => '/associates/' . $id . '/agreement', 'make_available' => null];
         }
         foreach ($uploads as $u) {
             $us = (string) $u['status'];
             $isRound = $roundDoc !== null && (int) $u['id'] === (int) $roundDoc['id'];
-            $rows[] = ['copy' => 'Signed by him', 'number' => (string) ($latestSent['agreement_no'] ?? '—'), 'added' => $d($u['created_at'] ?? null), 'by' => (string) $a['name'],
+            $rows[] = ['copy' => 'Signed by him', 'number' => (string) ($latestSent['agreement_no'] ?? '—'), 'added' => $d($u['created_at'] ?? null), 'at' => (string) ($u['created_at'] ?? ''), 'by' => (string) $a['name'],
                 'status' => $us === 'received' && !$isRound ? 'Replaced by his newer upload' : (['received' => "Waiting for NexaCrest's signature", 'accepted' => 'Accepted — signed by both uploaded', 'rejected' => 'Sent back: ' . (string) ($u['review_reason'] ?? '')][$us] ?? $us),
                 'active' => $isRound && $status === 'pending', 'sees' => $isRound ? 'yes — his upload' : 'hidden from him',
                 'download' => '/associates/' . $id . '/documents/' . (int) $u['id'], 'make_available' => null];
@@ -91,7 +91,7 @@ final class AssociateAgreementCopies
             $isTheSent = $latestSent !== null && (int) $g['id'] === (int) $latestSent['id'];
             $shownToSign = $isTheSent && in_array($status, ['to_sign', 'rejected'], true);
             $rows[] = ['copy' => 'Generated — ' . ($g['kind'] === 'addendum' ? 'Addendum, ' : '') . ($g['signature'] === 'wet' ? 'wet ink' : 'seal and signature images') . ', ' . strtoupper((string) $g['file_format']),
-                'number' => (string) $g['agreement_no'], 'added' => $d($g['generated_at']), 'by' => (string) ($g['by_name'] ?? '—'),
+                'number' => (string) $g['agreement_no'], 'added' => $d($g['generated_at']), 'at' => (string) ($g['generated_at'] ?? ''), 'by' => (string) ($g['by_name'] ?? '—'),
                 'status' => $sent ? ($shownToSign ? 'Made available ' . $d($g['sent_to_portal_at']) . ' — to sign' : ($isTheSent ? 'Replaced by his signed copy' : 'Made available ' . $d($g['sent_to_portal_at']) . ' — replaced by a later copy'))
                     : (empty($g['file_id']) ? 'Downloaded only (no copy kept)' : 'Not made available'),
                 'active' => $shownToSign && $status === 'to_sign',
@@ -99,6 +99,10 @@ final class AssociateAgreementCopies
                 'download' => !empty($g['file_id']) ? '/associates/' . $id . '/agreement-documents/' . (int) $g['id'] . '/download' : null,
                 'make_available' => !empty($g['file_id']) && !$sent && $status !== 'pending' ? '/associates/' . $id . '/agreement-documents/' . (int) $g['id'] . '/make-available' : null];
         }
+
+        // Owner 5 Dec 2026 ("newly generated document seems buried"): the ACTIVE copy on top, then every other copy
+        // newest first, whatever its kind (before: grouped by kind, so a new generated copy sat under older rows).
+        usort($rows, static fn (array $x, array $y): int => [(int) !$x['active'], $y['at']] <=> [(int) !$y['active'], $x['at']]);
 
         // The five steps are for the agreement being signed now (a later round restarts them).
         $stepFinal = $round ? null : $final;
