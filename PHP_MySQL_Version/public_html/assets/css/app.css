@@ -1587,3 +1587,7 @@ tr.row-active td{background:#f3fbf6;}
 
 /* D-483: his question to NexaCrest, on the staff list of his buyer links */
 .ask-chip{display:inline-block;background:#fff3cd;border:1px solid #e0c46c;border-radius:6px;padding:2px 6px;font-size:.8rem;margin-top:4px;}
+
+/* D-484: the order currency in brackets after the rupee amount, smaller and grey */
+.fc-bracket{font-size:.55em;font-weight:600;color:var(--ink-soft,#666);white-space:nowrap;}
+td .fc-bracket{font-size:.85em;}

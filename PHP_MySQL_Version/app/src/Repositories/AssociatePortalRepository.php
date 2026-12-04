@@ -361,6 +361,17 @@ final class AssociatePortalRepository
         return array_map(static fn (float $v): float => round($v, 2), $t) + ['months' => $months, 'fc' => $fc];
     }
 
+    /**
+     * D-484 (owner 4 Dec 2026: "can we show INR and USD in bracket"; "A, go ahead"): on his screens the rupee amount
+     * (what he is paid, D-469) comes first, the order currency in brackets — "₹1,00,800.00 (USD 1,200.00)"; nothing yet:
+     * "₹0.00 (USD 0.00)". Changes D-264 (A) for the screens; the printable statement and the CSV are unchanged.
+     * @return array{inr: string, fc: string} the two parts, already formatted (the view styles the bracket smaller)
+     */
+    public static function inrFcParts(float $inr, array $byCurrency): array
+    {
+        return ['inr' => '₹' . \App\Helpers\MoneyFormat::indian($inr), 'fc' => '(' . self::fcText($byCurrency) . ')'];
+    }
+
     /** D-264: "USD 1,250.00" (several currencies joined with " + "; "USD 0.00" when there is nothing). */
     public static function fcText(array $byCurrency, string $default = 'USD'): string
     {

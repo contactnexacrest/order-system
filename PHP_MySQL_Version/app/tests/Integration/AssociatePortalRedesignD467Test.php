@@ -154,4 +154,21 @@ final class AssociatePortalRedesignD467Test extends DbTestCase
         self::assertStringContainsString('A clear photo or scan of the front of your PAN card.', $html);
         self::assertStringContainsString('>My profile</a>', $html);
     }
+
+    /** D-484 (owner 4 Dec 2026: "can we show INR and USD in bracket"; "A, go ahead"): ₹ first, the order currency in brackets, on his screens. */
+    public function testMoneyShowsRupeesFirstWithTheOrderCurrencyInBrackets(): void
+    {
+        $a = $this->associate();
+        self::assertSame(3, substr_count($this->page('/associate'), '₹0.00 <small class="fc-bracket">(USD 0.00)</small>'), 'nothing yet: ₹0.00 (USD 0.00) on all three tiles');
+        $order = $this->createTestOrder($this->createTestClient());
+        \App\Config\Database::connection()->prepare("INSERT INTO incentive_payouts (order_id, payee_kind, associate_id, role, amount_inr, amount_fc, currency_code, incentive_month, status, fixed_rate, fixed_on)
+            VALUES (:o, 'associate', :a, 'associate', 100800, 1200, 'USD', :m, 'due', 84, CURDATE())")->execute(['o' => $order, 'a' => (int) $a['id'], 'm' => date('Y-m')]);
+        $home = $this->page('/associate');
+        self::assertStringContainsString('₹1,00,800.00 <small class="fc-bracket">(USD 1,200.00)</small>', $home, 'earned and waiting');
+        $list = $this->page('/associate/commission');
+        self::assertStringContainsString('<span data-inr-first>₹1,00,800.00 <small class="fc-bracket">(USD 1,200.00)</small></span>', $list);
+        self::assertStringContainsString('Waiting to be paid: <b>₹1,00,800.00 <small class="fc-bracket">(USD 1,200.00)</small></b>', $list);
+        $print = $this->page('/associate/commission?print=1');
+        self::assertStringNotContainsString('fc-bracket', $print, 'the printable statement is unchanged until the owner confirms it twice');
+    }
 }
