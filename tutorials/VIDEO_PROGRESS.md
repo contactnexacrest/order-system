@@ -703,3 +703,5 @@ Scripts changed so a re-recording matches the app (the recorded videos are uncha
 Owner to decide (new content, not only a correction): H01 (approved storyboard) does not mention the 4-new-clients
 rule; no video yet shows Pricing › Destination markets, the Countries page, Reports › Prices by destination market,
 "Approve anyway / Ask to renegotiate", the associate's "Top rate and new clients" box or "Download filled" agreement.
+
+**Known mismatch (D-492, 4 Dec 2026), reported to the owner, no re-recording unless asked (videos on hold):** F03 (product page: now in tabs — the price build-up is on the "Price build-up & markets" tab), A01-2 (Products list: the search box is wider next to the Brand / Category filters), B09-2 (Category price rules: the category sections are now the sitewide tab bar; Destination markets has its own tab).

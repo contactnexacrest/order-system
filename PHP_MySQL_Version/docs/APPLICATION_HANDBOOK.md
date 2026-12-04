@@ -3106,6 +3106,19 @@ Quotation's printed validity. Tests: `ProspectD394Test` /
   category label under each name, "Waiting for approval" / "Not approved" badge, tick boxes + "Move to category" (active and inactive products alike; products already in that category are named in the message as "Already in …, so not moved" — D-490)
   (`POST /products/move-category`, same brand only, Audit Log `PRODUCT_CATEGORY_MOVED`). Pick from Products on an
   order line is grouped "Brand › Main › Sub".
+- **Category page tabs and product page tabs (D-492).** The category page uses the sitewide tab bar (D-472):
+  General · Options & price effect · Price rules · **Destination markets** (`?tab=markets`, new; was at the bottom of
+  Price rules) · Products (n); the old pill style `.tab-pills` is removed. The product page is in tabs
+  (`[data-page-tabs]`): Overview (Specifications, Pricing ready?, Try a price) · Price build-up & markets (or "Price")
+  · Prices in other units · Suppliers & costs (n) (Costs to FOB, Suppliers, Misc charges) · Images (n). Each part is
+  captured and a tab is shown only when it has content, so what a person may see is unchanged; a link to an anchor
+  inside a tab (e.g. `#destination-markets`) opens it. Saving a category's / product's destination markets returns
+  to that tab.
+- **Category on Edit details (D-492).** Product › Edit details has the Category (grouped by brand, read-only brand
+  line, as D-491); changing it needs a reason of 10+ characters (`category_reason`, browser check
+  `data-required-if-changed`), Audit Log `PRODUCT_CATEGORY_MOVED` with the reason. The list is
+  `ProductCategoryRepository::choicesFor` / `choicesFor` (also used by Specifications): a brand manager sees their
+  brand's categories, others all.
 - **Category drop-downs grouped by brand (D-491).** The Category field on a supplier's **+ Add product** (new product),
   on Product › Specifications and in "Move the ticked products to" lists each brand's main categories with their
   sub-categories indented (company-wide categories last, under "Company-wide (no brand)"); options carry `data-brand`
@@ -4948,7 +4961,7 @@ The same product sells at different prices in different destination markets. Why
 
 **Markets** (`destination_markets`; Pricing › Destination markets, MD / ED; changes need "Manage pricing", a reason, Audit Log `DESTINATION_MARKETS_CHANGED`): **Premium +10 %**, **Standard 0**, **Gulf −5 %**, **Value −10 %**. Each market may have **its own margin** (`margin_pct`; empty = the Standard margin). A review moves a market by at most 5 points; a market above Standard has a positive %, below it a negative %. **Lowest margin allowed** for any market `market_lowest_margin_pct` (default 5 %). **Offer a market choice on quotations** `market_quote_choice` (default off): when on, each order line has a "Market" drop-down (empty = from the country of destination; Audit Log `LINE_MARKET_CHOSEN`).
 
-**Three levels.** Company row → **category** (the main category; a sub-category follows it, D-435; Products › category › Rules "Destination markets for this category") → **product** (product page › Pricing, "Destination markets" table and its own % / margin). The most specific value wins; empty = the level above (`destination_market_overrides`, scope `category` / `product`; Audit Log `DESTINATION_MARKET_OVERRIDE_CHANGED`). The product page shows every market's prices worked out from the Standard build-up (`DestinationMarkets::productTable()`).
+**Three levels.** Company row → **category** (the main category; a sub-category follows it, D-435; Products › category › **Destination markets** tab, D-492) → **product** (product page › **Price build-up & markets** tab, "Destination markets" table and its own % / margin). **One list (D-492):** Pricing › Destination markets › "Where the markets are set differently" (`DestinationMarkets::overrideList` / `overrideList`) shows every category and product with its own % / margin, the value of the level above, who / when (`updated_by`, `updated_at`), the last Audit Log reason and an Open link; tabs All / Categories / Products (`?ov=`); a brand manager sees their brand only; read-only. The most specific value wins; empty = the level above (`destination_market_overrides`, scope `category` / `product`; Audit Log `DESTINATION_MARKET_OVERRIDE_CHANGED`). The product page shows every market's prices worked out from the Standard build-up (`DestinationMarkets::productTable()`).
 
 **The rule.** Each price (staff lowest, staff quote, associate lowest / quote) = max(**market minimum**, Standard price × (1 + market %)); market minimum = cost ÷ (1 − the market's margin) (empty margin = the Standard minimum). Nobody goes below it (D-245). A negative % without a lower market margin often stops at the Standard minimum ("held at the minimum"). `DestinationMarkets::apply()` (pure, unrounded inputs, round2). Pop-up "How price % and margin % work together" with a small calculator on the markets and product pages.
 
