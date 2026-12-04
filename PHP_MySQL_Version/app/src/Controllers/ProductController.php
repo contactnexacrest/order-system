@@ -469,6 +469,7 @@ final class ProductController
         $userId = (int) AuthService::currentUserId();
         $moved = 0;
         $refused = [];
+        $already = []; // owner 4 Dec 2026: say which products were already in the category, instead of a bare "0 moved"
         foreach ($ids as $pid) {
             $p = ProductRepository::find($pid);
             if ($p === null) {
@@ -481,15 +482,19 @@ final class ProductController
                 continue;
             }
             if ((int) ($p['category_id'] ?? 0) === (int) $target['id']) {
+                $already[] = (string) $p['name'];
                 continue;
             }
+            // Active or inactive makes no difference: any ticked product moves (owner 4 Dec 2026).
             \App\Config\Database::connection()->prepare('UPDATE catalog_products SET category_id = :c, updated_by = :u WHERE id = :id')
                 ->execute(['c' => (int) $target['id'], 'u' => $userId, 'id' => $pid]);
             AuditLogRepository::log($userId, 'PRODUCT_CATEGORY_MOVED', 'catalog_products', $pid, 'category_id', (string) ($p['category_id'] ?? ''), (string) $target['id']);
             $moved++;
         }
         $name = \App\Repositories\ProductCategoryRepository::displayName($target);
-        Flash::set($refused === [] ? 'success' : 'error', "{$moved} product(s) moved to {$name}."
+        $list = static fn (array $n): string => implode(', ', array_slice($n, 0, 10)) . (count($n) > 10 ? '…' : '');
+        Flash::set($refused === [] && $moved > 0 ? 'success' : 'error', "{$moved} product(s) moved to {$name}."
+            . ($already !== [] ? " Already in {$name}, so not moved: " . $list($already) . '.' : '')
             . ($refused !== [] ? ' Not moved (another brand, or view only for you): ' . implode(', ', array_slice($refused, 0, 10)) . (count($refused) > 10 ? '…' : '') . '.' : ''));
         header('Location: ' . $back);
     }
