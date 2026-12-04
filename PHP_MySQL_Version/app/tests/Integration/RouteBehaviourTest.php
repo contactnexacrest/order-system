@@ -554,7 +554,7 @@ final class RouteBehaviourTest extends DbTestCase
         $this->assertPage($this->call('GET', '/reports/associates'), 'TDS register', 'GET /reports/associates');
 
         $r = $this->call('POST', "/associates/{$id}/status", ['status' => 'active', 'reason' => 'Route test activation']);
-        self::assertSame('An associate becomes Active once they have confirmed their bank details and NexaCrest has verified them.', $r['flash'], 'POST /associates/{id}/status');
+        self::assertStringStartsWith('Not yet — still needed: ', (string) $r['flash'], 'POST /associates/{id}/status'); // D-462: bank details are not needed for Active
         $r = $this->call('POST', "/associates/{$id}/bank", ['holder_name' => 'Route Associate', 'account_number' => '123456789012', 'account_number_confirm' => '123456789012', 'ifsc' => 'HDFC0001234', 'bank_name' => 'HDFC Bank', 'account_currency' => 'INR']);
         self::assertSame('Attach a cancelled cheque or a bank letter (PDF or image).', $r['flash'], 'POST /associates/{id}/bank');
         $bank = \App\Repositories\AssociateBankRepository::request($id, ['holder_name' => 'Route Associate', 'account_number' => '123456789012', 'ifsc' => 'HDFC0001234', 'swift' => '', 'bank_name' => 'HDFC Bank', 'bank_branch_address' => '', 'intermediary_bank' => '', 'account_currency' => 'INR'], true, null);

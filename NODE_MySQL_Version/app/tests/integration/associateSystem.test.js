@@ -626,7 +626,7 @@ describe('Associate system (owner decision 1 Nov 2026)', () => {
     expect(flash().message).toBe('You can invite clients once your account is active.');
     expect(await associateInvitationRepository.forAssociate(Number(a.id))).toEqual([]);
     await call(associateAdminController.changeStatus, { as: md, params: { id: String(a.id) }, body: { status: 'active', reason: 'KYC and agreement done.' } });
-    expect(flash().message).toBe('An associate becomes Active once they have confirmed their bank details and NexaCrest has verified them.'); // D-293
+    expect(String(flash().message)).toMatch(/^Not yet — still needed: /); // D-462: bank details are not needed for Active // D-293
   });
 
   // ---------------------------------------------------------------- staff pages, permissions, Zoho wording

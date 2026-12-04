@@ -493,7 +493,7 @@ describe('Route behaviour (QA Round 6, R5-14)', () => {
     expectPage(await holder.call('GET', '/reports/associates'), 'TDS register', 'GET /reports/associates');
 
     let r = await holder.call('POST', `/associates/${id}/status`, { status: 'active', reason: 'Route test activation' });
-    expect(r.flash).toBe('An associate becomes Active once they have confirmed their bank details and NexaCrest has verified them.');
+    expect(String(r.flash)).toMatch(/^Not yet — still needed: /); // D-462: bank details are not needed for Active
     r = await holder.call('POST', `/associates/${id}/bank`, { holder_name: 'Route Associate', account_number: '123456789012', account_number_confirm: '123456789012', ifsc: 'HDFC0001234', bank_name: 'HDFC Bank', account_currency: 'INR' });
     expect(r.flash).toBe('Attach a cancelled cheque or a bank letter (PDF or image).');
     const bankRow = { holder_name: 'Route Associate', account_number: '123456789012', ifsc: 'HDFC0001234', swift: '', bank_name: 'HDFC Bank', bank_branch_address: '', intermediary_bank: '', account_currency: 'INR' };

@@ -660,10 +660,8 @@ final class AssociateAdminController
             Flash::set('error', 'The associate already has this status.');
         } elseif (mb_strlen($reason) < 10 || mb_strlen($reason) > 300) {
             Flash::set('error', 'Give the reason for the change (10 to 300 characters).');
-        } elseif ($status === 'active' && !AssociateBankRepository::hasVerified((int) $a['id'])) {
-            Flash::set('error', 'An associate becomes Active once they have confirmed their bank details and NexaCrest has verified them.');
         } elseif ($status === 'active' && $a['status'] === 'invited' && ($__wait = \App\Services\AssociateKyc::missingForActive($a)) !== []) {
-            // D-459 (owner 4 Dec 2026): an Invited associate becomes Active only after KYC, verified bank details and his accepted signed agreement.
+            // D-459 / D-462 (owner 4 Dec 2026): an Invited associate becomes Active only after KYC and his accepted signed agreement (bank details may come later).
             Flash::set('error', 'Not yet — still needed: ' . implode(', ', $__wait) . '.');
         } else {
             AssociateRepository::setFields((int) $a['id'], ['status' => $status, 'status_reason' => $reason]);

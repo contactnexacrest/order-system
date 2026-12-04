@@ -126,9 +126,9 @@ final class AssociateBatch2Test extends DbTestCase
         $a = $this->associate(['gstin' => '29ABCDE1234F1Z5']);
         $labels = array_map(static fn (array $i): string => $i['label'], AssociateKyc::checklist($a));
         // D-290 (11 Nov 2026): ID proof and address proof are separate required items in India and abroad.
-        self::assertSame(['PAN card', 'ID proof (Aadhaar card, passport or other ID document)', 'Address proof', 'Bank proof (cancelled cheque or bank statement)', 'GST certificate', 'Video KYC (ID proof and address proof clearly visible)'], $labels); // D-417: live video KYC; D-459: the signed agreement comes after KYC
+        self::assertSame(['PAN card', 'ID proof (Aadhaar card, passport or other ID document)', 'Address proof', 'GST certificate', 'Video KYC (ID proof and address proof clearly visible)'], $labels); // D-417: live video KYC; D-459: the signed agreement comes after KYC
         $abroad = $this->associate(['based_in' => 'abroad', 'currency_code' => 'USD']);
-        self::assertSame(['ID proof (passport, national ID card, residence permit or driving licence)', 'Address proof', 'Bank proof (cancelled cheque or bank statement)', 'Video KYC (ID proof and address proof clearly visible)'], array_map(static fn (array $i): string => $i['label'], AssociateKyc::checklist($abroad)));
+        self::assertSame(['ID proof (passport, national ID card, residence permit or driving licence)', 'Address proof', 'Video KYC (ID proof and address proof clearly visible)'], array_map(static fn (array $i): string => $i['label'], AssociateKyc::checklist($abroad)));
 
         $pan = $this->doc((int) $a['id'], 'pan', 'ABCDE1234F');
         $aad = $this->doc((int) $a['id'], 'aadhaar', 'XXXX XXXX 1234');
@@ -138,19 +138,19 @@ final class AssociateBatch2Test extends DbTestCase
         $gst = $this->doc((int) $a['id'], 'gst', '29ABCDE1234F1Z5');
         self::assertSame(['pending'], array_values(array_unique(array_map(static fn (array $i): string => $i['status'], array_filter(AssociateKyc::checklist($a), static fn (array $i): bool => $i['key'] !== 'video')))));
 
-        // A reject needs a reason; the associate sees it.
+        // A reject needs a reason; the associate sees it. (D-462: bank proof is no longer a KYC item — the address proof is used here.)
         $this->actAs($this->admin);
         $_POST = ['decision' => 'reject', 'reason' => 'blurry'];
-        (new AssociateAdminController())->reviewDocument(['id' => (string) $a['id'], 'docId' => (string) $bank]);
+        (new AssociateAdminController())->reviewDocument(['id' => (string) $a['id'], 'docId' => (string) $addr]);
         self::assertStringContainsString('at least 10 characters', $this->flash()['message']);
         $_POST = ['decision' => 'reject', 'reason' => 'The cheque photo is blurry'];
-        (new AssociateAdminController())->reviewDocument(['id' => (string) $a['id'], 'docId' => (string) $bank]);
+        (new AssociateAdminController())->reviewDocument(['id' => (string) $a['id'], 'docId' => (string) $addr]);
         $items = array_column(AssociateKyc::checklist($a), null, 'key');
-        self::assertSame('rejected', $items['bank']['status']);
-        self::assertSame('The cheque photo is blurry', $items['bank']['doc']['review_reason']);
+        self::assertSame('rejected', $items['address']['status']);
+        self::assertSame('The cheque photo is blurry', $items['address']['doc']['review_reason']);
         $event = Database::connection()->query("SELECT message FROM associate_events WHERE associate_id = {$a['id']} AND event = 'document_rejected'")->fetchColumn();
         self::assertStringContainsString('The cheque photo is blurry', (string) $event);
-        self::assertSame('ASSOCIATE_DOCUMENT_REJECTED', Database::connection()->query("SELECT action_type FROM audit_log WHERE entity_type = 'associate_documents' AND entity_id = {$bank} ORDER BY id DESC LIMIT 1")->fetchColumn());
+        self::assertSame('ASSOCIATE_DOCUMENT_REJECTED', Database::connection()->query("SELECT action_type FROM audit_log WHERE entity_type = 'associate_documents' AND entity_id = {$addr} ORDER BY id DESC LIMIT 1")->fetchColumn());
 
         // The payout gate names what is still missing.
         $payout = ['payee_kind' => 'associate', 'associate_id' => $a['id'], 'order_id' => 0, 'due_on' => '2020-01-01', 'amount_inr' => 100];
@@ -164,9 +164,10 @@ final class AssociateBatch2Test extends DbTestCase
             self::assertSame('success', $this->flash()['type']);
         }
         $bank2 = $this->doc((int) $a['id'], 'bank_proof');
-        self::assertSame('pending', array_column(AssociateKyc::checklist($a), null, 'key')['bank']['status'], 'a re-upload is pending again');
+        self::assertFalse(AssociateKyc::bankProofAccepted($a), 'D-462: bank proof is outside KYC, still needed before a payout');
         $_POST = ['decision' => 'accept'];
         (new AssociateAdminController())->reviewDocument(['id' => (string) $a['id'], 'docId' => (string) $bank2]);
+        self::assertTrue(AssociateKyc::bankProofAccepted($a));
         self::assertSame([AssociateKyc::VIDEO_LABEL], AssociateKyc::missing($a), 'D-417: the live video KYC is still to do');
         self::assertNull(AssociateKyc::recordVideo($a, date('Y-m-d'), 'Passport and electricity bill shown clearly', $this->admin));
         $a = \App\Repositories\AssociateRepository::find((int) $a['id']);

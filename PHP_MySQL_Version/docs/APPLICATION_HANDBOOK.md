@@ -3293,6 +3293,13 @@ Quotation's printed validity. Tests: `ProspectD394Test` /
     (`AssociateAgreementFill::associateToDo`: address, phone, PAN in India, ID
     proof with its number), and "— needed for your agreement" beside an
     empty Address field.
+  - **Active without bank details (D-462, 4 Dec 2026):** `requiredItems()`
+    has no bank-proof item; `missingForActive()` = KYC + accepted signed
+    agreement (no verified-bank condition; Change status → Active no longer
+    checks it). `missingForPayout()` adds "Bank proof (cancelled cheque or
+    bank statement)" until an accepted `bank_proof` document is on file
+    (`bankProofAccepted()`); payment still goes only into a confirmed and
+    verified account (D-293).
   - **Required details (D-461, 4 Dec 2026):** the associate registration form
     asks for the **Full address** (required, `associate_registrations.address`,
     migration 2026-12-04d, copied to `associates.address` on acceptance);
