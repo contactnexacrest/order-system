@@ -120,9 +120,9 @@ describe('Associates Batch 2 (owner, 4 Nov 2026)', () => {
   it('KYC checklist, review and the payout gate', async () => {
     let a = await associate({ gstin: '29ABCDE1234F1Z5' });
     // D-290 (11 Nov 2026): ID proof and address proof are separate required items in India and abroad.
-    expect((await associateKyc.checklist(a)).map((i) => i.label)).toEqual(['PAN card', 'ID proof (Aadhaar card, passport or other ID document)', 'Address proof', 'Bank proof (cancelled cheque or bank statement)', 'GST certificate', 'Video KYC (ID proof and address proof clearly visible)']); // D-417: live video KYC
+    expect((await associateKyc.checklist(a)).map((i) => i.label)).toEqual(['PAN card', 'ID proof (Aadhaar card, passport or other ID document)', 'Address proof', 'GST certificate', 'Video KYC (ID proof and address proof clearly visible)']); // D-417: live video KYC
     const abroad = await associate({ based_in: 'abroad', currency_code: 'USD' });
-    expect((await associateKyc.checklist(abroad)).map((i) => i.label)).toEqual(['ID proof (passport, national ID card, residence permit or driving licence)', 'Address proof', 'Bank proof (cancelled cheque or bank statement)', 'Video KYC (ID proof and address proof clearly visible)']);
+    expect((await associateKyc.checklist(abroad)).map((i) => i.label)).toEqual(['ID proof (passport, national ID card, residence permit or driving licence)', 'Address proof', 'Video KYC (ID proof and address proof clearly visible)']);
 
     const pan = await doc(a.id, 'pan', 'ABCDE1234F');
     const aad = await doc(a.id, 'aadhaar', 'XXXX XXXX 1234');
@@ -132,15 +132,15 @@ describe('Associates Batch 2 (owner, 4 Nov 2026)', () => {
     const gst = await doc(a.id, 'gst', '29ABCDE1234F1Z5');
     expect([...new Set((await associateKyc.checklist(a)).filter((i) => i.key !== 'video').map((i) => i.status))]).toEqual(['pending']);
 
-    await call(associateAdminController.reviewDocument, { as: admin, params: { id: String(a.id), docId: String(bank) }, body: { decision: 'reject', reason: 'blurry' } });
+    await call(associateAdminController.reviewDocument, { as: admin, params: { id: String(a.id), docId: String(addr) }, body: { decision: 'reject', reason: 'blurry' } }); // D-462: bank proof is no longer a KYC item — the address proof is used here
     expect(flash().message).toContain('at least 10 characters');
-    await call(associateAdminController.reviewDocument, { as: admin, params: { id: String(a.id), docId: String(bank) }, body: { decision: 'reject', reason: 'The cheque photo is blurry' } });
+    await call(associateAdminController.reviewDocument, { as: admin, params: { id: String(a.id), docId: String(addr) }, body: { decision: 'reject', reason: 'The cheque photo is blurry' } });
     const items = Object.fromEntries((await associateKyc.checklist(a)).map((i) => [i.key, i]));
-    expect(items.bank.status).toBe('rejected');
-    expect(items.bank.doc.review_reason).toBe('The cheque photo is blurry');
+    expect(items.address.status).toBe('rejected');
+    expect(items.address.doc.review_reason).toBe('The cheque photo is blurry');
     const ev = await db.queryOne("SELECT message FROM associate_events WHERE associate_id = :a AND event = 'document_rejected'", { a: a.id });
     expect(ev.message).toContain('The cheque photo is blurry');
-    const audit = await db.queryOne("SELECT action_type FROM audit_log WHERE entity_type = 'associate_documents' AND entity_id = :d ORDER BY id DESC LIMIT 1", { d: bank });
+    const audit = await db.queryOne("SELECT action_type FROM audit_log WHERE entity_type = 'associate_documents' AND entity_id = :d ORDER BY id DESC LIMIT 1", { d: addr });
     expect(audit.action_type).toBe('ASSOCIATE_DOCUMENT_REJECTED');
 
     const payout = { payee_kind: 'associate', associate_id: a.id, order_id: 0, due_on: '2020-01-01', amount_inr: 100 };
@@ -153,8 +153,9 @@ describe('Associates Batch 2 (owner, 4 Nov 2026)', () => {
       expect(flash().type).toBe('success');
     }
     const bank2 = await doc(a.id, 'bank_proof');
-    expect(Object.fromEntries((await associateKyc.checklist(a)).map((i) => [i.key, i])).bank.status).toBe('pending'); // a re-upload is pending again
+    expect(await associateKyc.bankProofAccepted(a)).toBe(false); // D-462: bank proof is outside KYC, still needed before a payout
     await call(associateAdminController.reviewDocument, { as: admin, params: { id: String(a.id), docId: String(bank2) }, body: { decision: 'accept' } });
+    expect(await associateKyc.bankProofAccepted(a)).toBe(true);
     expect(await associateKyc.missing(a)).toEqual([associateKyc.VIDEO_LABEL]); // D-417: the live video KYC is still to do
     expect(await associateKyc.recordVideo(a, require('../../src/helpers/dbDateTime').todayIst(), 'Passport and electricity bill shown clearly', admin)).toBeNull();
     a = await require('../../src/repositories/associateRepository').find(Number(a.id));

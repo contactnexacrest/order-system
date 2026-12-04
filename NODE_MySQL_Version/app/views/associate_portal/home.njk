@@ -23,7 +23,7 @@
       <p class="small muted">Clients you registered under an earlier agreement keep the rates of that agreement until their months end.</p>
     </div>
   {% endif %}
-  {% if me.status != 'active' %}<div class="alert alert-warning">Your account is {{ (statuses[me.status] or me.status) | lower }}. {{ 'It becomes active once NexaCrest has accepted your documents and bank details and your signed agreement (we send it to you once your documents are accepted) — see Profile. Your personal code and links work from then on.' if me.status == 'invited' else 'Contact your relationship manager.' }}</div>{% endif %}
+  {% if me.status != 'active' %}<div class="alert alert-warning">Your account is {{ (statuses[me.status] or me.status) | lower }}. {{ 'It becomes active once NexaCrest has accepted your documents and your signed agreement (we send it to you once your documents are accepted) — see Profile. Your personal code and links work from then on; your bank details are needed only before your first payment.' if me.status == 'invited' else 'Contact your relationship manager.' }}</div>{% endif %}
   {% if kycMissing.length or not me.address %}
     {# Owner decision D-253 / D-252: after the first login the associate completes the profile and the KYC documents. #}
     <div class="alert alert-warning">Please complete <a href="/associate/profile#kyc">your profile and documents</a>{% if kycMissing.length %} — still needed or being checked: {{ kycMissing | join(', ') }}{% endif %}{% if not me.address %}{{ '; ' if kycMissing.length else ' — ' }}your address{% endif %}. We pay commission once we have accepted your documents.</div>

@@ -803,8 +803,10 @@ The **KYC checklist** on the associate's page (staff) and in the portal
 another ID document), **Address proof**, bank proof (cancelled cheque or
 statement), and the GST certificate when they have a GSTIN; abroad — **ID
 proof** (passport, national ID card, residence permit or driving licence),
-**Address proof**, bank proof — and video KYC in both. The signed agreement is
-**not** part of KYC (D-459, below).
+**Address proof** — and video KYC in both. The signed agreement is **not**
+part of KYC (D-459, below), nor are bank proof and bank details (D-462): he may
+give those later, but no payout is made until his bank proof is accepted and
+his bank details are confirmed and verified.
 **ID proof and address proof are separate items, each checked on its own**
 (D-290). If one document shows both (e.g. a passport with the current
 address), it is uploaded twice — once as "ID document", once as "Address
@@ -830,7 +832,7 @@ need it before their first payout.
 
 **From KYC to Active — the signed agreement (D-459, 4 Dec 2026).**
 1. The associate registers and uploads his KYC (no agreement yet).
-2. You accept every KYC item and verify his bank details. His page then says
+2. You accept every KYC item (bank details may come later, D-462). His page then says
    *KYC complete — set his commission and send him the agreement to sign*.
 3. The MD / ED sets his commission and, under **Generate agreement**, chooses
    the document, wet ink or the seal and signature images, PDF or Word, and
@@ -839,8 +841,8 @@ need it before their first payout.
 4. In his portal (*My profile → My agreement*) he downloads it, initials
    every page, signs, scans it into one PDF and uploads it as **Signed
    agreement**.
-5. You accept the signed copy in *All documents*. With KYC complete and bank
-   details verified he becomes **Active by himself** (Audit Log, e-mail to
+5. You accept the signed copy in *All documents*. With KYC complete he becomes
+   **Active by himself** (Audit Log, e-mail to
    him); only then do his personal code, quotation link and buyer
    registration link work. Before that, a code a buyer gives is not applied
    ("the associate is not active yet" on Quotation Intake Review) and the

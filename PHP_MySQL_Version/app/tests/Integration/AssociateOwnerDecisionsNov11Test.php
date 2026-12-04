@@ -166,8 +166,8 @@ final class AssociateOwnerDecisionsNov11Test extends DbTestCase
         $india = $this->associate();
         $abroad = $this->associate(['based_in' => 'abroad', 'currency_code' => 'USD']);
         $keys = static fn (array $a): array => array_map(static fn (array $i): string => $i['key'], AssociateKyc::requiredItems($a));
-        self::assertSame(['pan', 'id', 'address', 'bank', 'video'], $keys($india)); // D-459: no agreement item
-        self::assertSame(['id', 'address', 'bank', 'video'], $keys($abroad));
+        self::assertSame(['pan', 'id', 'address', 'video'], $keys($india)); // D-459: no agreement item
+        self::assertSame(['id', 'address', 'video'], $keys($abroad));
 
         // App-set file names (the same document may be uploaded under each — two records).
         self::assertSame('ID proof — Demo Associate — 11 Nov 2026.pdf', AssociateKyc::appFileName('identity', 'Demo Associate', 'scan.PDF', '2026-11-11'));

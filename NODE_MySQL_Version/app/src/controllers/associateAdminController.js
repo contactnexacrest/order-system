@@ -464,10 +464,8 @@ async function changeStatus(req, res) {
     flash.set(req, 'error', 'The associate already has this status.');
   } else if (len(reason) < 10 || len(reason) > 300) {
     flash.set(req, 'error', 'Give the reason for the change (10 to 300 characters).');
-  } else if (status === 'active' && !(await associateBankRepository.hasVerified(Number(a.id)))) {
-    flash.set(req, 'error', 'An associate becomes Active once they have confirmed their bank details and NexaCrest has verified them.');
   } else if (status === 'active' && a.status === 'invited' && (await associateKyc.missingForActive(a)).length) {
-    // D-459 (owner 4 Dec 2026): an Invited associate becomes Active only after KYC, verified bank details and his accepted signed agreement.
+    // D-459 / D-462 (owner 4 Dec 2026): an Invited associate becomes Active only after KYC and his accepted signed agreement (bank details may come later).
     flash.set(req, 'error', `Not yet — still needed: ${(await associateKyc.missingForActive(a)).join(', ')}.`);
   } else {
     await associateRepository.setFields(Number(a.id), { status, status_reason: reason });

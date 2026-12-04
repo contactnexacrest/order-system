@@ -638,7 +638,7 @@ final class AssociateSystemTest extends DbTestCase
         $this->as($this->md);
         $_POST = ['status' => 'active', 'reason' => 'KYC and agreement done.'];
         (new AssociateAdminController())->changeStatus(['id' => (string) $a['id']]);
-        self::assertSame('An associate becomes Active once they have confirmed their bank details and NexaCrest has verified them.', $this->flash()['message']); // D-293
+        self::assertStringStartsWith('Not yet — still needed: ', (string) $this->flash()['message']); // D-462: bank details are not needed for Active // D-293
     }
 
     // ---------------------------------------------------------------- staff pages, permissions, Zoho wording

@@ -106,7 +106,7 @@ function requiredItems(a) {
     ? [{ key: 'pan', label: 'PAN card', kinds: ['pan'] }, { key: 'id', label: 'ID proof (Aadhaar card, passport or other ID document)', kinds: ['aadhaar', 'identity'] }]
     : [{ key: 'id', label: 'ID proof (passport, national ID card, residence permit or driving licence)', kinds: ['identity'] }];
   items.push({ key: 'address', label: 'Address proof', kinds: ['address'] });
-  items.push({ key: 'bank', label: 'Bank proof (cancelled cheque or bank statement)', kinds: ['bank_proof'] });
+  // D-462 (owner 4 Dec 2026): bank proof is not part of KYC — he may give bank details later; payouts wait for it (missingForPayout).
   // D-459 (owner 4 Dec 2026): the signed agreement is no longer a KYC item — it comes after KYC (agreementStatus()).
   if (india && String((a && a.gstin) || '').trim() !== '') {
     items.push({ key: 'gst', label: 'GST certificate', kinds: ['gst'] });
@@ -163,7 +163,16 @@ async function missingForPayout(a, on = null) {
   const videoGrace = videoDue !== null && day <= videoDue;
   const out = (await checklist(a)).filter((i) => i.status !== 'accepted' && !(grace && i.key === 'address') && !(videoGrace && i.key === 'video')).map((i) => i.label);
   if ((await agreementStatus(a)).status !== 'accepted') out.push(AGREEMENT_LABEL); // D-459: still needed before any payout, now outside KYC
+  if (!(await bankProofAccepted(a))) out.push(BANK_PROOF_LABEL); // D-462: bank details may come later, but before the first payout
   return out;
+}
+
+/** D-462: bank proof is needed before the first payout (not for KYC or Active). */
+const BANK_PROOF_LABEL = 'Bank proof (cancelled cheque or bank statement)';
+
+/** D-462: true when an accepted bank proof is on file. */
+async function bankProofAccepted(a, documents = null) {
+  return (documents || await associateDocumentRepository.forAssociate(Number(a.id))).some((d) => d.kind === 'bank_proof' && d.status === 'accepted');
 }
 
 /** D-459: the label of the signed agreement (needed before Active and before any payout). */
@@ -199,8 +208,7 @@ async function complete(a) {
 
 /** D-459: what still stands between an Invited associate and Active (KYC, verified bank, accepted signed agreement). */
 async function missingForActive(a) {
-  const out = await missing(a);
-  if (!(await require('../repositories/associateBankRepository').hasVerified(Number(a.id)))) out.push('Bank details confirmed and verified');
+  const out = await missing(a); // D-462: bank details are not needed to become Active
   if ((await agreementStatus(a)).status !== 'accepted') out.push(AGREEMENT_LABEL);
   return out;
 }
@@ -213,7 +221,7 @@ async function activateIfReady(associateId, userId) {
   const associateRepository = require('../repositories/associateRepository');
   const a = await associateRepository.find(Number(associateId));
   if (!a || a.status !== 'invited' || (await missingForActive(a)).length) return false;
-  const reason = 'Signed agreement accepted — KYC complete and bank details verified (D-459).';
+  const reason = 'Signed agreement accepted and KYC complete (D-459, D-462).';
   await associateRepository.setFields(Number(associateId), { status: 'active', status_reason: reason });
   await require('../repositories/auditLogRepository').log(userId, 'ASSOCIATE_STATUS_CHANGED', 'associates', Number(associateId), 'status', 'invited', 'active', reason);
   await require('./associateService').notify(a, 'status_changed', 'Your signed agreement was accepted and your account is now active. Your personal code and links work from now on — share them with your buyers (Clients in your portal).', null, null, null, userId);
@@ -380,5 +388,6 @@ module.exports = {
   normaliseReference, requiredItems, checklist, missing, missingForPayout, addressGraceNote, appFileName, idDocType, checkUpload, review, notifyStaffOfUpload,
   VIDEO_LABEL, videoGraceNote, recordVideo, videoInputError,
   REFERENCE_LOCKED_KINDS, correctReference,
+  BANK_PROOF_LABEL, bankProofAccepted,
   AGREEMENT_LABEL, AGREEMENT_STATUS_LABELS, agreementStatus, agreementSent, complete, missingForActive, activateIfReady, VIDEO_CODE_DAYS, videoCode, videoSteps, VIDEO_STAFF_CHECKS,
 };

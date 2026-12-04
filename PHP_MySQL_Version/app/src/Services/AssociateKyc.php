@@ -173,7 +173,7 @@ final class AssociateKyc
             ? [['key' => 'pan', 'label' => 'PAN card', 'kinds' => ['pan']], ['key' => 'id', 'label' => 'ID proof (Aadhaar card, passport or other ID document)', 'kinds' => ['aadhaar', 'identity']]]
             : [['key' => 'id', 'label' => 'ID proof (passport, national ID card, residence permit or driving licence)', 'kinds' => ['identity']]];
         $items[] = ['key' => 'address', 'label' => 'Address proof', 'kinds' => ['address']];
-        $items[] = ['key' => 'bank', 'label' => 'Bank proof (cancelled cheque or bank statement)', 'kinds' => ['bank_proof']];
+        // D-462 (owner 4 Dec 2026): bank proof is not part of KYC — he may give bank details later; payouts wait for it (missingForPayout).
         // D-459 (owner 4 Dec 2026): the signed agreement is no longer a KYC item — it comes after KYC (agreementStatus()).
         if ($india && trim((string) ($a['gstin'] ?? '')) !== '') {
             $items[] = ['key' => 'gst', 'label' => 'GST certificate', 'kinds' => ['gst']];
@@ -248,7 +248,20 @@ final class AssociateKyc
         if (self::agreementStatus($a)['status'] !== 'accepted') { // D-459: still needed before any payout, now outside KYC
             $out[] = self::AGREEMENT_LABEL;
         }
+        if (!self::bankProofAccepted($a)) { // D-462: bank details may come later, but before the first payout
+            $out[] = self::BANK_PROOF_LABEL;
+        }
         return $out;
+    }
+
+    /** D-462: bank proof is needed before the first payout (not for KYC or Active). */
+    public const BANK_PROOF_LABEL = 'Bank proof (cancelled cheque or bank statement)';
+
+    /** D-462: true when an accepted bank proof is on file. */
+    public static function bankProofAccepted(array $a, ?array $documents = null): bool
+    {
+        $documents ??= AssociateDocumentRepository::forAssociate((int) $a['id']);
+        return array_filter($documents, static fn (array $d): bool => $d['kind'] === 'bank_proof' && $d['status'] === 'accepted') !== [];
     }
 
     /** D-459: the label of the signed agreement (needed before Active and before any payout). */
@@ -296,16 +309,13 @@ final class AssociateKyc
     }
 
     /**
-     * D-459: what still stands between an Invited associate and Active — KYC, verified bank details, the accepted signed
-     * agreement. Empty = he can be made Active.
+     * D-459 / D-462: what still stands between an Invited associate and Active — KYC and the accepted signed agreement
+     * (bank details are needed only before the first payout). Empty = he can be made Active.
      * @return list<string>
      */
     public static function missingForActive(array $a): array
     {
-        $out = self::missing($a);
-        if (!\App\Repositories\AssociateBankRepository::hasVerified((int) $a['id'])) {
-            $out[] = 'Bank details confirmed and verified';
-        }
+        $out = self::missing($a); // D-462: bank details are not needed to become Active
         if (self::agreementStatus($a)['status'] !== 'accepted') {
             $out[] = self::AGREEMENT_LABEL;
         }
@@ -476,7 +486,7 @@ final class AssociateKyc
         if ($a === null || $a['status'] !== 'invited' || self::missingForActive($a) !== []) {
             return false;
         }
-        $reason = 'Signed agreement accepted — KYC complete and bank details verified (D-459).';
+        $reason = 'Signed agreement accepted and KYC complete (D-459, D-462).';
         \App\Repositories\AssociateRepository::setFields($associateId, ['status' => 'active', 'status_reason' => $reason]);
         \App\Repositories\AuditLogRepository::log($userId, 'ASSOCIATE_STATUS_CHANGED', 'associates', $associateId, 'status', 'invited', 'active', $reason);
         AssociateService::notify($a, 'status_changed', 'Your signed agreement was accepted and your account is now active. Your personal code and links work from now on — share them with your buyers (Clients in your portal).', null, null, null, $userId);

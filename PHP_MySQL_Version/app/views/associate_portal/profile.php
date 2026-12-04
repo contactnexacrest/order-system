@@ -66,7 +66,7 @@ $__usable = AssociateBankRepository::usable((int) $me['id']);
       <p><a class="btn btn-sm" href="/associate/agreement/to-sign" data-agreement-to-sign>Download my agreement <?= htmlspecialchars((string) $__ag['sent']['agreement_no']) ?></a></p>
       <ol class="small"><li>Print it and read it.</li><li>Initial every page and sign the signature box, with the date and place.</li><li>Scan or photograph all pages into one PDF.</li><li>Upload it below: choose "Signed agreement" as the document.</li></ol>
     <?php endif; ?>
-    <p class="muted small">Your account becomes active — and your personal code and links start working — once we have accepted your documents and bank details and your signed agreement.</p>
+    <p class="muted small">Your account becomes active — and your personal code and links start working — once we have accepted your documents and your signed agreement. Your bank details can follow later — we need them before your first payment.</p>
   </div>
   <div class="section" id="kyc">
     <h2>My documents (identity and bank checks)</h2>
@@ -79,7 +79,7 @@ $__usable = AssociateBankRepository::usable((int) $me['id']);
           <td><?= $__i['key'] === 'video' ? ($__i['video'] !== null ? 'Done on ' . $__d($__i['video']['on']) : ($__i['status'] === 'pending' ? 'Your video was received — NexaCrest is checking it.' : 'Record a short video and upload it below: choose "Video KYC (recorded video)" — the steps and your code are shown there.')) : ($__i['doc'] !== null ? htmlspecialchars(AssociateDocumentRepository::KINDS[$__i['doc']['kind']] ?? $__i['doc']['kind']) . (!empty($__i['doc']['id_doc_type']) ? ' — ' . htmlspecialchars(\App\Services\AssociateKyc::ID_DOC_TYPES[$__i['doc']['id_doc_type']] ?? (string) $__i['doc']['id_doc_type']) : '') . (!empty($__i['doc']['reference']) ? ' · ' . htmlspecialchars((string) $__i['doc']['reference']) : '') : ($__i['by_nexacrest'] ? 'On file at NexaCrest' : '—')) ?></td></tr>
       <?php endforeach; ?>
     </table>
-    <p class="muted small">Once we have accepted every document above, we send you your agreement to sign (see My agreement). We pay commission once your signed agreement is accepted too.</p>
+    <p class="muted small">Once we have accepted every document above, we send you your agreement to sign (see My agreement). We pay commission once your signed agreement, your bank proof and your bank details are accepted too.</p>
     <?php if (($__grace = \App\Services\AssociateKyc::addressGraceNote($me)) !== null): // D-290 ?><p class="small" data-address-grace><?= htmlspecialchars($__grace) ?></p><?php endif; ?>
     <?php if (($__vgrace = \App\Services\AssociateKyc::videoGraceNote($me)) !== null): // D-417 ?><p class="small" data-video-grace><?= htmlspecialchars($__vgrace) ?></p><?php endif; ?>
     <h3>All documents</h3>
@@ -103,7 +103,7 @@ $__usable = AssociateBankRepository::usable((int) $me['id']);
       </div>
       <button type="submit" class="btn-sm">Upload</button>
     </form>
-    <p class="muted small"><?= $__india ? 'India: PAN card, ID proof (Aadhaar card — we keep only its last 4 digits — or an ID document), address proof, bank proof, GST certificate if registered; then your signed agreement.' : 'Outside India: ID proof (passport, national ID card, residence permit or driving licence), address proof, bank proof; also tax residency certificate, Form 10F, and a declaration that you have no fixed place of business in India ("no-PE declaration").' ?></p>
+    <p class="muted small"><?= $__india ? 'India: PAN card, ID proof (Aadhaar card — we keep only its last 4 digits — or an ID document), address proof, GST certificate if registered; then your signed agreement; bank proof and bank details before your first payment.' : 'Outside India: ID proof (passport, national ID card, residence permit or driving licence), address proof; bank proof and bank details before your first payment; also tax residency certificate, Form 10F, and a declaration that you have no fixed place of business in India ("no-PE declaration").' ?></p>
     <p class="muted small">Uploaded the wrong file? Press <b>Remove</b> next to it while it is still being checked, then upload the right one. Once NexaCrest has accepted or rejected a document it stays on your record.</p>
     <p class="muted small">ID proof and address proof are two separate uploads. If one document shows both (e.g. a passport with your current address), upload it once as "ID document" and once as "Address proof" — we check each on its own.</p>
   </div>
