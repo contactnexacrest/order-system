@@ -233,6 +233,10 @@ async function reviewInfo(s) {
   if (inv && inv.kind === 'client_link' && associateMatchService.normaliseName(String(inv.company_name)) !== associateMatchService.normaliseName(String(s.company_legal_name || ''))) {
     flags.push(`The associate made this link for ${inv.company_name}, but the buyer registered as ${s.company_legal_name || ''}.`);
   }
+  // D-485: the buyer's own e-mail counts; when the associate gave a different one with the link, staff see both.
+  if (inv && inv.buyer_email && s.email && String(inv.buyer_email).trim().toLowerCase() !== String(s.email).trim().toLowerCase()) {
+    flags.push(`The associate gave the buyer's e-mail as ${inv.buyer_email}; the buyer registered with ${s.email}.`);
+  }
   // A6: a code or link the buyer gave that was not applied — staff decide.
   if (s.associate_note) {
     flags.push(String(s.associate_note));

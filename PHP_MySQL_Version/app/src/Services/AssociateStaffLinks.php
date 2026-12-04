@@ -35,7 +35,7 @@ final class AssociateStaffLinks
             $used = !empty($inv['submission_id']) || !in_array($inv['status'], ['created', 'opened', 'expired'], true);
             $rows[] = [
                 'id' => (int) $inv['id'], 'created' => Dates::short(substr((string) $inv['created_at'], 0, 10)),
-                'company' => (string) $inv['company_name'], 'country' => (string) ($inv['country'] ?? ''),
+                'company' => (string) $inv['company_name'], 'country' => (string) ($inv['country'] ?? ''), 'email' => (string) ($inv['buyer_email'] ?? ''),
                 'status' => (string) $st['label'], 'detail' => $st['detail'] ?? null,
                 'expires' => $inv['expires_at'] ? Dates::short(substr((string) $inv['expires_at'], 0, 10)) : '—',
                 'expires_on' => $inv['expires_at'] ? substr((string) $inv['expires_at'], 0, 10) : '',

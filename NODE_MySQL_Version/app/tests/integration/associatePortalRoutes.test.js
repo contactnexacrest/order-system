@@ -381,8 +381,24 @@ describe('Associate portal and other QA Round 8 routes, through the real app', (
     expect(await count()).toBe(3);
     expect(Number((await db.queryOne("SELECT COUNT(*) AS n FROM email_log WHERE recipient_email LIKE '%Alpha%'")).n)).toBe(0); // no e-mail to the buyers
 
+    // D-485: an optional buyer e-mail per row — checked, stored, never e-mailed.
+    const rowsE = (list) => list.map(([c, k, e]) => `company_name%5B%5D=${encodeURIComponent(c)}&country%5B%5D=${encodeURIComponent(k)}&buyer_email%5B%5D=${encodeURIComponent(e)}`).join('&');
+    r = await send(rowsE([['Zeta Stone BV', 'Netherlands', 'buyer@zeta.example'], ['Eta Granit AG', 'Austria', 'not-an-address']]));
+    expect(r.message).toBe("Row 2: the buyer's e-mail is not a valid address (or leave it empty). No link was made.");
+    r = await send(rowsE([['Zeta Stone BV', 'Netherlands', 'buyer@zeta.example'], ['Eta Granit AG', 'Austria', '']]));
+    expect(r.message).toBe('2 links made — one for each buyer. Each works once, for 30 days. Send each buyer their own link.');
+    const zeta = await db.queryOne("SELECT id, buyer_email FROM associate_invitations WHERE associate_id = :a AND company_name = 'Zeta Stone BV'", { a: a.id });
+    expect(zeta.buyer_email).toBe('buyer@zeta.example');
+    expect((await db.queryOne("SELECT buyer_email FROM associate_invitations WHERE associate_id = :a AND company_name = 'Eta Granit AG'", { a: a.id })).buyer_email).toBeNull();
+    expect(Number((await db.queryOne("SELECT COUNT(*) AS n FROM email_log WHERE recipient_email = 'buyer@zeta.example'")).n)).toBe(0); // never e-mailed
+    const intake = require('../../src/services/associateIntakeService');
+    expect((await intake.reviewInfo({ associate_invitation_id: zeta.id, email: 'someone@else.example', company_legal_name: 'Zeta Stone BV' })).flags)
+      .toContain("The associate gave the buyer's e-mail as buyer@zeta.example; the buyer registered with someone@else.example.");
+    expect((await intake.reviewInfo({ associate_invitation_id: zeta.id, email: 'Buyer@Zeta.example', company_legal_name: 'Zeta Stone BV' })).flags.join(' ')).not.toContain("gave the buyer's e-mail");
+    expect(await count()).toBe(5);
+
     r = await send('company_name=Epsilon%20Pierre%20SA&country=France'); // one row still works as before
     expect(r.message).toBe('Buyer registration link for Epsilon Pierre SA is ready — copy it below and send it to your buyer.');
-    expect(await count()).toBe(4);
+    expect(await count()).toBe(6);
   });
 });

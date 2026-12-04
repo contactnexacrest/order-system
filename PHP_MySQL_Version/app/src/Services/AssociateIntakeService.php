@@ -266,6 +266,10 @@ final class AssociateIntakeService
         if ($inv !== null && $inv['kind'] === 'client_link' && AssociateMatchService::normaliseName((string) $inv['company_name']) !== AssociateMatchService::normaliseName((string) ($s['company_legal_name'] ?? ''))) {
             $flags[] = "The associate made this link for {$inv['company_name']}, but the buyer registered as " . ($s['company_legal_name'] ?? '') . '.';
         }
+        // D-485: the buyer's own e-mail counts; when the associate gave a different one with the link, staff see both.
+        if ($inv !== null && !empty($inv['buyer_email']) && !empty($s['email']) && mb_strtolower(trim((string) $inv['buyer_email'])) !== mb_strtolower(trim((string) $s['email']))) {
+            $flags[] = "The associate gave the buyer's e-mail as {$inv['buyer_email']}; the buyer registered with {$s['email']}.";
+        }
         // A6: a code or link the buyer gave that was not applied — staff decide.
         if (!empty($s['associate_note'])) {
             $flags[] = (string) $s['associate_note'];

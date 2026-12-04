@@ -235,16 +235,16 @@ final class AssociatePortalController
 
     /** D-480: a different example on each row (made-up companies). */
     public const INVITE_EXAMPLES = [
-        ['Rotterdam Stone Trading BV', 'Netherlands'],
-        ['Granit Import GmbH', 'Germany'],
-        ['Marbres du Sud SARL', 'France'],
-        ['Emirates Stone Supply LLC', 'United Arab Emirates'],
-        ['Thames Stone Ltd', 'United Kingdom'],
-        ['Lakeside Granite LLC', 'United States'],
-        ['Maple Stone Inc.', 'Canada'],
-        ['Pacific Granite Pty Ltd', 'Australia'],
-        ['Piedras del Norte SA', 'Spain'],
-        ['Nordic Sten AB', 'Sweden'],
+        ['Rotterdam Stone Trading BV', 'Netherlands', 'buyer@rotterdamstone.example'],
+        ['Granit Import GmbH', 'Germany', 'einkauf@granitimport.example'],
+        ['Marbres du Sud SARL', 'France', 'achats@marbresdusud.example'],
+        ['Emirates Stone Supply LLC', 'United Arab Emirates', 'purchase@emiratesstone.example'],
+        ['Thames Stone Ltd', 'United Kingdom', 'buying@thamesstone.example'],
+        ['Lakeside Granite LLC', 'United States', 'orders@lakesidegranite.example'],
+        ['Maple Stone Inc.', 'Canada', 'purchasing@maplestone.example'],
+        ['Pacific Granite Pty Ltd', 'Australia', 'buyer@pacificgranite.example'],
+        ['Piedras del Norte SA', 'Spain', 'compras@piedrasdelnorte.example'],
+        ['Nordic Sten AB', 'Sweden', 'inkop@nordicsten.example'],
     ];
 
     /**
@@ -262,14 +262,17 @@ final class AssociatePortalController
         $countries = $_POST['country'] ?? '';
         $companies = is_array($companies) ? array_values($companies) : [$companies];
         $countries = is_array($countries) ? array_values($countries) : [$countries];
+        $emails = $_POST['buyer_email'] ?? ''; // D-485: optional, for NexaCrest only
+        $emails = is_array($emails) ? array_values($emails) : [$emails];
         $rows = [];
         $typed = [];
         foreach ($companies as $n => $c) {
             $company = trim(is_string($c) ? $c : '');
             $country = trim(is_string($countries[$n] ?? null) ? $countries[$n] : '');
-            $typed[] = ['company' => mb_substr($company, 0, 255), 'country' => mb_substr($country, 0, 100)];
-            if ($company !== '' || $country !== '') {
-                $rows[] = ['n' => $n + 1, 'company' => $company, 'country' => $country];
+            $email = trim(is_string($emails[$n] ?? null) ? $emails[$n] : '');
+            $typed[] = ['company' => mb_substr($company, 0, 255), 'country' => mb_substr($country, 0, 100), 'email' => mb_substr($email, 0, 255)];
+            if ($company !== '' || $country !== '' || $email !== '') {
+                $rows[] = ['n' => $n + 1, 'company' => $company, 'country' => $country, 'email' => $email];
             }
         }
         $errors = [];
@@ -287,6 +290,8 @@ final class AssociatePortalController
                 $key = mb_strtolower($r['company']);
                 if (mb_strlen($r['company']) < 2 || mb_strlen($r['company']) > 255 || $r['country'] === '' || mb_strlen($r['country']) > 100) {
                     $errors[] = $at . 'enter the company name and its country.';
+                } elseif ($r['email'] !== '' && (mb_strlen($r['email']) > 255 || filter_var($r['email'], FILTER_VALIDATE_EMAIL) === false)) {
+                    $errors[] = $at . "the buyer's e-mail is not a valid address (or leave it empty).";
                 } elseif (isset($seen[$key])) {
                     $errors[] = $at . "{$r['company']} is already in row {$seen[$key]}.";
                 } elseif (AssociateInvitationRepository::openLinkFor((int) $a['id'], $r['company']) !== null) {
@@ -306,7 +311,7 @@ final class AssociatePortalController
         }
         $made = [];
         foreach ($rows as $r) {
-            $inv = AssociateInvitationRepository::createLink((int) $a['id'], $r['company'], $r['country']);
+            $inv = AssociateInvitationRepository::createLink((int) $a['id'], $r['company'], $r['country'], $r['email'] !== '' ? $r['email'] : null);
             AssociateEventRepository::add((int) $a['id'], 'link_created', "Buyer registration link created for {$r['company']} ({$r['country']}).", null, null, $inv['id'], null, false);
             $made[] = ['company' => $r['company'], 'country' => $r['country'], 'url' => rtrim((string) Env::get('APP_URL', ''), '/') . '/invite/' . $inv['token']];
         }

@@ -18,7 +18,7 @@ $__min = date('Y-m-d', strtotime('+1 day'));
     <tr><th>Created</th><th>Company</th><th>Status</th><th>Expires</th><th>What you can do</th></tr>
     <?php foreach ($buyerLinks as $__r): ?>
     <tr data-buyer-link="<?= (int) $__r['id'] ?>"><td class="nowrap"><?= htmlspecialchars($__r['created']) ?></td>
-      <td><b><?= htmlspecialchars($__r['company']) ?></b><?= $__r['country'] !== '' ? '<br><span class="muted small">' . htmlspecialchars($__r['country']) . '</span>' : '' ?>
+      <td><b><?= htmlspecialchars($__r['company']) ?></b><?= $__r['country'] !== '' ? '<br><span class="muted small">' . htmlspecialchars($__r['country']) . '</span>' : '' ?><?= $__r['email'] !== '' ? '<br><span class="small" data-buyer-email>&#9993; <a href="mailto:' . htmlspecialchars($__r['email']) . '">' . htmlspecialchars($__r['email']) . '</a> <span class="muted">— given by the associate</span></span>' : '' ?>
         <?php if ($__r['asked'] !== null): ?><br><a class="ask-chip" href="#messages" data-link-asked>&#9888; He asked: <?= htmlspecialchars($__r['asked']) ?></a><?php endif; ?></td>
       <td><b><?= htmlspecialchars($__r['status']) ?></b><?= !empty($__r['detail']) ? '<br><small class="muted">' . htmlspecialchars((string) $__r['detail']) . '</small>' : '' ?></td>
       <td class="nowrap"><?= htmlspecialchars($__r['expires']) ?></td>

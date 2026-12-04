@@ -1326,7 +1326,7 @@
     // D-480: data-row-pair — in a row of a table form, when one box of the row is filled the other must be too.
     if (el.hasAttribute && el.hasAttribute('data-row-pair') && value === '' && el.closest) {
       var pairRow = el.closest('tr');
-      var filled = pairRow ? Array.prototype.some.call(pairRow.querySelectorAll('[data-row-pair]'), function (o) { return o !== el && o.value.trim() !== ''; }) : false;
+      var filled = pairRow ? Array.prototype.some.call(pairRow.querySelectorAll('[data-row-pair], [data-row-pair-trigger]'), function (o) { return o !== el && o.value.trim() !== ''; }) : false; // D-485: an e-mail alone also asks for the company and country
       if (filled) return el.getAttribute('data-row-pair-message') || 'Fill this in too.';
     }
     // data-refuse-when="<name>=<value>": the form is not sent while that field
@@ -3117,9 +3117,10 @@
           var ins = tr.querySelectorAll('input');
           ins[0].setAttribute('aria-label', 'Company name, row ' + n);
           ins[1].setAttribute('aria-label', 'Country, row ' + n);
+          if (ins[2]) ins[2].setAttribute('aria-label', 'Buyer e-mail, row ' + n);
           var ex = examples.length ? examples[i % examples.length] : null; // a different example on each row
-          if (ex) { ins[0].setAttribute('placeholder', 'e.g. ' + ex[0]); ins[1].setAttribute('placeholder', 'e.g. ' + ex[1]); }
-          ins.forEach(function (inp) { if (n === 1) { inp.setAttribute('required', ''); } else { inp.removeAttribute('required'); } });
+          if (ex) { ins[0].setAttribute('placeholder', 'e.g. ' + ex[0]); ins[1].setAttribute('placeholder', 'e.g. ' + ex[1]); if (ins[2] && ex[2]) ins[2].setAttribute('placeholder', 'e.g. ' + ex[2]); }
+          [ins[0], ins[1]].forEach(function (inp) { if (n === 1) { inp.setAttribute('required', ''); } else { inp.removeAttribute('required'); } }); // the e-mail stays optional
           var rm = tr.querySelector('[data-invite-remove]');
           if (rm) rm.setAttribute('aria-label', 'Remove row ' + n);
         });
@@ -3174,15 +3175,16 @@
               return cells.map(function (c) { return c.trim(); });
             });
             if (parsed.length && /^company/i.test(parsed[0][0] || '')) parsed.shift();
-            if (parsed.length === 0) { say('The file has no rows. Use two columns: company, country.'); return; }
+            if (parsed.length === 0) { say('The file has no rows. Use the columns company, country and, if you have it, email.'); return; }
             if (parsed.length > max) { say('The file has ' + parsed.length + ' rows — at most ' + max + ' buyers at once. Nothing was filled in.'); return; }
-            if (parsed.some(function (r) { return r.length < 2; })) { say('Each row needs two columns: company, country. Nothing was filled in.'); return; }
+            if (parsed.some(function (r) { return r.length < 2; })) { say('Each row needs at least two columns: company, country (and, if you have it, email). Nothing was filled in.'); return; }
             while (rows().length < parsed.length) addRow();
             var list = rows();
             list.forEach(function (tr, i) {
               var ins = tr.querySelectorAll('input');
               ins[0].value = parsed[i] ? parsed[i][0] : '';
               ins[1].value = parsed[i] ? parsed[i][1] : '';
+              if (ins[2]) ins[2].value = parsed[i] && parsed[i][2] ? parsed[i][2] : '';
             });
             renumber();
           };

@@ -10,7 +10,7 @@
     <tr><th>Created</th><th>Company</th><th>Status</th><th>Expires</th><th>What you can do</th></tr>
     {% for r in buyerLinks %}
     <tr data-buyer-link="{{ r.id }}"><td class="nowrap">{{ r.created }}</td>
-      <td><b>{{ r.company }}</b>{% if r.country %}<br><span class="muted small">{{ r.country }}</span>{% endif %}
+      <td><b>{{ r.company }}</b>{% if r.country %}<br><span class="muted small">{{ r.country }}</span>{% endif %}{% if r.email %}<br><span class="small" data-buyer-email>&#9993; <a href="mailto:{{ r.email }}">{{ r.email }}</a> <span class="muted">— given by the associate</span></span>{% endif %}
         {% if r.asked %}<br><a class="ask-chip" href="#messages" data-link-asked>&#9888; He asked: {{ r.asked }}</a>{% endif %}</td>
       <td><b>{{ r.status }}</b>{% if r.detail %}<br><small class="muted">{{ r.detail }}</small>{% endif %}</td>
       <td class="nowrap">{{ r.expires }}</td>

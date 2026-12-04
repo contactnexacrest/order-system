@@ -13,13 +13,14 @@ final class AssociateInvitationRepository
         'not_accepted' => 'Not accepted', 'expired' => 'Expired', 'cancelled' => 'Cancelled'];
     public const LINK_DAYS = 30;
 
-    public static function createLink(int $associateId, string $company, string $country): array
+    /** D-485: $buyerEmail — optional, the buyer's e-mail the associate gave, for NexaCrest only (never e-mailed automatically). */
+    public static function createLink(int $associateId, string $company, string $country, ?string $buyerEmail = null): array
     {
         $pdo = Database::connection();
         $token = bin2hex(random_bytes(16));
-        $pdo->prepare("INSERT INTO associate_invitations (associate_id, kind, token, company_name, country, status, expires_at)
-                       VALUES (:a, 'client_link', :t, :c, :k, 'created', DATE_ADD(NOW(), INTERVAL " . self::LINK_DAYS . " DAY))")
-            ->execute(['a' => $associateId, 't' => $token, 'c' => $company, 'k' => $country]);
+        $pdo->prepare("INSERT INTO associate_invitations (associate_id, kind, token, company_name, country, buyer_email, status, expires_at)
+                       VALUES (:a, 'client_link', :t, :c, :k, :e, 'created', DATE_ADD(NOW(), INTERVAL " . self::LINK_DAYS . " DAY))")
+            ->execute(['a' => $associateId, 't' => $token, 'c' => $company, 'k' => $country, 'e' => $buyerEmail !== null && trim($buyerEmail) !== '' ? trim($buyerEmail) : null]);
         return ['id' => (int) $pdo->lastInsertId(), 'token' => $token];
     }
 

@@ -247,6 +247,11 @@ details. Two ways, in any mix:
   link was made for, staff see "The associate made this link for …, but the
   buyer registered as …" on Quotation Intake. The associate can cancel an
   unused link.
+- **Buyer e-mail** (D-485, 4 Dec 2026): when inviting, he may add each buyer's
+  e-mail (optional; CSV column *email*). Only NexaCrest uses it, to reach the
+  buyer when he asks for help — we never e-mail the buyer automatically, and the
+  buyer still registers with their own details. Staff see it on Buyer
+  registration links; Quotation Intake shows both e-mails when they differ.
 - **Money in his portal** (D-484, 4 Dec 2026): every commission amount on his
   screens reads **₹ first, the order currency in brackets** — e.g. ₹1,00,800.00
   (USD 1,200.00); nothing yet: ₹0.00 (USD 0.00). Each order shows the same once

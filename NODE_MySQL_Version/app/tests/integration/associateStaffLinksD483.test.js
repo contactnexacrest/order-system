@@ -45,7 +45,7 @@ describe('D-483 staff see and manage buyer links', () => {
   test('staff see his links, change the expiry and end a link', async () => {
     const a = await associate('D483 Assoc');
     const id = Number(a.id);
-    const one = await invitations.createLink(id, 'Rotterdam Stone Trading BV', 'Netherlands');
+    const one = await invitations.createLink(id, 'Rotterdam Stone Trading BV', 'Netherlands', 'buyer@rotterdamstone.example');
     const two = await invitations.createLink(id, 'Granit Import GmbH', 'Germany');
     await clientHelp.ask(a, one.id, 'help', '');
     const agent = await staff();
@@ -64,6 +64,7 @@ describe('D-483 staff see and manage buyer links', () => {
     expect(page).toContain('&#9888; He asked: Please help with this client — ');
     expect(page).toContain(`/invite/${one.token}">Copy link</button>`);
     expect(page).toContain('Link sent — not used yet');
+    expect(page).toContain('&#9993; <a href="mailto:buyer@rotterdamstone.example">buyer@rotterdamstone.example</a> <span class="muted">— given by the associate</span>'); // D-485
 
     const url = `/associates/${id}/invitations/${one.id}/expiry`;
     const today = todayIst();
