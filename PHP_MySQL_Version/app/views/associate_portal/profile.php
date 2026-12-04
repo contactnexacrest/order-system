@@ -116,13 +116,20 @@ $__chipFor = ['accepted' => 'chip-ok', 'pending' => 'chip-wait', 'rejected' => '
     <div class="tab-panel" id="agreement" data-page-tab-panel data-my-agreement>
       <p>Status: <span class="badge <?= ['accepted' => 'badge-success', 'rejected' => 'badge-danger', 'pending' => 'badge-warning', 'to_sign' => 'badge-warning'][$__ag['status']] ?? '' ?>"><?= htmlspecialchars(\App\Services\AssociateKyc::AGREEMENT_STATUS_LABELS[$__ag['status']]) ?></span>
         <?php if ($__ag['status'] === 'rejected' && !empty($__ag['doc']['review_reason'])): ?><br><small><?= htmlspecialchars((string) $__ag['doc']['review_reason']) ?></small><?php endif; ?></p>
-      <?php if ($__ag['sent'] !== null && $__ag['status'] !== 'accepted'): ?>
+      <?php // D-475 (owner 4 Dec 2026, mockup agreement-2): one copy at a time — the copy to sign, then his own signed copy, then the copy signed by both. ?>
+      <?php if ($__ag['sent'] !== null && in_array($__ag['status'], ['to_sign', 'rejected'], true)): ?>
         <p><a class="btn btn-sm" href="/associate/agreement/to-sign" data-agreement-to-sign>Download my agreement <?= htmlspecialchars((string) $__ag['sent']['agreement_no']) ?></a></p>
-        <ol class="small"><li>Print it and read it.</li><li>Initial every page and sign the signature box, with the date and place.</li><li>Scan or photograph all pages into one PDF.</li><li>Upload it in the Documents tab: choose "Signed agreement" as the document.</li></ol>
-        <?php if (in_array('agreement', $__docKinds, true)): ?><p><a class="btn-sm btn-secondary" href="#upload-document" data-fill="kind=agreement">Upload the signed agreement</a></p><?php endif; ?>
+        <ol class="small" data-sign-steps><li>Print it and read it.</li><li>Sign every page, and sign the signature box at the end with the date and place.</li><li>Scan or photograph all pages into one PDF.</li><li>Upload it here: choose "Signed agreement" as the document.</li></ol>
+        <?php if (in_array('agreement', $__docKinds, true)): ?><p><a class="btn-sm btn-secondary" href="#upload-document" data-fill="kind=agreement">Upload my signed agreement</a></p><?php endif; ?>
+      <?php elseif ($__ag['status'] === 'pending'): ?>
+        <p data-agreement-waiting>You uploaded your signed agreement<?= !empty($__ag['doc']['created_at']) ? ' on ' . htmlspecialchars(\App\Helpers\Dates::short(substr((string) $__ag['doc']['created_at'], 0, 10))) : '' ?>. NexaCrest will sign it too and put the copy signed by both here. We will e-mail you.</p>
+        <p class="small">Your signed copy: <a href="/associate/documents/<?= (int) $__ag['doc']['id'] ?>">Download</a><?php if (in_array('agreement', $__docKinds, true)): ?> · <a href="#upload-document" data-fill="kind=agreement">Upload a corrected copy</a><?php endif; ?></p>
+      <?php elseif ($__ag['status'] === 'accepted' && !empty($me['agreement_file_id'])): ?>
+        <p data-agreement-final>Your agreement<?= $__ag['sent'] !== null ? ' ' . htmlspecialchars((string) $__ag['sent']['agreement_no']) : '' ?> is signed by both parties<?= !empty($me['agreement_ends_on']) ? ' · ends ' . htmlspecialchars(\App\Helpers\Dates::short((string) $me['agreement_ends_on'])) : '' ?>.</p>
+        <p><a class="btn btn-sm" href="/associate/agreement">Download my agreement (signed by both)</a></p>
+        <p class="muted small">This is your copy to keep.</p>
       <?php endif; ?>
-      <?php if (!empty($me['agreement_file_id'])): ?><p><a href="/associate/agreement">Download my signed agreement</a></p><?php endif; ?>
-      <p class="muted small">Your account becomes active — and your personal code and links start working — once we have accepted your documents and your signed agreement. Your bank details can follow later — we need them before your first payment.</p>
+      <p class="muted small">Your account becomes active — and your personal code and links start working — once we have accepted your documents and your agreement is signed by both parties. Your bank details can follow later — we need them before your first payment.</p>
     </div>
 
     <div class="tab-panel" id="bank" data-page-tab-panel>

@@ -1,0 +1,42 @@
+<?php
+/**
+ * D-475 (owner 4 Dec 2026, mockup agreement-1 approved): the Agreement box on the staff associate page — the five-step
+ * bar, "Waiting for you" when he has signed, and every copy in one list (generated, signed by him, signed by both) with
+ * which one is ACTIVE and whether he can see it. The agreement wording does not change. Expects $a, $id, $documents.
+ * Node twin: views/associates/_agreement_copies.njk.
+ */
+use App\Helpers\Csrf;
+
+$__ac = \App\Services\AssociateAgreementCopies::forStaff($a, $documents);
+?>
+<div class="section" id="agreement-copies" data-agreement-copies>
+  <h2>Agreement</h2>
+  <div class="agreement-steps"><?php foreach ($__ac['steps'] as $__s): ?><div class="<?= $__s['state'] ?>"><b><?= htmlspecialchars($__s['label']) ?></b><?= htmlspecialchars($__s['detail']) ?></div><?php endforeach; ?></div>
+  <?php if ($__ac['waiting']): ?>
+  <div class="order-next" data-agreement-waiting>
+    <span><b>Waiting for you:</b> he uploaded his signed agreement on <?= htmlspecialchars(\App\Helpers\Dates::short(substr((string) ($__ac['upload']['created_at'] ?? ''), 0, 10))) ?>. Check it, sign every page for NexaCrest (and seal it), then upload the copy signed by both. That makes him Active.</span>
+    <span class="btn-row">
+      <a class="btn btn-sm btn-secondary" href="/associates/<?= $id ?>/documents/<?= (int) $__ac['upload']['id'] ?>">Download his signed copy</a>
+      <a class="btn btn-sm btn-secondary" href="#documents">Send back to him…</a>
+    </span>
+    <form method="post" action="/associates/<?= $id ?>/agreement-signed-by-both" enctype="multipart/form-data" class="inline-form" data-agreement-final-form style="flex-basis:100%">
+      <?= Csrf::field() ?>
+      <label>Copy signed by both (PDF) *<input type="file" name="document" accept=".pdf,.jpg,.jpeg,.png" required></label>
+      <button type="submit" class="btn-sm">Upload copy signed by both</button>
+    </form>
+  </div>
+  <?php endif; ?>
+  <h3>All copies <small class="muted">(you see every copy; he sees only the one marked "yes")</small></h3>
+  <table class="list portal-stack">
+    <tr><th>Copy</th><th>No.</th><th>Added</th><th>By</th><th>Status</th><th>He sees</th><th></th></tr>
+    <?php foreach ($__ac['rows'] as $__r): ?>
+    <tr<?= $__r['active'] ? ' class="row-active"' : '' ?>><td><?= htmlspecialchars($__r['copy']) ?></td><td><?= htmlspecialchars($__r['number']) ?></td><td class="nowrap"><?= htmlspecialchars($__r['added']) ?></td><td><?= htmlspecialchars($__r['by']) ?></td>
+      <td><?= $__r['active'] ? '<span class="active-tag">ACTIVE</span> ' : '' ?><?= htmlspecialchars($__r['status']) ?></td>
+      <td class="<?= str_starts_with($__r['sees'], 'yes') ? '' : 'muted small' ?>"><?= htmlspecialchars($__r['sees']) ?></td>
+      <td class="nowrap"><?php if ($__r['download'] !== null): ?><a href="<?= htmlspecialchars($__r['download']) ?>">Download</a><?php endif; ?>
+        <?php if ($__r['make_available'] !== null): ?><form method="post" action="<?= htmlspecialchars($__r['make_available']) ?>" class="inline-form" style="display:inline" data-confirm="Show this copy in his portal to sign? He is told by e-mail and a portal notice."><?= Csrf::field() ?><button type="submit" class="btn-sm">Make available to him</button></form><?php endif; ?></td></tr>
+    <?php endforeach; ?>
+    <?php if ($__ac['rows'] === []): ?><tr><td colspan="7" class="muted">No agreement yet — generate it below.</td></tr><?php endif; ?>
+  </table>
+  <p class="muted small">Generate keeps the copy here (he does not see it). Press "Make available to him" on the copy he should sign — only once his KYC is complete. Nothing is ever deleted.</p>
+</div>

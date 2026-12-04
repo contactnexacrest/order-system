@@ -24,7 +24,7 @@ describe('D-468 staff associate page', () => {
 
   it('shortens labels and knows which next steps are staff actions', () => {
     expect(staffView.shortLabel('ID proof (Aadhaar card, passport or other ID document)')).toBe('ID proof');
-    expect(staffView.STAFF_ACTIONS).toEqual(['check it', 'send it to his portal']);
+    expect(staffView.STAFF_ACTIONS).toEqual(['check it', 'make it available', 'sign it for NexaCrest']); // D-475
   });
 
   it('shows the next step, the key facts, waiting items and the tabs', async () => {

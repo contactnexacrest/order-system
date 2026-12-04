@@ -1725,6 +1725,8 @@ Staff permissions for associates: `manage_associates` (Admin, MD, ED),
 `manage_associate_rules` (or a Super Admin) can move or remove a client's
 associate, with a reason.
 
+**Associate agreement flow (D-475, 4 Dec 2026).** Generate keeps every copy (`associate_agreement_documents.file_id`, `sent_to_portal_at` NULL) — staff only; **Make available to him** (`POST /associates/{id}/agreement-documents/{doc}/make-available`, KYC complete) sets `sent_to_portal_at` and sends `agreement_to_sign` (notice + e-mail). He uploads his signed copy (kind `agreement`; staff notified); the unsigned copy is then hidden from him (`/associate/agreement/to-sign` refuses unless the status is to_sign / rejected). Staff cannot Accept his signed copy; they **Send it back** (reject) or **Upload copy signed by both** (`POST /associates/{id}/agreement-signed-by-both` → `AssociateKyc::countersign`: his copy accepted, `associates.agreement_file_id` = the final copy, `agreement_signed_on` if empty, audit `ASSOCIATE_AGREEMENT_COUNTERSIGNED`, event `agreement_signed_both`, then `activateIfReady` — Active only once both have signed). Portal shows one copy at a time (to sign → his signed copy → signed by both); staff see every copy in `AssociateAgreementCopies::forStaff` with ACTIVE and "he sees". Steps say "sign every page".
+
 ### 4.12 SOP access by role (D-266)
 
 Owner decision D-266 (7 Nov 2026). The SOP / Operations Guide (`/sop`) shows each staff member only the chapters for their work. Service `SopAccessService` / `sopAccessService.js`; screen **Users & roles › SOP access** (`/admin/sop-access`, link at the top of Company Settings and on the SOP home page for those who manage it).

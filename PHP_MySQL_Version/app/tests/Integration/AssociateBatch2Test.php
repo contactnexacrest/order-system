@@ -158,11 +158,17 @@ final class AssociateBatch2Test extends DbTestCase
         self::assertStringContainsString("KYC is not complete", $block);
         self::assertStringContainsString('Bank proof', $block);
 
-        foreach ([$pan, $aad, $addr, $agr, $gst] as $d) {
+        foreach ([$pan, $aad, $addr, $gst] as $d) {
             $_POST = ['decision' => 'accept', 'reason' => ''];
             (new AssociateAdminController())->reviewDocument(['id' => (string) $a['id'], 'docId' => (string) $d]);
             self::assertSame('success', $this->flash()['type']);
         }
+        // D-475: his signed agreement is not "accepted" — NexaCrest signs it and uploads the copy signed by both.
+        $_POST = ['decision' => 'accept', 'reason' => ''];
+        (new AssociateAdminController())->reviewDocument(['id' => (string) $a['id'], 'docId' => (string) $agr]);
+        self::assertSame('error', $this->flash()['type']);
+        $finalFile = (int) Database::connection()->query('SELECT file_id FROM associate_documents WHERE id = ' . (int) $agr)->fetchColumn();
+        self::assertNull(AssociateKyc::countersign(AssociateRepository::find((int) $a['id']), $finalFile, $this->admin));
         $bank2 = $this->doc((int) $a['id'], 'bank_proof');
         self::assertFalse(AssociateKyc::bankProofAccepted($a), 'D-462: bank proof is outside KYC, still needed before a payout');
         $_POST = ['decision' => 'accept'];
@@ -176,7 +182,7 @@ final class AssociateBatch2Test extends DbTestCase
 
         // Staff page shows the checklist and the accept / reject form.
         $html = $this->render(fn () => (new AssociateAdminController())->show(['id' => (string) $a['id']]));
-        self::assertStringContainsString('KYC complete — set his commission and send him the agreement to sign', $html);
+        self::assertStringContainsString('KYC complete — set his commission, generate the agreement and press "Make available to him"', $html); // D-475
         self::assertStringContainsString('/documents/' . $bank2 . '/review', $html);
     }
 

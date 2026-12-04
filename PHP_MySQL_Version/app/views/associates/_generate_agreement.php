@@ -33,10 +33,9 @@ $__mdEd = \App\Controllers\AssociateAdminController::isMdOrEd();
       <label class="checkbox-label"><input type="radio" name="format" value="pdf" required checked> PDF <small class="muted">(to print or e-mail)</small></label>
       <label class="checkbox-label"><input type="radio" name="format" value="docx"> Word (.docx) <small class="muted">(if a clause must be edited)</small></label>
     </fieldset>
-    <?php $__kycDone = \App\Services\AssociateKyc::complete($a); ?>
-    <fieldset><legend>4. Then *</legend>
-      <label class="checkbox-label"><input type="radio" name="deliver" value="download" required checked> Download it <small class="muted">(to print, e-mail or check)</small></label>
-      <label class="checkbox-label"><input type="radio" name="deliver" value="portal"<?= $__kycDone ? '' : ' disabled' ?> data-deliver-portal> <b>Send it to his portal for signing</b> <small class="muted">— he downloads it, signs it and uploads the signed copy; once you accept it he becomes Active. <?= $__kycDone ? '' : 'Only once his KYC is complete.' ?></small></label>
+    <fieldset><legend>4. Then *</legend><?php // D-475: every copy is kept on his page; "Make available to him" is a separate step ?>
+      <label class="checkbox-label"><input type="radio" name="deliver" value="download" required checked> Keep it on his page and download it <small class="muted">(to print or check)</small></label>
+      <label class="checkbox-label"><input type="radio" name="deliver" value="keep"> Keep it on his page only <small class="muted">— then press "Make available to him" in the Agreement list above when he should sign it</small></label>
     </fieldset>
     <div class="field-grid">
       <label>Agreement number<input type="text" value="<?= htmlspecialchars((string) $__pv['number']) ?>" readonly aria-readonly="true" placeholder="e.g. SC/ASA/2026/001" data-agreement-number><span class="help-line"><?= $__pv['kept'] ? 'His number, kept from his earlier copy.' : 'Given by the app, next in the series.' ?></span></label>
@@ -47,7 +46,7 @@ $__mdEd = \App\Controllers\AssociateAdminController::isMdOrEd();
         <label data-show-when="kind=addendum">Date of the agreement he signed<input type="date" name="agreement_dated" value="<?= htmlspecialchars((string) $__pv['agreement_dated']) ?>"></label>
       <?php endif; ?>
     </div>
-    <p class="note">Before making the file the app checks nothing is missing; a file is never made with blanks. Every generated copy is kept in the Audit Log (who, when, which choices).</p>
+    <p class="note">Before making the file the app checks nothing is missing; a file is never made with blanks. Every generated copy is kept on his page (Agreement, above) and in the Audit Log (who, when, which choices); he sees none until you make it available.</p>
     <button type="submit">Generate</button>
   </form>
 </div>

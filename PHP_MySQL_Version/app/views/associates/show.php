@@ -43,7 +43,7 @@ $__sourceLabel = ['link' => 'buyer registration link', 'code' => 'personal code'
     <div class="tabs-nav" role="tablist">
       <?php if ($canManage): ?><button type="button" class="tab-btn" data-tab-target="tab-overview" aria-selected="true">Overview</button><?php endif; ?>
       <?php if ($full): ?><button type="button" class="tab-btn" data-tab-target="tab-kyc" aria-selected="false">KYC &amp; documents<?= $__sv !== null && $__sv['counts']['kyc'] > 0 ? ' <span class="portal-count">' . (int) $__sv['counts']['kyc'] . '</span>' : '' ?></button><?php endif; ?>
-      <button type="button" class="tab-btn" data-tab-target="tab-commission" aria-selected="false">Commission &amp; agreement</button>
+      <button type="button" class="tab-btn" data-tab-target="tab-commission" aria-selected="false">Commission &amp; agreement<?= $__sv !== null && ($__sv['counts']['commission'] ?? 0) > 0 ? ' <span class="portal-count">1</span>' : '' ?></button>
       <button type="button" class="tab-btn" data-tab-target="tab-clients" aria-selected="false">Clients &amp; links</button>
       <?php if ($full && $canManage): ?><button type="button" class="tab-btn" data-tab-target="tab-orders" aria-selected="false">Orders &amp; payouts</button><?php endif; ?>
       <?php if ($full): ?><button type="button" class="tab-btn" data-tab-target="tab-bank" aria-selected="false">Bank<?= $__sv !== null && $__sv['counts']['bank'] > 0 ? ' <span class="portal-count">' . (int) $__sv['counts']['bank'] . '</span>' : '' ?></button><?php endif; ?>
@@ -119,9 +119,9 @@ $__sourceLabel = ['link' => 'buyer registration link', 'code' => 'personal code'
       <?php endforeach; ?>
     </table></div>
     <?php $__missing = array_filter($kyc, static fn (array $i): bool => $i['status'] !== 'accepted'); ?>
-    <p class="<?= $__missing === [] ? 'muted' : 'review-banner bad' ?> small"><?= $__missing === [] ? 'KYC complete — set his commission and send him the agreement to sign (Generate agreement, "Send to his portal").' : 'KYC not complete — the agreement can be sent to his portal, and commission paid, only once every item is accepted.' ?></p>
+    <p class="<?= $__missing === [] ? 'muted' : 'review-banner bad' ?> small"><?= $__missing === [] ? 'KYC complete — set his commission, generate the agreement and press "Make available to him" (Commission & agreement).' : 'KYC not complete — the agreement can be sent to his portal, and commission paid, only once every item is accepted.' ?></p>
     <?php $__ag = \App\Services\AssociateKyc::agreementStatus($a, $documents); // D-459: the signed agreement comes after KYC ?>
-    <p class="small" data-agreement-status><b>Signed agreement:</b> <?= htmlspecialchars(['accepted' => 'Accepted', 'pending' => 'Signed copy uploaded — check it in the list below (Accept / Reject)', 'rejected' => 'Signed copy rejected — waiting for a new one', 'to_sign' => 'Sent to his portal' . ($__ag['sent'] !== null ? ' (' . $__ag['sent']['agreement_no'] . ', ' . \App\Helpers\Dates::short(substr((string) $__ag['sent']['sent_to_portal_at'], 0, 10)) . ')' : '') . ' — waiting for his signed copy', 'not_sent' => 'Not sent yet'][$__ag['status']]) ?>.
+    <p class="small" data-agreement-status><b>Signed agreement:</b> <?= htmlspecialchars(['accepted' => 'Signed by both parties', 'pending' => 'Signed by him — sign it for NexaCrest and upload the copy signed by both (Commission & agreement)', 'rejected' => 'Signed copy rejected — waiting for a new one', 'to_sign' => 'Sent to his portal' . ($__ag['sent'] !== null ? ' (' . $__ag['sent']['agreement_no'] . ', ' . \App\Helpers\Dates::short(substr((string) $__ag['sent']['sent_to_portal_at'], 0, 10)) . ')' : '') . ' — waiting for his signed copy', 'not_sent' => 'Not sent yet'][$__ag['status']]) ?>.
       <?php if ($a['status'] === 'invited'): $__wait = \App\Services\AssociateKyc::missingForActive($a); ?><br><?= $__wait === [] ? 'Everything is in — he becomes Active.' : 'He becomes Active by himself once these are done: ' . htmlspecialchars(implode(', ', $__wait)) . '.' ?><?php endif; ?></p>
     <?php if (($__grace = \App\Services\AssociateKyc::addressGraceNote($a)) !== null): // D-290: 60 days for an associate accepted before 11 Nov 2026 ?><p class="small" data-address-grace><?= htmlspecialchars($__grace) ?></p><?php endif; ?>
     <?php if (($__vgrace = \App\Services\AssociateKyc::videoGraceNote($a)) !== null): // D-417 ?><p class="small" data-video-grace><?= htmlspecialchars($__vgrace) ?></p><?php endif; ?>
@@ -154,7 +154,8 @@ $__sourceLabel = ['link' => 'buyer registration link', 'code' => 'personal code'
           <?php if ($canManage): ?><td>
             <form method="post" action="/associates/<?= $id ?>/documents/<?= (int) $d['id'] ?>/review" class="inline-form">
               <?= Csrf::field() ?>
-              <select name="decision" required aria-label="Accept or reject"><option value="">Choose…</option><option value="accept">Accept</option><option value="reject">Reject</option></select>
+              <?php if ($d['kind'] === 'agreement'): // D-475: accepted only by uploading the copy signed by both ?><a class="small" href="#agreement-copies">Sign it and upload the copy signed by both</a> · <?php endif; ?>
+              <select name="decision" required aria-label="Accept or reject"><option value="">Choose…</option><?php if ($d['kind'] !== 'agreement'): ?><option value="accept">Accept</option><?php endif; ?><option value="reject"><?= $d['kind'] === 'agreement' ? 'Send back to him' : 'Reject' ?></option></select>
               <input type="text" name="reason" maxlength="300" placeholder="Reason (needed to reject)" aria-label="Reason" data-required-when="decision=reject" data-required-when-message="Say why it is rejected (at least 10 characters) — the associate sees it." minlength="10">
               <button type="submit" class="btn-sm btn-secondary">Save</button>
             </form></td><?php endif; ?></tr>
@@ -172,6 +173,7 @@ $__sourceLabel = ['link' => 'buyer registration link', 'code' => 'personal code'
   </div>
   <?php endif; ?>
   <div class="tab-panel" id="tab-commission" data-page-tab-panel>
+  <?php if ($canManage) { require __DIR__ . '/_agreement_copies.php'; } // D-475 ?>
   <?php require __DIR__ . '/_commission_rule.php'; // D-291 / D-292 ?>
   <?php if (!empty($canPricing) && $canManage): require __DIR__ . '/_generate_agreement.php'; endif; // D-451 ?>
   </div>

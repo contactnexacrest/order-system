@@ -73,7 +73,7 @@ async function steps(a, documents = null) {
   const detailsDone = filled(a.phone) && filled(a.address) && (!india || filled(a.pan));
   const agreement = (await associateKyc.agreementStatus(a, docs0)).status;
   const bankDone = (await associateBankRepository.usable(Number(a.id))) !== null;
-  const agreementText = { accepted: 'accepted', pending: 'signed copy being checked', rejected: 'please upload it again', to_sign: 'ready to download and sign', not_sent: 'we send it once your documents are accepted' };
+  const agreementText = { accepted: 'signed by both parties', pending: 'signed by you — waiting for NexaCrest', rejected: 'please upload it again', to_sign: 'ready to download and sign', not_sent: 'we send it once your documents are accepted' };
   const items = [
     { key: 'details', label: 'Your details', detail: india ? 'address, phone and PAN' : 'address and phone', done: detailsDone, tab: 'contact' },
     { key: 'documents', label: 'ID and address proof', detail: docsLeft === 0 ? 'accepted' : (docsLeft === 1 ? '1 still needed or being checked' : `${docsLeft} still needed or being checked`), done: docsLeft === 0, tab: 'kyc' },
@@ -106,7 +106,7 @@ async function todo(a, access, invitations) {
   }
   const agreement = await associateKyc.agreementStatus(a);
   if (agreement.status === 'to_sign') {
-    out.push({ title: 'Sign your agreement', detail: 'Download it, sign it and upload the signed copy. Your account becomes active once we accept it.', url: '/associate/profile#agreement', button: 'Open my agreement' });
+    out.push({ title: 'Sign your agreement', detail: 'Download it, sign every page and upload the signed copy. Your account becomes active once NexaCrest has signed it too.', url: '/associate/profile#agreement', button: 'Open my agreement' });
   } else if (agreement.status === 'rejected') {
     out.push({ title: 'Upload your signed agreement again', detail: String((agreement.doc && agreement.doc.review_reason) || 'NexaCrest could not accept the signed copy.'), url: '/associate/profile#agreement', button: 'Open my agreement' });
   }
@@ -125,7 +125,7 @@ async function todo(a, access, invitations) {
     }
   }
   if (missing.length === 0 && agreement.status === 'accepted') {
-    done.push({ title: 'Documents and agreement', detail: 'All accepted.' });
+    done.push({ title: 'Documents and agreement', detail: 'Documents accepted; agreement signed by both parties.' });
   }
   return { todo: out, done };
 }

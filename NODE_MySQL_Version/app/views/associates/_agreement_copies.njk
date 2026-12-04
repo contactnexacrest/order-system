@@ -1,0 +1,36 @@
+{# D-475 (owner 4 Dec 2026, mockup agreement-1 approved): the Agreement box on the staff associate page — the five-step
+   bar, "Waiting for you" when he has signed, and every copy in one list (generated, signed by him, signed by both) with
+   which one is ACTIVE and whether he can see it. The agreement wording does not change. Expects a, agreementCopies.
+   PHP twin: views/associates/_agreement_copies.php. #}
+{% set ac = agreementCopies %}
+<div class="section" id="agreement-copies" data-agreement-copies>
+  <h2>Agreement</h2>
+  <div class="agreement-steps">{% for st in ac.steps %}<div class="{{ st.state }}"><b>{{ st.label }}</b>{{ st.detail }}</div>{% endfor %}</div>
+  {% if ac.waiting %}
+  <div class="order-next" data-agreement-waiting>
+    <span><b>Waiting for you:</b> he uploaded his signed agreement on {{ ac.upload.created_at | shortDate }}. Check it, sign every page for NexaCrest (and seal it), then upload the copy signed by both. That makes him Active.</span>
+    <span class="btn-row">
+      <a class="btn btn-sm btn-secondary" href="/associates/{{ a.id }}/documents/{{ ac.upload.id }}">Download his signed copy</a>
+      <a class="btn btn-sm btn-secondary" href="#documents">Send back to him…</a>
+    </span>
+    <form method="post" action="/associates/{{ a.id }}/agreement-signed-by-both" enctype="multipart/form-data" class="inline-form" data-agreement-final-form style="flex-basis:100%">
+      <input type="hidden" name="_csrf" value="{{ csrfToken }}">
+      <label>Copy signed by both (PDF) *<input type="file" name="document" accept=".pdf,.jpg,.jpeg,.png" required></label>
+      <button type="submit" class="btn-sm">Upload copy signed by both</button>
+    </form>
+  </div>
+  {% endif %}
+  <h3>All copies <small class="muted">(you see every copy; he sees only the one marked "yes")</small></h3>
+  <table class="list portal-stack">
+    <tr><th>Copy</th><th>No.</th><th>Added</th><th>By</th><th>Status</th><th>He sees</th><th></th></tr>
+    {% for r in ac.rows %}
+    <tr{% if r.active %} class="row-active"{% endif %}><td>{{ r.copy }}</td><td>{{ r.number }}</td><td class="nowrap">{{ r.added }}</td><td>{{ r.by }}</td>
+      <td>{% if r.active %}<span class="active-tag">ACTIVE</span> {% endif %}{{ r.status }}</td>
+      <td class="{{ '' if r.sees.indexOf('yes') == 0 else 'muted small' }}">{{ r.sees }}</td>
+      <td class="nowrap">{% if r.download %}<a href="{{ r.download }}">Download</a>{% endif %}
+        {% if r.make_available %}<form method="post" action="{{ r.make_available }}" class="inline-form" style="display:inline" data-confirm="Show this copy in his portal to sign? He is told by e-mail and a portal notice."><input type="hidden" name="_csrf" value="{{ csrfToken }}"><button type="submit" class="btn-sm">Make available to him</button></form>{% endif %}</td></tr>
+    {% endfor %}
+    {% if not ac.rows.length %}<tr><td colspan="7" class="muted">No agreement yet — generate it below.</td></tr>{% endif %}
+  </table>
+  <p class="muted small">Generate keeps the copy here (he does not see it). Press "Make available to him" on the copy he should sign — only once his KYC is complete. Nothing is ever deleted.</p>
+</div>

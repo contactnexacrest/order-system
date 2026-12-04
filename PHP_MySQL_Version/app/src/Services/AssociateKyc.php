@@ -297,7 +297,8 @@ final class AssociateKyc
         return $row === false ? null : $row;
     }
 
-    public const AGREEMENT_STATUS_LABELS = ['accepted' => 'Accepted', 'pending' => 'Signed copy received — being checked', 'rejected' => 'Signed copy not accepted — please upload it again',
+    // D-475: 'pending' = he signed, NexaCrest has not signed yet; 'accepted' = signed by both parties.
+    public const AGREEMENT_STATUS_LABELS = ['accepted' => 'Signed by both parties', 'pending' => 'Signed by you — waiting for NexaCrest', 'rejected' => 'Signed copy not accepted — please upload it again',
         'to_sign' => 'Ready to sign — download it, sign it and upload the signed copy', 'not_sent' => 'Not sent yet — NexaCrest sends it once your documents are accepted'];
 
     /** D-459: true when every KYC item is accepted (no grace) — the agreement can then be sent. */
@@ -453,6 +454,9 @@ final class AssociateKyc
         if (mb_strlen($reason) > 300) {
             return 'The reason can be up to 300 characters.';
         }
+        if ($decision === 'accept' && $doc['kind'] === 'agreement') { // D-475: accepted only by uploading the copy signed by both
+            return 'To accept his signed agreement, sign it for NexaCrest and upload the copy signed by both (Commission & agreement → Agreement).';
+        }
         $status = $decision === 'accept' ? 'accepted' : 'rejected';
         Database::connection()->prepare('UPDATE associate_documents SET status = :s, reviewed_by = :u, reviewed_at = NOW(), review_reason = :r WHERE id = :id')
             ->execute(['s' => $status, 'u' => $userId, 'r' => $reason !== '' ? $reason : null, 'id' => $docId]);
@@ -466,7 +470,9 @@ final class AssociateKyc
         $label = AssociateDocumentRepository::KINDS[$doc['kind']] ?? $doc['kind'];
         \App\Repositories\AuditLogRepository::log($userId, $status === 'accepted' ? 'ASSOCIATE_DOCUMENT_ACCEPTED' : 'ASSOCIATE_DOCUMENT_REJECTED', 'associate_documents', $docId, 'status', (string) $doc['status'], $status);
         AssociateService::notify($a, $status === 'accepted' ? 'document_accepted' : 'document_rejected',
-            $status === 'accepted' ? "Your {$label} was accepted." : "Your {$label} was not accepted: {$reason} Please upload it again in your portal (My profile).", null, null, null, $userId);
+            $status === 'accepted' ? "Your {$label} was accepted." : ($doc['kind'] === 'agreement'
+                ? "We could not accept your signed agreement: {$reason} Please upload it again in your portal (My profile → Agreement)."
+                : "Your {$label} was not accepted: {$reason} Please upload it again in your portal (My profile)."), null, null, null, $userId);
         if ($status === 'accepted') { // D-459: the last missing piece may have just been accepted
             self::activateIfReady((int) $a['id'], $userId);
         }
@@ -484,10 +490,10 @@ final class AssociateKyc
         if ($a === null || $a['status'] !== 'invited' || self::missingForActive($a) !== []) {
             return false;
         }
-        $reason = 'Signed agreement accepted and KYC complete (D-459, D-462).';
+        $reason = 'Agreement signed by both parties and KYC complete (D-459, D-462, D-475).';
         \App\Repositories\AssociateRepository::setFields($associateId, ['status' => 'active', 'status_reason' => $reason]);
         \App\Repositories\AuditLogRepository::log($userId, 'ASSOCIATE_STATUS_CHANGED', 'associates', $associateId, 'status', 'invited', 'active', $reason);
-        AssociateService::notify($a, 'status_changed', 'Your signed agreement was accepted and your account is now active. Your personal code and links work from now on — share them with your buyers (Clients in your portal).', null, null, null, $userId);
+        AssociateService::notify($a, 'status_changed', 'Your agreement is signed by both parties and your account is now active. Your personal code and links work from now on — share them with your buyers (Clients in your portal).', null, null, null, $userId);
         return true;
     }
 
@@ -497,6 +503,33 @@ final class AssociateKyc
         $label = AssociateDocumentRepository::KINDS[$kind] ?? $kind;
         // D-281: in-app for everyone who manages associates; e-mailed to the associate's relationship manager.
         \App\Repositories\NotificationRepository::notifyRouted(\App\Repositories\PermissionRepository::usersWithPermission('manage_associates'), StaffRouting::forAssociate($a),
-            'associate_document_uploaded', null, mb_substr("Associate {$a['name']} uploaded a {$label} — check it on their page (KYC).", 0, 500));
+            'associate_document_uploaded', null, mb_substr($kind === 'agreement'
+                ? "Associate {$a['name']} uploaded his signed agreement — check it, sign it for NexaCrest and upload the copy signed by both on his page (Commission & agreement)."
+                : "Associate {$a['name']} uploaded a {$label} — check it on their page (KYC).", 0, 500));
+    }
+
+    /**
+     * D-475 (owner 4 Dec 2026: "active after both sign"): NexaCrest signs the agreement he signed and uploads the copy signed
+     * by both. That accepts his signed copy, keeps the final copy on his record (he sees only that one from now on), tells
+     * him, and makes him Active when everything else is in place (D-459, D-462).
+     */
+    public static function countersign(array $a, int $fileId, int $userId): ?string
+    {
+        $st = self::agreementStatus($a);
+        if ($st['status'] !== 'pending' || $st['doc'] === null) {
+            return 'He has not uploaded a signed agreement waiting for NexaCrest\'s signature.';
+        }
+        Database::connection()->prepare("UPDATE associate_documents SET status = 'accepted', reviewed_by = :u, reviewed_at = NOW(), review_reason = NULL WHERE id = :id")
+            ->execute(['u' => $userId, 'id' => (int) $st['doc']['id']]);
+        $fields = ['agreement_file_id' => $fileId];
+        if (empty($a['agreement_signed_on'])) {
+            $fields['agreement_signed_on'] = date('Y-m-d');
+        }
+        \App\Repositories\AssociateRepository::setFields((int) $a['id'], $fields);
+        $no = (string) ($st['sent']['agreement_no'] ?? '');
+        \App\Repositories\AuditLogRepository::log($userId, 'ASSOCIATE_AGREEMENT_COUNTERSIGNED', 'associates', (int) $a['id'], 'agreement_file_id', (string) ($a['agreement_file_id'] ?? ''), (string) $fileId, $no !== '' ? 'Agreement ' . $no : null);
+        AssociateService::notify($a, 'agreement_signed_both', 'NexaCrest has signed your agreement' . ($no !== '' ? ' ' . $no : '') . '. Your copy signed by both parties is in your portal (My profile → Agreement) — download it and keep it.', null, null, null, $userId);
+        self::activateIfReady((int) $a['id'], $userId);
+        return null;
     }
 }

@@ -98,7 +98,7 @@ final class AssociatePortalView
             ['key' => 'details', 'label' => 'Your details', 'detail' => $india ? 'address, phone and PAN' : 'address and phone', 'done' => $detailsDone, 'tab' => 'contact'],
             ['key' => 'documents', 'label' => 'ID and address proof', 'detail' => $docsLeft === 0 ? 'accepted' : ($docsLeft === 1 ? '1 still needed or being checked' : "{$docsLeft} still needed or being checked"), 'done' => $docsLeft === 0, 'tab' => 'kyc'],
             ['key' => 'video', 'label' => 'Video KYC', 'detail' => $video !== null && $video['status'] === 'accepted' ? 'accepted' : ($video !== null && $video['status'] === 'pending' ? 'received — being checked' : 'record a short video'), 'done' => $video === null || $video['status'] === 'accepted', 'tab' => 'kyc'],
-            ['key' => 'agreement', 'label' => 'Sign the agreement', 'detail' => ['accepted' => 'accepted', 'pending' => 'signed copy being checked', 'rejected' => 'please upload it again', 'to_sign' => 'ready to download and sign', 'not_sent' => 'we send it once your documents are accepted'][$agreement] ?? '', 'done' => $agreement === 'accepted', 'tab' => 'agreement'],
+            ['key' => 'agreement', 'label' => 'Sign the agreement', 'detail' => ['accepted' => 'signed by both parties', 'pending' => 'signed by you — waiting for NexaCrest', 'rejected' => 'please upload it again', 'to_sign' => 'ready to download and sign', 'not_sent' => 'we send it once your documents are accepted'][$agreement] ?? '', 'done' => $agreement === 'accepted', 'tab' => 'agreement'],
             ['key' => 'bank', 'label' => 'Bank details', 'detail' => $bankDone ? 'checked' : 'can follow — needed before your first payment', 'done' => $bankDone, 'tab' => 'bank'],
         ];
         $done = count(array_filter($items, static fn (array $i): bool => $i['done']));
@@ -124,7 +124,7 @@ final class AssociatePortalView
         }
         $agreement = AssociateKyc::agreementStatus($a);
         if ($agreement['status'] === 'to_sign') {
-            $todo[] = ['title' => 'Sign your agreement', 'detail' => 'Download it, sign it and upload the signed copy. Your account becomes active once we accept it.', 'url' => '/associate/profile#agreement', 'button' => 'Open my agreement'];
+            $todo[] = ['title' => 'Sign your agreement', 'detail' => 'Download it, sign every page and upload the signed copy. Your account becomes active once NexaCrest has signed it too.', 'url' => '/associate/profile#agreement', 'button' => 'Open my agreement'];
         } elseif ($agreement['status'] === 'rejected') {
             $todo[] = ['title' => 'Upload your signed agreement again', 'detail' => (string) ($agreement['doc']['review_reason'] ?? 'NexaCrest could not accept the signed copy.'), 'url' => '/associate/profile#agreement', 'button' => 'Open my agreement'];
         }
@@ -143,7 +143,7 @@ final class AssociatePortalView
             }
         }
         if ($missing === [] && $agreement['status'] === 'accepted') {
-            $done[] = ['title' => 'Documents and agreement', 'detail' => 'All accepted.'];
+            $done[] = ['title' => 'Documents and agreement', 'detail' => 'Documents accepted; agreement signed by both parties.'];
         }
         return ['todo' => $todo, 'done' => $done];
     }

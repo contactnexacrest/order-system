@@ -860,7 +860,9 @@ async function downloadAgreement(req, res) {
 /** D-459 (owner 4 Dec 2026): the agreement NexaCrest sent to his portal — he downloads it, signs it and uploads the signed copy. */
 async function downloadAgreementToSign(req, res) {
   const a = await me(req);
-  const sent = await associateKyc.agreementSent(Number(a.id));
+  let sent = await associateKyc.agreementSent(Number(a.id));
+  // D-475: once he has uploaded his signed copy, the unsigned copy is no longer shown to him (again only if it is sent back).
+  if (sent && !['to_sign', 'rejected'].includes((await associateKyc.agreementStatus(a)).status)) sent = null;
   const file = sent ? await fileStoreRepository.find(Number(sent.file_id)) : null;
   if (!file) {
     await notFoundPage(req, res, 'No agreement has been sent to you yet.');

@@ -430,6 +430,28 @@ Owner decision D-245 P3 (4 Nov 2026) replaces the client numbering
   in use (Admin › Pricing: Automatic = market less the cushion, or Manual). The
   payout itself always uses the rupees the bank actually credited.
 
+### The agreement: from generating to signed by both (D-475, 4 Dec 2026)
+
+On his page, **Commission & agreement → Agreement**:
+
+1. **Generate agreement** (the D-451 choices). The copy is kept on his page — he does not see it yet.
+   Choose "Keep it on his page and download it" or "Keep it on his page only".
+2. Once his KYC is complete, press **Make available to him** on the copy he should sign. He gets a
+   portal notice and an e-mail.
+3. He downloads it, **signs every page** and the signature box with date and place, and uploads it.
+   You get a notice and an e-mail; the box shows **Waiting for you**. From now on he no longer sees
+   the unsigned copy.
+4. Check his copy. If something is wrong, **Send back to him** with a reason (in KYC & documents) —
+   he sees the copy to sign again. Otherwise sign every page for NexaCrest, seal it, scan it and
+   **Upload copy signed by both**. That accepts his copy, he is e-mailed, and — with KYC complete —
+   he becomes **Active** by himself (his code and links start working).
+5. He now sees only the copy signed by both. You see every copy in **All copies**, with the
+   **ACTIVE** one marked. Nothing is ever deleted.
+
+"Accept" is not offered for his signed agreement — only the copy signed by both accepts it.
+The "Agreements" card further down the page is the company agreements register (D-228) for other
+agreements with him (for example an NDA); the associate agreement itself lives in this box.
+
 ## Paying (Accounts)
 
 On **Incentive Payouts** (chapter 20), an associate's line can be paid only
