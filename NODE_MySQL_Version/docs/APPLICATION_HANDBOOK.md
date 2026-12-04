@@ -1723,6 +1723,8 @@ Staff permissions for associates: `manage_associates` (Admin, MD, ED),
 `manage_associate_rules` (or a Super Admin) can move or remove a client's
 associate, with a reason.
 
+**Left-menu counts (D-487, 4 Dec 2026).** A section with no `count` in navigation.json shows the sum of its visible bar items' counts (`Navigation::build`). New count keys: `reorderRequests`, `disputesOpen`, `complaintsOpen`, `priceRequests` (`MenuCounts` / `menuCounts.js`, each only with the permission of its page, division rule applied).
+
 **Copy link for the associate (D-486, 4 Dec 2026).** `_client_help_actions` shows `Copy link` (`data-copy-link`, his `/invite/<token>`) for every usable client link (`isUsable`), next to Cancel link; Node sets `i.url` in `clients()`.
 
 **Buyer e-mail on a buyer link (D-485, 4 Dec 2026).** `associate_invitations.buyer_email` (VARCHAR 255, NULL; migration 2026-12-04i) — optional `buyer_email[]` on POST /associate/invitations (checked with FILTER_VALIDATE_EMAIL / a simple pattern on Node; ≤ 255); `createLink(..., $buyerEmail)`; app.js `data-row-pair-trigger` (an e-mail alone asks for company and country), CSV third column. Shown on the staff `_buyer_links`; `AssociateIntakeService::reviewInfo` adds a flag when it differs from the submission's e-mail. Never sent anywhere.

@@ -259,4 +259,17 @@ describe('D-320: the short left menu, the section menu bars and the order action
     expect(fs.readFileSync(path.join(views, 'clients/show.njk'), 'utf8')).toContain('class="btn-row sticky-actions"');
     expect(fs.readFileSync(path.join(views, 'associates/show.njk'), 'utf8')).toContain('class="page-header-row sticky-actions"');
   });
+
+  test('D-487: each left-menu section shows the total of its bar — only what the person can open', () => {
+    const counts = { clientIntake: 4, piIntake: 1, reorderRequests: 2, disputesOpen: 1, complaintsOpen: 3, associateRegistrations: 2, priceRequests: 5, approvals: 7 };
+    const find = (built, key) => built.sidebar.find((e) => e.key === key);
+    const allBuilt = navigation.build(() => true, { ...allFlags(), div_export: true }, counts, '/', {});
+    expect(find(allBuilt, 'orders').count).toBe(11);
+    expect(find(allBuilt, 'approvals').count).toBe(7);
+    expect(find(allBuilt, 'associates').count).toBe(7);
+    expect(find(allBuilt, 'products').count).toBe(5);
+    expect(find(allBuilt, 'clients').count).toBe(0);
+    const sales = navigation.build((p) => ['manage_orders', 'view_orders'].includes(p), { ...allFlags(), div_export: true }, counts, '/', {});
+    expect(find(sales, 'orders').count).toBe(7);
+  });
 });

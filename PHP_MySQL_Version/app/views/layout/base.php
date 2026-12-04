@@ -68,6 +68,11 @@ if ($current) {
         'clientIntake' => $can('manage_orders') ? ClientIntakeRepository::pendingCount() : 0,
         'piIntake' => $can('manage_orders') ? PiIntakeRepository::pendingReviewCount() : 0,
         'associateRegistrations' => $can('manage_associates') ? \App\Repositories\AssociateRegistrationRepository::pendingCount() : 0,
+        // D-487: what waits on the Orders / Associates / Products bars; each left-menu section shows the total of its bar.
+        'reorderRequests' => $can('manage_orders') ? \App\Services\MenuCounts::reorderPending() : 0,
+        'disputesOpen' => ($can('manage_disputes') || $can('respond_to_disputes')) ? \App\Services\MenuCounts::disputesOpen() : 0,
+        'complaintsOpen' => ($can('manage_complaints') || $can('respond_to_complaints')) ? \App\Services\MenuCounts::complaintsOpen() : 0,
+        'priceRequests' => ($can('view_price_buildup') || $can('manage_pricing')) ? \App\Services\MenuCounts::priceRequestsPending() : 0,
         'zohoWaiting' => (int) ($__zoho ?? 0),
         'setupNeeded' => $can('manage_company_settings') ? \App\Services\SetupChecklist::neededCount() : 0, // D-312
         'settingsExpiry' => ($__settingsWarnings['lut'] ? 1 : 0) + ($__settingsWarnings['rcmc'] ? 1 : 0),

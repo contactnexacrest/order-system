@@ -56,9 +56,9 @@
         { "label": "Archived", "href": "/orders/archived", "when": { "any": ["view_archived_orders"] } },
         { "label": "Quotation requests", "href": "/client-intake", "when": { "any": ["manage_orders"], "flags": ["div_export"] }, "count": "clientIntake" },
         { "label": "PI-stage details", "href": "/pi-intake-review", "when": { "any": ["manage_orders"] }, "count": "piIntake" },
-        { "label": "Reorder requests", "href": "/reorder-requests", "when": { "any": ["manage_orders"] } },
-        { "label": "Disputes", "href": "/disputes", "when": { "any": ["manage_disputes", "respond_to_disputes"] } },
-        { "label": "Complaints", "href": "/complaints", "when": { "any": ["manage_complaints", "respond_to_complaints"] } }
+        { "label": "Reorder requests", "href": "/reorder-requests", "when": { "any": ["manage_orders"] }, "count": "reorderRequests" },
+        { "label": "Disputes", "href": "/disputes", "when": { "any": ["manage_disputes", "respond_to_disputes"] }, "count": "disputesOpen" },
+        { "label": "Complaints", "href": "/complaints", "when": { "any": ["manage_complaints", "respond_to_complaints"] }, "count": "complaintsOpen" }
       ]
     },
     {
@@ -86,7 +86,7 @@
         { "label": "All associates", "href": "/associates", "when": { "any": ["view_associates", "manage_associates", "manage_associate_bank"], "flags": ["mod_associates"] } },
         { "label": "+ Add associate", "href": "/associates/new", "when": { "any": ["manage_associates"], "flags": ["mod_associates"] } },
         { "label": "Registrations", "href": "/associates/registrations", "when": { "any": ["manage_associates"], "flags": ["mod_associates"] }, "count": "associateRegistrations" },
-        { "label": "Price requests", "href": "/associates/price-requests", "when": { "any": ["view_price_buildup", "manage_pricing"], "flags": ["mod_associates"] } },
+        { "label": "Price requests", "href": "/associates/price-requests", "when": { "any": ["view_price_buildup", "manage_pricing"], "flags": ["mod_associates"] }, "count": "priceRequests" },
         { "label": "Commission", "children": [
           { "label": "Commission settings and ladder", "href": "/associates/ladder", "when": { "any": ["manage_associates", "manage_associate_rules"], "flags": ["mod_associates"] } },
           { "label": "Commission levels", "href": "/pricing/commission-levels", "when": { "any": ["view_price_buildup", "manage_pricing", "manage_associate_rules"], "flags": ["mod_associates"] } }
@@ -113,7 +113,7 @@
           { "label": "Specifications", "href": "/pricing/specifications", "when": { "any": ["view_price_buildup", "manage_pricing"] } },
           { "label": "Forms of stone", "href": "/pricing/forms", "when": { "any": ["view_price_buildup", "manage_pricing"] } }
         ] },
-        { "label": "Price requests", "href": "/associates/price-requests", "when": { "any": ["view_price_buildup", "manage_pricing"], "flags": ["mod_associates"] } },
+        { "label": "Price requests", "href": "/associates/price-requests", "when": { "any": ["view_price_buildup", "manage_pricing"], "flags": ["mod_associates"] }, "count": "priceRequests" },
         { "label": "HS codes", "children": [
           { "label": "HS codes", "href": "/hs-codes", "when": { "any": ["manage_hs_codes"] } },
           { "label": "Fix HS codes on products", "href": "/products/fix-hs-codes", "when": { "any": ["manage_product_catalog"] } }

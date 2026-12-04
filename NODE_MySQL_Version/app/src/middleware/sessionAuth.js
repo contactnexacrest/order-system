@@ -229,6 +229,17 @@ function required() {
         req.clientIntakePendingCount = 0;
         req.piIntakePendingCount = 0;
       }
+      // D-487: what waits on the Orders / Associates / Products bars; each left-menu section shows the total of its bar.
+      {
+        const mc = require('../services/menuCounts');
+        const p = req.permissions;
+        req.menuCountsD487 = {
+          reorderRequests: p.manage_orders ? await mc.reorderPending() : 0,
+          disputesOpen: (p.manage_disputes || p.respond_to_disputes) ? await mc.disputesOpen() : 0,
+          complaintsOpen: (p.manage_complaints || p.respond_to_complaints) ? await mc.complaintsOpen() : 0,
+          priceRequests: (p.view_price_buildup || p.manage_pricing) ? await mc.priceRequestsPending() : 0,
+        };
+      }
 
       // Same live-count badge on My Reviews: documents waiting on this user's own review.
       req.myReviewsPendingCount = await documentReviewRepository.pendingCountForReviewer(user.id);

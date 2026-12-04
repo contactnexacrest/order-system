@@ -175,7 +175,8 @@ function build(can, flags, counts, p, query = {}) {
       href,
       icon: section.icon || '',
       heading,
-      count: section.count ? Number(counts[section.count] || 0) : 0,
+      // D-487: a section without a count of its own shows the total of its bar (only what this person can open).
+      count: section.count ? Number(counts[section.count] || 0) : items.reduce((t, i) => t + Number(i.count || 0), 0),
       active: isCurrent,
     });
     if (isCurrent && items.length > 0) {
@@ -234,6 +235,7 @@ function forRequest(req) {
     zohoWaiting: req.zohoWaitingMenu || 0,
     setupNeeded: req.setupNeededCount || 0,
     settingsExpiry: req.settingsExpiryWarningCount || 0,
+    ...(req.menuCountsD487 || {}), // D-487
   };
   return build(can, flags, counts, req.path, req.query || {});
 }
