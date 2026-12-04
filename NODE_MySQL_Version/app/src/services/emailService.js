@@ -197,7 +197,7 @@ async function sendWithAttachments(toEmail, subject, body, attachments, opts = {
  * @param {string[]} [cc]
  * @returns {Promise<boolean>}
  */
-async function deliverWithAttachments(to, subject, body, attachments, cc = []) {
+async function deliverWithAttachments(to, subject, body, attachments, cc = [], from = null, replyTo = null) {
   // QA batch 3 MAIL-10: an attachment whose file is missing fails the send
   // clearly (as on PHP), before any transport is tried.
   const missing = attachments.find((a) => !a.path || !require('fs').existsSync(a.path));
@@ -213,14 +213,16 @@ async function deliverWithAttachments(to, subject, body, attachments, cc = []) {
     return false;
   }
   try {
+    const identity = await identityOptions();
+    if (replyTo) identity.replyTo = replyTo; // D-496: a department e-mail replies to its own mailbox
     await t.sendMail({
-      from: fromHeader(),
+      from: from ? { ...fromHeader(), address: from } : fromHeader(), // D-496: the department mailbox
       to,
       cc: cc.length ? cc : undefined,
       subject,
       text: body,
       attachments: attachments.map((a) => ({ filename: a.name, path: a.path })),
-      ...(await identityOptions()),
+      ...identity,
     });
     return true;
   } catch (e) {

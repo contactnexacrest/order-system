@@ -371,13 +371,14 @@ final class EmailDispatchService
             $attachments,
             false,
             'buyer_documents',
-            'buyer'
+            'buyer',
+            (string) $document['document_type_code'] // D-496: From / Reply-To / copy by the document's department
         );
 
         if ($sent) {
             EmailLogRepository::markSent((int) $emailLogRow['id']);
             DocumentRepository::markSent((int) $document['id']);
-            self::copyToAssociate($emailLogRow, $attachments);
+            self::copyToAssociate($emailLogRow, $attachments, (string) $document['document_type_code']);
             AuditLogRepository::log(null, 'EMAIL_SENT', 'email_log', (int) $emailLogRow['id'], 'recipient_email', null, $emailLogRow['recipient_email']);
 
             // docs/schema.sql Section AE — the Order Confirmation just went
@@ -485,7 +486,7 @@ final class EmailDispatchService
      * @param array<string,mixed> $emailLogRow
      * @param array<int, array{path:string, name:string}> $attachments
      */
-    private static function copyToAssociate(array $emailLogRow, array $attachments): void
+    private static function copyToAssociate(array $emailLogRow, array $attachments, ?string $docType = null): void
     {
         if (empty($emailLogRow['order_id']) || !EmailPolicy::allows('buyer_documents', 'associate')) {
             return;
@@ -505,7 +506,8 @@ final class EmailDispatchService
                 $attachments,
                 false,
                 'buyer_documents',
-                'associate'
+                'associate',
+                $docType // D-496
             );
         } catch (\Throwable $e) {
             error_log('[ASSOCIATE COPY NOT SENT] ' . $e->getMessage());
@@ -610,7 +612,9 @@ final class EmailDispatchService
             $attachments,
             false,
             $kind,
-            'buyer'
+            'buyer',
+            null,
+            (string) $emailLogRow['template_key'] // D-496: payment → Accounts, shipment / BL → Logistics
         );
 
         if ($sent) {

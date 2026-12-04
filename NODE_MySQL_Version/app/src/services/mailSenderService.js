@@ -68,11 +68,15 @@ async function send(to, subject, body, attachments = [], opts = {}) {
   // rather than inside each transport — both transports below must see the
   // same, already-resolved address and CC list.
   resolved = await mailRedirectService.resolveRecipient(resolved, !!opts.isSecurityEmail);
-  const cc = await mailRedirectService.ccList(!!opts.isSecurityEmail);
+  // D-496: a buyer / supplier e-mail goes from its department's mailbox, Reply-To that mailbox and a copy only to it —
+  // never to the company-wide copy list. Other e-mails keep the main From / Reply-To and the copy list.
+  const route = opts.isSecurityEmail ? { department: null, from: null, reply_to: null, cc: [] }
+    : await require('./mailRouting').route(opts.kind || null, opts.docType || null, opts.template || null, resolved);
+  const cc = route.department !== null ? route.cc : await mailRedirectService.ccList(!!opts.isSecurityEmail);
 
   if (!opts.isSecurityEmail && (await zohoMailService.isEnabled())) {
     try {
-      const sent = await zohoMailService.send(resolved, subject, body, attachments, cc);
+      const sent = await zohoMailService.send(resolved, subject, body, attachments, cc, route.from);
       if (sent) return true;
       console.error('[ZOHO MAIL — send returned false, falling back to SMTP] To:', resolved);
     } catch (e) {
@@ -80,7 +84,13 @@ async function send(to, subject, body, attachments = [], opts = {}) {
     }
   }
 
-  const ok = await emailService.deliverWithAttachments(resolved, subject, body, attachments, cc);
+  let ok = await emailService.deliverWithAttachments(resolved, subject, body, attachments, cc, route.from, route.reply_to);
+  if (!ok && route.from !== null) {
+    // D-496 safety net: the mail server refused to send as the department mailbox — send from the main address,
+    // still with the department's Reply-To and copy, so the e-mail is never lost.
+    console.error(`[EMAIL — department From refused, sent from the main address] From: ${route.from} | To: ${resolved}`);
+    ok = await emailService.deliverWithAttachments(resolved, subject, body, attachments, cc, null, route.reply_to);
+  }
   state.lastOutcome = ok ? '' : 'failed';
   return ok;
 }

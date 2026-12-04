@@ -3106,6 +3106,13 @@ Quotation's printed validity. Tests: `ProspectD394Test` /
   category label under each name, "Waiting for approval" / "Not approved" badge, tick boxes + "Move to category" (active and inactive products alike; products already in that category are named in the message as "Already in …, so not moved" — D-490)
   (`POST /products/move-category`, same brand freely, another brand only for staff who see all brands with a reason — D-495, Audit Log `PRODUCT_CATEGORY_MOVED`). Pick from Products on an
   order line is grouped "Brand › Main › Sub".
+- **E-mails by department (D-496).** `MailSenderService::send` / `mailSenderService.send` asks `MailRouting::route(kind,
+  docType, template, to)`: a buyer / supplier e-mail goes FROM the department mailbox (`mailbox_sales`, `_accounts`,
+  `_purchase`, `_logistics`), Reply-To it, copy only to it; never the company-wide copy list (`mail_cc_emails`). Document
+  type → department (`DOC_DEPARTMENT`), follow-up template → department (`TEMPLATE_DEPARTMENT`), else e-mail kind
+  (`KIND_DEPARTMENT`); none = the defaults (main From / Reply-To, copy list). Empty mailbox = main address, no copy. If the
+  server refuses the department From, it is re-sent from the main address with the department Reply-To. Zoho Mail API:
+  `fromAddress` = the mailbox (must be an alias of the Zoho account).
 - **Changing a product's brand through its category (D-495; changes D-435 point 3).** One rule on Move to category,
   Edit details and Specifications: within the same brand a category change is free; to another brand's category only
   staff who see all brands (`AssociateBrands::userBrandId() === null`) may move it, with a reason of 10+ characters

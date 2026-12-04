@@ -28,7 +28,7 @@ final class MailSenderService
      */
     public static string $lastOutcome = '';
 
-    public static function send(string $to, string $subject, string $body, array $attachments = [], bool $isSecurityEmail = false, ?string $kind = null, ?string $audience = null): bool
+    public static function send(string $to, string $subject, string $body, array $attachments = [], bool $isSecurityEmail = false, ?string $kind = null, ?string $audience = null, ?string $docType = null, ?string $template = null): bool
     {
         // Owner decision D-280 (11 Nov 2026): the old master kill switch
         // (mail_sending_enabled) is replaced by Admin › E-mail settings — one
@@ -70,11 +70,15 @@ final class MailSenderService
         // here rather than inside each transport — both transports below
         // must see the same, already-resolved address and CC list.
         $resolved = MailRedirectService::resolveRecipient($resolved, $isSecurityEmail);
-        $cc = MailRedirectService::ccList($isSecurityEmail);
+        // D-496: a buyer / supplier e-mail goes from its department's mailbox, Reply-To that mailbox and a copy only to it —
+        // never to the company-wide copy list. Other e-mails keep the main From / Reply-To and the copy list.
+        $route = $isSecurityEmail ? ['department' => null, 'from' => null, 'reply_to' => null, 'cc' => []]
+            : MailRouting::route($kind, $docType, $template, $resolved);
+        $cc = $route['department'] !== null ? $route['cc'] : MailRedirectService::ccList($isSecurityEmail);
 
         if (!$isSecurityEmail && ZohoMailService::isEnabled()) {
             try {
-                if (ZohoMailService::send($resolved, $subject, $body, $attachments, $cc)) {
+                if (ZohoMailService::send($resolved, $subject, $body, $attachments, $cc, $route['from'])) {
                     return true;
                 }
                 error_log('[ZOHO MAIL — send returned false, falling back to SMTP] To: ' . $resolved);
@@ -83,7 +87,13 @@ final class MailSenderService
             }
         }
 
-        $ok = EmailService::deliverWithAttachments($resolved, $subject, $body, $attachments, $cc);
+        $ok = EmailService::deliverWithAttachments($resolved, $subject, $body, $attachments, $cc, $route['from'], $route['reply_to']);
+        if (!$ok && $route['from'] !== null) {
+            // D-496 safety net: the mail server refused to send as the department mailbox — send from the main address,
+            // still with the department's Reply-To and copy, so the e-mail is never lost.
+            error_log('[EMAIL — department From refused, sent from the main address] From: ' . $route['from'] . ' | To: ' . $resolved);
+            $ok = EmailService::deliverWithAttachments($resolved, $subject, $body, $attachments, $cc, null, $route['reply_to']);
+        }
         self::$lastOutcome = $ok ? '' : 'failed';
         return $ok;
     }

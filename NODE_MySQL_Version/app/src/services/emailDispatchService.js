@@ -455,13 +455,13 @@ async function dispatch(emailLogRow) {
     emailLogRow.subject,
     emailLogRow.body_snapshot,
     attachments,
-    { kind: 'buyer_documents', audience: 'buyer' }
+    { kind: 'buyer_documents', audience: 'buyer', docType: String(document.document_type_code) } // D-496
   );
 
   if (sent) {
     await emailLogRepository.markSent(emailLogRow.id);
     await documentRepository.markSent(document.id);
-    await copyToAssociate(emailLogRow, attachments);
+    await copyToAssociate(emailLogRow, attachments, String(document.document_type_code));
     await auditLogRepository.log(null, 'EMAIL_SENT', 'email_log', emailLogRow.id, 'recipient_email', null, emailLogRow.recipient_email);
 
     // QA batch 3 MAIL-9: a re-send does not restart the OC clock or re-pass the stage.
@@ -550,7 +550,7 @@ function associateCopyBody(associate, client, order, buyerBody) {
  * document e-mail that really went to the buyer — only when their access level
  * shows order documents.
  */
-async function copyToAssociate(emailLogRow, attachments) {
+async function copyToAssociate(emailLogRow, attachments, docType = null) {
   if (!emailLogRow.order_id || !(await emailPolicy.allows('buyer_documents', 'associate'))) return;
   try {
     const order = await orderRepository.find(emailLogRow.order_id);
@@ -562,7 +562,7 @@ async function copyToAssociate(emailLogRow, attachments) {
     }
     await mailSenderService.send(String(associate.email), `Copy: ${emailLogRow.subject}`,
       associateCopyBody(associate, client, order, String(emailLogRow.body_snapshot)), attachments,
-      { kind: 'buyer_documents', audience: 'associate' });
+      { kind: 'buyer_documents', audience: 'associate', docType }); // D-496
   } catch (e) {
     console.error('[ASSOCIATE COPY NOT SENT]', e.message);
   }
@@ -622,7 +622,7 @@ async function dispatchGeneric(emailLogRow) {
 
   const kind = emailPolicy.TEMPLATE_KINDS[String(emailLogRow.template_key)] || 'buyer_followups';
   const sent = await mailSenderService.send(emailLogRow.recipient_email, emailLogRow.subject, emailLogRow.body_snapshot, attachments,
-    { kind, audience: 'buyer' });
+    { kind, audience: 'buyer', template: String(emailLogRow.template_key) }); // D-496: payment → Accounts, shipment / BL → Logistics
 
   if (sent) {
     await emailLogRepository.markSent(emailLogRow.id);
