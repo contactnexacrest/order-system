@@ -22,6 +22,7 @@ unset($_SESSION['agreement_download'][(int) $a['id']]);
       <a class="btn btn-sm btn-secondary" href="/associates/<?= $id ?>/documents/<?= (int) $__ac['upload']['id'] ?>">Download his signed copy</a>
       <a class="btn btn-sm btn-secondary" href="#documents">Send back to him…</a>
     </span>
+    <p class="small" data-agreement-buttons-help style="flex-basis:100%;margin:.2rem 0"><b>Send back to him</b> — if his signed copy is wrong (a page not signed, date or place missing, unreadable): he signs it again. <b>Upload copy signed by both</b> — once it is right: he sees it straight away and becomes Active.</p>
     <form method="post" action="/associates/<?= $id ?>/agreement-signed-by-both" enctype="multipart/form-data" class="inline-form" data-agreement-final-form style="flex-basis:100%">
       <?= Csrf::field() ?>
       <label>Copy signed by both (PDF, photo or Word) *<input type="file" name="document" accept=".pdf,.jpg,.jpeg,.png,.doc,.docx" required></label>

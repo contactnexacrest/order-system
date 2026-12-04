@@ -190,6 +190,7 @@ final class AssociateAgreementFlowD459Test extends DbTestCase
         $_SESSION = ['_auth_user_id' => $this->md, '_session_version' => AuthService::sessionVersion() ?? 0];
         $page = $this->call('GET', '/associates/' . $id)['body'];
         self::assertStringContainsString('data-agreement-waiting', $page);
+        self::assertStringContainsString('he sees it straight away and becomes Active.', $page); // D-478: what each button is for
         self::assertStringContainsString('data-agreement-final-form', $page);
 
         // NexaCrest uploads the copy signed by both: he becomes Active by himself and sees only that copy.

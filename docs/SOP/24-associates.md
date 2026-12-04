@@ -445,7 +445,9 @@ On his page, **Commission & agreement → Agreement**:
    the unsigned copy.
 4. Check his copy. If something is wrong, **Send back to him** with a reason (in KYC & documents) —
    he sees the copy to sign again. Otherwise sign every page for NexaCrest, seal it, scan or photograph it and
-   **Upload copy signed by both** — a PDF, a photo (JPG / PNG) or a Word file (D-477). That accepts his copy, he is e-mailed, and — with KYC complete —
+   **Upload copy signed by both** — a PDF, a photo (JPG / PNG) or a Word file (D-477). "Send back" is
+   only for his copy, before NexaCrest signs; the copy signed by both is shown to him at once (D-478) —
+   a wrong one is corrected with "Replace copy signed by both". That accepts his copy, he is e-mailed, and — with KYC complete —
    he becomes **Active** by himself (his code and links start working).
 5. He now sees only the copy signed by both. You see every copy in **All copies**, with the
    **ACTIVE** one marked. Nothing is ever deleted.
