@@ -171,7 +171,7 @@ final class AssociateAgreementFlowD459Test extends DbTestCase
         Database::connection()->exec('UPDATE associates SET address = NULL WHERE id = ' . (int) $a['id']);
         $a = AssociateRepository::find((int) $a['id']);
         self::assertSame(['Your full address (house / flat no., street, city, postal code, country) — add it under Contact and tax details on this page.',
-            'Your ID proof with its number — upload it under My documents (choose "ID document" or "Aadhaar card").'], \App\Services\AssociateAgreementFill::associateToDo($a));
+            'Your ID proof — upload it under My documents (choose "ID document" or "Aadhaar card").'], \App\Services\AssociateAgreementFill::associateToDo($a));
         $_SESSION = ['_associate_portal_id' => (int) $a['id']];
         $page = $this->call('GET', '/associate/profile')['body'];
         self::assertStringContainsString('data-agreement-todo', $page);

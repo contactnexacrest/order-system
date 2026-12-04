@@ -872,6 +872,11 @@ Country, E-mail, Phone and Address are required; in his portal he cannot save
 his profile without his phone and address. These are the details his
 agreement needs.
 
+**The associate may upload without the number (D-464, 4 Dec 2026).** The
+number / reference is optional when he uploads, also for an ID document. If it
+is missing, read it from the uploaded document and add it as below — the
+agreement needs the ID number.
+
 **Correcting a document's number (4 Dec 2026).** If the associate uploaded a
 document without its number, or with a wrong one, open *KYC and documents →
 All documents* on his page and press **Add number** (or **Edit**) beside it:

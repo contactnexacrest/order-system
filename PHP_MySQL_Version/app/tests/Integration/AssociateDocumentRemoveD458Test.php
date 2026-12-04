@@ -130,6 +130,8 @@ final class AssociateDocumentRemoveD458Test extends DbTestCase
         $bank = $this->doc($id, 'bank_proof', true);
         $a = AssociateRepository::find($id);
         self::assertNull(\App\Services\AssociateAgreementFill::idDocument($id), 'no number: the agreement cannot show it');
+        self::assertTrue(\App\Services\AssociateAgreementFill::hasIdUpload($id), 'owner 4 Dec 2026: uploaded without a number');
+        self::assertSame([], array_values(array_filter(\App\Services\AssociateAgreementFill::associateToDo($a), static fn (string $t): bool => str_contains($t, 'ID proof'))), 'the associate is not asked again — NexaCrest adds the number');
         self::assertStringStartsWith('Choose the type of ID document', (string) AssociateKyc::correctReference($a, $idDoc, 'Z1234567', '', $this->staff));
         self::assertNull(AssociateKyc::correctReference($a, $idDoc, 'z1234567', 'passport', $this->staff));
         self::assertSame('Passport — Z1234567', \App\Services\AssociateAgreementFill::idDocument($id));

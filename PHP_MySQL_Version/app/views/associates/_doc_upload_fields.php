@@ -20,6 +20,6 @@ use App\Services\AssociateKyc;
     <option value="">Choose…</option>
     <?php foreach (AssociateKyc::ID_DOC_TYPES as $__t => $__tl): ?><option value="<?= htmlspecialchars($__t) ?>"><?= htmlspecialchars($__tl) ?></option><?php endforeach; ?>
   </select></label>
-<label>Document number / reference
-  <input type="text" name="reference" maxlength="50" placeholder="The number on the document, e.g. Z1234567" autocomplete="off" data-required-if="kind=identity" data-required-if-message="Enter the ID document's number (5 to 30 letters, digits, dashes, slashes or spaces)."></label>
+<label>Document number / reference <small class="muted">(if you have it — NexaCrest can add it from the document)</small>
+  <input type="text" name="reference" maxlength="50" placeholder="The number on the document, e.g. Z1234567" autocomplete="off"></label>
 <label>File *<input type="file" name="document_file" required accept=".pdf,.jpg,.jpeg,.png<?= in_array('video_kyc', $__docKinds, true) ? ',.mp4,.mov,.webm' : '' ?>"></label>

@@ -129,7 +129,7 @@ describe('Associates — owner decisions 11 Nov 2026 (D-290 … D-294)', () => {
     expect(associateKyc.REFERENCE_RULES.identity[0]).toBe('[A-Za-z0-9 \\/\\-]{5,30}');
 
     expect(associateKyc.checkUpload('identity', 'Z1234567', '')).toEqual([null, null, 'Choose the type of ID document: Passport, National ID card, Residence permit or Driving licence.']);
-    expect(associateKyc.checkUpload('identity', '', 'residence_permit')).toEqual([null, null, "Enter the ID document's number (5 to 30 letters, digits, dashes, slashes or spaces)."]);
+    expect(associateKyc.checkUpload('identity', '', 'residence_permit')).toEqual([null, 'residence_permit', null]); // owner 4 Dec 2026: the number may be left empty — NexaCrest adds it
     expect(associateKyc.checkUpload('identity', 'rp-2026/0001', 'residence_permit')).toEqual(['RP-2026/0001', 'residence_permit', null]);
     expect(Object.values(associateKyc.ID_DOC_TYPES)).toEqual(['Passport', 'National ID card', 'Residence permit', 'Driving licence']);
 
