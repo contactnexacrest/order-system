@@ -251,8 +251,8 @@ S.append(('3.  WHAT THE ASSOCIATE MAY AND MAY NOT DO', [
 ]))
 
 S.append(('4.  CLIENTS', [
-    ('c', '4.1', 'A Buyer becomes the Associate\'s Client when (a) the Buyer registers with NexaCrest through the Associate\'s personal registration link or using the Associate\'s personal code, and (b) NexaCrest checks and accepts the registration. NexaCrest may refuse any registration at its sole discretion, including a Buyer already known to or dealing with NexaCrest.'),
-    ('c', '4.2', 'If more than one associate introduces the same Buyer, the Buyer belongs to the associate whose registration link or personal code the Buyer used, as shown in NexaCrest\'s records.'),
+    ('c', '4.1', 'A Buyer becomes the Associate\'s Client when (a) the Buyer registers with NexaCrest through a registration link that the Associate created for that Buyer in the Portal, and (b) NexaCrest checks and accepts the registration. NexaCrest may refuse any registration at its sole discretion, including a Buyer already known to or dealing with NexaCrest.'),
+    ('c', '4.2', 'If more than one associate introduces the same Buyer, the Buyer belongs to the associate whose link for that Buyer the Buyer used, as shown in NexaCrest\'s records.'),
     ('c', '4.3', '**Registration period.** If an accepted Buyer places no Order within the registration period in Schedule A, the registration ends automatically and the Buyer is no longer the Associate\'s Client. The Buyer may then register through another associate or deal with NexaCrest directly, and the Associate has no claim to any Commission on that Buyer. The Portal reminds the Associate before the registration ends.'),
     ('c', '4.4', 'Once a Client has placed an Order that is not cancelled or lost, the Client remains the Associate\'s Client for as long as this Agreement is in force. This ends when the Agreement ends (Clause 13.4).'),
     ('c', '4.5', 'All Clients are and remain clients of NexaCrest for all purposes, during and after this Agreement. The Associate acquires no right in any Client relationship. NexaCrest may at any time decline any Buyer, Client or Order, change or stop any Product or price, without any liability for Commission.'),
@@ -288,7 +288,7 @@ S.append(('6.  COMMISSION', [
 
 S.append(('7.  WHEN AND HOW COMMISSION IS PAID', [
     ('c', '7.1', '**Earned on Full Payment.** Commission is earned only when NexaCrest has received Full Payment for the Order. It is then fixed in the Order currency and in Indian Rupees at the exchange rate NexaCrest records for that payment, and does not change afterwards.'),
-    ('c', '7.2', '**Payout.** Earned Commission is paid in NexaCrest\'s payout on the payout day and according to the cut-off day stated in Schedule A.'),
+    ('c', '7.2', '**Payout.** Earned Commission is paid on the payout day in Schedule A: Commission earned by the cut-off day is paid in that month\'s payout, and Commission earned after it in the next month\'s payout.'),
     ('c', '7.3', '**Bank transfer only.** Commission is always paid in Indian Rupees, by bank transfer only, into the Associate\'s own bank account held in the Associate\'s own name and verified by NexaCrest. No cash, cheque or third-party payment is made. A change of bank account is made only through the Portal, with confirmation, and is used only after NexaCrest has verified it.'),
     ('c', '7.4', '**Associate outside India.** NexaCrest sends the fixed Rupee amount by SWIFT. The Associate\'s bank converts it into the Associate\'s currency at its own exchange rate. All bank charges until the money reaches the Associate\'s bank are NexaCrest\'s; the Associate\'s own bank\'s charges for receiving and converting it are the Associate\'s. A payout below the minimum payout abroad in Schedule A is carried forward to the next payout.'),
     ('c', '7.5', '**Conditions.** No Commission is paid until this Agreement, signed by the Associate, has been accepted by NexaCrest and the Associate\'s KYC is complete and accepted by NexaCrest — identity proof, address proof, bank proof and a video KYC (recorded by the Associate or on a live call), and also PAN, and a GST certificate if registered, for an Associate resident in India — and, where NexaCrest requires it, the Associate has uploaded its invoice for the Commission in the Portal. The Associate warrants that all KYC documents and information are true and shall inform NexaCrest of any change.'),
@@ -306,7 +306,7 @@ S.append(('8.  TAXES', [
 ]))
 
 S.append(('9.  NON-CIRCUMVENTION AND NON-SOLICITATION', [
-    ('c', '9.1', 'During this Agreement and for twenty-four (24) months after it ends for any reason, the Associate shall not, directly or indirectly (including through relatives, companies or any other person):'),
+    ('c', '9.1', 'During this Agreement and for twenty-four (24) months after it ends for any reason, and, for each Client, for as long as the Associate still earns Commission on that Client under Clause 13.4 if that is longer, the Associate shall not, directly or indirectly (including through relatives, companies or any other person):'),
     ('s', 'a', 'sell, supply or arrange the supply of goods of the kind offered by NexaCrest to any Client, or to any Buyer the Associate introduced to or learned of through NexaCrest, other than through NexaCrest;'),
     ('s', 'b', 'buy from, sell for or deal with any supplier, quarry, factory, processor, transporter, freight forwarder or other business partner of NexaCrest that the Associate came to know through NexaCrest, in connection with any such Client or Buyer, without NexaCrest\'s prior written consent; or'),
     ('s', 'c', 'solicit or induce any employee, associate or business partner of NexaCrest to leave NexaCrest or to reduce its business with NexaCrest.'),
@@ -343,7 +343,7 @@ S.append(('13.  TERM AND TERMINATION', [
     ('c', '13.3', 'NexaCrest may end this Agreement immediately by written notice if the Associate: (a) breaches Clause 3, 9, 10 or 11; (b) gives false KYC documents or information; (c) commits fraud or dishonesty; (d) is convicted of an offence involving dishonesty; (e) becomes insolvent; or (f) acts in a way that harms NexaCrest\'s reputation.'),
     ('c', '13.3A', 'This Agreement also ends as stated in Clause 6.3A (b).'),
     ('c', '13.4', '**Effect of ending.** On the end date the Associate\'s Portal access ends. Commission on Orders whose Proforma Invoice was issued before the end date and that later reach Full Payment remains payable under this Agreement, unless the Agreement was ended for a breach affecting those Orders. No Commission is payable on any Order whose Proforma Invoice is issued on or after the end date. Registrations without an Order end, and Clients cease to be the Associate\'s Clients.'),
-    ('c', '13.5', 'Clauses 1, 7 (for Commission already earned), 8, 9, 10, 11, 12.2, 14, 15, 16, 17 and 18 survive the end of this Agreement.'),
+    ('c', '13.5', 'Clauses 1, 6 and 7 (for Commission already earned and for Orders under Clause 13.4), 8, 9, 10, 11, 12.2, 13.4, 14, 15, 16, 17 and 18 survive the end of this Agreement.'),
 ]))
 
 S.append(('14.  LIABILITY, INDEMNITY AND REMEDIES', [
@@ -359,7 +359,7 @@ S.append(('15.  PERSONAL DATA', [
 ]))
 
 S.append(('16.  NOTICES', [
-    ('c', '16.1', 'Notices under this Agreement are given in writing by e-mail to the e-mail address for notices stated above, through the Portal, or by courier or registered post to the address stated above. An e-mail is received on the next Working Day after it is sent; a Portal notice when it is posted; a courier or registered letter three (3) Working Days after dispatch (seven (7) Working Days if sent outside India).'),
+    ('c', '16.1', 'Notices under this Agreement are given in writing by e-mail to the e-mail address for notices stated above, through the Portal, or by courier or registered post to the address stated above (for NexaCrest, its Corporate Office). An e-mail is received on the next Working Day after it is sent; a Portal notice when it is posted; a courier or registered letter three (3) Working Days after dispatch (seven (7) Working Days if sent outside India).'),
     ('c', '16.2', 'Each Party shall notify any change of its address or e-mail in writing.'),
 ]))
 
@@ -376,7 +376,7 @@ S.append(('18.  GENERAL', [
     ('c', '18.3', '**Assignment.** The Associate may not assign or transfer this Agreement. NexaCrest may assign it to a group company or a successor.'),
     ('c', '18.4', '**Waiver and severability.** A delay in exercising a right is not a waiver. If any provision is invalid, the rest remains in force and the invalid provision applies to the maximum extent permitted.'),
     ('c', '18.5', '**Force majeure.** Neither Party is liable for delay caused by events beyond its reasonable control, except for payment obligations already due.'),
-    ('c', '18.6', '**Signing.** This Agreement may be signed in counterparts, by wet ink signature, or electronically by a digital signature certificate or Aadhaar e-Sign under the Information Technology Act, 2000. NexaCrest signs by its authorised signatory\'s signature and company seal as printed on this Agreement. For the Associate, a scanned or pasted image of a signature alone is not a valid signature. Each page is initialled by both Parties.'),
+    ('c', '18.6', '**Signing.** This Agreement may be signed in counterparts, by wet ink signature, or electronically by a digital signature certificate or Aadhaar e-Sign under the Information Technology Act, 2000. NexaCrest signs by its authorised signatory\'s signature and company seal as printed on this Agreement. For the Associate, a scanned or pasted image of a signature alone is not a valid signature. Each page is signed by both Parties.'),
     ('c', '18.7', '**Language.** This Agreement is made in English, which prevails over any translation.'),
 ]))
 
@@ -402,7 +402,12 @@ def _drop(sec_prefix, kind, num):
 
 
 if OPTION2:
-    _set('1.', 's', 'k', '**"Earning Period"** — the number of months in Schedule A, counted from the date of a Client\'s first Order, during which that Client\'s Orders earn Commission. **"Rate Card"** — the First-Order Rate, the Repeat-Order Rate and the Earning Period in Schedule A, as set for each Agreement Period.')
+    _set('1.', 's', 'k', '**"Earning Period"** — the number of months in Schedule A, counted from the date of the Proforma Invoice of a Client\'s first Order, during which that Client\'s Orders earn Commission.')
+    # D-500 (5 Dec 2026): Rate Card and Agreement Period are definitions of their own
+    _items, _i = _find('1.', 's', 'o')
+    _items.insert(_i + 1, ('s', 'p', '**"Rate Card"** — the commission percentages (the First-Order Rate and the Repeat-Order Rate) and the Earning Period set out in Schedule A for an Agreement Period.'))
+    _items.insert(_i + 2, ('s', 'q', '**"Agreement Period"** — the period in Schedule A for which this Agreement runs, and each renewal of it.'))
+    _set('13.', 'c', '13.5', 'Clauses 1, 4.4, 6 and 7 (for Commission already earned and for Orders under Clause 13.4), 8, 9, 10, 11, 12.2, 13.4, 14, 15, 16, 17 and 18 survive the end of this Agreement.')
     _set('4.', 'c', '4.4', 'Once a Client has placed an Order that is not cancelled or lost, the Client remains the Associate\'s Client until the end of that Client\'s Earning Period, also after this Agreement ends, except as stated in Clause 13.4.')
     _set('6.', 'c', '6.1', '**Orders that earn.** Every Order of a Client whose Proforma Invoice is issued within that Client\'s Earning Period, whatever its value, becomes a Commission-Eligible Order as stated in Clause 1.1(o). ' + EARN)
     _set('6.', 'c', '6.3', '**Rate.** A Client\'s first Order earns the First-Order Rate, and each later Order of that Client earns the Repeat-Order Rate, of the Rate Card under which the Client was registered (the Rate Card in force on the date NexaCrest accepted the Client\'s registration). The Client keeps that Rate Card for the whole of the Client\'s Earning Period, even if a later Agreement Period or renewal sets a different Rate Card.')
@@ -417,11 +422,11 @@ if OPTION2:
 
 # NexaCrest's signature (D-451): wet ink, or the seal and signature images printed (D-438)
 if WET:
-    SIGN_INTRO = 'By signing below, both Parties confirm they have read, understood and agree to be bound by all terms of this Agreement. Both Parties sign in ink below and NexaCrest affixes its company seal; the Associate may instead sign electronically under Clause 18.6. Both Parties initial every page.'
+    SIGN_INTRO = 'By signing below, both Parties confirm they have read, understood and agree to be bound by all terms of this Agreement. Both Parties sign in ink below and NexaCrest affixes its company seal; the Associate may instead sign electronically under Clause 18.6. Both Parties sign every page.'
     _items, _i = _find('18.', 'c', '18.6')
     _items[_i] = ('c', '18.6', _items[_i][2].replace('NexaCrest signs by its authorised signatory\'s signature and company seal as printed on this Agreement.', 'NexaCrest signs by its authorised signatory\'s ink signature and affixes its company seal.'))
 else:
-    SIGN_INTRO = 'By signing below, both Parties confirm they have read, understood and agree to be bound by all terms of this Agreement. NexaCrest\'s authorised signature and company seal appear below; the Associate signs in ink or electronically under Clause 18.6. Both Parties initial every page.'
+    SIGN_INTRO = 'By signing below, both Parties confirm they have read, understood and agree to be bound by all terms of this Agreement. NexaCrest\'s authorised signature and company seal appear below; the Associate signs in ink or electronically under Clause 18.6. Both Parties sign every page.'
 
 # ------------------------------------------------------------------ schedules
 def sched_table(rows_data, cols=(2600, 3400, 3638)):
@@ -446,14 +451,14 @@ schedule_a = [
     ('Price Answer validity', '[[30]] days', 'From the date of the Price Answer; the same period as NexaCrest\'s Quotation.'),
     ('Payout day', '[[Last day of each month]]', 'If it is not a Working Day, the payout is made on [[the Working Day before]].'),
     ('Cut-off day', '[[20th of the month]]', 'Commission earned (Full Payment received) by the cut-off day is paid in that month\'s payout; earned later, in the next month\'s payout.'),  # D-453
-    ('Minimum payout abroad', '[[USD 100]] (equivalent)', 'Smaller amounts due to an Associate outside India are carried forward to the next payout.'),
+    ('Minimum payout abroad', '[[USD 100]]', 'An Associate outside India is paid when the Rupee amounts due add up to at least this, valued in US dollars at the exchange rate at which each Commission was fixed (Clause 7.1); smaller amounts are carried forward to the next payout.'),
 ]
 
 if OPTION2:  # D-450: the rate card replaces the ladder rows; no minimum order (D-450 (7)), no highest rate (D-452)
     schedule_a = [
         ('First-Order Rate', '[[First-Order Rate]]', 'Percentage of the FOB Value of Goods of a Client\'s first Order (Clause 6.3).'),
         ('Repeat-Order Rate', '[[Repeat-Order Rate]]', 'Percentage of the FOB Value of Goods of each later Order of that Client (Clause 6.3).'),
-        ('Earning Period', '[[Earning months]] months', 'From the date of the Client\'s first Order (Clauses 4.4 and 6.1).'),
+        ('Earning Period', '[[Earning months]] months', 'From the date of the Proforma Invoice of the Client\'s first Order (Clauses 4.4 and 6.1).'),
         ('Agreement Period', '[[Agreement months]] months from the Effective Date', RENEW + ' A new Rate Card applies to Clients registered from then on; existing Clients keep theirs (Clause 6.8).'),
     ] + [r for r in schedule_a if r[0] in ('Registration period', 'Price Answer validity', 'Payout day', 'Cut-off day', 'Minimum payout abroad')]
 SCHEDULE_A_NOTE = ('The values below apply until changed by a Rate Notice (Clause 6.8). A change applies only to Clients registered after the Rate Notice; each existing Client keeps the Rate Card under which that Client was registered.'
@@ -491,9 +496,6 @@ signatures = (tbl([half, FULL - half], row(sig_noborder(half, sig_left) + sig_no
               + spacer() + bar('FOR THE ASSOCIATE') + spacer()
               + kv_table([('Full Legal Name{*}', ' '), ('Associate Code', ' '),
                           ('Signature{*}', ' '), ('Date{*}', ' '), ('Place{*}', ' ')]))
-witnesses = tbl([half, FULL - half], row(
-    cell(half, sig_lines('Witness 1', ['Signature: ________________________', 'Name: ____________________________', 'Address: __________________________', '__________________________________']), 'FFFFFF', (120, 160))
-    + cell(FULL - half, sig_lines('Witness 2', ['Signature: ________________________', 'Name: ____________________________', 'Address: __________________________', '__________________________________']), 'FFFFFF', (120, 160))))
 
 # ------------------------------------------------------------------ addendum (D-445)
 if ADDENDUM:
@@ -533,7 +535,7 @@ if not ADDENDUM:
             '<w:p><w:r><w:br w:type="page"/></w:r></w:p>',
             bar('SIGNATURES'), spacer(),
             para(SIGN_INTRO, 18, GREY, italic=True, before=60, after=60),
-            spacer(), signatures, spacer(), witnesses]
+            spacer(), signatures]  # D-500: no witness block
 
 d = docx.Document()
 sec = d.sections[0]

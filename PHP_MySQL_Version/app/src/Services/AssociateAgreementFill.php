@@ -100,6 +100,12 @@ final class AssociateAgreementFill
         return $stmt->fetchColumn() !== false;
     }
 
+    /** D-500 (owner 5 Dec 2026, confirmed twice): a stand-in such as "NOT-AVAILABLE", "N/A", "None", "TBD" or "-" is not a real number. */
+    public static function isPlaceholder(string $v): bool
+    {
+        return in_array(preg_replace('/[^a-z0-9]/', '', strtolower($v)), ['', 'notavailable', 'na', 'none', 'nil', 'tbd', 'tba', 'unknown', 'null', '0'], true);
+    }
+
     /** The associate's ID document as printed: "Passport — Z1234567", "Aadhaar — XXXX XXXX 1234" (D-290: only the last 4 kept). */
     public static function idDocument(int $associateId): ?string
     {
@@ -107,7 +113,7 @@ final class AssociateAgreementFill
             AND status <> 'rejected' AND reference IS NOT NULL AND reference <> '' ORDER BY (status = 'accepted') DESC, id DESC LIMIT 1");
         $stmt->execute(['a' => $associateId]);
         $d = $stmt->fetch();
-        if (!$d) {
+        if (!$d || self::isPlaceholder((string) $d['reference'])) { // D-500: "NOT-AVAILABLE", "N/A", "TBD"… is not a number
             return null;
         }
         if ($d['kind'] === 'aadhaar') {
