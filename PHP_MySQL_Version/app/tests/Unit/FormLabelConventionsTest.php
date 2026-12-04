@@ -190,6 +190,7 @@ final class FormLabelConventionsTest extends TestCase
         'pricing/commission_levels.php' => ['kind' => 'edits a saved commission level'],
         'pricing/_spec_table.php' => ['kind|required<?= $__ro ?>' => 'edits a saved specification'],
         'products/specifications.php' => ['category_id' => "the product's saved category (product settings)"],
+        'products/_form.php' => ['category_id' => "the product's saved category (Edit details only, D-492)"],
         'pricing/settings.php' => ['fx_mode' => 'Settings page', 'incentive_mode' => 'Settings page'],
         'sales_targets/settings.php' => ['period' => 'Settings page (D-378: shows the saved target period)'],
         'settings/document_cleanup.php' => ['draft_days' => 'Settings page', 'superseded_days' => 'Settings page', 'cafin_mode' => 'Settings page'],
