@@ -86,10 +86,18 @@ final class AssociateAgreementFill
         if (($a['based_in'] ?? 'india') === 'india' && trim((string) ($a['pan'] ?? '')) === '') {
             $out[] = 'Your PAN — enter it under Contact and tax details on this page.';
         }
-        if (self::idDocument((int) $a['id']) === null) {
-            $out[] = 'Your ID proof with its number — upload it under My documents (choose "ID document" or "Aadhaar card").';
+        if (!self::hasIdUpload((int) $a['id'])) { // owner 4 Dec 2026: the number may be added by NexaCrest from the document
+            $out[] = 'Your ID proof — upload it under My documents (choose "ID document" or "Aadhaar card").';
         }
         return $out;
+    }
+
+    /** Owner 4 Dec 2026: true when an ID proof was uploaded (still valid), with or without its number. */
+    public static function hasIdUpload(int $associateId): bool
+    {
+        $stmt = Database::connection()->prepare("SELECT 1 FROM associate_documents WHERE associate_id = :a AND kind IN ('identity', 'aadhaar') AND status NOT IN ('rejected', 'removed') LIMIT 1");
+        $stmt->execute(['a' => $associateId]);
+        return $stmt->fetchColumn() !== false;
     }
 
     /** The associate's ID document as printed: "Passport — Z1234567", "Aadhaar — XXXX XXXX 1234" (D-290: only the last 4 kept). */
@@ -219,7 +227,9 @@ final class AssociateAgreementFill
             '[Associate full legal name as per ID]' => $need($a['name'] ?? null, "The associate's full legal name — Edit associate"),
             '[Full residential address]' => $need($a['address'] ?? null, "The associate's address — his Profile in the portal, or Edit associate"),
             '[India / Country]' => $need($country, "The associate's country — Edit associate"),
-            '[Passport / National ID / Aadhaar — number]' => $need(self::idDocument((int) $a['id']), "The associate's ID proof with its number — KYC documents on this page"),
+            '[Passport / National ID / Aadhaar — number]' => $need(self::idDocument((int) $a['id']), self::hasIdUpload((int) $a['id'])
+                ? "The number of the associate's ID document — press \"Add number\" beside it under KYC and documents on this page"
+                : "The associate's ID proof — KYC documents on this page"),
             // Owner 4 Dec 2026 (confirmed twice): abroad, the line reads "Tax ID: <his tax ID or None given>" (cleanXml relabels it).
             '[PAN]' => $india ? $need($a['pan'] ?? null, "The associate's PAN — KYC documents on this page") : (trim((string) ($a['tax_id'] ?? '')) !== '' ? trim((string) $a['tax_id']) : 'None given'),
             '[GSTIN / Not registered]' => $gstin !== '' ? $gstin : 'Not registered',

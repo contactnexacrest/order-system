@@ -60,7 +60,7 @@ function checkUpload(kind, reference, idType) {
   if (error) return [null, null, error];
   const [type, typeError] = idDocType(kind, String(idType ?? '').trim());
   if (typeError) return [null, null, typeError];
-  if (kind === 'identity' && ref === null) return [null, null, "Enter the ID document's number (5 to 30 letters, digits, dashes, slashes or spaces)."];
+  // Owner 4 Dec 2026 (changes D-290): the number may be left empty — NexaCrest adds it from the document ("Add number").
   return [ref, type, null];
 }
 

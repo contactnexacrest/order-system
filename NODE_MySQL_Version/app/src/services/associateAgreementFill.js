@@ -74,8 +74,13 @@ async function associateToDo(a) {
   if (String(a.address || '').trim() === '') out.push('Your full address (house / flat no., street, city, postal code, country) — add it under Contact and tax details on this page.');
   if (String(a.phone || '').trim() === '') out.push('Your phone number — add it under Contact and tax details on this page.');
   if ((a.based_in || 'india') === 'india' && String(a.pan || '').trim() === '') out.push('Your PAN — enter it under Contact and tax details on this page.');
-  if ((await idDocument(Number(a.id))) === null) out.push('Your ID proof with its number — upload it under My documents (choose "ID document" or "Aadhaar card").');
+  if (!(await hasIdUpload(Number(a.id)))) out.push('Your ID proof — upload it under My documents (choose "ID document" or "Aadhaar card").'); // owner 4 Dec 2026: NexaCrest may add the number
   return out;
+}
+
+/** Owner 4 Dec 2026: true when an ID proof was uploaded (still valid), with or without its number. */
+async function hasIdUpload(associateId) {
+  return !!(await db.queryOne("SELECT 1 AS x FROM associate_documents WHERE associate_id = :a AND kind IN ('identity', 'aadhaar') AND status NOT IN ('rejected', 'removed') LIMIT 1", { a: associateId }));
 }
 
 /** The associate's ID document as printed: "Passport — Z1234567", "Aadhaar — XXXX XXXX 1234" (D-290: only the last 4 kept). */
@@ -189,7 +194,9 @@ async function values(a, kind, input = {}, today = null) {
     '[Associate full legal name as per ID]': need(a.name, "The associate's full legal name — Edit associate"),
     '[Full residential address]': need(a.address, "The associate's address — his Profile in the portal, or Edit associate"),
     '[India / Country]': need(country, "The associate's country — Edit associate"),
-    '[Passport / National ID / Aadhaar — number]': need(await idDocument(Number(a.id)), "The associate's ID proof with its number — KYC documents on this page"),
+    '[Passport / National ID / Aadhaar — number]': need(await idDocument(Number(a.id)), (await hasIdUpload(Number(a.id)))
+      ? 'The number of the associate\'s ID document — press "Add number" beside it under KYC and documents on this page'
+      : "The associate's ID proof — KYC documents on this page"),
     // Owner 4 Dec 2026 (confirmed twice): abroad, the line reads "Tax ID: <his tax ID or None given>" (cleanXml relabels it).
     '[PAN]': india ? need(a.pan, "The associate's PAN — KYC documents on this page") : (String(a.tax_id || '').trim() !== '' ? String(a.tax_id).trim() : 'None given'),
     '[GSTIN / Not registered]': gstin !== '' ? gstin : 'Not registered',
@@ -319,7 +326,7 @@ function pdfReference(kind, number) {
   return `${kind === 'addendum' ? `Addendum to the Associate Agreement · ${number} · Add.01` : `Associate Agreement · ${number} · Rev.00`} · Initials — NexaCrest: ________   Associate: ________`;
 }
 
-module.exports = { associateToDo,
+module.exports = { hasIdUpload, associateToDo,
   FILES, KINDS, SIGNATURES, FORMATS, LADDER_PLACEHOLDER, ladderText, optionOf, longDate, idDocument, existingNumber, nextNumber, defaultEffective, preview,
   values, cleanXml, fillXml, fillSignatureBox, leftovers, templatePath, build, record, pdfReference,
 };

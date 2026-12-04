@@ -79,9 +79,7 @@ final class AssociateKyc
         if ($error !== null) {
             return [null, null, $error];
         }
-        if ($kind === 'identity' && $ref === null) {
-            return [null, null, "Enter the ID document's number (5 to 30 letters, digits, dashes, slashes or spaces)."];
-        }
+        // Owner 4 Dec 2026 (changes D-290): the number may be left empty — NexaCrest adds it from the document ("Add number").
         return [$ref, $type, null];
     }
 

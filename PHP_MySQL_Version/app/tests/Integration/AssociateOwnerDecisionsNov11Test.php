@@ -159,7 +159,7 @@ final class AssociateOwnerDecisionsNov11Test extends DbTestCase
         self::assertSame('[A-Za-z0-9 \/\-]{5,30}', AssociateKyc::REFERENCE_RULES['identity'][0]);
 
         self::assertSame([null, null, 'Choose the type of ID document: Passport, National ID card, Residence permit or Driving licence.'], AssociateKyc::checkUpload('identity', 'Z1234567', ''));
-        self::assertSame([null, null, "Enter the ID document's number (5 to 30 letters, digits, dashes, slashes or spaces)."], AssociateKyc::checkUpload('identity', '', 'residence_permit'));
+        self::assertSame([null, 'residence_permit', null], AssociateKyc::checkUpload('identity', '', 'residence_permit'), 'owner 4 Dec 2026: the number may be left empty — NexaCrest adds it');
         self::assertSame(['RP-2026/0001', 'residence_permit', null], AssociateKyc::checkUpload('identity', 'rp-2026/0001', 'residence_permit'));
         self::assertSame(['Passport', 'National ID card', 'Residence permit', 'Driving licence'], array_values(AssociateKyc::ID_DOC_TYPES));
 

@@ -3307,6 +3307,12 @@ Quotation's printed validity. Tests: `ProspectD394Test` /
     staff Add / Edit associate requires Country, E-mail, Phone and Address;
     the portal profile requires Phone and Address. PAN and Tax ID stay
     optional.
+  - **Document number optional at upload (D-464, 4 Dec 2026):** the number
+    / reference may be left empty for every kind, ID documents included
+    (a number typed in is still checked); staff add it with **Add number**.
+    `AssociateAgreementFill::hasIdUpload` — the associate's "Needed for your
+    agreement" box stops asking once an ID is uploaded; the generator then
+    names the missing number and where to add it.
   - **Staff correct a document's number (owner 4 Dec 2026):** on the
     associate's page, *KYC and documents → All documents*, each document
     except bank and payment papers and the video (bank proof, commission
