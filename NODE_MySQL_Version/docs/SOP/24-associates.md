@@ -853,6 +853,19 @@ Associates already Active stay Active; payouts still wait for an accepted
 signed agreement, as before (a signed agreement NexaCrest put on the record
 counts). *Signed agreement:* on his page shows where it stands.
 
+**Quotation requests from an associate's buyer (D-463, 4 Dec 2026).** The
+buyer only fills in the form — no code. The request appears at once in
+*Clients › Quotation requests* and you are notified. If the buyer has not
+clicked the confirm link in our e-mail, you can still accept: call or e-mail
+the buyer, tick **"I confirmed this buyer by phone / e-mail reply"**, say how
+(e.g. "Called +44 20 …, spoke to the buyer") and accept. If the associate
+corrected the buyer's e-mail, always confirm the buyer yourself first. When two
+associates bring the same company, the request sent first counts.
+In his portal the associate sees each client's status and can resend the
+confirmation e-mail, correct the buyer's e-mail, send a new link, or **ask
+NexaCrest** — that arrives as a Message (a reminder is marked URGENT); please
+answer it in Messages.
+
 **Required details (D-461, 4 Dec 2026).** The registration form asks for the
 associate's full address (required). When you add or edit an associate,
 Country, E-mail, Phone and Address are required; in his portal he cannot save

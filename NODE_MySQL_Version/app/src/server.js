@@ -1813,6 +1813,7 @@ app.get('/associate', requireAssociateAuth, asyncHandler(associatePortalControll
 app.get('/associate/clients', requireAssociateAuth, asyncHandler(associatePortalController.clients));
 app.post('/associate/invitations', requireAssociateAuth, verifyCsrf, asyncHandler(associatePortalController.createInvitation));
 app.post('/associate/invitations/:id/cancel', requireAssociateAuth, verifyCsrf, asyncHandler(associatePortalController.cancelInvitation));
+app.post('/associate/invitations/:id/:action', requireAssociateAuth, verifyCsrf, asyncHandler(associatePortalController.clientHelp)); // D-463: resend-confirmation / buyer-email / new-link / ask
 app.post('/associate/code/propose', requireAssociateAuth, verifyCsrf, asyncHandler(associatePortalController.proposeCode));
 app.post('/associate/code', requireAssociateAuth, verifyCsrf, asyncHandler(associatePortalController.chooseCode));
 app.get('/associate/orders', requireAssociateAuth, asyncHandler(associatePortalController.orders));
