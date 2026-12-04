@@ -131,4 +131,26 @@ describe('D-459 KYC → agreement to sign → Active', () => {
     expect((await db.queryOne("SELECT message FROM associate_events WHERE associate_id = :a AND event = 'status_changed' ORDER BY id DESC LIMIT 1", { a: id })).message).toContain('your account is now active');
     expect((await p.get('/associate/clients')).text).not.toContain('data-code-not-active');
   });
+
+  test('the portal says what he must add for his agreement', async () => {
+    // Owner 4 Dec 2026: the associate is told in his portal what the agreement still needs from him.
+    let a = await invited();
+    await db.execute('UPDATE associates SET address = NULL WHERE id = :id', { id: Number(a.id) });
+    a = await associateRepository.find(Number(a.id));
+    expect(await require('../../src/services/associateAgreementFill').associateToDo(a)).toEqual([
+      'Your full address (house / flat no., street, city, postal code, country) — add it under Contact and tax details on this page.',
+      'Your ID proof with its number — upload it under My documents (choose "ID document" or "Aadhaar card").']);
+    const p = await portal(a);
+    let page = (await p.get('/associate/profile')).text;
+    expect(page).toContain('data-agreement-todo');
+    expect(page).toContain('Needed for your agreement — please add:');
+    expect(page).toContain('data-address-needed');
+    await db.execute("UPDATE associates SET address = 'Demo Strasse 2, 10115 Berlin, Germany' WHERE id = :id", { id: Number(a.id) });
+    const f = (await db.execute("INSERT INTO file_store (file_origin, server_path, uuid_filename, original_filename, file_size_bytes, mime_type) VALUES ('RECEIVED', '/tmp/none.pdf', :u, 'id.pdf', 10, 'application/pdf')",
+      { u: `td-${crypto.randomBytes(4).toString('hex')}.pdf` })).insertId;
+    await db.execute("INSERT INTO associate_documents (associate_id, kind, file_id, uploaded_by_associate, status, reference, id_doc_type) VALUES (:a, 'identity', :f, 1, 'received', 'Z1234567', 'passport')", { a: Number(a.id), f });
+    page = (await p.get('/associate/profile')).text;
+    expect(page).not.toContain('data-agreement-todo');
+    expect(page).not.toContain('data-address-needed');
+  });
 });

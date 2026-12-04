@@ -3,6 +3,9 @@
 {% set __india = me.based_in == 'india' %}
 <div class="card page-wide">
   <h1>My profile</h1>
+  {% if agreementToDo and agreementToDo.length %}{# owner 4 Dec 2026 #}
+    <div class="review-banner bad" data-agreement-todo><b>Needed for your agreement — please add:</b><ul>{% for t in agreementToDo %}<li>{{ t }}</li>{% endfor %}</ul>NexaCrest cannot prepare your agreement until these are in.</div>
+  {% endif %}
   <table class="kv">
     <tr><th>Name</th><td>{{ me.name }}</td></tr>
     <tr><th>Associate number</th><td data-associate-no>A{{ ('0000' + me.id).slice(-4) }} <small class="muted">— shown on your payment advices</small></td></tr>
@@ -13,7 +16,7 @@
       {% include "associate_portal/_my_commission.njk" %}{# D-292: the current % only, and How it works #}{% endif %}</td></tr>
   </table>
 
-  <div class="section">
+  <div class="section" id="contact">
     <h2>Contact and tax details</h2>
     <form method="post" action="/associate/profile">
       <input type="hidden" name="_csrf" value="{{ csrfToken }}">
@@ -21,7 +24,7 @@
         <label>Phone<input type="tel" name="phone" maxlength="40" value="{{ me.phone or '' }}" placeholder="Country code and number, e.g. +[code] [number]"></label>
         {% if __india %}<label>PAN<input type="text" name="pan" maxlength="10" pattern="[A-Za-z]{5}[0-9]{4}[A-Za-z]" title="As on the card, e.g. ABCDE1234F" value="{{ me.pan or '' }}" placeholder="e.g. ABCDE1234F"></label>{% endif %}
         {% if __india %}<label>GSTIN (if registered)<input type="text" name="gstin" maxlength="15" pattern="[0-9]{2}[A-Za-z0-9]{13}" value="{{ me.gstin or '' }}" placeholder="e.g. 29ABCDE1234F1Z5"></label>{% endif %}{# Indian GST — only for an associate based in India #}
-        <label style="grid-column:1/-1">Address<textarea name="address" maxlength="1000" rows="2" placeholder="House / flat no., street, city, postal code, country">{{ me.address or '' }}</textarea></label>
+        <label style="grid-column:1/-1">Address{% if not (me.address or '') | trim %} <small class="text-danger" data-address-needed>— needed for your agreement</small>{% endif %}<textarea name="address" maxlength="1000" rows="2" placeholder="House / flat no., street, city, postal code, country">{{ me.address or '' }}</textarea></label>
       </div>
       <button type="submit" class="btn-sm">Save</button>
     </form>

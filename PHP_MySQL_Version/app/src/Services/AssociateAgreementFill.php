@@ -69,6 +69,29 @@ final class AssociateAgreementFill
         return AssociateCommission::ordinal($n);
     }
 
+    /**
+     * Owner 4 Dec 2026: what the associate himself must add before NexaCrest can make his agreement (the same details
+     * build() refuses without), in his words, for the portal. Empty = nothing for him to do.
+     * @return list<string>
+     */
+    public static function associateToDo(array $a): array
+    {
+        $out = [];
+        if (trim((string) ($a['address'] ?? '')) === '') {
+            $out[] = 'Your full address (house / flat no., street, city, postal code, country) — add it under Contact and tax details on this page.';
+        }
+        if (trim((string) ($a['phone'] ?? '')) === '') {
+            $out[] = 'Your phone number — add it under Contact and tax details on this page.';
+        }
+        if (($a['based_in'] ?? 'india') === 'india' && trim((string) ($a['pan'] ?? '')) === '') {
+            $out[] = 'Your PAN — enter it under Contact and tax details on this page.';
+        }
+        if (self::idDocument((int) $a['id']) === null) {
+            $out[] = 'Your ID proof with its number — upload it under My documents (choose "ID document" or "Aadhaar card").';
+        }
+        return $out;
+    }
+
     /** The associate's ID document as printed: "Passport — Z1234567", "Aadhaar — XXXX XXXX 1234" (D-290: only the last 4 kept). */
     public static function idDocument(int $associateId): ?string
     {
