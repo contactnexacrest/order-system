@@ -91,14 +91,8 @@ async function categoryData(categoryId) {
 
 /** D-435: the categories a product may be put in (a brand manager: their brand's), plus the one it is in now. */
 async function categoryChoices(req, currentId) {
-  const list = (await productCategoryRepository.pickable(require('../services/associateBrands').userBrandId(req.user)))
-    .map((c) => ({ ...c, name: productCategoryRepository.displayName(c) }));
-  if (currentId !== null && currentId !== undefined && !list.some((c) => Number(c.id) === Number(currentId))) {
-    // D-491: the tree row (brand, level) of the category it is in now, even outside the person's brand.
-    const cur = (await productCategoryRepository.tree()).find((c) => Number(c.id) === Number(currentId));
-    if (cur) list.unshift({ ...cur, name: productCategoryRepository.displayName(cur) });
-  }
-  return list;
+  // D-492: one list for Specifications and Edit details.
+  return productCategoryRepository.choicesFor(currentId, require('../services/associateBrands').userBrandId(req.user));
 }
 
 async function addSpec(req, res) {

@@ -210,6 +210,9 @@ async function formExtras(req, product) {
   return {
     hsCodes: await require('../repositories/hsCodeRepository').active(),
     categoryDefaultHs: String((category && category.default_hs_code) || ''),
+    // D-492: Edit details offers the category (grouped by brand, D-491); the brand follows it.
+    categoryGroups: product ? require('../repositories/productCategoryRepository').optionGroups(
+      await require('../repositories/productCategoryRepository').choicesFor(categoryId, brandsSvc.userBrandId(req.user)), 'name') : [],
     categoryName: String((category && category.name) || ''),
     categoryId: categoryId || null,
     canManageHs: !!p.manage_hs_codes,
@@ -474,6 +477,25 @@ async function edit(req, res) {
   }, 'layout/base');
 }
 
+/**
+ * D-492 (owner 4 Dec 2026): the category posted by Edit details. Unchanged or not posted = [null, null, null].
+ * A change needs a category the person may use (a brand manager: their brand's, D-435) and a reason of 10+ characters.
+ * Port of ProductController::readCategoryChange.
+ */
+async function readCategoryChange(req, product) {
+  const body = req.body || {};
+  if (body.category_id === undefined) return [null, null, null];
+  const next = parseInt(body.category_id, 10) || 0;
+  const current = await require('../services/productSpecs').categoryIdFor(product);
+  if (next === Number(current || 0)) return [null, null, null];
+  const pcr = require('../repositories/productCategoryRepository');
+  const allowed = (await pcr.choicesFor(current, brandsSvc.userBrandId(req.user))).map((c) => Number(c.id));
+  if (next <= 0 || !allowed.includes(next)) return [null, null, 'Choose one of the categories in the list.'];
+  const reason = String(body.category_reason || '').trim();
+  if ([...reason].length < 10) return [null, null, 'Give a reason for changing the category (at least 10 characters).'];
+  return [next, reason, null];
+}
+
 async function update(req, res) {
   const id = parseInt(req.params.id, 10) || 0;
   const product = await productRepository.find(id);
@@ -484,7 +506,8 @@ async function update(req, res) {
 
   const data = readProductForm(req, product);
   const [ruleFields, ruleError] = readPriceRuleFields(req);
-  const error = validateProduct(data) || (await hsMasterError(req, data.hs_code)) || (await applySellingUnit(req, data)) || ruleError;
+  const [newCategory, categoryReason, categoryError] = await readCategoryChange(req, product); // D-492
+  const error = validateProduct(data) || (await hsMasterError(req, data.hs_code)) || (await applySellingUnit(req, data)) || ruleError || categoryError;
   if (error) {
     flash.set(req, 'error', error);
     res.redirect(`/products/${id}/edit`);
@@ -493,6 +516,10 @@ async function update(req, res) {
 
   const user = req.user;
   await productRepository.update(id, data, user.id);
+  if (newCategory !== null) { // D-492: the category (and so the brand) changed on Edit details, with a reason
+    await require('../config/db').execute('UPDATE catalog_products SET category_id = :c, updated_by = :u WHERE id = :id', { c: newCategory, u: user.id, id });
+    await auditLogRepository.log(user.id, 'PRODUCT_CATEGORY_MOVED', 'catalog_products', id, 'category_id', String(product.category_id ?? ''), String(newCategory), categoryReason);
+  }
   for (const [k, v] of Object.entries(ruleFields)) {
     const old = product[k] ?? null;
     if ((old === null) !== (v === null) || (old !== null && Number(old) !== Number(v))) {

@@ -9,6 +9,10 @@ $action = $isEdit ? '/products/' . (int) $product['id'] . '/update' : '/products
   <?= Csrf::field() ?>
   <div class="field-grid">
     <label>Name *<input type="text" name="name" value="<?= View::e($product['name'] ?? '') ?>" placeholder="e.g., Granite Tiles (Polished)" required></label>
+    <?php if ($isEdit && !empty($categoryGroups)): // D-492: the category, grouped by brand (D-491); the brand follows it ?>
+    <label>Category *<select name="category_id" required data-category-select data-was="<?= (int) ($categoryId ?? 0) ?>"><?php $__catGroups = $categoryGroups; $__catSelected = $categoryId !== null ? (int) $categoryId : null; $__catHint = true; require __DIR__ . '/_category_options.php'; ?></select><?php require __DIR__ . '/_category_brand.php'; ?></label>
+    <label>Reason for changing the category <small class="muted">(only when you change it · Audit Log)</small><input type="text" name="category_reason" maxlength="300" minlength="10" data-required-if-changed="category_id" data-required-if-changed-message="Give a reason for changing the category (at least 10 characters)." placeholder="e.g. Moved from Natural Stone to Granite after the catalogue split"></label>
+    <?php endif; ?>
     <label class="full">Specifications *<textarea name="specifications" rows="4" placeholder="e.g., Material, size, finish, and packing details" required><?= View::e($product['specifications'] ?? '') ?></textarea></label>
     <?php // D-302 (point 11): picked from the HS Code Master List, pre-filled with the category's default. ?>
     <?php // D-384 (18 Nov 2026): an order line's HS code comes from its Sold as; this one is the fallback for a line without one. ?>

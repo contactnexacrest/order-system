@@ -183,6 +183,31 @@ final class ProductCategoryRepository
         return $out;
     }
 
+    /**
+     * D-435 / D-492: the categories a product may be put in (a brand manager: their brand's), plus the one it is in
+     * now (its tree row, so its brand shows even outside the person's brand). 'name' = the display name.
+     *
+     * @return list<array<string,mixed>>
+     */
+    public static function choicesFor(?int $currentId): array
+    {
+        $list = self::pickable(\App\Services\AssociateBrands::userBrandId());
+        foreach ($list as &$c) {
+            $c['name'] = self::displayName($c);
+        }
+        unset($c);
+        if ($currentId !== null && !in_array($currentId, array_map('intval', array_column($list, 'id')), true)) {
+            foreach (self::tree() as $cur) {
+                if ((int) $cur['id'] === $currentId) {
+                    $cur['name'] = self::displayName($cur);
+                    array_unshift($list, $cur);
+                    break;
+                }
+            }
+        }
+        return $list;
+    }
+
     /** D-491: the brand line under a category drop-down for the chosen category id (null / unknown = none chosen yet). */
     public static function brandLine(array $groups, int|string|null $selected): string
     {

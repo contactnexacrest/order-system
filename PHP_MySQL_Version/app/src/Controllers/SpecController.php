@@ -387,22 +387,7 @@ final class SpecController
     /** D-435: the categories a product may be put in (a brand manager: their brand's), plus the one it is in now. */
     private static function categoryChoices(?int $currentId): array
     {
-        $list = ProductCategoryRepository::pickable(\App\Services\AssociateBrands::userBrandId());
-        foreach ($list as &$c) {
-            $c['name'] = ProductCategoryRepository::displayName($c);
-        }
-        unset($c);
-        if ($currentId !== null && !in_array($currentId, array_map('intval', array_column($list, 'id')), true)) {
-            // D-491: the tree row (brand, level) of the category it is in now, even outside the person's brand.
-            foreach (ProductCategoryRepository::tree() as $cur) {
-                if ((int) $cur['id'] === $currentId) {
-                    $cur['name'] = ProductCategoryRepository::displayName($cur);
-                    array_unshift($list, $cur);
-                    break;
-                }
-            }
-        }
-        return $list;
+        return ProductCategoryRepository::choicesFor($currentId); // D-492: one list for Specifications and Edit details
     }
 
     public function saveProductFields(array $params): void
