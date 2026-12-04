@@ -262,6 +262,13 @@ describe('D-459 KYC → agreement to sign → Active', () => {
     // Rename it: the agreements-register card on the associate page.
     expect(page).toContain('Other agreements (e.g. NDA)');
     expect(page).toContain('data-other-agreements-help');
+    // D-488: his associate agreement is not on that card (only other agreements); the register keeps it, with the renewal note.
+    const card = page.slice(page.indexOf('data-other-agreements-help'));
+    expect(card).not.toContain('Commission Structure and Associate Agreement');
+    expect(card).toContain('No other agreement on record.');
+    const agr = require('../../src/repositories/agreementRepository');
+    const row = (await agr.all()).find((r) => r.key === `associate:${id}`);
+    expect(agr.expiresText(row)).toMatch(/^Renews every 12 months · current period ends /);
   });
 
   test('the portal says what he must add for his agreement', async () => {

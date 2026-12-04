@@ -69,7 +69,10 @@ function linkFlags(req) {
 async function partyCard(req, type, id) {
   const canManage = can(req, 'manage_agreements');
   if (!(canManage || can(req, 'view_agreements')) || (type === 'staff' && !canManage)) return null;
-  return { partyType: type, partyId: Number(id), rows: await agreementRepository.forParty(type, Number(id)), ...linkFlags(req) };
+  let rows = await agreementRepository.forParty(type, Number(id));
+  // D-488 (owner 4 Dec 2026): only other agreements on an associate's card — his associate agreement is in Commission & agreement › Agreement.
+  if (type === 'associate') rows = rows.filter((r) => r.source !== 'associate');
+  return { partyType: type, partyId: Number(id), rows, ...linkFlags(req) };
 }
 
 /** Agreements expiring within 30 days, for the dashboard (or null). */

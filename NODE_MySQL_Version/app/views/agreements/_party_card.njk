@@ -19,7 +19,7 @@
         <tr>
           <td>{{ __a.agreement_type }}{% if __a.title %}<br><small class="muted">{{ __a.title }}</small>{% endif %}</td>
           <td>{{ __a.signed_on or '—' }}</td>
-          <td>{{ __a.expires_on or 'No expiry' }}</td>
+          <td>{{ __a.expires_on or __a.expires_note or 'No expiry' }}</td>
           <td>{% set __st = __a.status %}{% include "agreements/_status_badge.njk" %}</td>
           <td>{% include "agreements/_actions.njk" %}</td>
         </tr>
