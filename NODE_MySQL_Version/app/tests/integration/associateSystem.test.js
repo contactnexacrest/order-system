@@ -449,30 +449,13 @@ describe('Associate system (owner decision 1 Nov 2026)', () => {
     expect(usedForm).toContain(`<input type="hidden" name="associate_inv" value="${inv.token}">`);
   });
 
-  it('the personal code, typed or in the link, and what is refused', async () => {
+  // D-479 (owner 4 Dec 2026): a personal code no longer registers a buyer — the buyer is saved as a direct buyer, with no note.
+  it('a personal code registers nobody', async () => {
     const a = await associate();
-    const company = `Code Buyer GmbH ${tag}`;
-    const [id, code] = await submit(intakePost(company, { associate_code: String(a.personal_code).toLowerCase() }));
-    expect(Number((await associateIntakeService.submission(id)).associate_id)).toBe(Number(a.id)); // a code typed in lower case works
-    await verify(id, String(code));
-    await accept(id);
-    const c = await db.queryOne('SELECT associate_id, associate_source FROM clients WHERE company_legal_name = :n', { n: company });
-    expect([String(c.associate_id), c.associate_source]).toEqual([String(a.id), 'code']);
-    const inv = (await associateInvitationRepository.forAssociate(Number(a.id)))[0];
-    expect([inv.kind, inv.status]).toEqual(['personal_code', 'accepted']); // a code registration shows like any invitation
-
-    // Owner decision 4 Nov 2026 (A6): a bad code never stops the buyer — they register as a direct buyer and staff see why.
-    const pc = String(a.personal_code);
-    const typo = pc.slice(0, -1) + (pc.slice(-1) === 'A' ? 'B' : 'A');
-    const [typoId] = await submit(intakePost(`Typo Buyer ${tag}`, { associate_code: typo }));
-    const typoRow = await associateIntakeService.submission(typoId);
-    expect([typoRow.company_legal_name, typoRow.associate_id]).toEqual([`Typo Buyer ${tag}`, null]); // saved as a direct buyer
-    expect(String(typoRow.associate_note)).toContain('given but not applied: the code is not valid (mistyped?).');
-
-    const suspended = await associate({ status: 'suspended' });
-    const [suspId] = await submit(intakePost(`Suspended Code Buyer ${tag}`, { associate_code: String(suspended.personal_code) }));
-    expect((await associateIntakeService.submission(suspId)).associate_id).toBeNull();
-    expect(String((await associateIntakeService.submission(suspId)).associate_note)).toContain('given but not applied: the associate is suspended.');
+    const [id] = await submit(intakePost(`Code Buyer GmbH ${tag}`, { associate_code: String(a.personal_code) }));
+    const row = await associateIntakeService.submission(id);
+    expect([row.company_legal_name, row.associate_id, row.associate_note]).toEqual([`Code Buyer GmbH ${tag}`, null, null]); // saved as a direct buyer
+    expect(await associateInvitationRepository.forAssociate(Number(a.id))).toEqual([]); // nothing for the associate
   });
 
   it('the quotation form has no associate checkbox or code field', async () => {
@@ -481,11 +464,14 @@ describe('Associate system (owner decision 1 Nov 2026)', () => {
       expect(plain).not.toContain(never);
     }
     const a = await associate();
-    const withCode = (await openIntake(`/quotation-details?code=${encodeURIComponent(a.personal_code)}`)).text;
-    expect(withCode).toContain(`<input type="hidden" name="associate_code" value="${a.personal_code}">`);
+    // D-479: a code in the address carries nothing; a link for one buyer travels as a hidden field.
+    expect((await openIntake(`/quotation-details?code=${encodeURIComponent(a.personal_code)}`)).text).not.toContain('associate_code');
+    const inv = await associateInvitationRepository.createLink(Number(a.id), `Hidden Code Buyer ${tag}`, 'Netherlands');
+    const withCode = (await openIntake(`/quotation-details?inv=${encodeURIComponent(inv.token)}`)).text;
+    expect(withCode).toContain(`<input type="hidden" name="associate_inv" value="${inv.token}">`);
     expect(withCode).not.toContain('type="checkbox" name="introduction_confirmed"');
     const company = `Hidden Code Buyer ${tag}`;
-    const [id, code] = await submit(intakePost(company, { associate_code: String(a.personal_code) }));
+    const [id, code] = await submit(intakePost(company, { associate_inv: String(inv.token) }));
     expect(Number((await associateIntakeService.submission(id)).introduction_confirmed)).toBe(1); // the link or code is enough
     // D-463: the buyer never clicked — staff confirm him themselves and accept.
     expect((await accept(id, { staff_checked: '1', staff_check_note: 'short' })).message).toMatch(/^Say how you confirmed the buyer/);
@@ -498,8 +484,11 @@ describe('Associate system (owner decision 1 Nov 2026)', () => {
     const second = await associate();
     const company = `Contested Buyer SA ${tag}`;
     const vat = `FR${crypto.randomBytes(5).toString('hex').toUpperCase()}`;
-    const [idB, codeB] = await submit(intakePost(company, { associate_code: String(second.personal_code), vat_eori_tax_no: vat }));
-    const [idA, codeA] = await submit(intakePost(company, { associate_code: String(first.personal_code), vat_eori_tax_no: vat }));
+    // D-479: each associate invites the buyer with a link for that buyer.
+    const invB = await associateInvitationRepository.createLink(Number(second.id), company, 'France');
+    const invA = await associateInvitationRepository.createLink(Number(first.id), company, 'France');
+    const [idB, codeB] = await submit(intakePost(company, { associate_inv: String(invB.token), vat_eori_tax_no: vat }));
+    const [idA, codeA] = await submit(intakePost(company, { associate_inv: String(invA.token), vat_eori_tax_no: vat }));
     // D-463: the request submitted first counts (B), whoever's buyer clicks the confirm link first.
     await verify(idA, String(codeA));
     await verify(idB, String(codeB));

@@ -116,7 +116,7 @@ final class AssociatePortalRedesignD467Test extends DbTestCase
         self::assertStringContainsString('<b>Complete your profile and documents</b>', $html);
         self::assertStringContainsString('href="/associate/profile#kyc">Open my documents</a>', $html);
         self::assertStringContainsString('<b>Add your bank details</b>', $html, 'active, no bank details yet');
-        self::assertStringContainsString('data-copy="' . $a['personal_code'] . '"', $html);
+        self::assertStringContainsString('href="/associate/clients#invite">Create a link for one buyer</a>', $html); // D-479: no code or quotation link to copy
         self::assertStringContainsString('href="/associate" class="is-current" aria-current="page"', $html);
         self::assertStringNotContainsString("Set-password link e-mailed {$this->tag}", $html, 'a line written for staff');
         self::assertStringContainsString("Client notice {$this->tag} #7.", $html);
@@ -133,7 +133,8 @@ final class AssociatePortalRedesignD467Test extends DbTestCase
         $order = $this->createTestOrder($client);
         $html = $this->page('/associate/clients');
         self::assertStringContainsString('data-page-tabs', $html);
-        foreach (['clients', 'invite', 'links', 'code'] as $panel) {
+        self::assertStringNotContainsString('id="code" data-page-tab-panel', $html); // D-479: no "My code" tab
+        foreach (['clients', 'invite', 'links'] as $panel) {
             self::assertStringContainsString('id="' . $panel . '" data-page-tab-panel', $html, $panel);
         }
         self::assertStringContainsString('<a href="/associate/orders/' . $order . '">', $html);

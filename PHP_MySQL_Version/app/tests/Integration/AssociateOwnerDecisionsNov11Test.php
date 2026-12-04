@@ -325,7 +325,7 @@ final class AssociateOwnerDecisionsNov11Test extends DbTestCase
         $this->asUser($md);
         $form = $this->call('GET', '/associates/ladder')['body'];
         self::assertStringContainsString('<option value="last" selected>Last day of the month</option>', $form);
-        self::assertStringContainsString('name="associate_code_changes_per_year"', $form);
+        self::assertStringNotContainsString('name="associate_code_changes_per_year"', $form); // D-479: codes are not changed any more
         self::assertStringContainsString('name="associate_upgrade_after_orders"', $form);
         self::assertStringContainsString('name="bank_details_check_people"', $form);
         $fields = ['associate_tds_pct' => '2', 'associate_commission_due_days' => '30', 'associate_payout_run' => 'monthly', 'associate_payout_day' => '20', 'associate_payout_cutoff_day' => '15', 'associate_payout_holiday_rule' => 'after',
@@ -336,7 +336,7 @@ final class AssociateOwnerDecisionsNov11Test extends DbTestCase
         self::assertSame('Give the reason for changing the payment run (10 to 300 characters) — it is kept in the Audit Log.', $this->call('POST', '/associates/ladder', $fields)['flash']);
         self::assertStringStartsWith('Saved.', (string) $this->call('POST', '/associates/ladder', $fields + ['payout_reason' => 'Finance pays vendors on the 20th.'])['flash']);
         $s = IncentiveRepository::settings();
-        self::assertSame(['20', 'after', '4', '5'], [$s['associate_payout_day'], $s['associate_payout_holiday_rule'], $s['associate_code_changes_per_year'], $s['associate_upgrade_after_orders']]);
+        self::assertSame(['20', 'after', '3', '5'], [$s['associate_payout_day'], $s['associate_payout_holiday_rule'], $s['associate_code_changes_per_year'], $s['associate_upgrade_after_orders']]); // D-479: the code setting is no longer saved
         self::assertSame('Finance pays vendors on the 20th.', Database::connection()->query("SELECT reason FROM audit_log WHERE action_type = 'ASSOCIATE_SETTING_CHANGED' AND field_name = 'associate_payout_day' ORDER BY id DESC LIMIT 1")->fetchColumn());
         self::assertSame('Enter TDS as 0–30 % and each bank waiting time as 0–90 days.', $this->call('POST', '/associates/ladder', ['associate_bank_wait_change_days' => '91'] + $fields)['flash']);
         IncentiveRepository::setSetting('associate_payout_day', 'last', $md);

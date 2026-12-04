@@ -1322,7 +1322,6 @@ app.post('/associates/:id/status', requireAuth, requirePermission('manage_associ
 app.post('/associates/:id/brand', requireAuth, requirePermission('manage_divisions'), verifyCsrf, asyncHandler(associateAdminController.changeBrand)); // D-431
 app.post('/associates/:id/portal/invite', requireAuth, requirePermission('manage_associates'), verifyCsrf, asyncHandler(associateAdminController.invitePortal));
 app.post('/associates/:id/portal/disable', requireAuth, requirePermission('manage_associates'), verifyCsrf, asyncHandler(associateAdminController.disablePortal));
-app.post('/associates/:id/code', requireAuth, requirePermission('manage_associates'), verifyCsrf, asyncHandler(associateAdminController.setCode));
 app.get('/associates/:id/view-as', requireAuth, requirePermission('manage_associates'), asyncHandler(associateAdminController.viewAs));
 app.post('/associates/:id/agreement-generate', requireAuth, requirePermission('manage_associates'), verifyCsrf, asyncHandler(associateAdminController.generateAgreement)); // D-445 / D-451
 app.get('/associates/:id/agreement', requireAuth, requirePermission('manage_associates'), asyncHandler(associateAdminController.downloadAgreement));
@@ -1824,8 +1823,6 @@ app.get('/associate/clients', requireAssociateAuth, asyncHandler(associatePortal
 app.post('/associate/invitations', requireAssociateAuth, verifyCsrf, asyncHandler(associatePortalController.createInvitation));
 app.post('/associate/invitations/:id/cancel', requireAssociateAuth, verifyCsrf, asyncHandler(associatePortalController.cancelInvitation));
 app.post('/associate/invitations/:id/:action', requireAssociateAuth, verifyCsrf, asyncHandler(associatePortalController.clientHelp)); // D-463: resend-confirmation / buyer-email / new-link / ask
-app.post('/associate/code/propose', requireAssociateAuth, verifyCsrf, asyncHandler(associatePortalController.proposeCode));
-app.post('/associate/code', requireAssociateAuth, verifyCsrf, asyncHandler(associatePortalController.chooseCode));
 app.get('/associate/orders', requireAssociateAuth, asyncHandler(associatePortalController.orders));
 app.get('/associate/orders/:id', requireAssociateAuth, asyncHandler(associatePortalController.order));
 app.get('/associate/prices', requireAssociateAuth, asyncHandler(associatePortalController.prices));

@@ -42,9 +42,7 @@ const EXPECTED = [
   'POST /associate/bank/confirm associate +csrf',
   'POST /associate/bank/confirm/code associate +csrf',
   'POST /associate/bank/not-me associate +csrf',
-  'POST /associate/code associate +csrf',
   // Owner decisions 4 Nov 2026: the associate's code change (D-254) and the public associate registration form (D-253).
-  'POST /associate/code/propose associate +csrf',
   'GET /associate-register/{} public',
   'POST /associate-register/{} public +csrf',
   'POST /associate/commission/{}/invoice associate +csrf',
@@ -405,7 +403,7 @@ describe('Routes without a permission check (QA Round 5, R5-14)', () => {
       }
       checked++;
     }
-    expect(checked).toBe(32); // D-463: + POST /associate/invitations/:id/:action; D-459: + GET /associate/agreement/to-sign; D-458: + POST /associate/documents/:id/remove; D-428: − GET /associate/clients/{id}/certificate; D-410: + GET /associate/payment-advices/{id}/{format}; D-283: + /associate/keep-alive; D-293: + GET/POST /associate/bank/confirm, POST /associate/bank/confirm/code, POST /associate/bank/not-me
+    expect(checked).toBe(30); // D-479: − POST /associate/code, /associate/code/propose; D-463: + POST /associate/invitations/:id/:action; D-459: + GET /associate/agreement/to-sign; D-458: + POST /associate/documents/:id/remove; D-428: − GET /associate/clients/{id}/certificate; D-410: + GET /associate/payment-advices/{id}/{format}; D-283: + /associate/keep-alive; D-293: + GET/POST /associate/bank/confirm, POST /associate/bank/confirm/code, POST /associate/bank/not-me
     expect(wrong).toEqual([]);
   }, 60000);
 
@@ -439,7 +437,7 @@ describe('Routes without a permission check (QA Round 5, R5-14)', () => {
       }
       checked++;
     }
-    expect(checked).toBe(82); // D-471: + 1; D-463: + 1; D-458: + 1; D-265: + 5 login-code POSTs; D-282/D-283: + 5; D-293: + 3 associate bank-confirm POSTs; D-294: + 2 vendor-bank-confirm POSTs
+    expect(checked).toBe(80); // D-479: − 2 code POSTs; D-471: + 1; D-463: + 1; D-458: + 1; D-265: + 5 login-code POSTs; D-282/D-283: + 5; D-293: + 3 associate bank-confirm POSTs; D-294: + 2 vendor-bank-confirm POSTs
     expect(wrong).toEqual([]);
   }, 120000);
 

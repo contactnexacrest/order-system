@@ -253,7 +253,7 @@ async function missingForActive(a) {
 
 /**
  * D-459: once his signed agreement is accepted — with KYC complete and bank details verified — an Invited associate
- * becomes Active by himself; his code and links work and he is told so. Returns true when he was made Active now.
+ * becomes Active by himself; he can invite clients and he is told so. Returns true when he was made Active now.
  */
 async function activateIfReady(associateId, userId) {
   const associateRepository = require('../repositories/associateRepository');
@@ -262,7 +262,7 @@ async function activateIfReady(associateId, userId) {
   const reason = 'Agreement signed by both parties and KYC complete (D-459, D-462, D-475).';
   await associateRepository.setFields(Number(associateId), { status: 'active', status_reason: reason });
   await require('../repositories/auditLogRepository').log(userId, 'ASSOCIATE_STATUS_CHANGED', 'associates', Number(associateId), 'status', 'invited', 'active', reason);
-  await require('./associateService').notify(a, 'status_changed', 'Your agreement is signed by both parties and your account is now active. Your personal code and links work from now on — share them with your buyers (Clients in your portal).', null, null, null, userId);
+  await require('./associateService').notify(a, 'status_changed', 'Your agreement is signed by both parties and your account is now active. You can now invite clients: create a link for each buyer in My clients → Invite a client.', null, null, null, userId);
   return true;
 }
 

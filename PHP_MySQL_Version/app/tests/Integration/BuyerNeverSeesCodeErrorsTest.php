@@ -46,26 +46,16 @@ final class BuyerNeverSeesCodeErrorsTest extends DbTestCase
     public function testEveryBadCodeOrLinkIsIgnoredSilentlyWithAReasonForStaff(): void
     {
         $a = $this->associate();
+        // D-479 (owner 4 Dec 2026): a personal code registers nobody — any code, right or wrong, is simply ignored.
+        foreach ([(string) $a['personal_code'], 'NXA-MISTYPED-ZZ'] as $code) {
+            self::assertSame(['associate' => null, 'invitation' => null, 'error' => null, 'note' => null], $this->intro($code), $code);
+        }
         $cases = [];
-
-        // Mistyped (fails the check character).
-        $pc = (string) $a['personal_code'];
-        $cases['mistyped'] = [$this->intro(substr($pc, 0, -1) . (substr($pc, -1) === 'A' ? 'B' : 'A')), 'the code is not valid (mistyped?)'];
-        // Unknown: a valid-looking code nobody has.
-        $cases['unknown'] = [$this->intro(AssociateCodeService::generate('NOBODY' . $this->tag)), 'no associate has this code'];
-        // D-254 (owner, 4 Nov 2026): an old code still brings the buyer to the associate…
-        AssociateCodeService::issue((int) $a['id'], 'N' . $this->tag);
-        $old = $this->intro($pc);
-        self::assertSame([(int) $a['id'], null], [(int) $old['associate']['id'], $old['note']], 'an old code keeps working');
-        // …unless staff blocked it (e.g. after a leak).
-        $mid = (string) AssociateRepository::find((int) $a['id'])['personal_code'];
-        AssociateCodeService::issue((int) $a['id'], 'B' . $this->tag, true, 'The code was posted on a public forum');
-        $cases['blocked old'] = [$this->intro($mid), "it is an old code of associate {$a['name']} that NexaCrest blocked"];
-        // Suspended and ended associates.
+        // Suspended and ended associates: their link is not applied.
         $s = $this->associate(['status' => 'suspended']);
-        $cases['suspended'] = [$this->intro((string) $s['personal_code']), 'the associate is suspended'];
+        $cases['suspended'] = [$this->intro(null, AssociateInvitationRepository::createLink((int) $s['id'], 'A6 Susp Buyer', 'Netherlands')['token']), 'the associate is suspended'];
         $e = $this->associate(['status' => 'ended']);
-        $cases['ended'] = [$this->intro((string) $e['personal_code']), 'the associate is ended'];
+        $cases['ended'] = [$this->intro(null, AssociateInvitationRepository::createLink((int) $e['id'], 'A6 Ended Buyer', 'Netherlands')['token']), 'the associate is ended'];
         // Links: unknown token, expired link.
         $cases['bad link'] = [$this->intro(null, 'not-a-real-token-' . $this->tag), 'the link is not valid'];
         $inv = AssociateInvitationRepository::createLink((int) $a['id'], 'A6 Link Buyer', 'Netherlands');
@@ -78,8 +68,8 @@ final class BuyerNeverSeesCodeErrorsTest extends DbTestCase
             self::assertStringContainsString("given but not applied: {$reason}.", (string) $r['note'], $name);
         }
 
-        // The current code of an active associate still works, with no note.
-        $ok = $this->intro((string) AssociateRepository::find((int) $a['id'])['personal_code']);
+        // A link of an active associate works, with no note.
+        $ok = $this->intro(null, AssociateInvitationRepository::createLink((int) $a['id'], 'A6 Good Buyer', 'Netherlands')['token']);
         self::assertSame([(int) $a['id'], null, null], [(int) $ok['associate']['id'], $ok['note'], $ok['error']]);
     }
 

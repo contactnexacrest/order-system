@@ -313,7 +313,6 @@ describe('QA Round 8, part 1', () => {
     const refused = [
       ['createInvitation', {}, { company_name: 'New Buyer Ltd', country: 'UK' }],
       ['cancelInvitation', { id: String(inv.id) }, {}],
-      ['chooseCode', {}, { readable: 'NEWCODE' }],
       ['saveProfile', {}, { phone: '+91 99999 00000', address: 'New address', pan: '', gstin: '' }],
       ['uploadDocument', {}, { kind: 'pan_card' }],
       ['requestBank', {}, { holder_name: 'X', account_number: '999988887777', ifsc: 'HDFC0001234', bank_name: 'HDFC Bank' }],

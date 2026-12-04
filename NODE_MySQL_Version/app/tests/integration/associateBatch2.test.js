@@ -219,51 +219,14 @@ describe('Associates Batch 2 (owner, 4 Nov 2026)', () => {
     expect((await call(associateRegistrationController.show, { params: { token: t3 } })).view).toBe('associate_register/unavailable');
   });
 
-  it('the associate changes their code and old codes keep working', async () => {
+  // D-479 (owner 4 Dec 2026): no quotation link and no code changes — a code never registers a buyer; it is his reference only.
+  it('no quotation link and a code never registers a buyer', async () => {
     const a = await associate();
-    const first = a.personal_code;
-    asAssociate(a.id);
-
-    await call(associatePortalController.chooseCode, { body: { code: 'NXA-WHATEVER-AA' } });
-    expect(flash().message).toContain('Show another ending'); // nothing switches without a proposal
-
-    await call(associatePortalController.proposeCode, { body: { readable: 'Demo Exim' } });
-    const p1 = String(session.associate_code_proposal.code);
-    expect(p1).toMatch(/^NXA-DEMOEXIM-..$/);
-    expect(associateCodeService.isValid(p1)).toBe(true);
-    const page = await call(associatePortalController.clients);
-    expect(page.data.proposal.code).toBe(p1);
-    expect((await associateRepository.find(a.id)).personal_code).toBe(first); // a proposal changes nothing
-
-    await call(associatePortalController.chooseCode, { body: { code: p1 } });
-    expect(flash().message).toContain(`Your personal code is now ${p1}`);
-    expect((await associateRepository.find(a.id)).personal_code).toBe(p1);
-
-    expect(Number((await associateIntakeService.introducer(first, null)).associate.id)).toBe(Number(a.id));
-    expect(Number((await associateIntakeService.introducer(p1, null)).associate.id)).toBe(Number(a.id));
-    expect((await associateCodeService.codes(Number(a.id))).length).toBe(2);
-
-    // The yearly limit (setting).
-    await db.execute("UPDATE incentive_settings SET setting_value = '1' WHERE setting_key = 'associate_code_changes_per_year'");
-    await call(associatePortalController.proposeCode, { body: { readable: 'Again' } });
-    await call(associatePortalController.chooseCode, { body: { code: String(session.associate_code_proposal.code) } });
-    expect(flash().message).toContain('1 times a year');
-    await db.execute("UPDATE incentive_settings SET setting_value = '3' WHERE setting_key = 'associate_code_changes_per_year'");
-
-    // Came via: the code the buyer used is kept.
-    const intro = await associateIntakeService.introducer(first, null);
-    expect(intro.code).toBe(associateCodeService.normalise(first));
-    const invId = await associateInvitationRepository.createForCode(Number(a.id), 'Came Via Buyer', 'NL', intro.code);
-    const clientId = await createTestClient();
-    await associateService.linkClient(clientId, Number(a.id), 'code', invId, '2026-11-04', admin);
-    const row = (await associatePortalRepository.clients(Number(a.id))).find((c) => Number(c.id) === clientId);
-    expect(row.came_via).toBe(`Code ${associateCodeService.normalise(first)}`);
-
-    // Staff may block an old code (e.g. a leak), with a reason.
-    await call(associateAdminController.setCode, { as: admin, params: { id: String(a.id) }, body: { readable: 'Leak', block_old: '1', block_reason: 'short' } });
-    expect(flash().message).toContain('at least 10 characters');
-    await call(associateAdminController.setCode, { as: admin, params: { id: String(a.id) }, body: { readable: 'Leak', block_old: '1', block_reason: 'The code was posted on a public forum' } });
-    expect((await associateIntakeService.introducer(p1, null)).associate).toBeNull(); // the blocked code no longer applies
-    expect(Number((await associateIntakeService.introducer(first, null)).associate.id)).toBe(Number(a.id)); // older codes not blocked keep working
+    expect(String(a.personal_code || '')).not.toBe(''); // he still gets a code: his reference on the agreement
+    expect(associatePortalController.chooseCode).toBeUndefined();
+    expect(associatePortalController.proposeCode).toBeUndefined();
+    expect(associatePortalController.codeLink).toBeUndefined();
+    expect(associateAdminController.setCode).toBeUndefined();
+    expect(await associateIntakeService.introducer(a.personal_code, null)).toEqual({ associate: null, invitation: null, error: null, note: null });
   });
 });

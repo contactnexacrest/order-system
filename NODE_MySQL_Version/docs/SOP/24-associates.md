@@ -140,9 +140,8 @@ and people with Manage associate rules (`manage_associate_rules`, D-411) set, an
 Every setting on this page has a line beneath it with a worked example
 (D-256), e.g. "Example: 30 → buyer pays in full on 4 Nov, commission due on 4 Dec."
 
-The MD also sets (11 Nov 2026) **Personal code changes allowed per year**
-(default 3) and **Suggest "Quoting" access after this many paid orders**
-(default 3).
+The MD also sets (11 Nov 2026) **Suggest "Quoting" access after this many paid orders**
+(default 3). (The "Personal code changes allowed per year" setting was removed by D-479, 4 Dec 2026.)
 
 Staff with Manage associates set the TDS % (section 194H, default 2 %) and
 **Bank details (associates and suppliers)** (D-293): **Bank details check** —
@@ -248,21 +247,19 @@ details. Two ways, in any mix:
   link was made for, staff see "The associate made this link for …, but the
   buyer registered as …" on Quotation Intake. The associate can cancel an
   unused link.
-- **Personal code**: every associate has one code, e.g. `NXA-ASSOCIATE-7K`,
-  for all their buyers; the link `…/quotation-details?code=NXA-ASSOCIATE-7K`
-  carries it. The last letter is
-  a check letter: a mistyped code is refused, never given to someone else.
-  0/O and 1/I count as the same, case does not matter (the buyer never
-  types it: it comes with the link). A code belongs to one
-  associate for ever; when a new code is set, the old one no longer brings
-  new clients (clients already registered stay theirs).
+- **Personal code** (D-479, 4 Dec 2026): every associate has one code, e.g.
+  `NXA-ASSOCIATE-7K`. It is **his reference only** (printed on his agreement,
+  shown on My profile). It does **not** register a buyer: there is no
+  quotation link, and a code in an address is ignored — the buyer carries on
+  as a direct buyer. Why: a permanent link could be posted on social media
+  and every new buyer using it would earn him commission.
 
 Then:
 
-1. The buyer fills in the form. The associate's link or code is picked up
+1. The buyer fills in the form. The associate's link is picked up
    automatically and carried as a **hidden field**: the buyer sees no
    checkbox, no associate name and no code box (owner decision 1 Nov 2026).
-   A buyer who opens the plain form without a link or code is not linked to
+   A buyer who opens the plain form without a link is not linked to
    any associate.
 2. The buyer is e-mailed a **6-digit code** (valid 30 minutes) and enters it
    on the next page to confirm the request.
@@ -766,8 +763,8 @@ challans →** opens `/associates/tds` (D-235).
    each item with its button: *Complete your profile and documents*, *Sign
    your agreement*, *Add your bank details* (once active, before the first
    payment), *<company> has not confirmed their e-mail yet* — and an
-   **Invite a client** box with the personal code and the quotation link,
-   each with a **Copy** button. Below: commission totals — **Earned in the last N months**, **Waiting
+   **Invite a client** box with **Create a link for one buyer** (D-479: no
+   personal code or quotation link to share). Below: commission totals — **Earned in the last N months**, **Waiting
    to be paid**, **Paid in the last N months**, **On hold** (N is the
    "Commission period shown to associates" setting, default 12) — latest
    orders (with a small bar showing where each order is in the 9 stages) and
@@ -783,9 +780,8 @@ challans →** opens `/associates/tds` (D-235).
    *Registration ends soon*, then four tabs — **My clients** (the stuck
    requests first, with their buttons, then the registered clients; each
    order number opens the order), **Invite a client**, **Links and
-   requests**, **My code**): create buyer registration links, see and copy the
-   personal code and the quotation link (with the code), change the code
-   (D-254, below), registered clients with how they came ("came via"),
+   requests**): create a buyer registration link for each buyer (D-479: no
+   "My code" tab, no quotation link), registered clients with how they came ("came via"),
    their orders (only when the level shows orders), protection and
    certificate, links and codes used.
 5. **Catalogue and price requests** (D-255, 5 Nov 2026 — replaces the P3
@@ -834,19 +830,17 @@ challans →** opens `/associates/tds` (D-235).
    red number on a tab counts what is still open there. A link such as
    `/associate/profile#kyc` opens that tab. The menu marks the page you are on.
 
-## A buyer never sees an error from a code or link (owner decision 4 Nov 2026, A6)
+## A buyer never sees an error from a link (owner decision 4 Nov 2026, A6)
 
-When a buyer opens the quotation form with an associate code or link that
-cannot be used, the form simply opens as for any direct buyer — no message,
-no hint. This covers a mistyped or unknown code, an associate's old code that
-NexaCrest **blocked** (an old code that was simply replaced keeps working —
-D-254), an expired or already-used link, and an associate
-who is suspended or whose agreement has ended. The buyer registers as a
-direct buyer.
+When a buyer opens the quotation form with an associate link that cannot be
+used, the form simply opens as for any direct buyer — no message, no hint.
+This covers an unknown, expired or already-used link, and an associate who
+is suspended or whose agreement has ended. The buyer registers as a direct
+buyer. (D-479: an associate code in an address is simply ignored.)
 
 On **Quotation Intake Review** the request then carries a warning line such
-as "Associate code NXA-… given but not applied: it is an old code of associate
-… that NexaCrest blocked". Decide as usual: accept as a direct client, or — if the associate should
+as "Invitation link … given but not applied: the link expired or was already
+used". Decide as usual: accept as a direct client, or — if the associate should
 get the client — link the client to the associate afterwards from the
 associate's page (Link a client already on file).
 
@@ -859,8 +853,6 @@ To end the "portal link" confusion the screens, e-mails and messages use:
   link is also shown with **Copy**, D-282). The **login page** itself is
   always `/associate/login` (shown with Copy on the associate page); there
   the associate can use **Forgot password?** to get a new link by e-mail.
-- **Quotation link (with your code)** — `…/quotation-details?code=NXA-…`, for
-  any buyer; the buyer registers with the associate's personal code.
 - **Buyer registration link** — `…/invite/<token>`, made by the associate for
   one buyer (one registration, 30 days).
 - **Associate registration link** — `…/associate-register/<token>`, made by
@@ -921,8 +913,7 @@ need it before their first payout.
    agreement**.
 5. You accept the signed copy in *All documents*. With KYC complete he becomes
    **Active by himself** (Audit Log, e-mail to
-   him); only then do his personal code, quotation link and buyer
-   registration link work. Before that, a code a buyer gives is not applied
+   him); only then can he invite buyers (buyer registration links). Before that, a link a buyer uses is not applied
    ("the associate is not active yet" on Quotation Intake Review) and the
    buyer sees no error. **Change status → Active** by hand is refused for an
    Invited associate until all of this is done (the message lists what is
@@ -1031,22 +1022,12 @@ Activation of the associate stays as before.
    GSTIN), bank details and KYC documents; the portal home reminds them
    until everything is in and accepted.
 
-## Changing the personal code (owner decision 4 Nov 2026, D-254)
+## Personal code (D-254 changed by D-479, 4 Dec 2026)
 
-In the portal, **My clients → Change my code**: type the readable part and
-press **⟳ Show another ending** to see a proposed code (press again for another one,
-like a captcha refresh), then **Use this code**. Up to 3 changes a year
-(setting `associate_code_changes_per_year`).
-
-**Old codes keep working**: a buyer who uses any of the associate's previous
-codes is still linked to that associate, and links already shared keep
-working. "My codes" lists every code with its dates and status. Clients
-show "How they came to us" — the code or link they used.
-
-Staff can set a new code on the associate's page; ticking **Block the old
-code** (with a reason, e.g. it leaked) stops that old code from bringing new
-clients — such a code then counts as "not applied" (A6).
-
+The code is no longer changed — by him or by staff — because it no longer
+registers buyers: it is only his reference on the agreement. To give him a
+client already on file, use **Link a client already on file** (Clients &
+links, with a reason).
 
 ## TDS never more than the payout (QA batch 4, MON-1 — 5 Nov 2026)
 

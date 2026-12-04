@@ -537,7 +537,7 @@ final class AssociateKyc
 
     /**
      * D-459 (owner 4 Dec 2026): once his signed agreement is accepted — with KYC complete and bank details verified — an
-     * Invited associate becomes Active by himself: his personal code and links start working and he is told so.
+     * Invited associate becomes Active by himself: he can invite clients and he is told so.
      * @return bool true when he was made Active now
      */
     public static function activateIfReady(int $associateId, ?int $userId): bool
@@ -549,7 +549,7 @@ final class AssociateKyc
         $reason = 'Agreement signed by both parties and KYC complete (D-459, D-462, D-475).';
         \App\Repositories\AssociateRepository::setFields($associateId, ['status' => 'active', 'status_reason' => $reason]);
         \App\Repositories\AuditLogRepository::log($userId, 'ASSOCIATE_STATUS_CHANGED', 'associates', $associateId, 'status', 'invited', 'active', $reason);
-        AssociateService::notify($a, 'status_changed', 'Your agreement is signed by both parties and your account is now active. Your personal code and links work from now on — share them with your buyers (Clients in your portal).', null, null, null, $userId);
+        AssociateService::notify($a, 'status_changed', 'Your agreement is signed by both parties and your account is now active. You can now invite clients: create a link for each buyer in My clients → Invite a client.', null, null, null, $userId);
         return true;
     }
 

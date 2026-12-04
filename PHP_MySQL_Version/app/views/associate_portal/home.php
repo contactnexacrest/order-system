@@ -1,5 +1,5 @@
 <?php
-// D-467 (owner 4 Dec 2026, mockup 1 approved): Home — To do first, money at a glance, code and link with Copy,
+// D-467 (owner 4 Dec 2026, mockup 1 approved): Home — To do first, money at a glance, invite a client (D-479: a link for each buyer),
 // the clients' orders with a progress bar, and notices meant for him (no lines written for NexaCrest staff).
 use App\Services\AssociatePortalView;
 
@@ -18,7 +18,7 @@ $__moreNotices = ($_GET['notices'] ?? '') !== 'all' && count(AssociatePortalView
     </div>
   </div>
   <p class="alert alert-info small" data-buyer-tip><?= htmlspecialchars(\App\Services\AssociateBrands::BUYER_TIP) ?></p> <?php // D-431 ?>
-  <?php if ($me['status'] !== 'active'): ?><div class="alert alert-warning"><?= $me['status'] === 'invited' ? 'Your account becomes active once NexaCrest has accepted your documents and your signed agreement (we send it to you once your documents are accepted). Your personal code and links work from then on; your bank details are needed only before your first payment.' : 'Your account is ' . htmlspecialchars(strtolower(\App\Repositories\AssociateRepository::STATUSES[$me['status']] ?? $me['status'])) . '. Contact your relationship manager.' ?></div><?php endif; ?>
+  <?php if ($me['status'] !== 'active'): ?><div class="alert alert-warning"><?= $me['status'] === 'invited' ? 'Your account becomes active once NexaCrest has accepted your documents and your signed agreement (we send it to you once your documents are accepted). You can invite clients from then on; your bank details are needed only before your first payment.' : 'Your account is ' . htmlspecialchars(strtolower(\App\Repositories\AssociateRepository::STATUSES[$me['status']] ?? $me['status'])) . '. Contact your relationship manager.' ?></div><?php endif; ?>
 
   <?php if (!empty($access['commission'])): // D-261 ?>
   <?php // D-264: the order currency (USD) is the figure an associate sees; rupees only on a fixed line, for an associate in India. ?>
@@ -47,14 +47,11 @@ $__moreNotices = ($_GET['notices'] ?? '') !== 'all' && count(AssociatePortalView
     <?php if (!empty($access['registration_links'])): ?>
     <div class="portal-box" data-invite-box>
       <h2>Invite a client</h2>
-      <?php if ($me['status'] !== 'active' || empty($me['personal_code'])): ?>
-        <p class="portal-help">You can invite clients once your account is active. Your personal code and quotation link appear here then.</p>
-      <?php else: $__link = \App\Controllers\AssociatePortalController::codeLink($me); ?>
-        <p class="portal-help">Give a buyer your personal code or your quotation link. When they fill in their details with it, they become your client.</p>
-        <b class="small">Your personal code</b>
-        <div class="copy-row"><code><?= htmlspecialchars((string) $me['personal_code']) ?></code><button type="button" class="btn-sm btn-secondary" data-copy="<?= htmlspecialchars((string) $me['personal_code']) ?>">Copy</button></div>
-        <b class="small">Your quotation link</b>
-        <div class="copy-row"><code><?= htmlspecialchars((string) $__link) ?></code><button type="button" class="btn-sm btn-secondary" data-copy="<?= htmlspecialchars((string) $__link) ?>">Copy</button></div>
+      <?php // D-479 (owner 4 Dec 2026): no personal code or quotation link to share — a link for each buyer only. ?>
+      <?php if ($me['status'] !== 'active'): ?>
+        <p class="portal-help">You can invite clients once your account is active.</p>
+      <?php else: ?>
+        <p class="portal-help" data-invite-help>Create a link for each buyer you introduce: type the company and country, then send the link to that buyer only. It works once, for 30 days. When NexaCrest accepts the buyer, they are your client.</p>
         <div class="btn-row"><a class="btn-sm btn-secondary" href="/associate/clients#invite">Create a link for one buyer</a></div>
       <?php endif; ?>
     </div>

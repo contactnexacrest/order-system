@@ -451,30 +451,14 @@ final class AssociateSystemTest extends DbTestCase
         self::assertStringContainsString('<input type="hidden" name="associate_inv" value="' . $inv['token'] . '">', $usedForm);
     }
 
-    public function testThePersonalCodeTypedOrInTheLinkAndWhatIsRefused(): void
+    /** D-479 (owner 4 Dec 2026): a personal code no longer registers a buyer — the buyer is saved as a direct buyer, with no note. */
+    public function testAPersonalCodeRegistersNobody(): void
     {
         $a = $this->associate();
-        $company = 'Code Buyer GmbH ' . $this->tag;
-        [$id, $code] = $this->submit($this->intakePost($company, ['associate_code' => strtolower((string) $a['personal_code'])]));
-        self::assertSame((int) $a['id'], (int) AssociateIntakeService::submission($id)['associate_id'], 'a code typed in lower case works');
-        $this->verify($id, (string) $code);
-        $this->accept($id);
-        $client = Database::connection()->query('SELECT associate_id, associate_source FROM clients WHERE company_legal_name = ' . Database::connection()->quote($company))->fetch();
-        self::assertSame([(string) $a['id'], 'code'], [(string) $client['associate_id'], $client['associate_source']]);
-        $inv = AssociateInvitationRepository::forAssociate((int) $a['id'])[0];
-        self::assertSame(['personal_code', 'accepted'], [$inv['kind'], $inv['status']], 'a code registration shows like any invitation');
-
-        // Owner decision 4 Nov 2026 (A6): a bad code never stops the buyer — they register as a direct buyer and staff see why.
-        $typo = substr((string) $a['personal_code'], 0, -1) . (substr((string) $a['personal_code'], -1) === 'A' ? 'B' : 'A');
-        [$typoId] = $this->submit($this->intakePost('Typo Buyer ' . $this->tag, ['associate_code' => $typo]));
-        $typoRow = AssociateIntakeService::submission($typoId);
-        self::assertSame(['Typo Buyer ' . $this->tag, null], [$typoRow['company_legal_name'], $typoRow['associate_id']], 'saved as a direct buyer');
-        self::assertStringContainsString('given but not applied: the code is not valid (mistyped?).', (string) $typoRow['associate_note']);
-
-        $suspended = $this->associate(['status' => 'suspended']);
-        [$suspId] = $this->submit($this->intakePost('Suspended Code Buyer ' . $this->tag, ['associate_code' => (string) $suspended['personal_code']]));
-        self::assertNull(AssociateIntakeService::submission($suspId)['associate_id']);
-        self::assertStringContainsString('given but not applied: the associate is suspended.', (string) AssociateIntakeService::submission($suspId)['associate_note']);
+        [$id] = $this->submit($this->intakePost('Code Buyer GmbH ' . $this->tag, ['associate_code' => (string) $a['personal_code']]));
+        $row = AssociateIntakeService::submission($id);
+        self::assertSame(['Code Buyer GmbH ' . $this->tag, null, null], [$row['company_legal_name'], $row['associate_id'], $row['associate_note']], 'saved as a direct buyer');
+        self::assertSame([], AssociateInvitationRepository::forAssociate((int) $a['id']), 'nothing for the associate');
     }
 
     public function testTheQuotationFormHasNoAssociateCheckboxOrCodeField(): void
@@ -485,13 +469,17 @@ final class AssociateSystemTest extends DbTestCase
             self::assertStringNotContainsString($never, $plain, "the plain form has no {$never}");
         }
         $a = $this->associate();
+        // D-479: a code in the address carries nothing; a link for one buyer travels as a hidden field.
         $_GET = ['code' => (string) $a['personal_code']];
+        self::assertStringNotContainsString('associate_code', $this->showIntake());
+        $inv = AssociateInvitationRepository::createLink((int) $a['id'], 'Hidden Code Buyer ' . $this->tag, 'Netherlands');
+        $_GET = ['inv' => (string) $inv['token']];
         $withCode = $this->showIntake();
-        self::assertStringContainsString('<input type="hidden" name="associate_code" value="' . $a['personal_code'] . '">', $withCode);
+        self::assertStringContainsString('<input type="hidden" name="associate_inv" value="' . $inv['token'] . '">', $withCode);
         self::assertStringNotContainsString('type="checkbox" name="introduction_confirmed"', $withCode);
         $_GET = [];
         $company = 'Hidden Code Buyer ' . $this->tag;
-        [$id, $code] = $this->submit($this->intakePost($company, ['associate_code' => (string) $a['personal_code']]));
+        [$id, $code] = $this->submit($this->intakePost($company, ['associate_inv' => (string) $inv['token']]));
         self::assertSame(1, (int) AssociateIntakeService::submission($id)['introduction_confirmed'], 'the link or code is enough — no question to the buyer');
         // D-463: the buyer never clicked — staff confirm him themselves and accept.
         self::assertStringStartsWith('Say how you confirmed the buyer', (string) $this->accept($id, ['staff_checked' => '1', 'staff_check_note' => 'short'])['message']);
@@ -505,8 +493,11 @@ final class AssociateSystemTest extends DbTestCase
         $second = $this->associate();
         $company = 'Contested Buyer SA ' . $this->tag;
         $vat = 'FR' . strtoupper(bin2hex(random_bytes(5)));
-        [$idB, $codeB] = $this->submit($this->intakePost($company, ['associate_code' => (string) $second['personal_code'], 'vat_eori_tax_no' => $vat]));
-        [$idA, $codeA] = $this->submit($this->intakePost($company, ['associate_code' => (string) $first['personal_code'], 'vat_eori_tax_no' => $vat]));
+        // D-479: each associate invites the buyer with a link for that buyer.
+        $invB = AssociateInvitationRepository::createLink((int) $second['id'], $company, 'France');
+        $invA = AssociateInvitationRepository::createLink((int) $first['id'], $company, 'France');
+        [$idB, $codeB] = $this->submit($this->intakePost($company, ['associate_inv' => (string) $invB['token'], 'vat_eori_tax_no' => $vat]));
+        [$idA, $codeA] = $this->submit($this->intakePost($company, ['associate_inv' => (string) $invA['token'], 'vat_eori_tax_no' => $vat]));
         // D-463: the request submitted first counts (B), whoever's buyer clicks the confirm link first.
         $this->verify($idA, (string) $codeA);
         $this->verify($idB, (string) $codeB);

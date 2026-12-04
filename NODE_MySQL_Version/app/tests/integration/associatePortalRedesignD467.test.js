@@ -87,7 +87,7 @@ describe('D-467 associate portal redesign', () => {
     expect(html).toContain('<b>Complete your profile and documents</b>');
     expect(html).toContain('href="/associate/profile#kyc">Open my documents</a>');
     expect(html).toContain('<b>Add your bank details</b>'); // active, no bank details yet
-    expect(html).toContain(`data-copy="${a.personal_code}"`);
+    expect(html).toContain('href="/associate/clients#invite">Create a link for one buyer</a>'); // D-479: no code or quotation link to copy
     expect(html).toContain('href="/associate" class="is-current" aria-current="page"');
     expect(html).not.toContain(`Set-password link e-mailed ${tag}`); // a line written for staff
     expect(html).toContain(`Client notice ${tag} #7.`);
@@ -103,11 +103,19 @@ describe('D-467 associate portal redesign', () => {
     const order = await createTestOrder(client);
     const html = (await (await portal(a)).get('/associate/clients')).text;
     expect(html).toContain('data-page-tabs');
-    for (const panel of ['clients', 'invite', 'links', 'code']) {
+    expect(html).not.toContain('id="code" data-page-tab-panel'); // D-479: no "My code" tab
+    for (const panel of ['clients', 'invite', 'links']) {
       expect(html).toContain(`id="${panel}" data-page-tab-panel`);
     }
     expect(html).toContain(`<a href="/associate/orders/${order}">`);
     expect(html).toContain('class="is-current" aria-current="page">My clients</a>');
+    // D-479: only the link for one buyer; his code is shown on My profile as his reference.
+    expect(html).toContain('Invite a buyer: a link for that buyer only');
+    expect(html).not.toContain('quotation-details?code=');
+    const profile = (await (await portal(a)).get('/associate/profile')).text;
+    expect(profile).toContain('<tr data-associate-code><th>Associate code</th>');
+    expect(profile).toContain(`<code>${a.personal_code}</code>`);
+    expect(profile).toContain('your reference, printed on your agreement');
   });
 
   it('has the checklist, the tabs and a button per document on My profile', async () => {

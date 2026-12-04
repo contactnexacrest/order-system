@@ -1,7 +1,7 @@
-{# D-467 (owner 4 Dec 2026, mockup 1 approved): Home — To do first, money at a glance, code and link with Copy,
+{# D-467 (owner 4 Dec 2026, mockup 1 approved): Home — To do first, money at a glance, invite a client (D-479: a link for each buyer),
    the clients' orders with a progress bar, and notices meant for him (no lines written for NexaCrest staff).
    Expects: me, statuses, totals, totalsText, clients, orders (latest 5 with stage_bar), chip, todo {todo, done}, notices, moreNotices,
-   homeCodeLink, topRate, rcPeriod, addressGrace, access. #}
+   topRate, rcPeriod, addressGrace, access. #}
 <div class="page-wide">
   <div class="portal-hello">
     <div><h1>Welcome, {{ me.name }} <span class="chip {{ chip[0] }}" data-status-chip>{{ chip[1] }}</span></h1>
@@ -12,7 +12,7 @@
     </div>
   </div>
   <p class="alert alert-info small" data-buyer-tip>{{ buyerTip }}</p>{# D-431 #}
-  {% if me.status != 'active' %}<div class="alert alert-warning">{% if me.status == 'invited' %}Your account becomes active once NexaCrest has accepted your documents and your signed agreement (we send it to you once your documents are accepted). Your personal code and links work from then on; your bank details are needed only before your first payment.{% else %}Your account is {{ (statuses[me.status] or me.status) | lower }}. Contact your relationship manager.{% endif %}</div>{% endif %}
+  {% if me.status != 'active' %}<div class="alert alert-warning">{% if me.status == 'invited' %}Your account becomes active once NexaCrest has accepted your documents and your signed agreement (we send it to you once your documents are accepted). You can invite clients from then on; your bank details are needed only before your first payment.{% else %}Your account is {{ (statuses[me.status] or me.status) | lower }}. Contact your relationship manager.{% endif %}</div>{% endif %}
 
   {% if access.commission %}{# D-261 #}
   {# D-264: the order currency (USD) is the figure an associate sees; rupees only on a fixed line, for an associate in India. #}
@@ -40,14 +40,11 @@
     {% if access.registration_links %}
     <div class="portal-box" data-invite-box>
       <h2>Invite a client</h2>
-      {% if me.status != 'active' or not me.personal_code %}
-        <p class="portal-help">You can invite clients once your account is active. Your personal code and quotation link appear here then.</p>
+      {# D-479 (owner 4 Dec 2026): no personal code or quotation link to share — a link for each buyer only. #}
+      {% if me.status != 'active' %}
+        <p class="portal-help">You can invite clients once your account is active.</p>
       {% else %}
-        <p class="portal-help">Give a buyer your personal code or your quotation link. When they fill in their details with it, they become your client.</p>
-        <b class="small">Your personal code</b>
-        <div class="copy-row"><code>{{ me.personal_code }}</code><button type="button" class="btn-sm btn-secondary" data-copy="{{ me.personal_code }}">Copy</button></div>
-        <b class="small">Your quotation link</b>
-        <div class="copy-row"><code>{{ homeCodeLink }}</code><button type="button" class="btn-sm btn-secondary" data-copy="{{ homeCodeLink }}">Copy</button></div>
+        <p class="portal-help" data-invite-help>Create a link for each buyer you introduce: type the company and country, then send the link to that buyer only. It works once, for 30 days. When NexaCrest accepts the buyer, they are your client.</p>
         <div class="btn-row"><a class="btn-sm btn-secondary" href="/associate/clients#invite">Create a link for one buyer</a></div>
       {% endif %}
     </div>
