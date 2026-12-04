@@ -1723,6 +1723,8 @@ Staff permissions for associates: `manage_associates` (Admin, MD, ED),
 `manage_associate_rules` (or a Super Admin) can move or remove a client's
 associate, with a reason.
 
+**Copy link for the associate (D-486, 4 Dec 2026).** `_client_help_actions` shows `Copy link` (`data-copy-link`, his `/invite/<token>`) for every usable client link (`isUsable`), next to Cancel link; Node sets `i.url` in `clients()`.
+
 **Buyer e-mail on a buyer link (D-485, 4 Dec 2026).** `associate_invitations.buyer_email` (VARCHAR 255, NULL; migration 2026-12-04i) — optional `buyer_email[]` on POST /associate/invitations (checked with FILTER_VALIDATE_EMAIL / a simple pattern on Node; ≤ 255); `createLink(..., $buyerEmail)`; app.js `data-row-pair-trigger` (an e-mail alone asks for company and country), CSV third column. Shown on the staff `_buyer_links`; `AssociateIntakeService::reviewInfo` adds a flag when it differs from the submission's e-mail. Never sent anywhere.
 
 **Rupees first in the associate portal (D-484, 4 Dec 2026).** `AssociatePortalRepository::inrFcParts($inr, $fcByCurrency)` (Node `inrFcParts`) returns "₹X" and "(USD Y)"; the Home tiles, the My commission totals line, each fixed list amount and `_commission_cell` (each order: ₹ first once `fixed_inr` + `fixed_rate` exist, else the order currency with "— in ₹ once the buyer has paid in full") show them (bracket `.fc-bracket`); `$print` (printable statement) and the CSV keep `fcText` (order currency) until the owner confirms the document change twice. Totals: ₹ = `amount_inr` (earned / waiting / held), `paid_inr` (paid, after TDS).
