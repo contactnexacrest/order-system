@@ -121,6 +121,9 @@ final class AssociateRegistrationController
         if (!empty($r['brand_id'])) { // D-431: the brand of the link the applicant joined through
             \App\Repositories\AssociateBrandRepository::setAssociateBrand($id, (int) $r['brand_id']);
         }
+        // D-450 (owner 4 Dec 2026, bug fix): he starts on the company's (or his brand's) default commission option, as an
+        // associate added by staff does — not on the database default (the ladder).
+        \App\Repositories\PricingRepository::setAssociateCommission($id, \App\Services\AssociateRateCard::defaultMode(!empty($r['brand_id']) ? (int) $r['brand_id'] : null), null);
         if (!AssociateRegistrationRepository::decide((int) $r['id'], 'accepted', null, $userId, $id)) {
             Flash::set('error', 'This registration was already reviewed.');
             header('Location: /associates/registrations');

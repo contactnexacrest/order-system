@@ -194,6 +194,7 @@ describe('Associates Batch 2 (owner, 4 Nov 2026)', () => {
     await call(associateRegistrationController.accept, { as: admin, params: { id: String(reg.id) } });
     const a = await associateRepository.findByEmail(email);
     expect([a.status, a.based_in, a.currency_code, a.city, Number(a.portal_enabled)]).toEqual(['invited', 'india', 'INR', 'Bengaluru', 1]);
+    expect(String(a.commission_mode)).toBe(await require('../../src/services/associateRateCard').defaultMode()); // D-450: the company default, not the ladder
     expect(a.personal_code).toBeTruthy();
     expect((await associateRegistrationRepository.find(Number(reg.id))).status).toBe('accepted');
 

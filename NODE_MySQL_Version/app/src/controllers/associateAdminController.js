@@ -162,7 +162,7 @@ async function readCommissionLevel(req, existing) {
 }
 
 async function describeCommission(mode, levelId) {
-  if (mode !== 'fixed') return 'Ladder';
+  if (mode !== 'fixed') return mode === 'rate_card' ? 'Option 2 — per-client rate card' : 'Option 1 — the ladder';
   const l = await pricingRepository.findLevel(levelId);
   return `Fixed: ${l ? `${l.name} — ${pricingService.levelLabel(l)}` : '?'}`;
 }

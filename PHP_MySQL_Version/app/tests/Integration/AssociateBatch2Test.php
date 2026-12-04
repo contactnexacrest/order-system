@@ -218,6 +218,7 @@ final class AssociateBatch2Test extends DbTestCase
         $a = AssociateRepository::findByEmail($email);
         self::assertNotNull($a);
         self::assertSame(['invited', 'india', 'INR', 'Bengaluru', 1], [$a['status'], $a['based_in'], $a['currency_code'], $a['city'], (int) $a['portal_enabled']]);
+        self::assertSame(\App\Services\AssociateRateCard::defaultMode(), (string) $a['commission_mode'], 'D-450: the company default commission option, not the ladder');
         self::assertNotEmpty($a['personal_code']);
         self::assertSame('accepted', Database::connection()->query("SELECT status FROM associate_registrations WHERE id = {$reg['id']}")->fetchColumn());
 
