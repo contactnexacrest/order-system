@@ -217,6 +217,10 @@ final class AssociateRulesD410Test extends DbTestCase
         IncentiveRepository::setSetting('associate_payout_run', 'monthly', $this->md);
         IncentiveRepository::setSetting('associate_payout_day', 'last', $this->md);
         IncentiveRepository::setSetting('associate_payout_holiday_rule', 'before', $this->md);
+        // The payment run stays as it is (D-421 added the cut-off day), so only the ladder needs a reason here.
+        $now = IncentiveRepository::settings();
+        $form['associate_payout_cutoff_day'] = (string) (int) ($now['associate_payout_cutoff_day'] ?? 0);
+        $form['associate_commission_due_days'] = (string) (int) ($now['associate_commission_due_days'] ?? 30);
         self::assertStringContainsString('7 to 45', (string) $this->call('POST', '/associates/ladder', $form + ['associate_group_days' => '60'])['flash']);
         self::assertStringContainsString('Give the reason for changing the minimum order value, the days', (string) $this->call('POST', '/associates/ladder', $form + ['associate_group_days' => '20'])['flash']);
         self::assertSame(15, AssociateRules::groupDays());

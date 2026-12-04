@@ -175,6 +175,10 @@ describe('Associate commission rules (D-410)', () => {
       associate_payout_holiday_rule: 'before', associate_counting_threshold_inr: '500000', associate_protection_months: '6', associate_gst_pct: '18.00',
       associate_portal_commission_months: '12', associate_abroad_charges: 'OUR', associate_abroad_min_payout_usd: '100.00' };
     for (const [k, v] of Object.entries({ associate_payout_run: 'monthly', associate_payout_day: 'last', associate_payout_holiday_rule: 'before' })) await incentiveRepository.setSetting(k, v, md);
+    // The payment run stays as it is (D-421 added the cut-off day), so only the ladder needs a reason here.
+    const now = await incentiveRepository.settings();
+    form.associate_payout_cutoff_day = String(parseInt(now.associate_payout_cutoff_day ?? '0', 10) || 0);
+    form.associate_commission_due_days = String(parseInt(now.associate_commission_due_days ?? '30', 10));
     const agent = await staff();
     expect((await post(agent, '/associates/ladder', '/associates/ladder', { ...form, associate_group_days: '60' })).message).toContain('7 to 45');
     expect((await post(agent, '/associates/ladder', '/associates/ladder', { ...form, associate_group_days: '20' })).message).toContain('Give the reason for changing the minimum order value, the days');
