@@ -197,7 +197,8 @@ final class AssociateAgreementFill
             '[Full residential address]' => $need($a['address'] ?? null, "The associate's address — his Profile in the portal, or Edit associate"),
             '[India / Country]' => $need($country, "The associate's country — Edit associate"),
             '[Passport / National ID / Aadhaar — number]' => $need(self::idDocument((int) $a['id']), "The associate's ID proof with its number — KYC documents on this page"),
-            '[PAN]' => $india ? $need($a['pan'] ?? null, "The associate's PAN — KYC documents on this page") : 'Not applicable',
+            // Owner 4 Dec 2026 (confirmed twice): abroad, the line reads "Tax ID: <his tax ID or None given>" (cleanXml relabels it).
+            '[PAN]' => $india ? $need($a['pan'] ?? null, "The associate's PAN — KYC documents on this page") : (trim((string) ($a['tax_id'] ?? '')) !== '' ? trim((string) $a['tax_id']) : 'None given'),
             '[GSTIN / Not registered]' => $gstin !== '' ? $gstin : 'Not registered',
             '[registered / not registered]' => $gstin !== '' ? 'registered' : 'not registered',
             '[Associate e-mail]' => $need($a['email'] ?? null, "The associate's e-mail — Edit associate"),
@@ -234,9 +235,16 @@ final class AssociateAgreementFill
     /**
      * Owner 4 Dec 2026 (confirmed twice): a generated copy carries no template instructions — the "Yellow fields …"
      * sentence, the "Fields marked * …" line and the red "*" marks go; without a brand website the " · [website]" goes.
+     * Owner 4 Dec 2026 (confirmed twice): for an associate based abroad, "PAN (if resident in India)" reads "Tax ID", the
+     * "GSTIN (if registered)" line goes, and Schedule B (a) reads "… not registered for GST in India;".
      */
-    public static function cleanXml(string $xml, bool $hasWebsite): string
+    public static function cleanXml(string $xml, bool $hasWebsite, bool $abroad = false): string
     {
+        if ($abroad) {
+            $xml = str_replace('>PAN (if resident in India):<', '>Tax ID:<', $xml);
+            $xml = (string) preg_replace('#<w:p>(?:(?!</w:p>).)*?GSTIN \(if registered\):(?:(?!</w:p>).)*?</w:p>#s', '', $xml);
+            $xml = str_replace('<w:t xml:space="preserve"> for GST;</w:t>', '<w:t xml:space="preserve"> for GST in India;</w:t>', $xml);
+        }
         $xml = str_replace(' Yellow fields are filled in for each Associate before the Agreement is issued.', '', $xml);
         $xml = (string) preg_replace('#<w:p>(?:(?!</w:p>).)*?Fields marked (?:(?!</w:p>).)*?</w:p>#s', '', $xml);
         $xml = (string) preg_replace('#<w:r><w:rPr>(?:(?!</w:r>).)*?<w:color w:val="C0392B"/></w:rPr><w:t xml:space="preserve"> \*</w:t></w:r>#s', '', $xml);
@@ -327,7 +335,7 @@ final class AssociateAgreementFill
         for ($i = 0; $i < $zip->numFiles; $i++) {
             $name = (string) $zip->getNameIndex($i);
             if ($name === 'word/document.xml' || preg_match('#^word/(footer|header)\d*\.xml$#', $name)) {
-                $xml = self::fillXml(self::cleanXml((string) $zip->getFromName($name), $v['texts']['[stonecrestinternational.com]'] !== ''), $v['texts']);
+                $xml = self::fillXml(self::cleanXml((string) $zip->getFromName($name), $v['texts']['[stonecrestinternational.com]'] !== '', ($a['based_in'] ?? 'india') !== 'india'), $v['texts']);
                 if ($name === 'word/document.xml') {
                     $xml = self::fillSignatureBox($xml, (string) $a['name'], (string) ($a['personal_code'] ?? ''));
                 }
