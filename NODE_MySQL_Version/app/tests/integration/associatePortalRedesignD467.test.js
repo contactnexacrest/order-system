@@ -147,4 +147,13 @@ describe('D-467 associate portal redesign', () => {
     expect(list).toContain('Waiting to be paid: <b>₹1,00,800.00 <small class="fc-bracket">(USD 1,200.00)</small></b>');
     expect((await agent.get('/associate/commission?print=1')).text).not.toContain('fc-bracket');
   });
+
+  test('D-484: each order shows ₹ first once fixed, the order currency until the buyer has paid in full', async () => {
+    const render = (o) => new Promise((ok, no) => app.render('associate_portal/_commission_cell.njk', { o, badgeOf: () => null }, (e, h) => (e ? no(e) : ok(h))));
+    const fixed = await render({ currency_code: 'USD', commission: { amount: 1200, rate_text: '3%', fixed_inr: 100800, fixed_rate: 84, state: 'earned' } });
+    expect(fixed).toContain('<span data-inr-first>₹1,00,800.00 <small class="fc-bracket">(USD 1,200.00)</small></span> <small class="muted">(3%)</small>');
+    const later = await render({ currency_code: 'USD', commission: { amount: 1200, rate_text: '3%', fixed_inr: null, fixed_rate: null, state: 'expected' } });
+    expect(later).toContain('USD 1,200.00 <small class="muted" data-inr-later>— in ₹ once the buyer has paid in full</small>');
+    expect(later).not.toContain('₹1');
+  });
 });

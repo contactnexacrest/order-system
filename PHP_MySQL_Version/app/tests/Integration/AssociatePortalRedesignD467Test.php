@@ -171,4 +171,15 @@ final class AssociatePortalRedesignD467Test extends DbTestCase
         $print = $this->page('/associate/commission?print=1');
         self::assertStringNotContainsString('fc-bracket', $print, 'the printable statement is unchanged until the owner confirms it twice');
     }
+
+    /** D-484: each order shows ₹ first once fixed; before the buyer has paid in full, the order currency (never a rupee estimate). */
+    public function testEachOrderShowsRupeesFirstOnceFixed(): void
+    {
+        $render = static function (array $o): string { ob_start(); require dirname(__DIR__, 2) . '/views/associate_portal/_commission_cell.php'; return (string) ob_get_clean(); };
+        $fixed = $render(['currency_code' => 'USD', 'commission' => ['amount' => 1200, 'rate_text' => '3%', 'fixed_inr' => 100800.0, 'fixed_rate' => 84.0, 'state' => 'earned', 'label' => 'Earned', 'currency' => 'USD', 'fixed_on' => '2027-03-15']]);
+        self::assertStringContainsString('<span data-inr-first>₹1,00,800.00 <small class="fc-bracket">(USD 1,200.00)</small></span> <small class="muted">(3%)</small>', $fixed);
+        $later = $render(['currency_code' => 'USD', 'commission' => ['amount' => 1200, 'rate_text' => '3%', 'fixed_inr' => null, 'fixed_rate' => null, 'state' => 'expected', 'label' => 'Expected']]);
+        self::assertStringContainsString('USD 1,200.00 <small class="muted" data-inr-later>— in ₹ once the buyer has paid in full</small>', $later);
+        self::assertStringNotContainsString('₹1', $later);
+    }
 }
