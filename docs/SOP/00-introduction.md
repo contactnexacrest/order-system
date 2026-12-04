@@ -350,6 +350,17 @@ Compliance Checklist cards are the exception: they run alongside and
 never lock anything. The badge is purely a labelling aid — it
 changes no permission, no gate, and no button's underlying behaviour.
 
+**Top of the order page (D-473, 4 Dec 2026 — layout only; the steps and their order are unchanged).**
+The header shows the order number with its status, the client, the buyer inquiry ref and the
+Incoterm; below it **Assigned:** (name tags; **+ Add** opens the Add assignee form) and
+**Owners:** (one line; "Set owners" opens the Department owners panel). **Duplicate order, Archive
+order, Mark as lost… and Request cancellation…** are under **More ▾** in the bar at the top; each
+still asks for its reason or confirmation. Under the stage line, the **Next step** bar says which
+step is next and opens it with **Open step N**; when a product line is below the lowest price it
+also says so and offers **Price check**. At a Glance now starts with five key facts (FOB value,
+Price check, Payments, Compliance, Documents) — a red one needs attention — and then **All order
+details**.
+
 **"At a Glance" is the order's own persistent summary panel, not just
 its commercial terms.** Open at all times across the top of the page (never
 collapsed, since it's how staff get back their bearings while stepping

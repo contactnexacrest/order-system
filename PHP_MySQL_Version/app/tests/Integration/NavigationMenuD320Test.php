@@ -309,7 +309,7 @@ final class NavigationMenuD320Test extends DbTestCase
         self::assertStringContainsString('href="#document-review-approval">Documents</a>', $bar);
         self::assertStringContainsString('href="/reports/order/' . $orderId . '">Full report</a>', $bar);
         self::assertStringContainsString('action="/orders/' . $orderId . '/duplicate"', $bar);
-        self::assertStringContainsString('Request cancellation</button>', $bar);
+        self::assertStringContainsString('Request cancellation&hellip;</button>', $bar);
         self::assertStringContainsString('href="/orders/' . $orderId . '/audit-log">Audit trail</a>', $bar);
         self::assertStringNotContainsString('Edit Order Details', $page);
         self::assertSame(1, substr_count($page, 'action="/orders/' . $orderId . '/duplicate"'), 'Duplicate order lives in the bar only');
@@ -320,7 +320,7 @@ final class NavigationMenuD320Test extends DbTestCase
         self::assertStringContainsString('data-testid="order-action-bar"', $page);
         self::assertStringNotContainsString('/edit">Edit order</a>', $page);
         self::assertStringNotContainsString('/duplicate"', $page);
-        self::assertStringNotContainsString('Request cancellation</button>', $page);
+        self::assertStringNotContainsString('Request cancellation&hellip;</button>', $page);
     }
 
     /** CSS: the bars stay at the top while scrolling (order page, client and associate pages). */

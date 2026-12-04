@@ -150,6 +150,7 @@ test.describe.serial('Disputes and Amendments — order lifecycle side-flows', (
     // QA Round 5, R5-24: the Export Executive works this order's disputes
     // and amendments below, and every page of an order now needs the same
     // assignment as the order page itself — so assign them, as staff would.
+    await page.locator('details.assignee-add > summary').click(); // D-473: the Add assignee form opens from "+ Add"
     const assigneeForm = page.locator(`form[action="/orders/${orderId}/assignees"]`);
     const exportExecValue = await assigneeForm.locator('option', { hasText: ROLES.exportExecutive.name }).first().getAttribute('value');
     await assigneeForm.locator('select[name="user_id"]').selectOption(exportExecValue);

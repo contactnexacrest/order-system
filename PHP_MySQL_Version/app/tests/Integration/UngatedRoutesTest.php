@@ -103,6 +103,7 @@ final class UngatedRoutesTest extends DbTestCase
         'POST /buyer-action/{}/buyer-po public +csrf',
         'POST /buyer-action/{}/report-payment public +csrf',
         'POST /choose-department staff +csrf',
+        'POST /client/account/forget-devices client +csrf', // D-471
         'POST /client/account/password client +csrf',
         'POST /client/end-impersonation public +csrf',
         'POST /client/forgot-password public +csrf',
@@ -485,7 +486,7 @@ final class UngatedRoutesTest extends DbTestCase
             }
             $checked++;
         }
-        self::assertSame(18, $checked); // D-283: + /client/keep-alive
+        self::assertSame(19, $checked); // D-283: + /client/keep-alive; D-471: + /client/account/forget-devices
         self::assertSame([], $wrong);
     }
 
@@ -577,7 +578,7 @@ final class UngatedRoutesTest extends DbTestCase
             }
             $checked++;
         }
-        self::assertSame(81, $checked); // D-463: + 1; D-458: + 1; D-265: + 5 login-code POSTs; D-282/D-283: + 5; D-293: + 3 associate bank-confirm POSTs; D-294: + 2 vendor-bank-confirm POSTs
+        self::assertSame(82, $checked); // D-471: + 1; D-463: + 1; D-458: + 1; D-265: + 5 login-code POSTs; D-282/D-283: + 5; D-293: + 3 associate bank-confirm POSTs; D-294: + 2 vendor-bank-confirm POSTs
         self::assertSame([], $wrong);
     }
 

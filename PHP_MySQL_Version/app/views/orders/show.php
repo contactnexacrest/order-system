@@ -1290,17 +1290,22 @@ if (PermissionService::can((int) $currentUser['id'], $currentUser['role_id'] !==
     <?php if ($canManageOrders): ?><a class="btn-sm" href="/orders/<?= (int) $order['id'] ?>/edit">Edit order</a><?php endif; ?>
     <a class="btn-sm btn-secondary" href="#document-review-approval">Documents</a>
     <?php if ($canViewReports): ?><a class="btn-sm btn-secondary" href="/reports/order/<?= (int) $order['id'] ?>">Full report</a><?php endif; ?>
-    <?php if ($canManageOrders): ?>
-    <form method="post" action="/orders/<?= (int) $order['id'] ?>/duplicate" onsubmit="return confirm('Create a new order copying this one\'s client, commercial terms, and product lines? Nothing about this order changes.');">
-      <?= Csrf::field() ?>
-      <button type="submit" class="btn-sm btn-secondary" title="Repeat order — copies client, commercial terms, and product lines into a brand-new order">Duplicate order</button>
-    </form>
-    <?php endif; ?>
-    <?php if ($__barRequestCancel || $__barLoginAsClient || $canViewAuditLog): ?>
-    <details class="order-action-more">
+    <?php // D-473 (owner 4 Dec 2026, mockup staff-1): Duplicate, Archive, Mark as lost and Request cancellation live in "More" (each still asks for its reason/confirmation).
+      $__barArchive = $canManageOrders && (int) ($order['is_archived'] ?? 0) !== 1;
+      $__barMarkLost = $order['status'] === 'active' && $canCloseOrders; ?>
+    <?php if ($canManageOrders || $__barRequestCancel || $__barLoginAsClient || $canViewAuditLog): ?>
+    <details class="order-action-more" data-order-more>
       <summary class="btn-sm btn-secondary">More &#9662;</summary>
       <div class="order-action-more-menu">
-        <?php if ($__barRequestCancel): ?><button type="button" onclick="promptRequestCancellation(document.getElementById('request-cancellation-btn'))">Request cancellation</button><?php endif; ?>
+        <?php if ($canManageOrders): ?>
+        <form method="post" action="/orders/<?= (int) $order['id'] ?>/duplicate" onsubmit="return confirm('Create a new order copying this one\'s client, commercial terms, and product lines? Nothing about this order changes.');">
+          <?= Csrf::field() ?>
+          <button type="submit" title="Repeat order — copies client, commercial terms, and product lines into a brand-new order">Duplicate order</button>
+        </form>
+        <?php endif; ?>
+        <?php if ($__barArchive): ?><button type="submit" form="order-archive-form">Archive order</button><?php endif; ?>
+        <?php if ($__barMarkLost): ?><button type="button" class="menu-danger" onclick="openMarkLost()">Mark as lost&hellip;</button><?php endif; ?>
+        <?php if ($__barRequestCancel): ?><button type="button" class="menu-danger" onclick="promptRequestCancellation(document.getElementById('request-cancellation-btn'))">Request cancellation&hellip;</button><?php endif; ?>
         <?php if ($__barLoginAsClient): ?>
         <form method="post" action="/clients/<?= (int) $order['client_id'] ?>/impersonate" target="_blank" data-confirm="Log in as <?= htmlspecialchars((string) $order['company_legal_name']) ?>? This opens their client-portal view in a new tab, alongside your own session here. This is logged.">
           <?= Csrf::field() ?>
@@ -1319,39 +1324,57 @@ if (PermissionService::can((int) $currentUser['id'], $currentUser['role_id'] !==
   <?php else: ?>
   <?php if ($canListOrders): ?><p class="muted small"><a href="/orders">&larr; Back to Orders</a></p><?php endif; ?>
   <?php endif; ?>
-  <h1><?= htmlspecialchars($order['order_reference']) ?>
+  <?php // D-473 (owner 4 Dec 2026, mockup staff-1): one header — status, client, terms, then assignees and department owners as one line of name tags. ?>
+  <div class="order-title-row"><h1><?= htmlspecialchars($order['order_reference']) ?>
     <?php if ($order['status'] !== 'active'): ?><span class="badge badge-<?= htmlspecialchars($order['status']) ?>"><?= htmlspecialchars($order['status']) ?></span><?php endif; ?>
-  </h1>
-  <p class="muted">
-    <?php if ($sees['client']): // D-214: Procurement sees the order number only (QA R7-N02) ?><?= htmlspecialchars($order['company_legal_name']) ?> &nbsp;·&nbsp;<?php endif; ?>
-    Buyer Inquiry Ref: <?= htmlspecialchars($order['buyer_inquiry_ref']) ?> &nbsp;·&nbsp;
+  </h1><?php if ($order['status'] === 'active'): ?><span class="chip chip-info" data-order-status>Active</span><?php endif; ?></div>
+  <p class="muted order-head-line">
+    <?php if ($sees['client']): // D-214: Procurement sees the order number only (QA R7-N02) ?><?php if ($canOpenClient): ?><a href="/clients/<?= (int) $order['client_id'] ?>"><strong><?= htmlspecialchars($order['company_legal_name']) ?></strong></a><?php else: ?><strong><?= htmlspecialchars($order['company_legal_name']) ?></strong><?php endif; ?> &nbsp;·&nbsp;<?php endif; ?>
+    Buyer inquiry ref <?= htmlspecialchars($order['buyer_inquiry_ref']) ?> &nbsp;·&nbsp;
     <?= htmlspecialchars($order['incoterm_code']) ?> <?= htmlspecialchars($order['port_of_loading_city'] ?? $order['port_of_loading_name'] ?? '') ?>
-    <?php if (!empty($seesAllOrders)): ?>&nbsp;·&nbsp; Assigned to:
-      <strong><?= $assignees ? htmlspecialchars(implode(', ', array_column($assignees, 'name'))) : 'Unassigned' ?></strong>
-    <?php endif; ?>
   </p>
-  <?php if (!empty($canAssignOwner)): ?>
-  <?php $__assignedUserIds = array_column($assignees, 'user_id'); ?>
-  <div class="btn-row" style="margin-top:-6px;align-items:center;flex-wrap:wrap;">
+  <?php
+    $__owners = \App\Repositories\DepartmentTaskRepository::ownersForOrder((int) $order['id']);
+    $__assignedUserIds = array_column($assignees, 'user_id');
+  ?>
+  <?php if (!empty($seesAllOrders) || !empty($canAssignOwner) || $__owners !== []): ?>
+  <div class="order-people" data-order-people>
+    <?php if (!empty($seesAllOrders) || !empty($canAssignOwner)): ?>
+    <span class="k">Assigned:</span>
     <?php foreach ($assignees as $__assignee): ?>
+      <?php if (!empty($canAssignOwner)): ?>
       <form method="post" action="/orders/<?= (int) $order['id'] ?>/assignees/<?= (int) $__assignee['user_id'] ?>/remove" style="display:inline" onsubmit="return confirm('Remove <?= htmlspecialchars(addslashes($__assignee['name'])) ?> as an assignee on this order?');">
         <?= Csrf::field() ?>
-        <span class="tag tag-navy"><?= htmlspecialchars($__assignee['name']) ?> <button type="submit" class="btn-sm btn-danger" style="padding:0 4px;margin-left:4px;" title="Remove">&times;</button></span>
+        <span class="name-tag"><?= htmlspecialchars($__assignee['name']) ?> <button type="submit" class="name-tag-x" title="Remove <?= htmlspecialchars($__assignee['name']) ?>" aria-label="Remove <?= htmlspecialchars($__assignee['name']) ?>">&times;</button></span>
       </form>
+      <?php else: ?><span class="name-tag"><?= htmlspecialchars($__assignee['name']) ?></span><?php endif; ?>
     <?php endforeach; ?>
+    <?php if ($assignees === []): ?><span class="muted">Unassigned</span><?php endif; ?>
+    <?php if (!empty($canAssignOwner)): ?>
+    <details class="assignee-add">
+      <summary class="name-tag name-tag-add">+ Add</summary>
+      <form method="post" action="/orders/<?= (int) $order['id'] ?>/assignees" class="btn-row assignee-add-form">
+        <?= Csrf::field() ?>
+        <label class="muted small" style="margin:0;">Add assignee
+          <select name="user_id" style="margin-left:4px;">
+            <?php foreach ($activeUsers as $u): ?>
+              <?php if (in_array((int) $u['id'], $__assignedUserIds, true)): continue; endif; ?>
+              <option value="<?= (int) $u['id'] ?>"><?= htmlspecialchars($u['name']) ?> (<?= htmlspecialchars($u['role_name'] ?? '—') ?>)</option>
+            <?php endforeach; ?>
+          </select>
+        </label>
+        <button type="submit" class="btn-sm">Add</button>
+      </form>
+    </details>
+    <?php endif; ?>
+    <?php endif; ?>
+    <?php if ($__owners !== []): ?>
+    <span class="order-owners-line"><span class="k">Owners:</span>
+      <?php foreach ($__owners as $__i => $__o): ?><?= $__i > 0 ? ' · ' : '' ?><?= htmlspecialchars((string) $__o['name']) ?> <?= $__o['owner_name'] !== null ? '<strong>' . htmlspecialchars((string) $__o['owner_name']) . '</strong>' : '<em class="muted">none yet</em>' ?><?php endforeach; ?>
+      &nbsp;<a href="#department-owners" class="small">Set owners</a>
+    </span>
+    <?php endif; ?>
   </div>
-  <form method="post" action="/orders/<?= (int) $order['id'] ?>/assignees" class="btn-row" style="margin-top:4px;margin-bottom:16px;align-items:center;">
-    <?= Csrf::field() ?>
-    <label class="muted small" style="margin:0;">Add assignee
-      <select name="user_id" style="margin-left:4px;">
-        <?php foreach ($activeUsers as $u): ?>
-          <?php if (in_array((int) $u['id'], $__assignedUserIds, true)): continue; endif; ?>
-          <option value="<?= (int) $u['id'] ?>"><?= htmlspecialchars($u['name']) ?> (<?= htmlspecialchars($u['role_name'] ?? '—') ?>)</option>
-        <?php endforeach; ?>
-      </select>
-    </label>
-    <button type="submit" class="btn-sm">Add</button>
-  </form>
   <?php endif; ?>
   <?php if ($duplicatedFromOrder): ?>
     <p class="notice notice-info">This order was created as a repeat order from <a href="/orders/<?= (int) $duplicatedFromOrder['id'] ?>"><?= htmlspecialchars($duplicatedFromOrder['order_reference']) ?></a>.<?php if ($supplierPo && $supplierPo['status'] === 'draft'): ?> Its Supplier PO terms were carried over below as a draft — review and confirm once Stage 5 is reached.<?php endif; ?></p>
@@ -1376,14 +1399,15 @@ if (PermissionService::can((int) $currentUser['id'], $currentUser['role_id'] !==
     </form>
     <?php endif; ?>
   <?php elseif ($canManageOrders): ?>
-    <form method="post" action="/orders/<?= (int) $order['id'] ?>/archive" style="display:inline" onsubmit="return confirm('Archive <?= htmlspecialchars(addslashes($order['order_reference'])) ?>? It will no longer appear in the main Orders list, but nothing is deleted and it can be restored any time.');">
+    <form method="post" action="/orders/<?= (int) $order['id'] ?>/archive" id="order-archive-form" hidden onsubmit="return confirm('Archive <?= htmlspecialchars(addslashes($order['order_reference'])) ?>? It will no longer appear in the main Orders list, but nothing is deleted and it can be restored any time.');">
       <?= Csrf::field() ?>
-      <button type="submit" class="btn-sm btn-secondary">Archive Order</button>
+      <button type="submit" class="btn-sm btn-secondary">Archive Order</button><?php // D-473: submitted from More ▾ ?>
     </form>
   <?php endif; ?>
   <?php if ($order['status'] === 'active' && $canCloseOrders): ?>
-  <form method="post" action="/orders/<?= (int) $order['id'] ?>/mark-lost" class="mark-lost-form" onsubmit="return confirmMarkLost(this);">
+  <form method="post" action="/orders/<?= (int) $order['id'] ?>/mark-lost" class="mark-lost-form review-banner" id="order-mark-lost" hidden onsubmit="return confirmMarkLost(this);">
     <?= Csrf::field() ?>
+    <strong>Mark this order as lost</strong><?php // D-473: opened from More ▾ ?>
     <input type="hidden" name="reason" class="mark-lost-reason">
     <?php // Owner decision D-378: an optional lost category (Sales Performance → "Top lost category"); the reason stays required. ?>
     <label class="mark-lost-category">Lost reason category (optional)
@@ -1392,8 +1416,17 @@ if (PermissionService::can((int) $currentUser['id'], $currentUser['role_id'] !==
       <?php foreach (\App\Services\SalesTargetService::LOST_CATEGORIES as $__lk => $__ll): ?><option value="<?= htmlspecialchars($__lk) ?>"><?= htmlspecialchars($__ll) ?></option><?php endforeach; ?>
     </select></label>
     <button type="button" class="btn-sm btn-danger" onclick="promptMarkLost(this)">Mark as Lost</button>
+    <button type="button" class="btn-sm btn-secondary" onclick="this.closest('form').hidden = true">Cancel</button>
   </form>
   <script>
+    function openMarkLost() {
+      var f = document.getElementById('order-mark-lost');
+      if (!f) { return; }
+      var more = document.querySelector('[data-order-more]'); if (more) { more.open = false; }
+      f.hidden = false;
+      f.scrollIntoView({ block: 'center' });
+      var sel = f.querySelector('select'); if (sel) { sel.focus(); }
+    }
     function promptMarkLost(btn) {
       var form = btn.closest('form');
       var reason = promptForReason('Why is this order lost? (required — recorded in the audit log)');
@@ -1476,7 +1509,7 @@ if (PermissionService::can((int) $currentUser['id'], $currentUser['role_id'] !==
       <?php endif; ?>
     </div>
   <?php elseif ($canCloseOrders && !in_array($order['status'], ['complete', 'lost'], true)): ?>
-    <form method="post" action="/orders/<?= (int) $order['id'] ?>/cancellation/request" style="display:inline" onsubmit="return confirmRequestCancellation(this);">
+    <form method="post" action="/orders/<?= (int) $order['id'] ?>/cancellation/request" hidden onsubmit="return confirmRequestCancellation(this);"><?php // D-473: started from More ▾ ?>
       <?= Csrf::field() ?>
       <input type="hidden" name="reason" class="request-cancellation-reason">
       <button type="button" class="btn-sm btn-danger" id="request-cancellation-btn" onclick="promptRequestCancellation(this)">Request Cancellation</button>
@@ -1525,6 +1558,14 @@ if (PermissionService::can((int) $currentUser['id'], $currentUser['role_id'] !==
        rest. CSS-only, shown just at the same <=900px width everything
        else on this page already switches to a mobile layout at. -->
   <p class="muted small stepper-scroll-hint">&larr;&rarr; Swipe to see all stages</p>
+  <?php // D-473 (owner 4 Dec 2026, mockup staff-1): what the current step needs, with a link that opens it.
+    $__next = \App\Services\OrderTopView::nextStep($currentUserStep, (string) $order['status'], $orderClosed, !empty($sees['selling']) ? count($linePricing['blocking'] ?? []) : 0); ?>
+  <?php if ($__next !== null): ?>
+  <div class="order-next" data-order-next>
+    <span><b>Next step — Step <?= htmlspecialchars($__next['step']) ?>: <?= htmlspecialchars($__next['title']) ?>.</b><?php if ($__next['waiting'] !== null): ?> Waiting on: <?= htmlspecialchars($__next['waiting']) ?><?php endif; ?></span>
+    <span class="btn-row"><?php if ($__next['waiting'] !== null): ?><a class="btn btn-sm btn-secondary" href="#step-products">Price check</a><?php endif; ?><a class="btn btn-sm" href="#<?= htmlspecialchars($__next['anchor']) ?>">Open step <?= htmlspecialchars($__next['step']) ?></a></span>
+  </div>
+  <?php endif; ?>
 
   <div class="order-layout" id="order-layout">
     <div class="step-sequence" id="order-panels">
@@ -5184,8 +5225,9 @@ $renderPaymentActionLink = function (string $leg, string $anchor) use ($order, $
       $__ownScope = \App\Repositories\DepartmentTaskRepository::scopeFor(\App\Services\ActiveDepartmentService::current((int) $currentUser['id']));
       ?>
       <?php if ($__owners !== []): ?>
-      <div class="sidebar-panel" id="department-owners">
-        <h3>Owners</h3>
+      <?php // D-473: the owners show in the header line; this panel (to set them) starts closed. ?>
+      <details class="sidebar-panel" id="department-owners">
+        <summary><h3 style="display:inline">Department owners</h3> <span class="muted small">— set or change</span></summary>
         <div class="kv-grid">
           <?php foreach ($__owners as $__o): $__mayAssign = $__canAssignOwner && ($__ownScope === null || in_array((string) $__o['code'], $__ownScope, true)); ?>
           <div><span class="k"><?= htmlspecialchars((string) $__o['name']) ?></span><span class="v"><?= $__o['owner_name'] !== null ? htmlspecialchars((string) $__o['owner_name']) : '<span class="muted">no owner yet</span>' ?>
@@ -5205,18 +5247,31 @@ $renderPaymentActionLink = function (string $leg, string $anchor) use ($order, $
           </span></div>
           <?php endforeach; ?>
         </div>
-      </div>
+      </details>
       <?php endif; ?>
       <div class="sidebar-panel sidebar-glance">
         <h3>At a Glance</h3>
+        <?php // D-473 (owner 4 Dec 2026, mockup staff-1): five key facts first (red when something is blocked), then every detail below (open by default — D-031 keeps the full-width strip).
+          $__blocking = !empty($sees['selling']) ? count($linePricing['blocking'] ?? []) : 0;
+          $__docsWaiting = count($docPendingActions ?? []); ?>
+        <div class="glance-facts" data-glance-facts>
+          <?php if ($sees['selling']): ?>
+          <div class="glance-fact"><span class="k">FOB value</span><span class="v"><?= htmlspecialchars((string) $order['currency_code']) ?> <?= number_format((float) $fobTotal, 2) ?></span><span class="s"><?= count($products) ?> product line<?= count($products) === 1 ? '' : 's' ?></span></div>
+          <div class="glance-fact<?= $__blocking > 0 ? ' alert' : '' ?>"><span class="k">Price check</span><span class="v"><?= $__blocking > 0 ? $__blocking . ' line' . ($__blocking === 1 ? '' : 's') . ' below lowest' : ($products === [] ? 'No lines yet' : 'All lines OK') ?></span><span class="s"><?= $__blocking > 0 ? 'needs MD approval or a higher price' : 'at or above the lowest price' ?></span></div>
+          <?php else: ?>
+          <div class="glance-fact"><span class="k">Products</span><span class="v"><?= count($products) ?> line<?= count($products) === 1 ? '' : 's' ?></span><span class="s">on this order</span></div>
+          <?php endif; ?>
+          <div class="glance-fact"><span class="k">Payments</span><span class="v"><?= $paymentLegsResolved ?> of <?= $paymentLegsApplicable ?> cleared</span><span class="s"><?= $paymentLegsApplicable === 0 ? 'nothing recorded yet' : '<a href="#payment-overview">see Payment Overview</a>' ?></span></div>
+          <?php if ($canCloseOrders): ?>
+          <div class="glance-fact"><span class="k">Compliance</span><span class="v"><?= $complianceSummary['total'] === 0 ? 'No tasks set up' : $complianceSummary['approved'] . ' of ' . $complianceSummary['total'] . ' resolved' ?></span><span class="s"><a href="#compliance-checklist">see checklist</a></span></div>
+          <?php endif; ?>
+          <div class="glance-fact<?= $__docsWaiting > 0 ? ' warn' : '' ?>"><span class="k">Documents</span><span class="v"><?= count($visibleDocuments ?? $documents) ?> generated</span><span class="s"><?= $__docsWaiting ?> waiting for action</span></div>
+        </div>
+        <details class="glance-more" open>
+        <summary>All order details</summary>
         <div class="kv-grid">
           <div><span class="k">Current Stage</span><span class="v"><?= $currentStage ? 'Stage ' . (int) $currentStage['stage_number'] . ' — ' . htmlspecialchars($currentStage['stage_name']) : ($orderClosed ? 'Complete — all 9 stages resolved' : '—') ?></span></div>
-          <div><span class="k">Products</span><span class="v"><?= count($products) ?> line<?= count($products) === 1 ? '' : 's' ?></span></div>
-          <div><span class="k">Payment Legs</span><span class="v"><?= $paymentLegsResolved ?> of <?= $paymentLegsApplicable ?> cleared<?= $paymentLegsApplicable === 0 ? ' (nothing recorded yet)' : '' ?> — <a href="#payment-overview">see Payment Overview</a></span></div>
-          <?php if ($canCloseOrders): ?>
-          <div><span class="k">Compliance Checklist</span><span class="v"><?= $complianceSummary['total'] === 0 ? 'No task types configured' : $complianceSummary['approved'] . ' of ' . $complianceSummary['total'] . ' resolved' ?> — <a href="#compliance-checklist">see checklist</a></span></div>
-          <?php endif; ?>
-          <div><span class="k">Documents Generated</span><span class="v"><?= count($visibleDocuments ?? $documents) ?></span></div>
+          <?php // D-473: Products, Payments, Compliance and Documents are the key facts above — not repeated here. ?>
           <?php if (!empty($zohoWaiting['enabled'])): $__zwLink = !empty($canCheckZoho); // D-233 ?>
           <div><span class="k">Zoho Books</span><span class="v"><?php require dirname(__DIR__) . '/partials/zoho_waiting.php'; ?></span></div>
           <?php endif; ?>
@@ -5226,7 +5281,7 @@ $renderPaymentActionLink = function (string $leg, string $anchor) use ($order, $
           <?php if ($sees['client']) { $__clientId = (int) $order['client_id']; require dirname(__DIR__) . '/partials/associate_line.php'; } ?>
           <div><span class="k">Buyer Inquiry Ref</span><span class="v"><?= htmlspecialchars($order['buyer_inquiry_ref']) ?></span></div>
           <div><span class="k">Incoterm &amp; Port of Loading</span><span class="v"><?= htmlspecialchars($order['incoterm_code']) ?> <?= htmlspecialchars($order['port_of_loading_name'] ?? '—') ?></span></div>
-          <div><span class="k">Quotation Date</span><span class="v"><?= htmlspecialchars($order['quotation_date'] ?? '—') ?></span></div>
+          <div><span class="k">Quotation Date</span><span class="v"><?= htmlspecialchars(!empty($order['quotation_date']) ? \App\Helpers\Dates::short((string) $order['quotation_date']) : '—') ?></span></div>
           <?php if ($sees['selling']): ?><div><span class="k">FOB Value</span><span class="v"><?= htmlspecialchars($order['currency_code']) ?> <?= number_format((float) $fobTotal, 2) ?></span></div><?php endif; ?>
           <div><span class="k">Port of Discharge</span><span class="v"><?= htmlspecialchars($order['port_of_discharge_name'] ?? $order['port_of_discharge_text'] ?? 'To Be Confirmed') ?></span></div>
           <div><span class="k">Container Type</span><span class="v"><?= htmlspecialchars($order['container_type'] ?? '—') ?></span></div>
@@ -5245,6 +5300,7 @@ $renderPaymentActionLink = function (string $leg, string $anchor) use ($order, $
           </span></div>
           <div><span class="k">Special Requirements/Instructions</span><span class="v"><?= htmlspecialchars($order['special_requirements'] ?? '—') ?></span></div>
         </div>
+        </details>
       </div>
 
       <?php if ($canViewCafin): ?>
