@@ -63,7 +63,7 @@ describe('D-330: plain language for buyers, associates and suppliers', () => {
 
   it('the associate commission words', async () => {
     expect(associatePayoutService.fixedRupeeLine(104312.5, 83.45, 'USD', '2026-11-12 10:00:00'))
-      .toBe('We will pay you ₹104,312.50 (at ₹83.45 per USD, set on 12 Nov 2026; this will not change)');
+      .toBe('We will pay you ₹104,312.50 (exchange rate ₹83.45 per USD, set on 12 Nov 2026; this will not change)');
     expect((await associatePayoutService.howFixedBox({ based_in: 'india' })).title).toBe('How we set your commission — it does not change later');
   });
 

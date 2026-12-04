@@ -73,24 +73,25 @@ final class AssociatePayoutService
         return '₹' . number_format($rate, 2);
     }
 
-    /** India only, once fixed: "We will pay you ₹104,312.50 (at ₹83.45 per USD, set on 12 Nov 2026; this will not change)". */
+    /** Once fixed (D-470 wording): "We will pay you ₹104,312.50 (exchange rate ₹83.45 per USD, set on 12 Nov 2026; this will not change)". */
     public static function fixedRupeeLine(float $inr, float $rate, string $currency, string $fixedOn): string
     {
-        return 'We will pay you ₹' . self::money($inr) . ' (at ' . self::rateText($rate) . ' per ' . $currency . ', set on ' . Dates::short(substr($fixedOn, 0, 10)) . '; this will not change)';
+        return 'We will pay you ₹' . self::money($inr) . ' (exchange rate ' . self::rateText($rate) . ' per ' . $currency . ', set on ' . Dates::short(substr($fixedOn, 0, 10)) . '; this will not change)';
     }
+
+    /** D-470 (owner 4 Dec 2026): who pays which bank charges on a transfer abroad — always OUR (SHA removed). */
+    public const ABROAD_CHARGES_TEXT = 'All charges until the money reaches your bank are ours; your own bank\'s charges for receiving and converting it are yours.';
 
     /** @return array{title:string, text:string} the "How your commission is fixed" box, worded for India or abroad. */
     public static function howFixedBox(?array $associate): array
     {
         $title = 'How we set your commission — it does not change later';
+        // D-470 (owner 4 Dec 2026): "exchange rate", never just "rate"; one rule for India and abroad (D-469).
+        $fixed = 'Your commission is a percentage of the value of the goods (FOB), in the order\'s currency. When the buyer has paid in full, we fix it in Indian rupees at the exchange rate of the buyer\'s payment — it does not change after that. ';
         if (self::isIndia($associate)) {
-            return ['title' => $title, 'text' => 'Your commission is a percentage of the value of the goods (FOB), in the order\'s currency. On the day the buyer finishes paying, we turn it into rupees at the rate the bank used for the buyer\'s payment. We pay you that rupee amount. If the exchange rate changes later, your amount stays the same. We pay all bank charges.'];
+            return ['title' => $title, 'text' => $fixed . 'We pay you that rupee amount. We pay all bank charges.'];
         }
-        // D-469 (owner 4 Dec 2026, confirmed twice; Agreement 7.4): abroad too, the rupee amount is fixed and sent; his bank converts it.
-        $charges = AssociateCommission::settings()['abroad_charges'] === 'SHA'
-            ? 'We pay our own bank\'s charges.'
-            : 'We pay our own bank\'s charges and those of any bank in between.';
-        return ['title' => $title, 'text' => 'Your commission is a percentage of the value of the goods (FOB), in the order\'s currency. When the buyer has paid in full, we fix it in Indian rupees at the exchange rate of the buyer\'s payment — it does not change after that. We send you that rupee amount; your bank turns it into your currency at its own rate, and its charges are yours. ' . $charges];
+        return ['title' => $title, 'text' => $fixed . 'We send you that rupee amount; your bank turns it into your currency at its own exchange rate. ' . self::ABROAD_CHARGES_TEXT];
     }
 
     private static function currencyName(string $cur): string
@@ -106,20 +107,16 @@ final class AssociatePayoutService
         $client = (string) ($order['company_legal_name'] ?? 'Your client');
         $head = 'Your client ' . $client . ' has paid order ' . $order['order_reference'] . ' in full. ';
         $when = 'It is due on ' . Dates::short($dueOn) . '. We will pay it on ' . Dates::short($runOn) . ' into your checked bank account';
+        // D-470 (owner 4 Dec 2026): "exchange rate" wording; India by bank transfer, abroad by SWIFT (D-469).
+        $amount = 'Your commission is ₹' . self::money((float) $a['amount_inr']) . ' (' . $cur . ' ' . self::money((float) $a['amount_fc'])
+            . ': ' . $level . ' of the invoice value of the goods, at an exchange rate of ' . self::rateText((float) $a['rate_inr']) . ' per ' . $cur . ' — the exchange rate of the buyer\'s payment). '
+            . 'This amount will not change, even if the exchange rate changes. ';
         if (self::isIndia($associate)) {
-            return $head . 'Your commission is ₹' . self::money((float) $a['amount_inr']) . ' (' . $cur . ' ' . self::money((float) $a['amount_fc'])
-                . ': ' . $level . ' of the invoice value of the goods, at ' . self::rateText((float) $a['rate_inr']) . ' per ' . $cur . ', the rate the bank used for the buyer\'s payment). '
-                . 'This amount will not change, even if the exchange rate changes. ' . $when . ', after deducting tax (TDS) as the law requires. '
+            return $head . $amount . $when . ' by bank transfer, after deducting tax (TDS) as the law requires. '
                 . 'Please upload your invoice for this commission under "My commission". We pay all bank charges.';
         }
-        // D-469 (owner 4 Dec 2026, confirmed twice; Agreement 7.4): abroad too, the commission is fixed and paid in rupees; his bank converts it.
-        $charges = AssociateCommission::settings()['abroad_charges'] === 'SHA'
-            ? 'We pay our own bank\'s charges.'
-            : 'We pay our own bank\'s charges and those of any bank in between.';
-        return $head . 'Your commission is ₹' . self::money((float) $a['amount_inr']) . ' (' . $cur . ' ' . self::money((float) $a['amount_fc'])
-            . ': ' . $level . ' of the invoice value of the goods, at ' . self::rateText((float) $a['rate_inr']) . ' per ' . $cur . ', the exchange rate of the buyer\'s payment). '
-            . 'This amount will not change, even if the exchange rate changes. ' . $when . ' by SWIFT, after deducting any tax (TDS) the law requires; your bank turns it into your currency at its own rate. '
-            . 'Please upload your invoice for this commission under "My commission". ' . $charges;
+        return $head . $amount . $when . ' by SWIFT, after deducting any tax (TDS) the law requires; your bank turns it into your currency at its own exchange rate. '
+            . 'Please upload your invoice for this commission under "My commission". ' . self::ABROAD_CHARGES_TEXT;
     }
 
     /** Called after a buyer payment is cleared or its rupees recorded: fixes the commission if the order is now fully paid. Never throws. */
@@ -458,6 +455,57 @@ final class AssociatePayoutService
         $diff = self::payoutDifference($p, null, $bankChargesInr, true);
         Database::connection()->prepare('UPDATE incentive_payouts SET bank_debited_inr = NULL, bank_charges_inr = :c, payout_difference_inr = :x WHERE id = :id')
             ->execute(['c' => $bankChargesInr, 'x' => $diff, 'id' => $payoutId]);
+        self::chargesToOrders($payoutId);
+    }
+
+    public const TRANSFER_CHARGES_PREFIX = 'Associate commission — transfer charges';
+
+    /**
+     * D-470 (owner 4 Dec 2026, confirmed twice): the bank charges of a commission payment are a cost of the order(s) it
+     * pays — one "bank charges" line per order (so the order's profit and its CAFIN include them). One bank transfer can pay
+     * several orders (same associate, date and reference): the transfer's charges are split by each order's commission, the
+     * last order taking the rounding. Category bank_charges is never sent to Zoho as an expense — Zoho Books keeps the one
+     * payout-cost journal, so the money is booked once. Worked out again whenever a line of the transfer is recorded.
+     */
+    public static function chargesToOrders(int $payoutId): void
+    {
+        $pdo = Database::connection();
+        $p = IncentiveRepository::findPayout($payoutId);
+        if ($p === null || $p['payee_kind'] !== 'associate' || $p['status'] !== 'paid' || $p['bank_debited_inr'] !== null) {
+            return;
+        }
+        $stmt = $pdo->prepare("SELECT * FROM incentive_payouts WHERE payee_kind = 'associate' AND associate_id = :a AND status = 'paid' AND paid_on <=> :d
+                                AND paid_reference <=> :r AND clawback_of_payout_id IS NULL AND amount_inr > 0 AND bank_debited_inr IS NULL ORDER BY id");
+        $stmt->execute(['a' => $p['associate_id'], 'd' => $p['paid_on'], 'r' => $p['paid_reference']]);
+        $group = $stmt->fetchAll();
+        if ($group === []) {
+            return;
+        }
+        $associate = AssociateRepository::find((int) $p['associate_id']);
+        $description = self::TRANSFER_CHARGES_PREFIX . ' (' . (self::isIndia($associate) ? 'UTR ' : 'SWIFT ref ') . ($p['paid_reference'] ?? '—') . ') — ' . ($associate['name'] ?? 'associate');
+        $orderIds = array_values(array_unique(array_map(static fn (array $g): int => (int) $g['order_id'], $group)));
+        $pdo->prepare('DELETE FROM order_cost_entries WHERE category = \'bank_charges\' AND incentive_kind IS NULL AND description = ? AND order_id IN (' . implode(',', array_fill(0, count($orderIds), '?')) . ')')
+            ->execute(array_merge([$description], $orderIds));
+        $total = round(array_sum(array_map(static fn (array $g): float => (float) ($g['bank_charges_inr'] ?? 0), $group)), 2);
+        $basis = array_sum(array_map(static fn (array $g): float => (float) $g['amount_inr'], $group));
+        if ($total <= 0 || $basis <= 0) {
+            return;
+        }
+        $by = $p['paid_by'] ?? ($associate['created_by'] ?? null); // who recorded the payment
+        if ($by === null) {
+            return;
+        }
+        $left = $total;
+        foreach ($group as $i => $g) {
+            $share = $i === count($group) - 1 ? round($left, 2) : round($total * (float) $g['amount_inr'] / $basis, 2);
+            $left -= $share;
+            if ($share <= 0) {
+                continue;
+            }
+            $pdo->prepare("INSERT INTO order_cost_entries (order_id, category, description, amount_inr, incurred_at, recorded_by, paid_from, bank_reference)
+                           VALUES (:o, 'bank_charges', :d, :a, :i, :u, 'company_account', :r)")
+                ->execute(['o' => $g['order_id'], 'd' => $description, 'a' => $share, 'i' => $g['paid_on'], 'u' => (int) $by, 'r' => $p['paid_reference']]);
+        }
     }
 
     /**

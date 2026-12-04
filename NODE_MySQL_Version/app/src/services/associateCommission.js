@@ -73,7 +73,7 @@ async function settings() {
     portal_months: portalMonths(s),
     // D-264: who pays the bank charges of a transfer abroad (OUR = NexaCrest pays its own and the intermediary bank's; SHA = the
     // associate's bank may charge on receipt) and the smallest amount sent abroad (smaller amounts carry to the next run).
-    abroad_charges: String(s.associate_abroad_charges ?? 'OUR').toUpperCase() === 'SHA' ? 'SHA' : 'OUR',
+    abroad_charges: 'OUR', // D-470 (owner 4 Dec 2026): SHA removed — NexaCrest always pays all charges until the money reaches his bank
     abroad_min_usd: Math.max(0, Number(s.associate_abroad_min_payout_usd ?? 100) || 0),
   };
 }

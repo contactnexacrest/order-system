@@ -934,6 +934,12 @@ final class OrderFinancialsController
             echo 'Cost entry not found for this order.';
             return;
         }
+        // D-470: the transfer charges of an associate's commission payment follow the payment (Incentive Payouts), not this page.
+        if ($entry['category'] === 'bank_charges' && str_starts_with((string) $entry['description'], \App\Services\AssociatePayoutService::TRANSFER_CHARGES_PREFIX . ' (')) {
+            Flash::set('error', 'These are the bank charges of the associate\'s commission payment. They are recorded with the payment on Incentive Payouts, not here.');
+            header("Location: /orders/{$orderId}#financials");
+            return;
+        }
         if (!empty($entry['incentive_kind'])) {
             Flash::set('error', 'This is the order\'s team incentive or associate commission. It is managed in Step 12d (Team Incentive), not here.');
             header("Location: /orders/{$orderId}#financials-12d");

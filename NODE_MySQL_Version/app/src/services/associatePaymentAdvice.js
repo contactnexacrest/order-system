@@ -18,6 +18,10 @@ const { short } = require('../helpers/dates');
 const auditLogRepository = require('../repositories/auditLogRepository');
 
 const TITLE = 'COMMISSION PAYMENT ADVICE';
+/** D-470 (owner 4 Dec 2026, confirmed twice): section 4 of a new advice — "exchange rate"; abroad, who pays which charges. */
+const HOW_TEXT_INDIA = "Each commission is your % of the value of the goods (FOB) of the order, fixed in Indian rupees when the buyer paid the order in full, at the exchange rate of the buyer's payment. It does not change later. NexaCrest pays all bank charges.";
+const HOW_TEXT_ABROAD = `Each commission is your % of the value of the goods (FOB) of the order, fixed in Indian rupees when the buyer paid the order in full, at the exchange rate of the buyer's payment. It does not change later. ${require('./associatePayoutService').ABROAD_CHARGES_TEXT}`;
+/** The section 4 text of advices made before D-470 (their stored context has no how_text). */
 const HOW_TEXT = "Each commission is your % of the value of the goods (FOB) of the order, fixed when the buyer paid the order in full, at the rate the bank used for the buyer's payment. It does not change later. NexaCrest pays all bank charges.";
 const TDS_TEXT = (t) => `The tax deducted (${t}) is deposited against your PAN. The TDS certificate (Form 16A) for this quarter will be available in your associate portal under Commission.`;
 const FOOT_TEXT = 'This is a computer-generated advice and needs no signature. It shows only your commission — never costs, margins or supplier prices.';
@@ -202,6 +206,7 @@ async function context(payouts, no, revision, reason) {
       iec_pan: String(company.iec_pan || ''), phone: String(company.phone || ''), email: String(company.email || '') },
     currency: cur,
     india,
+    how_text: india || !rupees ? (rupees ? HOW_TEXT_INDIA : HOW_TEXT) : HOW_TEXT_ABROAD, // D-470
     lines,
     deductions,
     total_gross: m(gross),
@@ -283,7 +288,7 @@ async function docx(advice) {
   totals.push({ label: 'TOTAL PAID TO YOUR BANK', value: c.total_paid, highlight: true });
   add(C.totalsTable(totals));
   add(C.sectionTitle('4. HOW THE COMMISSION IS WORKED OUT'));
-  add(C.plain(HOW_TEXT));
+  add(C.plain(c.how_text || HOW_TEXT));
   if (c.total_tds) {
     add(C.sectionTitle('5. TAX (TDS)'));
     add(C.plain(TDS_TEXT(c.total_tds)));

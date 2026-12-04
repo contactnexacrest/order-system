@@ -72,7 +72,7 @@ final class AssociateCommission
             'portal_months' => self::portalMonths($s),
             // D-264: who pays the bank charges of a transfer abroad (OUR = NexaCrest pays its own and the intermediary bank's; SHA = the
             // associate's bank may charge on receipt) and the smallest amount sent abroad (smaller amounts carry to the next run).
-            'abroad_charges' => strtoupper((string) ($s['associate_abroad_charges'] ?? 'OUR')) === 'SHA' ? 'SHA' : 'OUR',
+            'abroad_charges' => 'OUR', // D-470 (owner 4 Dec 2026): SHA removed — NexaCrest always pays all charges until the money reaches his bank
             'abroad_min_usd' => max(0.0, (float) ($s['associate_abroad_min_payout_usd'] ?? 100)),
         ];
     }

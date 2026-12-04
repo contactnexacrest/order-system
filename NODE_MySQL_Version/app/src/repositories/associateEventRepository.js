@@ -8,7 +8,7 @@ async function add(associateId, event, message, clientId = null, orderId = null,
   const r = await db.execute(
     `INSERT INTO associate_events (associate_id, client_id, order_id, invitation_id, event, message, user_id, is_notice)
      VALUES (:a, :c, :o, :i, :e, :m, :u, :n)`,
-    { a: associateId, c: clientId ?? null, o: orderId ?? null, i: invitationId ?? null, e: event, m: [...String(message)].slice(0, 600).join(''), u: userId ?? null, n: notice ? 1 : 0 }
+    { a: associateId, c: clientId ?? null, o: orderId ?? null, i: invitationId ?? null, e: event, m: [...String(message)].slice(0, 1000).join('') /* D-470 */, u: userId ?? null, n: notice ? 1 : 0 }
   );
   return r.insertId;
 }

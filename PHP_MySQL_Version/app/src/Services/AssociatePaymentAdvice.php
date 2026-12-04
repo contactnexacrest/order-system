@@ -233,6 +233,7 @@ final class AssociatePaymentAdvice
                 'gstin' => (string) ($company['gstin'] ?? ''), 'iec_pan' => (string) ($company['iec_pan'] ?? ''), 'phone' => (string) ($company['phone'] ?? ''), 'email' => (string) ($company['email'] ?? '')],
             'currency' => $cur,
             'india' => $india,
+            'how_text' => $india || !$rupees ? ($rupees ? self::HOW_TEXT_INDIA : self::HOW_TEXT) : self::HOW_TEXT_ABROAD, // D-470
             'lines' => $lines,
             'deductions' => $deductions,
             'total_gross' => $m($gross),
@@ -332,7 +333,7 @@ final class AssociatePaymentAdvice
         $totals[] = ['label' => 'TOTAL PAID TO YOUR BANK', 'value' => $c['total_paid'], 'highlight' => true];
         Docx\DocxComponents::addTotalsTable($section, $totals);
         Docx\DocxComponents::addSectionTitle($section, '4. HOW THE COMMISSION IS WORKED OUT');
-        Docx\DocxComponents::addPlainParagraph($section, self::HOW_TEXT);
+        Docx\DocxComponents::addPlainParagraph($section, (string) ($c['how_text'] ?? self::HOW_TEXT));
         if ($c['total_tds'] !== '') {
             Docx\DocxComponents::addSectionTitle($section, '5. TAX (TDS)');
             Docx\DocxComponents::addPlainParagraph($section, sprintf(self::TDS_TEXT, $c['total_tds']));
@@ -346,6 +347,10 @@ final class AssociatePaymentAdvice
         return $bytes;
     }
 
+    /** D-470 (owner 4 Dec 2026, confirmed twice): section 4 of a new advice — "exchange rate"; abroad, who pays which charges. */
+    public const HOW_TEXT_INDIA = 'Each commission is your % of the value of the goods (FOB) of the order, fixed in Indian rupees when the buyer paid the order in full, at the exchange rate of the buyer\'s payment. It does not change later. NexaCrest pays all bank charges.';
+    public const HOW_TEXT_ABROAD = 'Each commission is your % of the value of the goods (FOB) of the order, fixed in Indian rupees when the buyer paid the order in full, at the exchange rate of the buyer\'s payment. It does not change later. ' . AssociatePayoutService::ABROAD_CHARGES_TEXT;
+    /** The section 4 text of advices made before D-470 (their stored context has no how_text). */
     public const HOW_TEXT = 'Each commission is your % of the value of the goods (FOB) of the order, fixed when the buyer paid the order in full, at the rate the bank used for the buyer\'s payment. It does not change later. NexaCrest pays all bank charges.';
     public const TDS_TEXT = 'The tax deducted (%s) is deposited against your PAN. The TDS certificate (Form 16A) for this quarter will be available in your associate portal under Commission.';
     public const FOOT_TEXT = 'This is a computer-generated advice and needs no signature. It shows only your commission — never costs, margins or supplier prices.';
