@@ -1,6 +1,6 @@
 # Owner Decisions Register — NexaCrest export order system
 
-**Last updated 18 Nov 2026**
+**Last updated 4 Dec 2026** — every row states the decision, the owner's words, the reason and what it replaced; a request that contradicts a row is raised with the owner quoting that row (CLAUDE.md, 4 Dec 2026).
 
 Owner: Managing Director, Founder & MD, NexaCrest International. Applies to both stacks (`PHP_MySQL_Version` and `NODE_MySQL_Version`). All dates are 2026.
 
