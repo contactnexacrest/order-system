@@ -7,7 +7,7 @@
   {% else %}
   <p class="muted" data-orders-intro>Every order of the clients you introduced counts while your agreement is active, when the value of the goods (FOB) is ₹{{ minOrderInr | inr0 }} or more — a client's first order always counts, whatever its size. An order becomes eligible once the buyer's advance is in our bank (letter of credit orders: once the letter of credit is accepted). It is earned, and paid, only when the buyer has paid the order in full — never on the quotation, the proforma invoice or the advance alone.</p>
   {% endif %}
-  <p class="small" data-badge-legend><span class="badge badge-waiting">⚪ Waiting for the buyer's advance</span> <span class="badge badge-notyet">🟠 Eligible — waiting for the buyer's full payment</span> <span class="badge badge-tobepaid">🔵 Earned — to be paid on [date]</span> <span class="badge badge-active">🟢 Paid</span></p>
+  <p class="small" data-badge-legend><span class="badge badge-waiting">⚪ Waiting for the buyer's advance</span> <span class="badge badge-notyet">🟠 Eligible — waiting for the buyer's full payment</span> <span class="badge badge-tobepaid">🔵 Earned — to be paid on the date shown</span> <span class="badge badge-active">🟢 Paid</span></p>
   <table class="list">
     {# D-261: the FOB value and the commission only where the access level shows them #}
     <tr><th>Order</th><th>Client</th><th>Products</th>{% if access.fob_value %}<th>Value of the goods (FOB, without freight)</th>{% endif %}<th>Stage</th><th>Buyer paid in full</th>{% if access.commission %}<th>Your commission</th>{% endif %}</tr>

@@ -239,13 +239,13 @@ if ($__agCanManage || \App\Controllers\AgreementController::can('view_agreements
 <div class="card page-wide">
   <h2 style="margin-top:0;">Recent Activity</h2>
   <table class="list">
-    <tr><th>When</th><th>User</th><th>Action</th><th>Entity</th></tr>
+    <tr><th>When</th><th>Who</th><th>What</th><th>On</th></tr>
     <?php foreach ($recentActivity as $a): ?>
     <tr>
-      <td><?= htmlspecialchars($a['created_at']) ?></td>
+      <td><?= htmlspecialchars(\App\Helpers\AuditWords::when((string) $a['created_at'])) ?></td>
       <td><?= htmlspecialchars($a['user_name'] ?? 'System') ?></td>
-      <td><?= htmlspecialchars($a['action_type']) ?></td>
-      <td><?= htmlspecialchars(trim(($a['entity_type'] ?? '') . ' ' . ($a['entity_id'] ?? ''))) ?: '—' ?></td>
+      <td><?= htmlspecialchars(\App\Helpers\AuditWords::action((string) $a['action_type'])) ?></td>
+      <td><?= htmlspecialchars(\App\Helpers\AuditWords::entity($a['entity_type'] ?? null, $a['entity_id'] ?? null)) ?></td>
     </tr>
     <?php endforeach; ?>
   </table>

@@ -258,7 +258,9 @@ final class AssociatePortalRoutesTest extends DbTestCase
         $dl = $this->call('GET', "/associate/documents/{$own}");
         self::assertSame([200, '%PDF-1.4 own pan'], [$dl['code'], $dl['body']]);
         $this->asAssociate($a);
-        self::assertSame([404, 'Document not found.'], array_values(array_intersect_key($this->call('GET', "/associate/documents/{$other}"), ['code' => 1, 'body' => 1])));
+        $blocked = $this->call('GET', "/associate/documents/{$other}");
+        self::assertSame(404, $blocked['code']);
+        self::assertStringContainsString('Document not found.', $blocked['body']); // audit 4 Dec 2026: shown inside the portal layout
 
         $requests = fn (): int => (int) $this->value("SELECT COUNT(*) FROM associate_bank_accounts WHERE associate_id = {$a['id']}");
         $bankBefore = $requests();

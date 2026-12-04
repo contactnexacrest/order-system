@@ -134,10 +134,6 @@ async function notFoundPage(req, res, message) {
   await render(req, res, 'not_found', { message });
 }
 
-function notFound(res, text) {
-  res.status(404).send(text);
-}
-
 // ---------------------------------------------------------------- login
 
 async function showLogin(req, res) {
@@ -781,7 +777,7 @@ async function paymentAdvice(req, res) {
   const a = await me(req);
   const advice = await require('../services/associatePaymentAdvice').find(parseInt(req.params.id, 10));
   if (!advice || Number(advice.associate_id) !== Number(a.id)) {
-    notFound(res, 'Payment advice not found.');
+    await notFoundPage(req, res, 'Payment advice not found.');
     return;
   }
   await require('./associateAdminController').sendAdvice(res, advice, String(req.params.format || 'pdf'));
@@ -814,7 +810,7 @@ async function downloadDocument(req, res) {
   const a = await me(req);
   const doc = await associateDocumentRepository.find(parseInt(req.params.id, 10));
   if (!doc || Number(doc.associate_id) !== Number(a.id) || !associateDocumentRepository.visibleToAssociate(doc)) {
-    notFound(res, 'Document not found.');
+    await notFoundPage(req, res, 'Document not found.');
     return;
   }
   // D-261: TDS paperwork (Form 16A / 15CA / 15CB) only with "TDS certificates".
@@ -829,7 +825,7 @@ async function downloadAgreement(req, res) {
   const a = await me(req);
   const file = a.agreement_file_id ? await fileStoreRepository.find(Number(a.agreement_file_id)) : null;
   if (!file) {
-    notFound(res, 'No signed agreement is on file yet.');
+    await notFoundPage(req, res, 'No signed agreement is on file yet.');
     return;
   }
   await auditLogRepository.log(null, 'ASSOCIATE_AGREEMENT_DOWNLOADED_BY_ASSOCIATE', 'associates', Number(a.id));
@@ -842,7 +838,7 @@ async function downloadAgreementToSign(req, res) {
   const sent = await associateKyc.agreementSent(Number(a.id));
   const file = sent ? await fileStoreRepository.find(Number(sent.file_id)) : null;
   if (!file) {
-    notFound(res, 'No agreement has been sent to you yet.');
+    await notFoundPage(req, res, 'No agreement has been sent to you yet.');
     return;
   }
   await auditLogRepository.log(null, 'ASSOCIATE_AGREEMENT_DOWNLOADED_BY_ASSOCIATE', 'associates', Number(a.id), null, null, `${sent.agreement_no} — to sign`);

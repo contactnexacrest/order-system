@@ -1566,6 +1566,15 @@ code (`/associate/login`, `/associate/login/code`, middleware
 `AssociateAuth`). A buyer login never opens it, and an associate never sees
 a buyer's portal.
 
+**Wording and pages (D-465, 4 Dec 2026).** A link to a document, payment
+advice or agreement that is not there opens the portal's own "Not found"
+page (never a bare text page). The order page says "When we pay: In our
+payment of <run date> (due from <date>)"; the Orders colour key says
+"Earned — to be paid on the date shown"; the profile says "Agreement: Not
+signed yet" until a date is recorded. Labels in key/value tables never break
+mid-word. Help text that says what something is or how to do it stays, next
+to the field or button it explains (D-465 design rule).
+
 **Getting in (D-282, 11 Nov 2026).** Accepting a registration (or "Send
 set-password link" on the associate page) makes a set-password link
 (`/associate/set-password/{token}`, valid 72 hours, works once) and e-mails
@@ -3675,6 +3684,10 @@ Quotation's printed validity. Tests: `ProspectD394Test` /
   actions on the orders they can open (the Orders list's visibility rule —
   division, assignment unless `view_all_orders`, archived only with
   `view_archived_orders`); never another person's login.
+  Each entry is shown in plain words (D-465): When "04 Dec 2026, 10:20",
+  Who, What ("Signed in", "Chose a department", other codes read out as
+  "Associate payment advice revised") and On ("Client #1"). The Audit Log
+  keeps the original codes.
 - **Reports** (route → permission):
 
 | Report | Route | Permission |

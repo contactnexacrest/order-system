@@ -137,7 +137,7 @@ test.describe.serial('D-410: associate rules, client-price choice and payment ad
     // D-453 (3 Dec 2026): the stages, the same words as the agreement.
     await expect(legend.locator('.badge-waiting')).toContainText("Waiting for the buyer's advance");
     await expect(legend.locator('.badge-notyet')).toContainText("Eligible — waiting for the buyer's full payment");
-    await expect(legend.locator('.badge-tobepaid')).toContainText('Earned — to be paid on [date]');
+    await expect(legend.locator('.badge-tobepaid')).toContainText('Earned — to be paid on the date shown');
     await expect(legend.locator('.badge-active')).toContainText('Paid');
     await expect(page.locator('[data-orders-intro]')).toContainText('It is earned, and paid, only when the buyer has paid the order in full');
     await page.goto('/associate/profile');

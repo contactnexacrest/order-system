@@ -231,7 +231,8 @@ describe('Associate portal and other QA Round 8 routes, through the real app', (
     const dl = await agent.get(`/associate/documents/${own}`).buffer(true).parse((res, cb) => { let d = ''; res.on('data', (c) => { d += c; }); res.on('end', () => cb(null, d)); });
     expect([dl.status, dl.body]).toEqual([200, '%PDF-1.4 own pan']);
     const blocked = await agent.get(`/associate/documents/${other}`);
-    expect([blocked.status, blocked.text]).toEqual([404, 'Document not found.']);
+    expect(blocked.status).toBe(404);
+    expect(blocked.text).toContain('Document not found.'); // audit 4 Dec 2026: shown inside the portal layout
 
     const requests = async () => count('SELECT COUNT(*) AS n FROM associate_bank_accounts WHERE associate_id = :a', { a: a.id });
     const bankBefore = await requests();

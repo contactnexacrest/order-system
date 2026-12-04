@@ -167,6 +167,10 @@ njkEnv.addFilter('factor4', (v) => String(Math.round(Number(v) * 10000) / 10000)
 // HNT-009 (owner-confirmed twice, 13 Nov 2026): money rounded exactly as PHP round($x, 2) — Nunjucks' own round(2) rounds some halves down.
 njkEnv.addFilter('round_money', (v) => require('./helpers/money').phpRound(Number(v) || 0, 2));
 njkEnv.addFilter('shortDate', dates.short);
+const auditWords = require('./helpers/auditWords'); // audit 4 Dec 2026: Recent Activity in plain words
+njkEnv.addFilter('auditWhen', auditWords.when);
+njkEnv.addFilter('auditAction', auditWords.action);
+njkEnv.addFilter('auditEntity', auditWords.entity);
 // D-245 P4: the time (HH:MM) of a 'YYYY-MM-DD HH:MM:SS' value, for the incentive history.
 njkEnv.addFilter('timeHm', (v) => String(v || '').slice(11, 16));
 // Nunjucks 3's selectattr/rejectattr only test truthiness — these filter a

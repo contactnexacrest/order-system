@@ -233,13 +233,13 @@
 <div class="card page-wide">
   <h2 style="margin-top:0;">Recent Activity</h2>
   <table class="list">
-    <tr><th>When</th><th>User</th><th>Action</th><th>Entity</th></tr>
+    <tr><th>When</th><th>Who</th><th>What</th><th>On</th></tr>
     {% for a in recentActivity %}
     <tr>
-      <td>{{ a.created_at }}</td>
+      <td>{{ a.created_at | auditWhen }}</td>
       <td>{{ a.user_name or 'System' }}</td>
-      <td>{{ a.action_type }}</td>
-      <td>{{ a.entity_type or '—' }}{% if a.entity_id %} #{{ a.entity_id }}{% endif %}</td>
+      <td>{{ a.action_type | auditAction }}</td>
+      <td>{{ a.entity_type | auditEntity(a.entity_id) }}</td>
     </tr>
     {% endfor %}
   </table>

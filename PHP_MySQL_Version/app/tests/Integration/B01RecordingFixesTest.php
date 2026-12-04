@@ -92,16 +92,17 @@ final class B01RecordingFixesTest extends DbTestCase
         $this->signIn($exec);
         $html = $this->render(new DashboardController(), 'index');
         self::assertStringContainsString('Recent Activity', $html);
-        self::assertStringContainsString("T{$tag}_MY_OWN_ACTION", $html, 'their own action');
-        self::assertStringContainsString("T{$tag}_OTHER_ON_MY_ORDER", $html, 'an action on an order they can open');
-        self::assertStringNotContainsString("T{$tag}_OTHER_LOGIN", $html, "never another person's login");
-        self::assertStringNotContainsString("T{$tag}_OTHER_ON_HIDDEN_ORDER", $html, 'never an order they cannot open');
+        // Audit 4 Dec 2026: the dashboard shows each code in plain words (the Audit Log keeps the code).
+        self::assertStringContainsString(\App\Helpers\AuditWords::action("T{$tag}_MY_OWN_ACTION"), $html, 'their own action');
+        self::assertStringContainsString(\App\Helpers\AuditWords::action("T{$tag}_OTHER_ON_MY_ORDER"), $html, 'an action on an order they can open');
+        self::assertStringNotContainsString(\App\Helpers\AuditWords::action("T{$tag}_OTHER_LOGIN"), $html, "never another person's login");
+        self::assertStringNotContainsString(\App\Helpers\AuditWords::action("T{$tag}_OTHER_ON_HIDDEN_ORDER"), $html, 'never an order they cannot open');
 
         $admin = $this->createTestUser('Admin');
         $this->signIn($admin);
         $html = $this->render(new DashboardController(), 'index');
         foreach (['OTHER_LOGIN', 'OTHER_ON_HIDDEN_ORDER', 'OTHER_ON_MY_ORDER', 'MY_OWN_ACTION'] as $what) {
-            self::assertStringContainsString("T{$tag}_{$what}", $html, "Admin (audit-log permission) keeps the full feed: {$what}");
+            self::assertStringContainsString(\App\Helpers\AuditWords::action("T{$tag}_{$what}"), $html, "Admin (audit-log permission) keeps the full feed: {$what}");
         }
     }
 

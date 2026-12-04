@@ -758,8 +758,7 @@ final class AssociatePortalController
         $a = self::me();
         $advice = \App\Services\AssociatePaymentAdvice::find((int) ($params['id'] ?? 0));
         if ($advice === null || (int) $advice['associate_id'] !== (int) $a['id']) {
-            http_response_code(404);
-            echo 'Payment advice not found.';
+            self::notFound('Payment advice not found.'); // audit 4 Dec 2026: inside the portal layout, not bare text
             return;
         }
         AssociateAdminController::sendAdvice($advice, (string) ($params['format'] ?? 'pdf'));
@@ -795,8 +794,7 @@ final class AssociatePortalController
         $a = self::me();
         $doc = AssociateDocumentRepository::find((int) $params['id']);
         if ($doc === null || (int) $doc['associate_id'] !== (int) $a['id'] || !AssociateDocumentRepository::visibleToAssociate($doc)) {
-            http_response_code(404);
-            echo 'Document not found.';
+            self::notFound('Document not found.'); // audit 4 Dec 2026: inside the portal layout, not bare text
             return;
         }
         // D-261: TDS paperwork (Form 16A / 15CA / 15CB) only with "TDS certificates".
@@ -812,8 +810,7 @@ final class AssociatePortalController
         $a = self::me();
         $file = !empty($a['agreement_file_id']) ? \App\Repositories\FileStoreRepository::find((int) $a['agreement_file_id']) : null;
         if ($file === null) {
-            http_response_code(404);
-            echo 'No signed agreement is on file yet.';
+            self::notFound('No signed agreement is on file yet.'); // audit 4 Dec 2026: inside the portal layout, not bare text
             return;
         }
         AuditLogRepository::log(null, 'ASSOCIATE_AGREEMENT_DOWNLOADED_BY_ASSOCIATE', 'associates', (int) $a['id']);
@@ -827,8 +824,7 @@ final class AssociatePortalController
         $sent = \App\Services\AssociateKyc::agreementSent((int) $a['id']);
         $file = $sent !== null ? \App\Repositories\FileStoreRepository::find((int) $sent['file_id']) : null;
         if ($file === null) {
-            http_response_code(404);
-            echo 'No agreement has been sent to you yet.';
+            self::notFound('No agreement has been sent to you yet.'); // audit 4 Dec 2026: inside the portal layout, not bare text
             return;
         }
         AuditLogRepository::log(null, 'ASSOCIATE_AGREEMENT_DOWNLOADED_BY_ASSOCIATE', 'associates', (int) $a['id'], null, null, (string) $sent['agreement_no'] . ' — to sign');
