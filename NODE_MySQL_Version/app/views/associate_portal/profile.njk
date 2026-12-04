@@ -145,7 +145,8 @@
 
     <div class="tab-panel" id="commission" data-page-tab-panel>
       {% if me.no_commission == 1 %}<p>No commission under your agreement.</p>{% else %}
-      {% include "associate_portal/_my_commission.njk" %}{# D-292: the current % only, and How it works #}{% endif %}
+      {% include "associate_portal/_my_commission.njk" %}{# D-292: the current % only, and How it works #}
+      {% include "associate_portal/_commission_example.njk" %}{# D-482 #}{% endif %}
     </div>
 
     </div>

@@ -247,6 +247,11 @@ details. Two ways, in any mix:
   link was made for, staff see "The associate made this link for …, but the
   buyer registered as …" on Quotation Intake. The associate can cancel an
   unused link.
+- **Example with numbers** (D-482, 4 Dec 2026): on My profile → How commission
+  works and on My commission the associate can open **See an example with
+  numbers** — one made-up order from Proforma Invoice to payment, with his own %
+  (Option 2, when he may see %), his India or abroad wording and the payment date
+  from the commission settings.
 - **Several buyers at once** (D-480, 4 Dec 2026): on **My clients → Invite a
   client** the associate types up to 10 buyers (company and country, "+ Add a
   row"), or chooses **Or upload a list (CSV)** — two columns *company, country*,

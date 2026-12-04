@@ -228,6 +228,7 @@ No video or script was changed. Videos stay on hold until the owner lifts the ho
 | C-series (associate onboarding / agreement), B09 | D-477 (4 Dec 2026): after Generate the page comes back and the copy downloads by itself; the copy signed by both may be a PDF, photo or Word file (label "Copy signed by both (PDF, photo or Word)"). ON HOLD — ask the owner before re-recording. |
 | C-series (associate portal: Home, My clients, inviting buyers) and the staff associate page (Portal & access) | D-479 (4 Dec 2026): no personal code or quotation link to share; "My code" tab gone; a link for each buyer only; staff Personal code block shows the code as his reference (no Set code / Block). ON HOLD — ask the owner before re-recording. |
 | C-series (inviting buyers) | D-480 (4 Dec 2026): Invite a client now has rows (up to 10), "+ Add a row", a CSV option and "Create links" (was one form, "Create buyer registration link"); after several links a table with Copy and Copy all. ON HOLD — ask the owner before re-recording. |
+| C-series (commission explained in the portal) | D-482 (4 Dec 2026): a closed fold "See an example with numbers" under How it works and under the "How we set your commission" box. Nothing else on those pages changed. ON HOLD — ask the owner before re-recording. |
 
 D-352 (12 Nov 2026: the "Fields marked * are mandatory …" note and the red stars removed from generated
 documents) — checked against every script: no recorded video opens a generated QT, PI or CI (they show the
