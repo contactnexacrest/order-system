@@ -13,5 +13,5 @@
   <label>Bank / branch address<?= $__india ? '' : ' *' ?><input type="text" name="bank_branch_address" maxlength="300"<?= $__india ? '' : ' required minlength="5"' ?> placeholder="Branch street, city, postal code, country"></label>
   <?php if (!$__india): ?><label>Intermediary bank (if any)<input type="text" name="intermediary_bank" maxlength="300" placeholder="Bank name, city and SWIFT, if your bank uses one"></label><?php endif; ?>
   <label>Account currency *<input type="text" name="account_currency" required pattern="[A-Za-z]{3}" maxlength="3" value="<?= $__india ? 'INR' : '' ?>" placeholder="3 letters, e.g. USD"></label>
-  <label><?= $__india ? 'Cancelled cheque or bank letter' : 'Bank letter confirming your name and account number, or a cancelled cheque' ?> (PDF or image) *<input type="file" name="proof_file" required accept=".pdf,.jpg,.jpeg,.png"></label>
+  <label><?= $__india ? 'Cancelled cheque or bank letter confirming your name and account number' : 'Bank letter confirming your name and account number, or a cancelled cheque' ?> (PDF or image) *<input type="file" name="proof_file" required accept=".pdf,.jpg,.jpeg,.png"></label>
 </div>
