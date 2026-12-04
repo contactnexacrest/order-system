@@ -78,6 +78,9 @@ async function login(req, res) {
   const result = await clientPortalService.attemptLogin(req, email, password);
 
   switch (result.status) {
+    case 'ok': // D-463: a remembered device — signed in without a code
+      res.redirect(result.force_password_change ? '/client/account' : '/client');
+      return;
     case 'requires_code':
       // D-265: the buyer finishes signing in with the 6-digit code e-mailed to them.
       req.session._client_2fa_dev_code = result.dev_code || '';
@@ -108,7 +111,7 @@ function showLoginCode(req, res) {
 }
 
 async function verifyLoginCode(req, res) {
-  const result = await clientPortalService.completeLogin(req, String(req.body.code || '').trim());
+  const result = await clientPortalService.completeLogin(req, String(req.body.code || '').trim(), res);
   if (result.status === 'ok') {
     delete req.session._client_2fa_dev_code;
     res.redirect(result.force_password_change ? '/client/account' : '/client');

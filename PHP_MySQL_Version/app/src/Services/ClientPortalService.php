@@ -235,6 +235,11 @@ final class ClientPortalService
         }
 
         ClientLoginRepository::resetFailedLogins((int) $login['client_id']);
+        // D-463 (owner 4 Dec 2026): a device where he already entered a code is remembered — no code again there.
+        if (OutsideDeviceService::isRemembered('client', (int) $login['client_id'], (string) $login['password_hash'])) {
+            LoginAttemptRepository::record(null, $email, $ip, true);
+            return self::signIn((int) $login['client_id'], ClientLoginRepository::findByClientId((int) $login['client_id']) ?? $login, 'remembered device');
+        }
         // Owner decision D-265 (7 Nov 2026): a buyer, too, enters a 6-digit code e-mailed
         // to their login address at every sign-in. Staff "Log in as this client" is unaffected.
         if (!TwoFactorService::claimCodeSend('client', (int) $login['client_id'])) {
@@ -261,6 +266,17 @@ final class ClientPortalService
             return ['status' => 'no_pending'];
         }
         TwoFactorService::resetCodeSends('client', $clientId); // HNT-L04
+        // D-463: this device is remembered from now on, and the buyer is told about the new device.
+        if (OutsideDeviceService::remember('client', $clientId, (string) $login['password_hash']) !== '') {
+            $__c = ClientRepository::find($clientId) ?? [];
+            OutsideDeviceService::newDeviceNotice('client', (string) ($__c['email'] ?? ''), (string) ($__c['company_legal_name'] ?? 'there'));
+        }
+        return self::signIn($clientId, $login, null);
+    }
+
+    /** Signs the buyer in (after the code, or on a remembered device — D-463). */
+    private static function signIn(int $clientId, array $login, ?string $how): array
+    {
         session_regenerate_id(true);
         // 90-item backlog #6: session_regenerate_id() only rotates the
         // session ID — unlike Node's req.session.regenerate(), it leaves
@@ -280,7 +296,7 @@ final class ClientPortalService
         $_SESSION['_client_last_activity_ts'] = time(); // D-283: the idle clock starts now
         $_SESSION[self::SESSION_PASSWORD_FP] = self::passwordFingerprint((string) $login['password_hash']);
         ClientLoginRepository::updateLastLogin($clientId);
-        AuditLogRepository::log(null, 'CLIENT_LOGIN_SUCCESS', 'clients', $clientId);
+        AuditLogRepository::log(null, 'CLIENT_LOGIN_SUCCESS', 'clients', $clientId, null, null, null, $how);
 
         return ['status' => 'ok', 'force_password_change' => (bool) $login['force_password_change']];
     }

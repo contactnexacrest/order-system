@@ -194,6 +194,10 @@ async function attemptLogin(req, email, password) {
   }
 
   await clientLoginRepository.resetFailedLogins(login.client_id);
+  // D-463 (owner 4 Dec 2026): a device where he already entered a code is remembered — no code again there.
+  if (await require('./outsideDeviceService').isRemembered(req, 'client', Number(login.client_id), String(login.password_hash || ''))) {
+    return signIn(req, (await clientLoginRepository.findByClientId(Number(login.client_id))) || login, 'remembered device');
+  }
   // Owner decision D-265 (7 Nov 2026): a buyer, too, enters a 6-digit code e-mailed
   // to their login address at every sign-in. Staff "Log in as this client" is unaffected.
   if (!(await twoFactorService.claimCodeSend('client', Number(login.client_id)))) {
@@ -205,7 +209,7 @@ async function attemptLogin(req, email, password) {
 }
 
 /** D-265 step 2: the e-mailed code. Signs the buyer in when it matches. */
-async function completeLogin(req, code) {
+async function completeLogin(req, code, res = null) {
   const clientId = twoFactorService.pendingUserId(req, 'client');
   if (!clientId) return { status: 'no_pending' };
   if (!(await twoFactorService.verify(req, code, 'client'))) {
@@ -215,13 +219,24 @@ async function completeLogin(req, code) {
   const login = await clientLoginRepository.findByClientId(clientId);
   if (!login || !login.is_active) return { status: 'no_pending' };
   await twoFactorService.resetCodeSends('client', clientId); // HNT-L04
+  // D-463: this device is remembered from now on, and the buyer is told about the new device.
+  const outsideDeviceService = require('./outsideDeviceService');
+  if ((await outsideDeviceService.remember(res, 'client', clientId, String(login.password_hash || ''))) !== '') {
+    const c = (await require('../repositories/clientRepository').find(clientId)) || {};
+    await outsideDeviceService.newDeviceNotice('client', String(c.email || ''), String(c.company_legal_name || 'there'));
+  }
+  return signIn(req, login, null);
+}
+
+/** Signs the buyer in (after the code, or on a remembered device — D-463). */
+async function signIn(req, login, how) {
   await regeneratePreserving(req, [STAFF_SESSION_KEY], () => {
     req.session[SESSION_CLIENT_ID] = Number(login.client_id);
     req.session._client_last_activity_ts = Date.now(); // D-283: the idle clock starts now
     req.session[SESSION_PASSWORD_FP] = passwordFingerprint(login.password_hash);
   });
   await clientLoginRepository.updateLastLogin(login.client_id);
-  await auditLogRepository.log(null, 'CLIENT_LOGIN_SUCCESS', 'clients', login.client_id);
+  await auditLogRepository.log(null, 'CLIENT_LOGIN_SUCCESS', 'clients', login.client_id, null, null, null, how);
 
   return { status: 'ok', force_password_change: !!login.force_password_change };
 }

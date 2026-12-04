@@ -146,6 +146,12 @@ async function showLogin(req, res) {
 
 async function login(req, res) {
   const r = await associatePortalService.attemptLogin(req, String((req.body || {}).email || '').trim(), String((req.body || {}).password || ''));
+  if (r.status === 'signed_in') { // D-463: a remembered device — no code
+    const brand = await require('../services/associateBrands').forAssociate(await me(req));
+    if (brand) require('../services/associateBrands').rememberLoginBrand(req, res, brand);
+    res.redirect('/associate');
+    return;
+  }
   if (r.status !== 'code_sent') {
     flash.set(req, 'error', { locked: 'Too many wrong attempts — try again in 15 minutes.', too_many_codes: twoFactorService.TOO_MANY_CODES_MESSAGE /* HNT-L04 */, disabled: 'Your portal access is not active. Please contact your NexaCrest relationship manager.' }[r.status] || 'E-mail or password is not correct.');
     res.redirect('/associate/login');
@@ -166,7 +172,7 @@ async function showCode(req, res) {
 }
 
 async function verifyCode(req, res) {
-  if (!(await associatePortalService.verifyCode(req, String((req.body || {}).code || '')))) {
+  if (!(await associatePortalService.verifyCode(req, String((req.body || {}).code || ''), res))) {
     flash.set(req, 'error', 'That code is not correct or has expired. Log in again to get a new code.');
     res.redirect('/associate/login/code');
     return;

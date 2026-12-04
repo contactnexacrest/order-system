@@ -26,6 +26,7 @@ const RANGES = {
   session_timeout_associate_minutes: [5, 1440, 'minutes'],
   session_absolute_staff_hours: [1, 24, 'hours'],
   login_remember_browser_days: [0, 90, 'days'],
+  login_remember_device_outside_days: [0, 180, 'days'],
   // Owner decision item 10a: the large-quantity levels (at most the 1,000,000 hard block).
   quantity_warning_level_sqm: [1, 1000000, 'SQM'],
   quantity_warning_level_sqft: [1, 1000000, 'SQFT'],

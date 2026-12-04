@@ -132,6 +132,12 @@ async function attemptLogin(req, email, password) {
   if (Number(a.portal_enabled) !== 1 || ['ended', 'inactive'].includes(a.status)) {
     return { status: 'disabled' };
   }
+  // D-463 (owner 4 Dec 2026): a device where he already entered a code is remembered — no code again there.
+  if (await require('./outsideDeviceService').isRemembered(req, 'associate', Number(a.id), String(a.password_hash || ''))) {
+    await loginAttemptRepository.record(null, email, ip, true);
+    await signIn(req, Number(a.id), a, 'remembered device');
+    return { status: 'signed_in' };
+  }
   if (!(await twoFactorService.claimCodeSend('associate', Number(a.id)))) {
     await auditLogRepository.log(null, 'ASSOCIATE_LOGIN_CODE_LIMIT_REACHED', 'associates', Number(a.id)); // HNT-L04
     return { status: 'too_many_codes' };
@@ -152,7 +158,7 @@ async function attemptLogin(req, email, password) {
 }
 
 /** Step 2: the e-mailed code. */
-async function verifyCode(req, code) {
+async function verifyCode(req, code, res = null) {
   const id = req.session[SESSION_PENDING] ?? null;
   if (id === null) return false;
   const t = await db.queryOne(
@@ -171,16 +177,27 @@ async function verifyCode(req, code) {
   const used = await db.execute('UPDATE associate_tokens SET used_at = NOW() WHERE id = :id AND used_at IS NULL', { id: t.id });
   if (used.affectedRows !== 1) return false;
   const loggedIn = await associateRepository.find(Number(id));
+  // D-463: this device is remembered from now on, and he is told about the new device.
+  const outsideDeviceService = require('./outsideDeviceService');
+  if (loggedIn && (await outsideDeviceService.remember(res, 'associate', Number(id), String(loggedIn.password_hash || ''))) !== '') {
+    await outsideDeviceService.newDeviceNotice('associate', String(loggedIn.email || ''), String(loggedIn.name || 'there'));
+  }
+  await signIn(req, Number(id), loggedIn, null);
+  return true;
+}
+
+/** Signs the associate in (after the code, or on a remembered device — D-463). */
+async function signIn(req, id, loggedIn, how) {
   await regenerate(req, () => {
     delete req.session[SESSION_PENDING];
+    delete req.session[SESSION_VIEW_AS];
     req.session[SESSION_ID] = Number(id);
     req.session._associate_last_activity_ts = Date.now(); // D-283: the idle clock starts now
     req.session[SESSION_PASSWORD_FP] = sha256(String((loggedIn && loggedIn.password_hash) || ''));
   });
   await associateRepository.setFields(Number(id), { failed_login_count: 0, locked_until: null, last_login_at: formatForDb(new Date()) });
   await twoFactorService.resetCodeSends('associate', Number(id)); // HNT-L04
-  await auditLogRepository.log(null, 'ASSOCIATE_LOGIN', 'associates', Number(id));
-  return true;
+  await auditLogRepository.log(null, 'ASSOCIATE_LOGIN', 'associates', Number(id), null, null, null, how);
 }
 
 function pendingId(req) {

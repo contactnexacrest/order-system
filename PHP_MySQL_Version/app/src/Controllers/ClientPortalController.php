@@ -61,6 +61,9 @@ final class ClientPortalController
         $result = ClientPortalService::attemptLogin($email, $password);
 
         switch ($result['status']) {
+            case 'ok': // D-463: a remembered device — signed in without a code
+                header('Location: ' . ($result['force_password_change'] ? '/client/account' : '/client'));
+                return;
             case 'requires_code':
                 // D-265: the buyer finishes signing in with the 6-digit code e-mailed to them.
                 $_SESSION['_client_2fa_dev_code'] = $result['dev_code'] ?? '';

@@ -145,6 +145,14 @@ final class AssociatePortalService
         if ((int) $a['portal_enabled'] !== 1 || in_array($a['status'], ['ended', 'inactive'], true)) {
             return ['status' => 'disabled'];
         }
+        // D-463 (owner 4 Dec 2026): a device where he already entered a code is remembered — no code again there.
+        if (OutsideDeviceService::isRemembered('associate', (int) $a['id'], (string) $a['password_hash'])) {
+            LoginAttemptRepository::record(null, $email, $ip, true);
+            self::regenerate();
+            unset($_SESSION[self::SESSION_VIEW_AS]);
+            self::signIn((int) $a['id'], 'remembered device');
+            return ['status' => 'signed_in'];
+        }
         if (!TwoFactorService::claimCodeSend('associate', (int) $a['id'])) {
             AuditLogRepository::log(null, 'ASSOCIATE_LOGIN_CODE_LIMIT_REACHED', 'associates', (int) $a['id']); // HNT-L04
             return ['status' => 'too_many_codes'];
@@ -189,13 +197,24 @@ final class AssociatePortalService
         }
         self::regenerate();
         unset($_SESSION[self::SESSION_PENDING]);
+        // D-463: this device is remembered from now on, and he is told about the new device.
+        $__a = AssociateRepository::find((int) $id) ?? [];
+        if (OutsideDeviceService::remember('associate', (int) $id, (string) ($__a['password_hash'] ?? '')) !== '') {
+            OutsideDeviceService::newDeviceNotice('associate', (string) ($__a['email'] ?? ''), (string) ($__a['name'] ?? 'there'));
+        }
+        self::signIn((int) $id, null);
+        return true;
+    }
+
+    /** Signs the associate in (after the code, or on a remembered device — D-463). */
+    private static function signIn(int $id, ?string $how): void
+    {
         $_SESSION[self::SESSION_ID] = (int) $id;
         $_SESSION['_associate_last_activity_ts'] = time(); // D-283: the idle clock starts now
         $_SESSION[self::SESSION_PASSWORD_FP] = hash('sha256', (string) (AssociateRepository::find((int) $id)['password_hash'] ?? ''));
         AssociateRepository::setFields((int) $id, ['failed_login_count' => 0, 'locked_until' => null, 'last_login_at' => date('Y-m-d H:i:s')]);
         TwoFactorService::resetCodeSends('associate', (int) $id); // HNT-L04
-        AuditLogRepository::log(null, 'ASSOCIATE_LOGIN', 'associates', (int) $id);
-        return true;
+        AuditLogRepository::log(null, 'ASSOCIATE_LOGIN', 'associates', (int) $id, null, null, null, $how);
     }
 
     public static function pendingId(): ?int
