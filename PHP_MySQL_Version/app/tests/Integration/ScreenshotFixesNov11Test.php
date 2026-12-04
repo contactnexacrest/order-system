@@ -113,7 +113,7 @@ final class ScreenshotFixesNov11Test extends DbTestCase
         self::assertSame([], self::activeLabels($pricing));
         $drop = array_values(array_filter($pricing['items'], static fn (array $i): bool => $i['label'] === 'Pricing'))[0];
         // D-382 (18 Nov 2026): Forms of stone joined the drop-down; D-441 (2 Dec 2026): Destination markets too.
-        self::assertSame(['Commission levels and ladder', 'Destination markets', 'Specifications', 'Forms of stone'],
+        self::assertSame(['Commission — Option 1 and 2', 'Destination markets', 'Specifications', 'Forms of stone'],
             array_values(array_map(static fn (array $c): string => $c['label'], $drop['children'])));
         // The drop-down's summary is drawn like the other bar items (the sitewide "▸ button" look skips it), so its gold underline shows.
         self::assertStringContainsString('<details class="section-nav-details">', self::read('app/views/partials/section_nav.php'));

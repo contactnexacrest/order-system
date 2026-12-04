@@ -1607,3 +1607,8 @@ td .fc-bracket{font-size:.85em;}
 /* Product page actions (owner 4 Dec 2026: "can this be buttons instead of links"): Edit pricing, Edit details,
    Duplicate, Deactivate / Reactivate / Delete as one row of small buttons (D-362 style), wrapping as whole buttons. */
 .product-actions{flex-wrap:wrap;margin:0.5rem 0 1rem;}
+
+/* D-494: the Option 2 levels strip on Pricing › Associate commission (company → brand → associate → agreement → client). */
+.option-levels{display:flex;gap:6px;align-items:center;flex-wrap:wrap;margin:.5rem 0 1rem}
+.option-levels span{background:#eef3ff;border:1px solid #c9d6f5;border-radius:8px;padding:6px 10px;font-size:.85rem}
+.option-levels b{color:var(--navy)}

@@ -1,0 +1,43 @@
+{#- D-494 (owner 4 Dec 2026, mockups 2026-12-04-d494-commission-options-page): the "Option 2 — rate cards" tab — every level
+    of Option 2 in one place (company, brands, associates with their current and next agreement). Read here; changed where
+    each level lives. Internal only (D-452). Expects rateCards (associateRateCard.overview()) and canManage. PHP twin: _commission_option2.php. -#}
+{% set o = rateCards %}{% set co = o.company %}
+<p class="muted">Option 2 (D-450): one % on a client's <b>first order</b>, another on that client's <b>repeat orders</b>, for a number of months from the first order. Never above <b>{{ rateCardMaxTxt }}</b> — the commission already in the client's price, so Option 2 is never paid from our margin.</p>
+<div class="option-levels" data-option2-levels><span><b>1 Company</b> default</span>→<span><b>2 Brand</b> own card (empty = company)</span>→<span><b>3 Associate</b> own card (empty = brand)</span>→<span><b>4 Each agreement</b> (renewal) its own rates</span>→<span><b>5 Each client</b> keeps the rates he was registered under</span></div>
+
+<h2>1 · Company default <small class="muted">({{ 'new associates get Option 2 by default' if co.default_mode == 'rate_card' else 'new associates get Option 1 by default' }})</small></h2>
+<table class="list" style="max-width:820px" data-option2-company>
+  <tr><th>First order</th><th>Repeat orders</th><th>Client earns for</th><th>Agreement length</th><th>Minimum order</th><th></th></tr>
+  <tr><td><b>{{ co.first_txt }}</b></td><td><b>{{ co.repeat_txt }}</b></td><td>{{ co.earning }} months</td><td>{{ co.agreement }} months</td>
+    <td>{{ ('₹' ~ (co.min_order_inr | inr0)) if co.min_order_inr > 0 else 'none' }}</td>
+    <td>{% if canManage %}<a class="btn-sm" href="/associates/ladder#rate-card">Change</a>{% endif %}</td></tr>
+</table>
+
+<h2>2 · Brands <small class="muted">(empty = the company's)</small></h2>
+{% if not o.brands.length %}<p class="muted">No brands yet.</p>{% else %}
+<table class="list" style="max-width:820px" data-option2-brands>
+  <tr><th>Brand</th><th>First order</th><th>Repeat orders</th><th>Client earns for</th><th>Agreement length</th><th></th></tr>
+  {% for b in o.brands %}
+  <tr><td>{{ b.name }}</td>
+    {% for k, txt in [['first', b.first_txt], ['repeat', b.repeat_txt], ['earning', b.earning ~ ' months'], ['agreement', b.agreement ~ ' months']] %}<td>{% if b[k ~ '_own'] %}<b>{{ txt }}</b>{% else %}<span class="muted">{{ txt }} (company)</span>{% endif %}</td>{% endfor %}
+    <td><a class="btn-sm btn-secondary" href="/admin/brands/{{ b.id }}">Open</a></td></tr>
+  {% endfor %}
+</table>
+{% endif %}
+
+<h2>3–5 · Associates on Option 2 <small class="muted">(their current and next agreement, and the clients at each rate)</small></h2>
+{% if not o.associates.length %}<p class="muted">No associate is on Option 2 yet.</p>{% else %}
+<table class="list" data-option2-associates>
+  <tr><th>Associate</th><th>Current agreement</th><th>Clients earning at</th><th>Next agreement</th><th></th></tr>
+  {% for a in o.associates %}{% set c = a.current %}{% set n = a.next %}
+  <tr data-associate="{{ a.id }}">
+    <td>{{ a.name }}{% if a.brand %} <small class="muted">· {{ a.brand }}</small>{% endif %}</td>
+    <td>{% if c %}<b>{{ c.rates }}</b><br><small class="muted">{{ c.period }}</small>{% else %}<span class="muted">no agreement in force</span>{% endif %}</td>
+    <td>{% if a.clients_txt %}{{ a.clients_txt }}{% else %}<span class="muted">none yet</span>{% endif %}</td>
+    <td>{% if n %}<b>{{ n.rates }}</b><br><small class="muted">from {{ n.period.split(' – ')[0] }}</small>{% elif c %}<span class="muted">not set — renews at {{ c.rates }}</span>{% else %}—{% endif %}</td>
+    <td class="row-actions">{% if canManage %}<a class="btn-sm" href="/associates/{{ a.id }}#agreements">{{ 'Change next' if n else '+ Next agreement' }}</a>{% endif %}<a class="btn-sm btn-secondary" href="/associates/{{ a.id }}">Open</a></td>
+  </tr>
+  {% endfor %}
+</table>
+{% endif %}
+<p class="help-line">"+ Next agreement" sets the rates for his renewal (e.g. 4% / 3%, later 5% / 4%), with a reason (Audit Log). Clients registered before keep their rates until their earning period ends. Changes: MD, ED and "Manage associate rules". Internal only — an associate sees only his own rates (D-452).</p>

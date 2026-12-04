@@ -302,9 +302,16 @@ final class PricingSetupTest extends DbTestCase
         self::assertStringContainsString('Global pricing settings', $settings);
         self::assertStringContainsString('name="margin_pct"', $settings);
         $levels = $this->render(fn () => (new PricingController())->levels([]));
-        self::assertStringContainsString('Associate Commission Levels', $levels);
+        self::assertStringContainsString('Associate commission — Option 1 and Option 2', $levels);
         self::assertStringContainsString('Level 4', $levels);
         self::assertStringContainsString('id="ladder"', $levels);
+        // D-494 (owner 4 Dec 2026): two tabs; the Option 2 tab shows every level of the rate card.
+        foreach (['data-tab-target="commission-option1"', 'data-tab-target="commission-option2"', 'data-option2-levels', 'data-option2-company', 'href="/associates/ladder#rate-card"'] as $__s) {
+            self::assertStringContainsString($__s, $levels);
+        }
+        $__o = \App\Services\AssociateRateCard::overview();
+        self::assertSame(['first', 'repeat', 'earning', 'agreement', 'min_order_inr', 'default_mode'], array_keys($__o['company']));
+        self::assertStringContainsString('<b>' . \App\Services\AssociateRateCard::pct($__o['company']['first']) . '</b>', $levels);
 
         $this->actAs($this->createTestUser('Executive Director'));
         $settings = $this->render(fn () => (new PricingController())->settings([]));

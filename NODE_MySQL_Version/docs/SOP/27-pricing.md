@@ -41,7 +41,7 @@ product page are shown only to people who may see purchase prices.
    (%), team incentive reserve (% of profit or USD per unit), and after how many days a
    supplier price is "stale", and the default physical values (D-361). Every change is logged (who, when, before → after). New
    quotes use the new values; orders whose first Quotation is approved keep their prices (D-342).
-2. **Commission levels** (Products › Pricing › Commission levels and ladder): add, edit, deactivate or delete (2%, 5%, 7%, 10%, or a fixed USD
+2. **Commission levels** (Products › Pricing › **Commission — Option 1 and 2**, tab **Option 1 — ladder levels**; the tab **Option 2 — rate cards** shows every level of Option 2 in one place — the company card, each brand's card, and each associate on Option 2 with his current and next agreement and the clients at each rate, with links to where each is changed, D-494): add, edit, deactivate or delete (2%, 5%, 7%, 10%, or a fixed USD
    amount per unit). A level used by an associate or the ladder can only be deactivated.
    A fixed USD amount is always in US dollars: on an order in another currency it is
    converted at the pricing exchange rate (e.g. USD 1.00 × 2,000 units = ₹1,67,000 at

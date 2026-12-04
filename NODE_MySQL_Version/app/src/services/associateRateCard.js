@@ -87,6 +87,49 @@ async function productRows(levels, includedPct) {
     keep: Math.max(0, r2(Number(includedPct) - Number(p))), paid: Math.max(0, r2(Number(p) - Number(includedPct))) }));
 }
 
+/**
+ * D-494 (owner 4 Dec 2026): every level of Option 2 in one place for the "Option 2 — rate cards" tab. Internal (D-452).
+ * Port of AssociateRateCard::overview (same rows).
+ */
+async function overview(today = null) {
+  const n = new Date();
+  const t = today ? String(today).slice(0, 10) : `${n.getFullYear()}-${String(n.getMonth() + 1).padStart(2, '0')}-${String(n.getDate()).padStart(2, '0')}`;
+  const co = await company();
+  const keys = { rc_first_pct: 'first', rc_repeat_pct: 'repeat', rc_earning_months: 'earning', rc_agreement_months: 'agreement' };
+  const comp = { first: Number(co.rc_first_pct), repeat: Number(co.rc_repeat_pct), earning: parseInt(co.rc_earning_months, 10),
+    agreement: parseInt(co.rc_agreement_months, 10), min_order_inr: Number(co.rc_min_order_inr), default_mode: String(co.associate_default_mode) };
+  const brandList = [];
+  for (const b of await require('../repositories/associateBrandRepository').allUnscoped()) {
+    const s = await brands().settings(Number(b.id));
+    const row = { id: Number(b.id), name: String(b.name) };
+    for (const [k, short] of Object.entries(keys)) {
+      const own = s[k] !== null && s[k] !== undefined && String(s[k]) !== '';
+      row[short] = own ? (k.endsWith('_pct') ? Number(s[k]) : parseInt(s[k], 10)) : comp[short];
+      row[`${short}_own`] = own;
+    }
+    brandList.push(row);
+  }
+  const ymd = (v) => (v instanceof Date ? `${v.getFullYear()}-${String(v.getMonth() + 1).padStart(2, '0')}-${String(v.getDate()).padStart(2, '0')}` : String(v || '').slice(0, 10));
+  const associates = [];
+  for (const a of await require('../repositories/associateRepository').all()) {
+    if (!isRateCard(a)) continue;
+    const clients = await clientsOf(a); // also brings the agreement periods up to date (as the associate's page does)
+    let current = null; let next = null;
+    for (const p of await periods(Number(a.id))) {
+      const s = ymd(p.starts_on); const e = ymd(p.ends_on);
+      if (s <= t && t <= e) current = p; else if (s > t && next === null) next = p;
+    }
+    const groups = {};
+    for (const c of clients) { const label = `${pct(c.first_pct)} / ${pct(c.repeat_pct)}`; groups[label] = (groups[label] || 0) + 1; }
+    const brand = await brands().forAssociate(a);
+    const short = require('../helpers/dates').short;
+    const card = (p) => (p ? { first: Number(p.first_pct), repeat: Number(p.repeat_pct), starts_on: ymd(p.starts_on), ends_on: ymd(p.ends_on), auto: String(p.source || '') === 'auto',
+      rates: `${pct(p.first_pct)} / ${pct(p.repeat_pct)}`, period: `${short(ymd(p.starts_on))} – ${short(ymd(p.ends_on))}` } : null);
+    associates.push({ id: Number(a.id), name: String(a.name), brand: String((brand && brand.name) || ''), status: String(a.status || ''), current: card(current), next: card(next), clients: groups });
+  }
+  return { company: comp, brands: brandList, associates };
+}
+
 function pct(v) {
   return `${String(Number(v).toFixed(2)).replace(/\.?0+$/, '')}%`;
 }
@@ -430,7 +473,7 @@ async function viewModel(associate) {
 
 module.exports = {
   viewModel,
-  MODE, MODES, DEFAULTS, FIELDS, isRateCard, maxPct, defaultMode, value, minOrderInr, defaultCard, productRows, validateCard, pct, addMonths, addDays, monthsBetween,
+  MODE, MODES, DEFAULTS, FIELDS, isRateCard, maxPct, defaultMode, value, minOrderInr, defaultCard, productRows, overview, validateCard, pct, addMonths, addDays, monthsBetween,
   niceDate, sentence, cardText, periods, firstStart, ensurePeriods, periodOn, currentPeriod, setNextPeriod, clientRates, stampClient, firstOrder, rateForOrder,
   level, levelFor, recordAtPi, changeClient, clientsOf, runDaily,
 };
