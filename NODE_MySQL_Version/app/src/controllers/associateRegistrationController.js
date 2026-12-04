@@ -105,6 +105,9 @@ async function accept(req, res) {
   if (r.brand_id) { // D-431: the brand of the link the applicant joined through
     await require('../repositories/associateBrandRepository').setAssociateBrand(id, Number(r.brand_id));
   }
+  // D-450 (owner 4 Dec 2026, bug fix): he starts on the company's (or his brand's) default commission option, as an
+  // associate added by staff does — not on the database default (the ladder).
+  await require('../repositories/pricingRepository').setAssociateCommission(id, await require('../services/associateRateCard').defaultMode(r.brand_id ? Number(r.brand_id) : null), null);
   if (!await associateRegistrationRepository.decide(Number(r.id), 'accepted', null, userId, id)) {
     flash.set(req, 'error', 'This registration was already reviewed.');
     res.redirect('/associates/registrations');

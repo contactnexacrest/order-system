@@ -291,7 +291,7 @@ final class AssociateAdminController
             if ($existing === null || $before !== $after) {
                 $describe = static function (string $mode, $levelId): string {
                     if ($mode !== 'fixed') {
-                        return 'Ladder';
+                        return $mode === 'rate_card' ? 'Option 2 — per-client rate card' : 'Option 1 — the ladder';
                     }
                     $l = \App\Repositories\PricingRepository::findLevel((int) $levelId);
                     return 'Fixed: ' . ($l === null ? '?' : $l['name'] . ' — ' . \App\Services\PricingService::levelLabel($l));
