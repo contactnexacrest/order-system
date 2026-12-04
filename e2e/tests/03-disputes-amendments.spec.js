@@ -363,8 +363,9 @@ test.describe.serial('Disputes and Amendments — order lifecycle side-flows', (
     });
 
     await test.step('The real audit trail shows both the refused self-approval attempt and the real approval', async () => {
-      await page.goto('/audit-log');
-      await expect(page.locator('body')).toContainText('AMENDMENT_MD_APPROVED');
+      // D-466: 25 entries per page and plain words — filter on the action so the entry is on the first page.
+      await page.goto('/audit-log?action_type=AMENDMENT_MD_APPROVED');
+      await expect(page.locator('body')).toContainText('Amendment MD approved');
     });
   });
 });

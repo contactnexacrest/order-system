@@ -10,7 +10,7 @@ const csv = require('../helpers/csv');
 // Port of App\Controllers\AuditLogController. Spec Section 14/17 — Audit
 // Log viewer. Read-only; no delete anywhere.
 
-const PAGE_SIZE = 100;
+const PAGE_SIZE = 25; // D-466 (owner 4 Dec 2026): 25 per page with "Page X of Y" (was 100)
 
 /** http_build_query(array_merge($filters, ['page' => N])) equivalent, skipping null/empty values like PHP's array_filter would leave out unset keys. */
 function pageQuery(filters, page) {
@@ -29,37 +29,47 @@ async function index(req, res) {
   const actionType = String(req.query.action_type || '').trim() || null;
   const dateFrom = String(req.query.date_from || '').trim() || null;
   const dateTo = String(req.query.date_to || '').trim() || null;
+  const q = String(req.query.q || '').trim().slice(0, 100) || null; // D-466: one search box
+  // Owner decision D-379: Own = the viewer's own actions, Department = the actions of the people of their departments.
+  const userIds = await require('../services/reportAccess').peopleScope('audit_log');
+  const opts = { entityType, entityId, userId, actionType, dateFrom, dateTo, userIds, q };
+  const total = await auditLogRepository.countMatching(opts);
+  const pages = Math.max(1, Math.ceil(total / PAGE_SIZE));
   // QA Round 6, R6-N30: a page that is not a number ("abc") is page 1, not a LIMIT NaN error.
-  const page = Math.max(1, parseInt(req.query.page, 10) || 1);
+  const page = Math.min(pages, Math.max(1, parseInt(req.query.page, 10) || 1));
 
-  const rows = await auditLogRepository.search({
-    entityType,
-    entityId,
-    userId,
-    actionType,
-    dateFrom,
-    dateTo,
-    limit: PAGE_SIZE,
-    offset: PAGE_SIZE * (page - 1),
-    // Owner decision D-379: Own = the viewer's own actions, Department = the actions of the people of their departments.
-    userIds: await require('../services/reportAccess').peopleScope('audit_log'),
-  }).then((r) => auditMoneyMask.maskAll(req.permissions, r));
+  const rows = await auditLogRepository.search({ ...opts, limit: PAGE_SIZE, offset: PAGE_SIZE * (page - 1) })
+    .then((r) => auditMoneyMask.maskAll(req.permissions, r));
 
-  const filters = { entity_type: entityType, entity_id: entityId, user_id: userId, action_type: actionType, date_from: dateFrom, date_to: dateTo };
+  const filters = { q, user_id: userId, action_type: actionType, date_from: dateFrom, date_to: dateTo, entity_type: entityType, entity_id: entityId };
 
   res.renderView(
     'audit_log/index',
     {
       rows,
       page,
+      pages,
+      total,
       pageSize: PAGE_SIZE,
       actionTypes: await auditLogRepository.distinctActionTypes(),
+      people: await people(userIds),
       filters,
+      moreOpen: entityType !== null || entityId !== null,
+      firstPageQuery: page > 1 ? pageQuery(filters, 1) : null,
       prevPageQuery: page > 1 ? pageQuery(filters, page - 1) : null,
-      nextPageQuery: rows.length === PAGE_SIZE ? pageQuery(filters, page + 1) : null,
+      nextPageQuery: page < pages ? pageQuery(filters, page + 1) : null,
+      lastPageQuery: page < pages ? pageQuery(filters, pages) : null,
     },
     'layout/base'
   );
+}
+
+/** D-466: the "Person" picker — staff by name (not a user number). At Own / Department level only the people whose actions the viewer may see. */
+async function people(scope) {
+  if (Array.isArray(scope) && scope.length === 0) return [];
+  const ids = Array.isArray(scope) ? scope.map((v) => parseInt(v, 10)).filter((v) => Number.isInteger(v)) : null;
+  const rows = await require('../config/db').query(`SELECT id, name FROM users${ids ? ` WHERE id IN (${ids.join(',')})` : ''} ORDER BY name`, {});
+  return rows.map((r) => ({ id: Number(r.id), name: String(r.name) }));
 }
 
 /**

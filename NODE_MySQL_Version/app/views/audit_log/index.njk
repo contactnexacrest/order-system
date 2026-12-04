@@ -1,34 +1,48 @@
+{# D-466 (owner 4 Dec 2026): one search box, a person picker by name, 25 per page with "Page X of Y", entries in plain words. #}
 <div class="card page-wide">
   <h1>Audit Log</h1>
-  <p class="muted">Immutable — no user, including Admin, can edit or delete a row here.</p>
+  <p class="muted">A permanent record of every action — nobody, not even Admin, can change or delete an entry. Search by a person's name, an action (e.g. "approved"), an order reference or a client's name.</p>
 
   <form method="get" action="/audit-log">
     <div class="kv-grid">
-      <label>Entity Type<input type="text" name="entity_type" value="{{ filters.entity_type or '' }}" placeholder="e.g. orders, documents, amendments"></label>
-      <label>Entity ID<input type="number" min="1" step="1" name="entity_id" value="{{ filters.entity_id or '' }}" placeholder="e.g. 1024"></label>
-      <label>User ID<input type="number" min="1" step="1" name="user_id" value="{{ filters.user_id or '' }}" placeholder="e.g. 12"></label>
-      <label>Action Type
+      <label>Search<input type="text" name="q" value="{{ filters.q or '' }}" maxlength="100" placeholder="e.g. a name, approved, NC/SC/ORD/26/0312001"></label>
+      <label>Person
+        <select name="user_id">
+          <option value="">Everyone</option>
+          {% for p in people %}
+            <option value="{{ p.id }}" {{ 'selected' if filters.user_id == p.id else '' }}>{{ p.name }}</option>
+          {% endfor %}
+        </select>
+      </label>
+      <label>Action
         <select name="action_type">
-          <option value="">All</option>
+          <option value="">All actions</option>
           {% for at in actionTypes %}
-            <option value="{{ at }}" {{ 'selected' if filters.action_type == at else '' }}>{{ at }}</option>
+            <option value="{{ at }}" {{ 'selected' if filters.action_type == at else '' }}>{{ at | auditAction }}</option>
           {% endfor %}
         </select>
       </label>
       <label>From<input type="date" name="date_from" value="{{ filters.date_from or '' }}"></label>
       <label>To<input type="date" name="date_to" value="{{ filters.date_to or '' }}"></label>
     </div>
-    <button type="submit" class="btn-sm">Filter</button>
+    <details{{ ' open' if moreOpen else '' }}><summary>More filters</summary>
+      <div class="kv-grid">
+        <label>Record type<input type="text" name="entity_type" value="{{ filters.entity_type or '' }}" placeholder="e.g. orders, documents, amendments"></label>
+        <label>Record number<input type="number" min="1" step="1" name="entity_id" value="{{ filters.entity_id or '' }}" placeholder="e.g. 1024"></label>
+      </div>
+    </details>
+    <div class="btn-row"><button type="submit" class="btn-sm">Search</button> <a class="btn-sm btn-secondary" href="/audit-log">Clear</a></div>
   </form>
 
+  <p class="muted small" data-audit-count>{{ total | money0 }} {{ 'entry' if total == 1 else 'entries' }}{% if total > 0 %} · page {{ page }} of {{ pages }}{% endif %}</p>
   <table class="list">
-    <tr><th>When</th><th>User</th><th>Action</th><th>Entity</th><th>Field</th><th>Old</th><th>New</th><th>Reason</th><th>IP</th></tr>
+    <tr><th>When</th><th>Who</th><th>What</th><th>On</th><th>Field</th><th>Old</th><th>New</th><th>Reason</th><th>IP</th></tr>
     {% for r in rows %}
       <tr>
-        <td>{{ r.created_at }}</td>
-        <td>{{ r.user_name or 'system' }}</td>
-        <td>{{ r.action_type }}</td>
-        <td>{{ r.entity_type or '' }}{% if r.entity_id %} #{{ r.entity_id }}{% endif %}</td>
+        <td class="nowrap">{{ r.created_at | auditWhen }}</td>
+        <td>{{ r.user_name or 'System' }}</td>
+        <td title="{{ r.action_type }}">{{ r.action_type | auditAction }}</td>
+        <td>{{ r.entity_type | auditEntity(r.entity_id) }}</td>
         <td>{{ r.field_name or '' }}</td>
         <td>{{ (r.old_value or '') | truncate(40, true, '…') }}</td>
         <td>{{ (r.new_value or '') | truncate(40, true, '…') }}</td>
@@ -37,13 +51,15 @@
       </tr>
     {% endfor %}
     {% if not rows or rows.length == 0 %}
-      <tr><td colspan="9" class="muted">No matching audit log entries.</td></tr>
+      <tr><td colspan="9" class="muted">No matching entries. Try fewer words, or clear the filters.</td></tr>
     {% endif %}
   </table>
 
-  <p>
-    {% if prevPageQuery %}<a href="?{{ prevPageQuery }}">&larr; Newer</a>{% endif %}
-    &nbsp;Page {{ page }}&nbsp;
-    {% if nextPageQuery %}<a href="?{{ nextPageQuery }}">Older &rarr;</a>{% endif %}
+  {% if pages > 1 %}
+  <p class="btn-row" data-audit-pages>
+    {% if prevPageQuery %}<a class="btn-sm btn-secondary" href="?{{ firstPageQuery }}">Newest</a> <a class="btn-sm btn-secondary" href="?{{ prevPageQuery }}">&larr; Newer</a>{% endif %}
+    <span>Page {{ page }} of {{ pages }}</span>
+    {% if nextPageQuery %}<a class="btn-sm btn-secondary" href="?{{ nextPageQuery }}">Older &rarr;</a> <a class="btn-sm btn-secondary" href="?{{ lastPageQuery }}">Oldest</a>{% endif %}
   </p>
+  {% endif %}
 </div>

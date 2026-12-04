@@ -23,6 +23,9 @@ final class AuditWords
         'ASSOCIATE_LOGIN' => 'Associate signed in to the portal',
     ];
 
+    /** Short forms written in capitals ("Amendment MD approved", "PI generated"). */
+    private const ABBREVIATIONS = ['md', 'ed', 'pi', 'qt', 'po', 'kyc', 'lc', 'ci', 'bl', 'cafin', 'gst', 'tds', 'fx', 'ecgc', 'csv', 'pdf', 'docx', 'cha', 'hs', 'ca', 'fy', 'sop', 'otp', 'id', 'fob', 'inr', 'usd', 'utr'];
+
     private const ENTITIES = [
         'users' => 'User',
         'user_department_memberships' => 'Department membership',
@@ -40,8 +43,9 @@ final class AuditWords
         if (isset(self::ACTIONS[$code])) {
             return self::ACTIONS[$code];
         }
-        $words = str_replace('_', ' ', strtolower($code));
-        return ucfirst((string) preg_replace('/\b2fa\b/', 'with code', $words));
+        $words = (string) preg_replace('/\b2fa\b/', 'with code', str_replace('_', ' ', strtolower($code)));
+        $words = (string) preg_replace_callback('/\b(' . implode('|', self::ABBREVIATIONS) . ')\b/', static fn (array $m): string => strtoupper($m[1]), $words);
+        return ucfirst(str_replace('zoho', 'Zoho', $words));
     }
 
     public static function entity(?string $table, $id): string

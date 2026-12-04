@@ -20,7 +20,7 @@ const { createTestClient, createTestOrder } = require('../support/fixtures');
 /**
  * Port of B01RecordingFixesTest.php. Owner decision D-268 (8 Nov 2026): four
  * fixes found while recording the B01 tutorial (Export Executive).
- *  1. Dashboard Recent Activity: without the audit-log permission, only your
+ *  1. Dashboard Recent Activity (changed by D-466, 4 Dec 2026: only your own actions): without the audit-log permission, only your
  *     own actions and actions on orders you can open — never someone else's login.
  *  2. Order Communication: the true reason a staff post was not e-mailed.
  *  3. New Order: the product's specification options never push "Pick from
@@ -63,7 +63,7 @@ describe('D-268 fixes found while recording B01', () => {
 
   // ---- 1. Dashboard Recent Activity ---------------------------------------------------------
 
-  it('shows an Export Executive only their own actions and their orders on the dashboard', async () => {
+  it('shows an Export Executive only their own actions on the dashboard', async () => {
     const tag = crypto.randomBytes(3).toString('hex').toUpperCase();
     const exec = await createUser('Export Executive');
     const other = await createUser('Export Executive');
@@ -79,7 +79,8 @@ describe('D-268 fixes found while recording B01', () => {
     let html = (await (await signIn(exec)).get('/')).text;
     expect(html).toContain('Recent Activity');
     expect(html).toContain(auditWords.action(`T${tag}_MY_OWN_ACTION`)); // their own action
-    expect(html).toContain(auditWords.action(`T${tag}_OTHER_ON_MY_ORDER`)); // an action on an order they can open
+    // D-466 (owner 4 Dec 2026, replaces D-268's "plus actions on the orders they can open"): only their own actions.
+    expect(html).not.toContain(auditWords.action(`T${tag}_OTHER_ON_MY_ORDER`)); // not even another person's action on their own order
     expect(html).not.toContain(auditWords.action(`T${tag}_OTHER_LOGIN`)); // never another person's login
     expect(html).not.toContain(auditWords.action(`T${tag}_OTHER_ON_HIDDEN_ORDER`)); // never an order they cannot open
 

@@ -1,34 +1,54 @@
+<?php
+use App\Helpers\AuditWords;
+
+// D-466 (owner 4 Dec 2026): one search box, a person picker by name, 25 per page with "Page X of Y", entries in plain words.
+$__q = static fn (array $extra): string => http_build_query(array_filter(array_merge($filters, $extra), static fn ($v): bool => $v !== null && $v !== ''));
+$__more = ($filters['entity_type'] ?? null) !== null || ($filters['entity_id'] ?? null) !== null;
+?>
 <div class="card page-wide">
   <h1>Audit Log</h1>
-  <p class="muted">Immutable — no user, including Admin, can edit or delete a row here.</p>
+  <p class="muted">A permanent record of every action — nobody, not even Admin, can change or delete an entry. Search by a person's name, an action (e.g. "approved"), an order reference or a client's name.</p>
 
   <form method="get" action="/audit-log">
     <div class="kv-grid">
-      <label>Entity Type<input type="text" name="entity_type" value="<?= htmlspecialchars($filters['entity_type'] ?? '') ?>" placeholder="e.g. orders, documents, amendments"></label>
-      <label>Entity ID<input type="number" min="1" step="1" name="entity_id" value="<?= htmlspecialchars((string) ($filters['entity_id'] ?? '')) ?>" placeholder="e.g. 1024"></label>
-      <label>User ID<input type="number" min="1" step="1" name="user_id" value="<?= htmlspecialchars((string) ($filters['user_id'] ?? '')) ?>" placeholder="e.g. 12"></label>
-      <label>Action Type
+      <label>Search<input type="text" name="q" value="<?= htmlspecialchars((string) ($filters['q'] ?? '')) ?>" maxlength="100" placeholder="e.g. a name, approved, NC/SC/ORD/26/0312001"></label>
+      <label>Person
+        <select name="user_id">
+          <option value="">Everyone</option>
+          <?php foreach ($people as $__p): ?>
+            <option value="<?= (int) $__p['id'] ?>" <?= (int) ($filters['user_id'] ?? 0) === $__p['id'] ? 'selected' : '' ?>><?= htmlspecialchars($__p['name']) ?></option>
+          <?php endforeach; ?>
+        </select>
+      </label>
+      <label>Action
         <select name="action_type">
-          <option value="">All</option>
+          <option value="">All actions</option>
           <?php foreach ($actionTypes as $at): ?>
-            <option value="<?= htmlspecialchars($at) ?>" <?= $filters['action_type'] === $at ? 'selected' : '' ?>><?= htmlspecialchars($at) ?></option>
+            <option value="<?= htmlspecialchars($at) ?>" <?= $filters['action_type'] === $at ? 'selected' : '' ?>><?= htmlspecialchars(AuditWords::action($at)) ?></option>
           <?php endforeach; ?>
         </select>
       </label>
       <label>From<input type="date" name="date_from" value="<?= htmlspecialchars($filters['date_from'] ?? '') ?>"></label>
       <label>To<input type="date" name="date_to" value="<?= htmlspecialchars($filters['date_to'] ?? '') ?>"></label>
     </div>
-    <button type="submit" class="btn-sm">Filter</button>
+    <details<?= $__more ? ' open' : '' ?>><summary>More filters</summary>
+      <div class="kv-grid">
+        <label>Record type<input type="text" name="entity_type" value="<?= htmlspecialchars($filters['entity_type'] ?? '') ?>" placeholder="e.g. orders, documents, amendments"></label>
+        <label>Record number<input type="number" min="1" step="1" name="entity_id" value="<?= htmlspecialchars((string) ($filters['entity_id'] ?? '')) ?>" placeholder="e.g. 1024"></label>
+      </div>
+    </details>
+    <div class="btn-row"><button type="submit" class="btn-sm">Search</button> <a class="btn-sm btn-secondary" href="/audit-log">Clear</a></div>
   </form>
 
+  <p class="muted small" data-audit-count><?= number_format($total) ?> <?= $total === 1 ? 'entry' : 'entries' ?><?= $total > 0 ? ' · page ' . (int) $page . ' of ' . (int) $pages : '' ?></p>
   <table class="list">
-    <tr><th>When</th><th>User</th><th>Action</th><th>Entity</th><th>Field</th><th>Old</th><th>New</th><th>Reason</th><th>IP</th></tr>
+    <tr><th>When</th><th>Who</th><th>What</th><th>On</th><th>Field</th><th>Old</th><th>New</th><th>Reason</th><th>IP</th></tr>
     <?php foreach ($rows as $r): ?>
       <tr>
-        <td><?= htmlspecialchars($r['created_at']) ?></td>
-        <td><?= htmlspecialchars($r['user_name'] ?? 'system') ?></td>
-        <td><?= htmlspecialchars($r['action_type']) ?></td>
-        <td><?= htmlspecialchars(($r['entity_type'] ?? '') . ($r['entity_id'] ? ' #' . $r['entity_id'] : '')) ?></td>
+        <td class="nowrap"><?= htmlspecialchars(AuditWords::when((string) $r['created_at'])) ?></td>
+        <td><?= htmlspecialchars($r['user_name'] ?? 'System') ?></td>
+        <td title="<?= htmlspecialchars((string) $r['action_type']) ?>"><?= htmlspecialchars(AuditWords::action((string) $r['action_type'])) ?></td>
+        <td><?= htmlspecialchars(AuditWords::entity($r['entity_type'] ?? null, $r['entity_id'] ?? null)) ?></td>
         <td><?= htmlspecialchars($r['field_name'] ?? '') ?></td>
         <td><?= htmlspecialchars(mb_strimwidth((string) ($r['old_value'] ?? ''), 0, 40, '…')) ?></td>
         <td><?= htmlspecialchars(mb_strimwidth((string) ($r['new_value'] ?? ''), 0, 40, '…')) ?></td>
@@ -37,13 +57,15 @@
       </tr>
     <?php endforeach; ?>
     <?php if (empty($rows)): ?>
-      <tr><td colspan="9" class="muted">No matching audit log entries.</td></tr>
+      <tr><td colspan="9" class="muted">No matching entries. Try fewer words, or clear the filters.</td></tr>
     <?php endif; ?>
   </table>
 
-  <p>
-    <?php if ($page > 1): ?><a href="?<?= http_build_query(array_merge($filters, ['page' => $page - 1])) ?>">&larr; Newer</a><?php endif; ?>
-    &nbsp;Page <?= (int) $page ?>&nbsp;
-    <?php if (count($rows) === $pageSize): ?><a href="?<?= http_build_query(array_merge($filters, ['page' => $page + 1])) ?>">Older &rarr;</a><?php endif; ?>
+  <?php if ($pages > 1): ?>
+  <p class="btn-row" data-audit-pages>
+    <?php if ($page > 1): ?><a class="btn-sm btn-secondary" href="?<?= htmlspecialchars($__q(['page' => 1])) ?>">Newest</a> <a class="btn-sm btn-secondary" href="?<?= htmlspecialchars($__q(['page' => $page - 1])) ?>">&larr; Newer</a><?php endif; ?>
+    <span>Page <?= (int) $page ?> of <?= (int) $pages ?></span>
+    <?php if ($page < $pages): ?><a class="btn-sm btn-secondary" href="?<?= htmlspecialchars($__q(['page' => $page + 1])) ?>">Older &rarr;</a> <a class="btn-sm btn-secondary" href="?<?= htmlspecialchars($__q(['page' => $pages])) ?>">Oldest</a><?php endif; ?>
   </p>
+  <?php endif; ?>
 </div>

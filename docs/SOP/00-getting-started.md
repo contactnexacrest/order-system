@@ -162,8 +162,9 @@ above). Top to bottom, it's built to answer "what needs me, right now":
   which of the 9 stages it's sitting in.
 - **Overdue Payments** and **Compliance Expiry Warnings** — anything
   that's slipped past a deadline, so nothing quietly falls through.
-- **Recent Activity** — the last few things that happened across the
-  system, in case you've been away.
+- **Recent Activity** — your own last 10 actions (Admin, MD and ED see
+  everyone's). Press **Show more** for 10 more, or **See all activity** to
+  search the full Audit Log by name, action, order or client.
 
 ## Two ways to look at your work
 

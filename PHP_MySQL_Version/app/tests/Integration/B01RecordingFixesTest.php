@@ -23,7 +23,7 @@ use App\Tests\Support\DbTestCase;
  * Owner decision D-268 (8 Nov 2026): four fixes found while recording the B01
  * tutorial (Export Executive). The Node suite has the same tests
  * (b01RecordingFixes.test.js).
- *  1. Dashboard Recent Activity: without the audit-log permission, only your
+ *  1. Dashboard Recent Activity (changed by D-466, 4 Dec 2026: only your own actions): without the audit-log permission, only your
  *     own actions and actions on orders you can open — never someone else's login.
  *  2. Order Communication: the true reason a staff post was not e-mailed.
  *  3. New Order: the product's specification options never push "Pick from
@@ -75,7 +75,7 @@ final class B01RecordingFixesTest extends DbTestCase
 
     // ---- 1. Dashboard Recent Activity ---------------------------------------------------------
 
-    public function testAnExportExecutiveSeesOnlyTheirOwnActionsAndTheirOrdersOnTheDashboard(): void
+    public function testAnExportExecutiveSeesOnlyTheirOwnActionsOnTheDashboard(): void
     {
         $tag = strtoupper(bin2hex(random_bytes(3)));
         $exec = $this->createTestUser('Export Executive');
@@ -94,7 +94,8 @@ final class B01RecordingFixesTest extends DbTestCase
         self::assertStringContainsString('Recent Activity', $html);
         // Audit 4 Dec 2026: the dashboard shows each code in plain words (the Audit Log keeps the code).
         self::assertStringContainsString(\App\Helpers\AuditWords::action("T{$tag}_MY_OWN_ACTION"), $html, 'their own action');
-        self::assertStringContainsString(\App\Helpers\AuditWords::action("T{$tag}_OTHER_ON_MY_ORDER"), $html, 'an action on an order they can open');
+        // D-466 (owner 4 Dec 2026, replaces D-268's "plus actions on the orders they can open"): only their own actions.
+        self::assertStringNotContainsString(\App\Helpers\AuditWords::action("T{$tag}_OTHER_ON_MY_ORDER"), $html, "not even another person's action on their own order");
         self::assertStringNotContainsString(\App\Helpers\AuditWords::action("T{$tag}_OTHER_LOGIN"), $html, "never another person's login");
         self::assertStringNotContainsString(\App\Helpers\AuditWords::action("T{$tag}_OTHER_ON_HIDDEN_ORDER"), $html, 'never an order they cannot open');
 

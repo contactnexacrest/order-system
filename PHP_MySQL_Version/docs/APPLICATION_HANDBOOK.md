@@ -3678,16 +3678,24 @@ Quotation's printed validity. Tests: `ProspectD394Test` /
   Expiry Warnings (LUT/RCMC), Agreements expiring, Team incentives ready to
   lock, Associates ready for Quoting, Recent Activity. Reports › All reports
   (`/reports`).
-- **Recent Activity (D-268).** Shown with `view_reports` or
-  `view_audit_log`. With `view_audit_log` (Admin, MD, ED): the latest 15
-  audit entries app-wide. Without it: only the person's own actions plus
-  actions on the orders they can open (the Orders list's visibility rule —
-  division, assignment unless `view_all_orders`, archived only with
-  `view_archived_orders`); never another person's login.
-  Each entry is shown in plain words (D-465): When "04 Dec 2026, 10:20",
-  Who, What ("Signed in", "Chose a department", other codes read out as
-  "Associate payment advice revised") and On ("Client #1"). The Audit Log
-  keeps the original codes.
+- **Recent Activity (D-466, 4 Dec 2026; replaces D-268's wider feed).** Shown
+  with `view_reports` or `view_audit_log`. With `view_audit_log` (Admin, MD,
+  ED): the latest actions by everyone. Without it: only the person's own
+  actions — never anyone else's, not even on their own orders. 10 entries at
+  first; **Show more** adds 10 (`/?activity=20`, up to 100); **See all
+  activity (Audit Log)** for those who may open it. Each entry is shown in
+  plain words (D-465): When "04 Dec 2026, 10:20", Who, What ("Signed in",
+  "Chose a department", other codes read out with short forms in capitals —
+  "Amendment MD approved") and On ("Client #1").
+- **Audit Log page (`/audit-log`, D-466).** 25 entries per page with "Page X
+  of Y" (Newest / Newer / Older / Oldest) and the count of matching entries.
+  One **Search** box (a person's name, an action typed as words or as the
+  code, an order reference or a client's name — never the old / new values
+  or the reason, so it cannot find an amount the viewer may not see, D-229),
+  a **Person** picker by name (at Own / Department level only the people the
+  viewer may see, D-379), **Action** (shown in words), From / To, and under
+  **More filters** the record type and number. The code stays in each
+  action's tooltip.
 - **Reports** (route → permission):
 
 | Report | Route | Permission |
