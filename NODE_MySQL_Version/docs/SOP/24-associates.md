@@ -770,7 +770,7 @@ challans →** opens `/associates/tds` (D-235).
    each item with its button: *Complete your profile and documents*, *Sign
    your agreement*, *Add your bank details* (once active, before the first
    payment), *<company> has not confirmed their e-mail yet* — and an
-   **Invite a client** box with **Create a link for one buyer** (D-479: no
+   **Invite a client** box with **Invite clients** (up to 10 buyers at once, D-480; D-479: no
    personal code or quotation link to share). Below: commission totals — **Earned in the last N months**, **Waiting
    to be paid**, **Paid in the last N months**, **On hold** (N is the
    "Commission period shown to associates" setting, default 12) — latest

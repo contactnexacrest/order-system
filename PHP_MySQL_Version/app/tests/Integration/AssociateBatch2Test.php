@@ -265,7 +265,7 @@ final class AssociateBatch2Test extends DbTestCase
         $home = $this->render(fn () => (new AssociatePortalController())->home([]));
         self::assertStringNotContainsString('quotation-details?code=', $home);
         self::assertStringNotContainsString('Your quotation link', $home);
-        self::assertStringContainsString('Create a link for one buyer', $home);
+        self::assertStringContainsString('>Invite clients</a>', $home);
         $clients = $this->render(fn () => (new AssociatePortalController())->clients([]));
         self::assertStringNotContainsString('data-tab-target="code"', $clients, 'no "My code" tab');
         self::assertStringNotContainsString('quotation-details?code=', $clients);

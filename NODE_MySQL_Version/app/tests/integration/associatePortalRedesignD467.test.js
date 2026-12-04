@@ -87,7 +87,7 @@ describe('D-467 associate portal redesign', () => {
     expect(html).toContain('<b>Complete your profile and documents</b>');
     expect(html).toContain('href="/associate/profile#kyc">Open my documents</a>');
     expect(html).toContain('<b>Add your bank details</b>'); // active, no bank details yet
-    expect(html).toContain('href="/associate/clients#invite">Create a link for one buyer</a>'); // D-479: no code or quotation link to copy
+    expect(html).toContain('href="/associate/clients#invite">Invite clients</a>'); // D-479: no code or quotation link to copy
     expect(html).toContain('href="/associate" class="is-current" aria-current="page"');
     expect(html).not.toContain(`Set-password link e-mailed ${tag}`); // a line written for staff
     expect(html).toContain(`Client notice ${tag} #7.`);
