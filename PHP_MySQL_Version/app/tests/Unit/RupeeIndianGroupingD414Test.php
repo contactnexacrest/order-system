@@ -56,5 +56,13 @@ final class RupeeIndianGroupingD414Test extends TestCase
         $w = \App\Repositories\OrderVendorBillRepository::toPayNow(['doc_kind' => 'invoice', 'amount_due' => 250000.0, 'requested_amount_inr' => null, 'carried_paid' => 0, 'paid' => 0, 'remaining' => 250000.0]);
         self::assertStringContainsString('bill total ₹2,50,000.00', $w['working']);
     }
-}
 
+    public function testProductAndSupplierPricesUseIndianGroupingD489(): void
+    {
+        // Owner, 4 Dec 2026: "supplier cost / base price is not in INR format" (the product list showed ₹190,000).
+        self::assertSame('1,90,000', \App\Services\ThicknessPrices::amount(190000.0));
+        self::assertSame('12,34,567.50', \App\Services\ThicknessPrices::amount(1234567.5));
+        self::assertSame('950', \App\Services\ThicknessPrices::amount(950.0));
+        self::assertSame('₹3,00,000.00 per tonne = ₹8,70,000.00 per CBM at 2.9 t/CBM', \App\Services\SupplierOffers::tonneText(300000.0, 2.9));
+    }
+}

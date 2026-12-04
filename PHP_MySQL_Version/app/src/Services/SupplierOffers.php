@@ -718,7 +718,7 @@ final class SupplierOffers
     /** D-382: "₹30,000.00 per tonne = ₹87,000.00 per CBM at 2.9 t/CBM". */
     public static function tonneText(float $perTonne, float $tPerCbm): string
     {
-        return '₹' . number_format($perTonne, 2) . ' per tonne = ₹' . number_format(PricingEngine::round2($perTonne * $tPerCbm), 2)
+        return '₹' . \App\Helpers\MoneyFormat::indian($perTonne, 2) . ' per tonne = ₹' . \App\Helpers\MoneyFormat::indian(PricingEngine::round2($perTonne * $tPerCbm), 2)
             . ' per CBM at ' . ThicknessPrices::fmt($tPerCbm) . ' t/CBM';
     }
 
@@ -735,7 +735,7 @@ final class SupplierOffers
         }
         // The weight it was converted at (the stored per-CBM price ÷ the typed per-tonne price).
         $t = round($fob / $perTonne, 3);
-        return '₹' . number_format($perTonne, 2) . ' per tonne = ₹' . number_format($fob, 2) . ' per CBM at ' . ThicknessPrices::fmt($t) . ' t/CBM';
+        return '₹' . \App\Helpers\MoneyFormat::indian($perTonne, 2) . ' per tonne = ₹' . \App\Helpers\MoneyFormat::indian($fob, 2) . ' per CBM at ' . ThicknessPrices::fmt($t) . ' t/CBM';
     }
 
     /** D-382: stores what was typed (per tonne) or clears it (typed per CBM). */

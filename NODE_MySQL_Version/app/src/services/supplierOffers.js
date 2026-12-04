@@ -597,7 +597,7 @@ async function fromTonne(inp, product, grid, basis = 'unit', tPerCbm = null) {
   return out;
 }
 
-const n2 = (v) => Number(v).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+const n2 = (v) => require('../helpers/moneyFormat').indian(Number(v), 2); // D-414 / D-489: rupees in Indian grouping
 
 /** D-382: "₹30,000.00 per tonne = ₹87,000.00 per CBM at 2.9 t/CBM". */
 function tonneTextOf(perTonne, tPerCbm) {

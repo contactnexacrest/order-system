@@ -116,8 +116,8 @@ describe('D-335 supplier prices: typed wins, a base, the rules only a calculator
     expect(c.values[20]).toBeUndefined();
     c = thicknessPrices.calcFrom(rules(), 0, 180000);
     expect([c.values[20].price, c.values[15].price]).toEqual([4500, 3600]);
-    expect(c.values[20].how).toBe('= 20 mm price ₹4,500 (= 180,000 per CBM ÷ 40)');
-    expect(c.values[15].how).toBe('= 20 mm price ₹4,500 (= 180,000 per CBM ÷ 40) − 20 %');
+    expect(c.values[20].how).toBe('= 20 mm price ₹4,500 (= 1,80,000 per CBM ÷ 40)');
+    expect(c.values[15].how).toBe('= 20 mm price ₹4,500 (= 1,80,000 per CBM ÷ 40) − 20 %');
     expect(thicknessPrices.calcFrom(rules(), 25, 100).error).toBe('Choose a thickness from the list.');
   });
 
