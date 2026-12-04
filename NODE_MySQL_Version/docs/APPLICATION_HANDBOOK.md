@@ -3266,6 +3266,14 @@ Quotation's printed validity. Tests: `ProspectD394Test` /
     `ASSOCIATE_VIDEO_KYC_RECORDED`), so the item is done. Staff see what to
     check (`VIDEO_STAFF_CHECKS`). The live call stays. Checklist label: "Video
     KYC (ID proof and address proof clearly visible)".
+  - **Removing a Pending upload (D-458, 4 Dec 2026):** the associate may remove
+    a document he uploaded while it is still `received` (not an invoice):
+    `POST /associate/documents/{id}/remove`
+    (`AssociateDocumentRepository::removableByAssociate` / `removeByAssociate`)
+    sets `associate_documents.status = 'removed'` and `removed_at` (migration
+    2026-12-04b); `forAssociate` no longer lists it, `review` refuses it, the
+    portal download returns 404; the row and file are kept; audit
+    `ASSOCIATE_DOCUMENT_REMOVED`.
   - **Why we ask for bank details (D-418):** a note above the portal bank form.
   - Self-registration link (7 days), code change (up to 3, old codes keep
     working) (D-253, D-254).

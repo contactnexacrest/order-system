@@ -266,7 +266,7 @@ async function addressGraceNote(a, today = null) {
 /** Staff accept or reject one document. Returns an error or null. */
 async function review(a, docId, decision, reason, userId) {
   const doc = await associateDocumentRepository.find(docId);
-  if (!doc || Number(doc.associate_id) !== Number(a.id)) return 'Document not found.';
+  if (!doc || Number(doc.associate_id) !== Number(a.id) || String(doc.status) === 'removed') return 'Document not found.'; // D-458
   if (!['accept', 'reject'].includes(decision)) return 'Choose Accept or Reject.';
   const why = String(reason ?? '').trim();
   if (decision === 'reject' && len(why) < 10) return 'Say why the document is rejected (at least 10 characters) — the associate sees it.';

@@ -68,10 +68,11 @@ $__usable = AssociateBankRepository::usable((int) $me['id']);
     <?php if (($__grace = \App\Services\AssociateKyc::addressGraceNote($me)) !== null): // D-290 ?><p class="small" data-address-grace><?= htmlspecialchars($__grace) ?></p><?php endif; ?>
     <?php if (($__vgrace = \App\Services\AssociateKyc::videoGraceNote($me)) !== null): // D-417 ?><p class="small" data-video-grace><?= htmlspecialchars($__vgrace) ?></p><?php endif; ?>
     <h3>All documents</h3>
-    <table class="list"><tr><th>Added</th><th>Document</th><th>Number / reference</th><th>Status</th></tr>
+    <table class="list"><tr><th>Added</th><th>Document</th><th>Number / reference</th><th>Status</th><th></th></tr>
       <?php foreach ($documents as $d): ?><tr><td><?= $__d($d['created_at']) ?></td><td><a href="/associate/documents/<?= (int) $d['id'] ?>"><?= htmlspecialchars(AssociateDocumentRepository::KINDS[$d['kind']] ?? $d['kind']) ?></a></td><td><?= htmlspecialchars((string) ($d['reference'] ?? '')) ?></td>
-        <td><?= htmlspecialchars(['accepted' => 'Accepted', 'rejected' => 'Rejected', 'received' => 'Being checked'][$d['status']] ?? (string) $d['status']) ?></td></tr><?php endforeach; ?>
-      <?php if ($documents === []): ?><tr><td colspan="4" class="muted">None yet.</td></tr><?php endif; ?>
+        <td><?= htmlspecialchars(['accepted' => 'Accepted', 'rejected' => 'Rejected', 'received' => 'Being checked'][$d['status']] ?? (string) $d['status']) ?></td>
+        <td><?php if (AssociateDocumentRepository::removableByAssociate($d)): // D-458: only while NexaCrest has not checked it ?><form method="post" action="/associate/documents/<?= (int) $d['id'] ?>/remove" class="inline-form" data-remove-document><?= Csrf::field() ?><button type="submit" class="btn-sm btn-secondary" data-confirm="Remove this <?= htmlspecialchars(AssociateDocumentRepository::KINDS[$d['kind']] ?? 'document') ?>? Use this only if you uploaded the wrong file — you can then upload the right one.">Remove</button></form><?php endif; ?></td></tr><?php endforeach; ?>
+      <?php if ($documents === []): ?><tr><td colspan="5" class="muted">None yet.</td></tr><?php endif; ?>
     </table>
     <form method="post" action="/associate/documents" enctype="multipart/form-data">
       <?= Csrf::field() ?>
@@ -88,6 +89,7 @@ $__usable = AssociateBankRepository::usable((int) $me['id']);
       <button type="submit" class="btn-sm">Upload</button>
     </form>
     <p class="muted small"><?= $__india ? 'India: PAN card, ID proof (Aadhaar card — we keep only its last 4 digits — or an ID document), address proof, bank proof, the signed agreement, GST certificate if registered.' : 'Outside India: ID proof (passport, national ID card, residence permit or driving licence), address proof, bank proof, the signed agreement; also tax residency certificate, Form 10F, and a declaration that you have no fixed place of business in India ("no-PE declaration").' ?></p>
+    <p class="muted small">Uploaded the wrong file? Press <b>Remove</b> next to it while it is still being checked, then upload the right one. Once NexaCrest has accepted or rejected a document it stays on your record.</p>
     <p class="muted small">ID proof and address proof are two separate uploads. If one document shows both (e.g. a passport with your current address), upload it once as "ID document" and once as "Address proof" — we check each on its own.</p>
   </div>
 </div>

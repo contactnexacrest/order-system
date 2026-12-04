@@ -827,6 +827,14 @@ had an account on the day this was added have **60 days** before their payouts
 wait for it (the date shows on their page and in the portal); new associates
 need it before their first payout.
 
+**Removing a wrong upload (D-458, 4 Dec 2026).** In his portal the associate
+sees a **Remove** button next to a document he uploaded that NexaCrest has not
+yet accepted or rejected (not a commission invoice); after "Are you sure?" it
+is no longer listed on his page or yours and cannot be accepted. The file is
+kept and the Audit Log shows the removal (`ASSOCIATE_DOCUMENT_REMOVED`). Once
+you have accepted or rejected a document, or when NexaCrest uploaded it, it
+stays — he uploads a new one instead.
+
 **Video KYC recorded by the associate (D-456, 4 Dec 2026).** The associate
 normally records the video himself — no call needed. In his portal (*My
 profile → My documents*) he chooses **Video KYC (recorded video)** in the

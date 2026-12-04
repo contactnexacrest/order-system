@@ -333,7 +333,7 @@ final class AssociateKyc
     public static function review(array $a, int $docId, string $decision, string $reason, int $userId): ?string
     {
         $doc = AssociateDocumentRepository::find($docId);
-        if ($doc === null || (int) $doc['associate_id'] !== (int) $a['id']) {
+        if ($doc === null || (int) $doc['associate_id'] !== (int) $a['id'] || (string) $doc['status'] === 'removed') { // D-458: removed by the associate
             return 'Document not found.';
         }
         if (!in_array($decision, ['accept', 'reject'], true)) {
