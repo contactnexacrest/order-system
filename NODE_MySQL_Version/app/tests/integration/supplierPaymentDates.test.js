@@ -240,7 +240,10 @@ describe('Supplier payment dates (Phase 2 item 1)', () => {
     const resViewer = fakeRes();
     await reportController.todaysPayments({ query: { date: '2031-05-05' }, user: { id: adminId }, permissions: await loadRealPermissions('Viewer / Auditor') }, resViewer);
 
+    // D-497: buyer payments are Finance only — the Export Executive is refused the whole report.
     const resExport = fakeRes();
+    resExport.status = (code) => { resExport.statusCode = code; return resExport; };
+    resExport.send = (body) => { resExport.sentBody = body; };
     await reportController.todaysPayments({ query: { date: '2031-05-05' }, user: { id: adminId }, permissions: await loadRealPermissions('Export Executive') }, resExport);
 
     const resAccounts = fakeRes();
@@ -248,8 +251,7 @@ describe('Supplier payment dates (Phase 2 item 1)', () => {
 
     expect(resViewer.renderedData.canManageSupplierPayments).toBe(false);
     expect(resViewer.renderedData.supplierRows).toEqual([]);
-    expect(resExport.renderedData.canManageSupplierPayments).toBe(false);
-    expect(resExport.renderedData.supplierRows).toEqual([]);
+    expect([resExport.statusCode, resExport.renderedData]).toEqual([403, undefined]);
     expect(resAccounts.renderedData.canManageSupplierPayments).toBe(true);
     expect(resAccounts.renderedData.supplierRows.some((r) => r.supplier_legal_name === 'Jest Restricted Supplier')).toBe(true);
   });

@@ -153,7 +153,7 @@ describe('Audit log coverage (External QA report L-23)', () => {
 
     await createTestDocument(orderId, 'PI', 'sent');
     await ordersController.clearAdvancePayment(
-      fakeReq({ id: userId }, { advance_cleared_at: '2026-01-15' }, { id: String(orderId) }),
+      fakeReq({ id: await createTestUser('Finance Manager') /* D-497: a second person clears */ }, { advance_cleared_at: '2026-01-15' }, { id: String(orderId) }),
       fakeRes()
     );
     const clearedLog = await latestLogFor('ADVANCE_PAYMENT_CLEARED');
@@ -179,7 +179,7 @@ describe('Audit log coverage (External QA report L-23)', () => {
     expect(recordedLog.new_value).toBe('1500');
 
     await ordersController.clearBalancePayment(
-      fakeReq({ id: userId }, { balance_cleared_at: '2026-03-05' }, { id: String(orderId) }),
+      fakeReq({ id: await createTestUser('Finance Manager') }, { balance_cleared_at: '2026-03-05' }, { id: String(orderId) }),
       fakeRes()
     );
     const clearedLog = await latestLogFor('BALANCE_PAYMENT_CLEARED');

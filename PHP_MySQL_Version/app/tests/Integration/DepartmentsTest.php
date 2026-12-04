@@ -112,12 +112,12 @@ final class DepartmentsTest extends DbTestCase
         $this->post(new DepartmentController(), 'choose', ['membership_id' => (string) $proc]);
         self::assertFalse(ActiveDepartmentService::needsChoice($ravi));
         self::assertTrue($this->can($ravi, 'manage_suppliers'), 'Procurement Manager may manage suppliers');
-        self::assertFalse($this->can($ravi, 'manage_payments'), 'and does not see buyer payments');
+        self::assertFalse($this->can($ravi, 'view_selling_prices'), 'and does not see selling prices');
         self::assertSame('Procurement Manager · Procurement', $this->lastAudit('DEPARTMENT_SELECTED')['acting_as']);
 
         self::assertSame(['type' => 'success', 'message' => 'You are now working as Sales/Export Executive · Sales & Export.'],
             $this->post(new DepartmentController(), 'switch', ['membership_id' => (string) $sales]));
-        self::assertTrue($this->can($ravi, 'manage_payments'));
+        self::assertTrue($this->can($ravi, 'view_selling_prices')); // D-497: buyer payments are Finance only, so selling prices show the Sales rights
         self::assertFalse($this->can($ravi, 'manage_suppliers'));
         $row = $this->lastAudit('DEPARTMENT_SWITCHED');
         self::assertSame('Procurement Manager · Procurement', $row['old_value']);
@@ -143,7 +143,7 @@ final class DepartmentsTest extends DbTestCase
         $none = $this->createTestUser('Export Executive');
         $this->signIn($none);
         self::assertNull(ActiveDepartmentService::afterLogin($none));
-        self::assertTrue($this->can($none, 'manage_payments'), 'no department: the own role applies');
+        self::assertTrue($this->can($none, 'view_selling_prices'), 'no department: the own role applies');
     }
 
     public function testNobodyCanSwitchIntoSomeoneElsesOrAnEndedMembership(): void

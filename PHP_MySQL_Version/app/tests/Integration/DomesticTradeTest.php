@@ -269,7 +269,11 @@ final class DomesticTradeTest extends DbTestCase
         // The order page is the domestic page, for DOM staff.
         $page = $this->render(fn () => (new OrderController())->show(['id' => (string) $orderId]));
         self::assertStringContainsString('data-testid="dom-order"', $page);
-        self::assertStringContainsString('Domestic sale receipt of ₹1,00,000.00', $page);
+        // D-497 (4 Dec 2026): buyer payments are Finance only — the Sales manager sees no receipts; the MD does.
+        self::assertStringNotContainsString('Domestic sale receipt of ₹1,00,000.00', $page);
+        $this->actAs($this->md);
+        self::assertStringContainsString('Domestic sale receipt of ₹1,00,000.00', $this->render(fn () => (new OrderController())->show(['id' => (string) $orderId])));
+        $this->actAs($this->domStaff);
         // Group E fixes (20 Nov 2026): the stage names have room for their numbers; "GST" keeps its capitals.
         self::assertStringContainsString('data-testid="dom-stages" style="display:flex;flex-wrap:wrap;gap:6px 36px;', $page);
         self::assertStringNotContainsString('gST', $page);

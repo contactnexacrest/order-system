@@ -64,6 +64,10 @@ abstract class DbTestCase extends TestCase
         $docsDir = __DIR__ . '/../../../docs';
         self::runSqlFile(self::DB_NAME, $docsDir . '/schema.sql');
         self::runSqlFile(self::DB_NAME, $docsDir . '/seed.sql');
+        // Test database only (D-497): the generic "Admin" test user may clear a payment it recorded itself, so the older
+        // end-to-end tests (one user records, then clears) keep testing their own subject. The live install keeps the
+        // default (MD and ED only); PaymentClearD497Test removes this row and checks the real rule.
+        self::runSql(self::DB_NAME, "INSERT INTO self_approval_rules (rule_key, role_id) SELECT 'payment_clear', r.id FROM roles r WHERE r.name = 'Admin' AND NOT EXISTS (SELECT 1 FROM self_approval_rules x WHERE x.rule_key = 'payment_clear' AND x.role_id = r.id);");
     }
 
     public static function dropDatabase(): void

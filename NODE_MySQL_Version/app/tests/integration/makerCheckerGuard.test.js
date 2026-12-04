@@ -100,7 +100,7 @@ describe('Maker-checker guard (QA-5)', () => {
 
   // QA Round 8, R8-N09: one choke point, seven rules, default MD and ED, no blanket exemption.
   it('every rule defaults to MD and ED with no blanket exemption', async () => {
-    const rules = ['payment_terms', 'document_review', 'email_send', 'cancellation', 'purchase_award', 'amendment', 'short_payment', 'price_discount', 'bank_details' /* D-293 */, 'buyer_details_change' /* D-337 */];
+    const rules = ['payment_terms', 'document_review', 'email_send', 'cancellation', 'purchase_award', 'amendment', 'short_payment', 'payment_clear' /* D-497 */, 'price_discount', 'bank_details' /* D-293 */, 'buyer_details_change' /* D-337 */];
     expect(Object.keys(require('../../src/services/selfApprovalRules').RULES)).toEqual(rules);
     const md = await createTestUser('Managing Director');
     const ed = await createTestUser('Executive Director');
@@ -115,7 +115,8 @@ describe('Maker-checker guard (QA-5)', () => {
       expect([rule, await makerCheckerGuard.selfApprovalAllowed(rule, ed)]).toEqual([rule, true]);
     }
     for (const rule of rules) {
-      expect([rule, await makerCheckerGuard.selfApprovalAllowed(rule, admin)]).toEqual([rule, false]);
+      // The test database ticks Admin for payment_clear (globalSetup); paymentClearD497.test.js checks the real rule.
+      if (rule !== 'payment_clear') expect([rule, await makerCheckerGuard.selfApprovalAllowed(rule, admin)]).toEqual([rule, false]);
       expect([rule, await makerCheckerGuard.selfApprovalAllowed(rule, sysadmin)]).toEqual([rule, false]);
       expect([rule, await makerCheckerGuard.selfApprovalAllowed(rule, superExporter)]).toEqual([rule, false]);
     }

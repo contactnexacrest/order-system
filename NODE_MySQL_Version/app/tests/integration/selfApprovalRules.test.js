@@ -87,7 +87,9 @@ describe('Self-approval rules (D-221)', () => {
 
   it('the defaults are the MD and the ED on all three rules', async () => {
     for (const rule of Object.keys(selfApprovalRules.RULES)) {
-      expect((await selfApprovalRules.roleNames(rule)).sort()).toEqual(['Executive Director', 'Managing Director']);
+      // payment_clear (D-497): the test database also ticks the generic Admin test user (globalSetup) — not on a live install.
+      const names = (await selfApprovalRules.roleNames(rule)).filter((n) => !(rule === 'payment_clear' && n === 'Admin'));
+      expect(names.sort()).toEqual(['Executive Director', 'Managing Director']);
     }
   });
 

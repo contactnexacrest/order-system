@@ -192,6 +192,9 @@ describe('D-379: report access per role', () => {
     await member(e, sales['Export Executive']);
     await member(m, sales['Sales/Export Manager']);
     await member(x, logistics['Logistics Executive']);
+    // D-497 (4 Dec 2026): buyer payments are Finance only. These two Sales people get them as a personal extra,
+    // so the payments reports (Ageing) can still be checked for Own / Department scope.
+    await db.execute("INSERT INTO user_permissions (user_id, permission_id, is_enabled) SELECT u.id, p.id, 1 FROM users u JOIN permissions p ON p.permission_key = 'view_buyer_payments' WHERE u.id IN (:e, :m)", { e, m });
 
     const client = await createTestClient();
     const mine = Number(await createTestOrder(client, 'FOB', 'Standard — New Buyer', 'USD', null, null, e));
@@ -386,7 +389,7 @@ describe('D-379: report access per role', () => {
     reportAccess.resetCache();
     await asUser(exec, async () => {
       expect(await reportAccess.level('aggregate')).toBe('department');
-      expect(await reportAccess.level('ageing')).toBe('own'); // only the report of the extra
+      expect(await reportAccess.level('disputes')).toBe('own'); // only the report of the extra
     });
 
     expect((await post(agent, `/users/${exec}/report-extras/remove`, { report_key: 'aggregate' })).type).toBe('success');
@@ -421,7 +424,7 @@ describe('D-379: report access per role', () => {
     let agent = await signIn(await createTestUser('Export Executive'));
     let page = await agent.get('/reports');
     expect(page.status).toBe(200);
-    expect(sectionsOf(page.text)).toEqual(['sales', 'payments', 'disputes']);
+    expect(sectionsOf(page.text)).toEqual(['sales', 'disputes']); // D-497: no Payments section — buyer payments are Finance only
     // D-379 cosmetic follow-up (16 Nov 2026): the banner sits in a light-blue box with its lead in bold.
     expect(page.text).toContain('<div class="alert alert-info" id="reports-scope-banner"><strong>Showing your own business</strong> — orders you are assigned to or own, your clients and your own figures.</div>');
     expect(page.text).toContain('<span class="report-tag" title="How far this report reaches for you">Your orders</span>');

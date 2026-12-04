@@ -62,6 +62,10 @@ module.exports = async function globalSetup(globalConfig) {
   const docsDir = path.join(__dirname, '..', '..', '..', 'docs');
   runSqlFile(DB_NAME, path.join(docsDir, 'schema.sql'));
   runSqlFile(DB_NAME, path.join(docsDir, 'seed.sql'));
+  // Test database only (D-497): the generic "Admin" test user may clear a payment it recorded itself, so the older
+  // end-to-end tests (one user records, then clears) keep testing their own subject. The live install keeps the default
+  // (MD and ED only); paymentClearD497.test.js removes this row and checks the real rule.
+  runSql(DB_NAME, "INSERT INTO self_approval_rules (rule_key, role_id) SELECT 'payment_clear', r.id FROM roles r WHERE r.name = 'Admin' AND NOT EXISTS (SELECT 1 FROM self_approval_rules x WHERE x.rule_key = 'payment_clear' AND x.role_id = r.id);");
 
   const passwordHash = await bcrypt.hash(TEST_ADMIN_PASSWORD, 10);
   const insertSqlPath = path.join(os.tmpdir(), `jest-test-admin-${process.pid}.sql`);

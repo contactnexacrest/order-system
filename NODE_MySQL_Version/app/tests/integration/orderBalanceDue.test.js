@@ -92,7 +92,7 @@ describe('Balance due after the actual advance (owner report 2026-10-27)', () =>
     await recordAdvance(orderId, userId, { advance_amount: '3500', difference_reason_choice: RID.excess });
     await createTestDocument(orderId, 'PI', 'sent'); // issued (D-280: Testing mode is off when installed, so a buyer document counts once sent)
     await ordersController.clearAdvancePayment(
-      { user: { id: userId }, params: { id: String(orderId) }, session: {}, body: { advance_cleared_at: '2026-10-27' } },
+      { user: { id: await createTestUser('Finance Manager') }, params: { id: String(orderId) }, session: {}, body: { advance_cleared_at: '2026-10-27' } }, // D-497: a second person clears
       { redirect: () => {} }
     );
     expect(parseFloat((await orderPaymentStatusRepository.find(orderId)).balance_amount)).toBeCloseTo(4000);

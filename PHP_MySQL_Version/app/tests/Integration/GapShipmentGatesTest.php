@@ -67,13 +67,25 @@ final class GapShipmentGatesTest extends DbTestCase
         return (string) (Flash::pull()[0]['message'] ?? '');
     }
 
+    private ?int $checker = null;
+
     private function call(string $action, int $orderId, array $post = []): string
     {
+        // D-497: a payment is cleared by a second person (here the MD), never by the one who recorded it.
+        $clears = str_starts_with($action, 'clear') && str_ends_with($action, 'Payment');
+        $before = $_SESSION['_auth_user_id'] ?? null;
+        if ($clears) {
+            $this->as($this->checker ??= $this->createTestUser('Managing Director'));
+        }
         $_POST = $post;
         ob_start();
         (new OrderController())->{$action}(['id' => (string) $orderId]);
         ob_end_clean();
-        return $this->flash();
+        $message = $this->flash(); // read before switching back: the message lives in the session
+        if ($clears && $before !== null) {
+            $this->as((int) $before);
+        }
+        return $message;
     }
 
     /** An order at Stage 7 (packing & BL) with its PL and BLI approved and a 2,700 balance expected. */

@@ -239,7 +239,9 @@ describe('D-257 Phase 2 — Domestic Trade', () => {
 
     const page = (await (await loginAs(domStaff)).get(`/orders/${orderId}`)).text;
     expect(page).toContain('data-testid="dom-order"');
-    expect(page).toContain('Domestic sale receipt of ₹1,00,000.00');
+    // D-497 (4 Dec 2026): buyer payments are Finance only — the Sales manager sees no receipts; the MD does.
+    expect(page).not.toContain('Domestic sale receipt of ₹1,00,000.00');
+    expect((await (await loginAs(md)).get(`/orders/${orderId}`)).text).toContain('Domestic sale receipt of ₹1,00,000.00');
     // Group E fixes (20 Nov 2026): the stage names have room for their numbers; "GST" keeps its capitals.
     expect(page).toContain('data-testid="dom-stages" style="display:flex;flex-wrap:wrap;gap:6px 36px;');
     expect(page).not.toContain('gST');

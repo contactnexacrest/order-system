@@ -305,16 +305,15 @@ final class OrderMultiAssigneeTest extends DbTestCase
     public function testExportExecutiveWithoutPaymentPermissionStaysBlockedRegardlessOfBeingAssigned(): void
     {
         // The flip side: BEING an assignee grants no action permission
-        // either — Export Executive can record a payment
-        // (manage_payments) but never clear one (clear_payments), exactly
-        // as before this feature, whether or not they're assigned to the
-        // order.
+        // either — Export Executive can neither record a payment
+        // (manage_payments; Finance only since D-497) nor clear one
+        // (clear_payments), whether or not they're assigned to the order.
         $clientId = $this->createTestClient();
         $exportUserId = $this->createTestUser('Export Executive');
         $this->createTestOrder($clientId, 'FOB', 'Standard — New Buyer', 'USD', null, null, $exportUserId);
 
         $roleId = $this->roleIdFor($exportUserId);
-        self::assertTrue(PermissionService::can($exportUserId, $roleId, 'manage_payments'));
+        self::assertFalse(PermissionService::can($exportUserId, $roleId, 'manage_payments'));
         self::assertFalse(PermissionService::can($exportUserId, $roleId, 'clear_payments'));
     }
 

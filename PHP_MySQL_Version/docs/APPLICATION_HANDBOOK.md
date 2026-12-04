@@ -421,7 +421,7 @@ Full list with formats, PDF/DOCX and audience: §8.1. All reference formats come
 
 | Term | Meaning |
 |---|---|
-| **Money visibility** | Each person sees only the money their permissions allow: `view_selling_prices`, `view_buyer_payments`, `view_purchase_prices`, `view_logistics_costs` … (`MoneyVisibility`, D-214 phase 2). Sales sees the selling side, Procurement the buying side, Logistics only logistics costs; Finance, Management, Audit and CA see all. |
+| **Money visibility** | Each person sees only the money their permissions allow: `view_selling_prices`, `view_buyer_payments`, `view_purchase_prices`, `view_logistics_costs` … (`MoneyVisibility`, D-214 phase 2). Sales sees the selling side (not the buyer's payments, D-497), Procurement the buying side, Logistics only logistics costs; Finance, Management, Audit and CA see all. |
 | **Minimum price / floor / quote price** | Pricing from the supplier price (D-245 P1/P2). Below the floor the MD approves; below the minimum nobody can. The QT and PI wait for the approval. |
 | **Price snapshot** | `order_products.price_snapshot`: the line's price build-up, fixed at the PI. |
 | **Associate commission** | Paid to an associate on the invoiced FOB of goods, only after the buyer has paid in full; level fixed at the PI (D-245 P3). |
@@ -1173,7 +1173,7 @@ can change any role's ticks in **Users & roles › Roles and permissions**
 
 | Key | What it allows | Roles that hold it (seed) |
 |---|---|---|
-| `view_buyer_payments` | What the buyer has paid and still owes: the payment snapshot, the remittances and their screenshots. | Admin, MD, ED, ExpEx, AccEx, Viewer, CA, SalesMgr, SalesDir, FinMgr, FinDir |
+| `view_buyer_payments` | What the buyer has paid and still owes: the payment snapshot, the remittances and their screenshots. Finance only since D-497 (4 Dec 2026): not Sales. | Admin, MD, ED, AccEx, Viewer, CA, FinMgr, FinDir |
 | `view_logistics_costs` | CHA, transport and packing costs in the catalogue, freight rates, and logistics bills and their scans. | Admin, MD, ED, AccEx, LogEx, Viewer, CA, LogMgr, LogDir, FinMgr, FinDir |
 | `view_purchase_prices` | Supplier PO values, factory and supplier costs in the catalogue, supplier bills and their scans, and the Supplier PO document. | Admin, MD, ED, AccEx, Viewer, CA, ProcEx, ProcMgr, ProcDir, FinMgr, FinDir |
 | `view_selling_prices` | Unit prices, FOB and order values, and the sales documents that carry them (QT, PI, OC, AMD; the CI and Debit Note need `view_buyer_invoices`, D-496). | Admin, MD, ED, ExpEx, AccEx, Viewer, CA, SalesMgr, SalesDir, FinMgr, FinDir, ECEx, ECMgr, ECDir |
@@ -1196,7 +1196,7 @@ can change any role's ticks in **Users & roles › Roles and permissions**
 | `manage_export_benefit_claims` | Answer which export benefit schemes an order is eligible for and file the claims (scheme, reference no., amount claimed, date). | Admin, MD, ED, FinMgr, FinDir, ECEx, ECMgr, ECDir |
 | `manage_logistics_bills` | Add a CHA, transport or freight-forwarder bill to an order and remove one that has no payment on it. | Admin, MD, ED, AccEx, LogEx, LogMgr, LogDir, FinMgr, FinDir |
 | `manage_orders` | Create/edit orders and advance them through stage gates. | Admin, MD, ED, ExpEx, AccEx, LogEx, SalesMgr, SalesDir, LogMgr, LogDir, FinMgr, FinDir |
-| `manage_payments` | Record and clear an order's advance/balance payment (Stages 3 and 8) — QA-5 RBAC-03/04: split out of manage_orders so a Logistics-only user can no longer mark a buyer payment as cleared; kept with Accounts, who already owns … | Admin, MD, ED, ExpEx, AccEx, SalesMgr, SalesDir, FinMgr, FinDir |
+| `manage_payments` | Record and clear an order's advance/balance payment (Stages 3 and 8) — QA-5 RBAC-03/04: split out of manage_orders so a Logistics-only user can no longer mark a buyer payment as cleared; kept with Accounts, who already owns … Finance only since D-497 (4 Dec 2026); the person who recorded does not also clear (self-approval rule `payment_clear`). | Admin, MD, ED, AccEx, FinMgr, FinDir |
 | `manage_shipping` | Record freight terms/payment and packing/BL/shipping actions (Stages 6-7 and 9) — QA-5 RBAC-04: split out of manage_orders so an Accounts-only user can no longer record a BL. | Admin, MD, ED, ExpEx, LogEx, SalesMgr, SalesDir, LogMgr, LogDir |
 | `manage_supplier_payments` | Mark a supplier payment as paid, and see the Outgoing (Supplier) side of Today's Payments — split out of manage_order_financials so Accounts can confirm supplier payments without the broader financials/profitability access. | Admin, MD, ED, AccEx, FinMgr, FinDir |
 | `manage_supplier_po` | Create and confirm the Supplier PO and record production status (steps 7a-7d). | Admin, MD, ED, ProcEx, ProcMgr, ProcDir |
@@ -1366,6 +1366,7 @@ acting department, any membership) is ticked. Seed default for every rule:
 | `purchase_award` | a purchase award they made (above their limit) | PURCHASE_AWARD_SELF_APPROVED |
 | `amendment` | MD-approve an amendment they requested | AMENDMENT_SELF_APPROVED |
 | `short_payment` | clear short a payment whose receipts they recorded | SHORT_PAYMENT_SELF_APPROVED |
+| `payment_clear` | clear (confirm) a buyer payment paid in full whose receipts they recorded (D-497; default MD and ED). Anyone else gets "You recorded this payment yourself — another person must clear it: a second Accounts / Finance person, or the MD or ED (D-076)." | (the clear itself is logged: ADVANCE_PAYMENT_CLEARED / BALANCE_PAYMENT_CLEARED) |
 | `price_discount` | approve a line price below the floor that they set (D-240/D-245) | PRICE_DISCOUNT_SELF_APPROVED |
 | `bank_details` | verify bank details (associates and suppliers) they entered themselves, with a reason (D-293) | (reason kept on the bank change) |
 | `buyer_details_change` | approve or refuse their own request to copy the client's details onto an order with an issued document (D-337; **default Managing Director and Executive Director**) | BUYER_DETAILS_CHANGE_APPROVED / _REFUSED (decided by the requester) |
@@ -1404,7 +1405,7 @@ download, file download and dossier ZIP asks it.
 |---|---|---|---|
 | Selling prices (unit prices, FOB, order values) | `view_selling_prices` | Sales, Finance, MD/ED, Admin, auditors, CA, Export Compliance | QT, BUYERPO, PI, OC, AMD, COOPREP, ESI |
 | Buyer invoices (D-496) | `view_buyer_invoices` | Finance, MD/ED, Admin, auditors, CA, Logistics, Export Compliance, Merchant Trade — not Sales | CI, FDN (Debit Note) |
-| Buyer payments (paid / owed, remittances, screenshots) | `view_buyer_payments` | Sales, Finance, MD/ED, Admin, auditors, CA | CHECKLIST_2_FINANCE |
+| Buyer payments (paid / owed, remittances, screenshots) | `view_buyer_payments` | Finance, MD/ED, Admin, auditors, CA — not Sales (D-497) | CHECKLIST_2_FINANCE |
 | Purchase prices (Supplier PO values, supplier bills, factory cost) | `view_purchase_prices` | Procurement, Finance, MD/ED, Admin, auditors, CA | SUPPO |
 | Logistics costs (CHA, transport, packing, freight, logistics bills) | `view_logistics_costs` | Logistics, Finance, MD/ED, Admin, auditors, CA | BLI |
 | Order costs, expense receipts, profit | `manage_order_financials` | Admin, MD, ED, Finance Manager/Director | CAFIN also needs `view_cafin` |

@@ -192,6 +192,8 @@ describe('QA Round 10 fixes and D-405', () => {
     await db.execute("INSERT INTO order_payment_receipts (order_id, leg, amount, received_on, exchange_rate, inr_credited, bank_reference) VALUES (:o, 'advance', 1000, '2026-11-20', 90, 90000, 'UTR-R10')", { o: order });
     const exec = await createUser('Export Executive');
     await db.execute('INSERT INTO order_assignees (order_id, user_id) VALUES (:o, :u)', { o: order, u: exec.id });
+    // D-497: buyer payments are Finance only, so this person is given them as a personal extra (still no INR actual view).
+    await db.execute("INSERT INTO user_permissions (user_id, permission_id, is_enabled) SELECT :u, id, 1 FROM permissions WHERE permission_key = 'view_buyer_payments'", { u: exec.id });
     let html = (await (await loginAs(exec)).get(`/orders/${order}`)).text;
     expect(html).toContain('UTR-R10');
     expect(html).not.toContain('INR credited</th>');

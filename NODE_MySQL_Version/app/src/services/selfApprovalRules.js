@@ -21,6 +21,8 @@ const RULES = {
   purchase_award: 'Approve a purchase award they made',
   amendment: 'MD-approve an amendment they requested',
   short_payment: 'Clear short a buyer payment whose receipts they recorded',
+  // D-497 (owner 4 Dec 2026, "A, MD/ED can be the second person"): the one who records a buyer remittance never clears it.
+  payment_clear: 'Clear (confirm) a buyer payment whose receipts they recorded (D-497)',
   // Owner decision 2 Nov 2026 (D-240): a price below the reference by the warning % or more.
   price_discount: 'Approve an order line price below the floor where they set that price themselves (D-245)',
   // Owner decision 11 Nov 2026 (D-293): verify bank details (associates and suppliers) they entered themselves, with a reason.

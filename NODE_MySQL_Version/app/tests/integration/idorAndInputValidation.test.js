@@ -110,7 +110,7 @@ describe('IDOR and input validation (QA-4 P2)', () => {
       ['Accounts Executive', 'manage_payments', true],
       ['Accounts Executive', 'manage_shipping', false],
       ['Accounts Executive', 'close_orders', false],
-      ['Export Executive', 'manage_payments', true],
+      ['Export Executive', 'manage_payments', false], // D-497: buyer payments are Finance only
       ['Export Executive', 'manage_shipping', true],
       ['Export Executive', 'close_orders', true],
       // External QA report Q-ROLE-1/Q-ROLE-3 (owner review, 2026-10-23):

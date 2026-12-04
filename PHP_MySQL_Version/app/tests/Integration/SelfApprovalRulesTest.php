@@ -84,7 +84,9 @@ final class SelfApprovalRulesTest extends DbTestCase
     public function testTheDefaultsAreTheMdAndTheEdOnAllThreeRules(): void
     {
         foreach (array_keys(SelfApprovalRules::RULES) as $rule) {
-            self::assertSame(['Executive Director', 'Managing Director'], (static function (array $n): array { sort($n); return $n; })(SelfApprovalRules::roleNames($rule)), $rule);
+            // payment_clear (D-497): the test database also ticks the generic Admin test user (DbTestCase) — not on a live install.
+            $names = array_values(array_diff(SelfApprovalRules::roleNames($rule), $rule === 'payment_clear' ? ['Admin'] : []));
+            self::assertSame(['Executive Director', 'Managing Director'], (static function (array $n): array { sort($n); return $n; })($names), $rule);
         }
     }
 
