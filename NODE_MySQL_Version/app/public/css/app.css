@@ -1557,6 +1557,7 @@ details.open-form[open] > summary{color:var(--navy) !important;background:#e9eef
 /* D-475 (4 Dec 2026): the Agreement box on the staff associate page. */
 .agreement-steps{display:flex;gap:.4rem;margin:.4rem 0 1rem;flex-wrap:wrap;}
 .agreement-steps>div{flex:1;min-width:150px;border:1px solid var(--line);border-radius:10px;padding:.5rem .7rem;font-size:.8rem;background:#fff;color:var(--ink-soft);}
+.copy-actions{min-width:9rem;}.copy-actions>a{display:inline-block;margin:0 .4rem .3rem 0;}.copy-actions form{display:block!important;} /* D-477: Download above "Make available to him", never cut off */
 .agreement-steps>div b{display:block;font-size:.84rem;color:var(--ink,#1d2433);}
 .agreement-steps>div.d{background:#e3f3e8;border-color:#b7dcc4;}
 .agreement-steps>div.c{background:#fff8ea;border-color:#f0d9a8;}

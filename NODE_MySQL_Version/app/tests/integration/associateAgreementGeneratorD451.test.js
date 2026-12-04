@@ -158,8 +158,17 @@ describe('Associate agreement generator (D-451)', () => {
     const page = await agent.get(`/associates/${a.id}`);
     expect(page.text).toContain('data-generate-agreement');
     csrf = csrfOf(page.text);
-    const res = await agent.post(`/associates/${a.id}/agreement-generate`).type('form').buffer(true).parse((r, cb) => { const c = []; r.on('data', (d) => c.push(d)); r.on('end', () => cb(null, Buffer.concat(c))); })
+    // D-477: the page comes back (the button does not stay on "Working…"), and the new copy downloads by itself from the list.
+    const back = await agent.post(`/associates/${a.id}/agreement-generate`).type('form')
       .send({ _csrf: csrf, kind: 'agreement', signature: 'wet', format: 'docx', effective_on: '2027-01-01', place: 'Bengaluru, Karnataka, India' });
+    expect(back.status).toBe(302);
+    expect(back.headers.location).toBe(`/associates/${a.id}#agreement-copies`);
+    const after = await agent.get(`/associates/${a.id}`);
+    expect(after.text).toContain('Your download starts by itself.');
+    const link = after.text.match(/<a href="([^"]+)" data-auto-download>Download<\/a>/);
+    expect(link).toBeTruthy();
+    expect((await agent.get(`/associates/${a.id}`)).text).not.toContain('data-auto-download>'); // only once
+    const res = await agent.get(link[1]).buffer(true).parse((r, cb) => { const c = []; r.on('data', (d) => c.push(d)); r.on('end', () => cb(null, Buffer.concat(c))); });
     expect(res.status).toBe(200);
     expect(res.headers['content-type']).toContain('wordprocessingml');
     expect(await text(res.body)).toContain(a.name);

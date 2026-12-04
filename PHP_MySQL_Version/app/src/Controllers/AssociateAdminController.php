@@ -238,7 +238,7 @@ final class AssociateAdminController
         // Owner decision 2026-10-30: the signed agreement is kept with its date.
         $hasUpload = !empty($_FILES['agreement_file']['name']);
         if ($data['agreement_signed_on'] !== null && !$hasUpload && empty($existing['agreement_file_id'])) {
-            $errors[] = 'Attach the signed agreement (PDF) with its signing date.';
+            $errors[] = 'Attach the signed agreement (PDF, photo or Word) with its signing date.';
         }
         if (($hasUpload || !empty($existing['agreement_file_id'])) && $data['agreement_signed_on'] === null) {
             $errors[] = 'Enter the date the agreement was signed with its signed copy.';
@@ -782,7 +782,7 @@ final class AssociateAdminController
             return;
         }
         AuditLogRepository::log((int) self::user()['id'], 'ASSOCIATE_AGREEMENT_DOWNLOADED', 'associates', (int) $a['id'], null, null, (string) $file['original_filename']);
-        self::sendFile((string) $file['server_path'], (string) $file['original_filename'], 'application/pdf');
+        self::sendFile((string) $file['server_path'], (string) $file['original_filename'], (string) ($file['mime_type'] ?? 'application/pdf')); // D-477: PDF, photo or Word
     }
 
     /**
@@ -879,16 +879,18 @@ final class AssociateAdminController
         $mime = $format === 'pdf' ? 'application/pdf' : 'application/vnd.openxmlformats-officedocument.wordprocessingml.document';
         rename($path, $dir . '/' . $uuid);
         $fileId = \App\Repositories\FileStoreRepository::insertGenerated(null, null, null, $dir . '/' . $uuid, $uuid, $title . '.' . $format, (int) filesize($dir . '/' . $uuid), $mime, (int) self::user()['id'], true);
-        \App\Services\AssociateAgreementFill::record($a, $kind, $signature, $format, (string) $r['number'], (string) $r['effective_on'], (int) self::user()['id'], $fileId, false);
+        $docId = \App\Services\AssociateAgreementFill::record($a, $kind, $signature, $format, (string) $r['number'], (string) $r['effective_on'], (int) self::user()['id'], $fileId, false);
         AuditLogRepository::log((int) self::user()['id'], 'ASSOCIATE_AGREEMENT_GENERATED', 'associates', (int) $a['id'], null, null,
             $r['number'] . ' — ' . ($kind === 'addendum' ? 'Addendum' : 'Agreement') . ', Option ' . \App\Services\AssociateAgreementFill::optionOf($a)
             . ', ' . ($signature === 'wet' ? 'wet ink' : 'seal and signature images') . ', ' . strtoupper($format));
-        if ($keepOnly) {
-            Flash::set('success', 'Agreement ' . $r['number'] . ' made and kept on his page (not shown to him). Press "Make available to him" on it when he should sign it.');
-            header('Location: /associates/' . (int) $a['id'] . '#agreement-copies');
-            return;
+        // The page always comes back (so the button does not stay on "Working…" and the new copy is listed at once);
+        // when the staff chose "download", the copy downloads by itself from the list (app.js, data-auto-download).
+        if (!$keepOnly) {
+            $_SESSION['agreement_download'][(int) $a['id']] = $docId;
         }
-        self::sendFile($dir . '/' . $uuid, $title . '.' . $format, $mime);
+        Flash::set('success', 'Agreement ' . $r['number'] . ' made and kept on his page (not shown to him).'
+            . ($keepOnly ? '' : ' Your download starts by itself.') . ' Check it, then press "Make available to him" on it when he should sign it.');
+        header('Location: /associates/' . (int) $a['id'] . '#agreement-copies');
     }
 
     /** D-475: the generated copy NexaCrest chose is shown in his portal to sign; he is e-mailed (portal notice + e-mail). */

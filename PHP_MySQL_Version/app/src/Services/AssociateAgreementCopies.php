@@ -112,6 +112,9 @@ final class AssociateAgreementCopies
             ['label' => '4 · Signed by NexaCrest', 'detail' => $stepFinal !== null ? 'uploaded ' . $d($stepFinal['uploaded_at']) : ($status === 'pending' ? 'waiting for you — download, sign, upload' : 'after he signs'), 'state' => $state($stepFinal !== null, $status === 'pending')],
             ['label' => '5 · Done', 'detail' => ($a['status'] ?? '') === 'active' ? 'he is Active' : 'he becomes Active', 'state' => $state($stepFinal !== null && ($a['status'] ?? '') === 'active', false)],
         ];
-        return ['rows' => $rows, 'steps' => $steps, 'waiting' => $status === 'pending', 'upload' => $roundDoc, 'final' => $final, 'round' => $round];
+        // D-477: nothing he can sign is shown and no kept copy can be made available — the box says what to do.
+        $noneToSend = $status !== 'pending' && array_filter($rows, static fn (array $r): bool => $r['make_available'] !== null || str_starts_with((string) $r['sees'], 'yes')) === [];
+        $notKept = array_filter($rows, static fn (array $r): bool => $r['download'] === null) !== [];
+        return ['rows' => $rows, 'steps' => $steps, 'waiting' => $status === 'pending', 'upload' => $roundDoc, 'final' => $final, 'round' => $round, 'none_to_send' => $noneToSend, 'not_kept' => $notKept];
     }
 }

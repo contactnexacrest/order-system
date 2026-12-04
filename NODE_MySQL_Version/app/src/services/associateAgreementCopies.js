@@ -88,7 +88,10 @@ async function forStaff(a, documents) {
     { label: '4 · Signed by NexaCrest', detail: stepFinal ? `uploaded ${d(stepFinal.uploaded_at)}` : (status === 'pending' ? 'waiting for you — download, sign, upload' : 'after he signs'), state: state(!!stepFinal, status === 'pending') },
     { label: '5 · Done', detail: a.status === 'active' ? 'he is Active' : 'he becomes Active', state: state(!!stepFinal && a.status === 'active', false) },
   ];
-  return { rows, steps, waiting: status === 'pending', upload: roundDoc, final: fin, round };
+  // D-477: nothing he can sign is shown and no kept copy can be made available — the box says what to do.
+  const noneToSend = status !== 'pending' && !rows.some((r) => r.make_available || String(r.sees).startsWith('yes'));
+  const notKept = rows.some((r) => !r.download);
+  return { rows, steps, waiting: status === 'pending', upload: roundDoc, final: fin, round, none_to_send: noneToSend, not_kept: notKept };
 }
 
 module.exports = { generated, final, finals, forStaff };

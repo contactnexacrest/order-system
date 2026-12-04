@@ -3,6 +3,8 @@
    which one is ACTIVE and whether he can see it. The agreement wording does not change. Expects a, agreementCopies.
    PHP twin: views/associates/_agreement_copies.php. #}
 {% set ac = agreementCopies %}
+{# D-477: after "Generate" with "download", the new copy downloads by itself from this list (app.js, data-auto-download). #}
+{% set autoDl = ('/associates/' + a.id + '/agreement-documents/' + agreementDownload + '/download') if agreementDownload else null %}
 <div class="section" id="agreement-copies" data-agreement-copies>
   <h2>Agreement</h2>
   <div class="agreement-steps">{% for st in ac.steps %}<div class="{{ st.state }}"><b>{{ st.label }}</b>{{ st.detail }}</div>{% endfor %}</div>
@@ -15,7 +17,7 @@
     </span>
     <form method="post" action="/associates/{{ a.id }}/agreement-signed-by-both" enctype="multipart/form-data" class="inline-form" data-agreement-final-form style="flex-basis:100%">
       <input type="hidden" name="_csrf" value="{{ csrfToken }}">
-      <label>Copy signed by both (PDF) *<input type="file" name="document" accept=".pdf,.jpg,.jpeg,.png" required></label>
+      <label>Copy signed by both (PDF, photo or Word) *<input type="file" name="document" accept=".pdf,.jpg,.jpeg,.png,.doc,.docx" required></label>
       <button type="submit" class="btn-sm">Upload copy signed by both</button>
     </form>
   </div>
@@ -25,7 +27,7 @@
   <details class="open-form" data-agreement-replace><summary>Replace copy signed by both&hellip;</summary>
     <form method="post" action="/associates/{{ a.id }}/agreement-signed-by-both/replace" enctype="multipart/form-data" class="field-grid">
       <input type="hidden" name="_csrf" value="{{ csrfToken }}">
-      <label>New copy signed by both (PDF) *<input type="file" name="document" accept=".pdf,.jpg,.jpeg,.png" required></label>
+      <label>New copy signed by both (PDF, photo or Word) *<input type="file" name="document" accept=".pdf,.jpg,.jpeg,.png,.doc,.docx" required></label>
       <label>Why it is replaced *<input type="text" name="reason" required minlength="10" maxlength="300" placeholder="e.g. the scan missed page 7"></label>
       <p class="muted small" style="grid-column:1/-1">MD / ED only. The old copy stays in the list as "Replaced", with your reason; he sees only the new one and is told.</p>
       <p><button type="submit" class="btn-sm">Replace copy</button></p>
@@ -39,10 +41,11 @@
     <tr{% if r.active %} class="row-active"{% endif %}><td>{{ r.copy }}</td><td>{{ r.number }}</td><td class="nowrap">{{ r.added }}</td><td>{{ r.by }}</td>
       <td>{% if r.active %}<span class="active-tag">ACTIVE</span> {% endif %}{{ r.status }}</td>
       <td class="{{ '' if r.sees.indexOf('yes') == 0 else 'muted small' }}">{{ r.sees }}</td>
-      <td class="nowrap">{% if r.download %}<a href="{{ r.download }}">Download</a>{% endif %}
+      <td class="copy-actions">{% if r.download %}<a href="{{ r.download }}"{% if r.download == autoDl %} data-auto-download{% endif %}>Download</a>{% endif %}
         {% if r.make_available %}<form method="post" action="{{ r.make_available }}" class="inline-form" style="display:inline" data-confirm="{{ 'Start a later agreement with this copy? He stays Active and keeps his current copy until both have signed this one. He is told by e-mail and a portal notice.' if ac.final else 'Show this copy in his portal to sign? He is told by e-mail and a portal notice.' }}"><input type="hidden" name="_csrf" value="{{ csrfToken }}"><button type="submit" class="btn-sm">Make available to him</button></form>{% endif %}</td></tr>
     {% endfor %}
     {% if not ac.rows.length %}<tr><td colspan="7" class="muted">No agreement yet — generate it below.</td></tr>{% endif %}
   </table>
+  {% if ac.none_to_send %}<p class="review-banner" data-agreement-none-to-send><b>No copy to make available yet.</b> Generate it below — the copy is kept in this list (he does not see it). Download it from here to check it, then press "Make available to him" on it.{% if ac.not_kept %} A copy marked "Downloaded only (no copy kept)" was made before copies were kept and cannot be sent — generate it again.{% endif %}</p>{% endif %}
   <p class="muted small">Generate keeps the copy here (he does not see it). Press "Make available to him" on the copy he should sign — only once his KYC is complete. For an Addendum or a renewal later, generate it and make it available the same way: he stays Active meanwhile. Nothing is ever deleted.</p>
 </div>

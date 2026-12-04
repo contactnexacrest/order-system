@@ -854,7 +854,7 @@ async function downloadAgreement(req, res) {
     return;
   }
   await auditLogRepository.log(null, 'ASSOCIATE_AGREEMENT_DOWNLOADED_BY_ASSOCIATE', 'associates', Number(a.id));
-  sendFile(res, file.server_path, file.original_filename, 'application/pdf');
+  sendFile(res, file.server_path, file.original_filename, file.mime_type || 'application/pdf'); // D-477: PDF, photo or Word
 }
 
 /** D-459 (owner 4 Dec 2026): the agreement NexaCrest sent to his portal — he downloads it, signs it and uploads the signed copy. */

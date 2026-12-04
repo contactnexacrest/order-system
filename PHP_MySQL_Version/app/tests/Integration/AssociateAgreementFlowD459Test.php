@@ -97,6 +97,30 @@ final class AssociateAgreementFlowD459Test extends DbTestCase
         return AssociateRepository::find((int) $pdo->lastInsertId());
     }
 
+    /** D-477 (owner 4 Dec 2026): Generate brings the page back (no stuck "Working…"); "download" starts the kept copy by itself, once. */
+    public function testGenerateComesBackAndDownloadsTheKeptCopyOnce(): void
+    {
+        $id = (int) $this->invited()['id'];
+        $_SESSION = ['_auth_user_id' => $this->md, '_session_version' => AuthService::sessionVersion() ?? 0];
+        $page = $this->call('GET', '/associates/' . $id);
+        self::assertStringContainsString('data-agreement-none-to-send', $page['body'], 'nothing to make available yet: the box says what to do');
+        $this->completeAssociateKyc($id);
+        Database::connection()->exec("DELETE FROM associate_documents WHERE associate_id = {$id} AND kind = 'agreement'");
+        Database::connection()->exec("UPDATE associate_documents SET reference = 'Z1234567', id_doc_type = 'passport' WHERE associate_id = {$id} AND kind = 'identity'");
+        $r = $this->call('POST', '/associates/' . $id . '/agreement-generate', ['kind' => 'agreement', 'signature' => 'wet', 'format' => 'pdf', 'deliver' => 'download', 'effective_on' => date('Y-m-d'), 'place' => 'Bengaluru, Karnataka, India']);
+        self::assertStringContainsString('Your download starts by itself.', (string) $r['flash']);
+        self::assertStringNotContainsString('%PDF', $r['body'], 'no file in the reply: the page comes back');
+        $docId = (int) Database::connection()->query("SELECT id FROM associate_agreement_documents WHERE associate_id = {$id} ORDER BY id DESC LIMIT 1")->fetchColumn();
+        $page = $this->call('GET', '/associates/' . $id);
+        self::assertStringContainsString('<a href="/associates/' . $id . '/agreement-documents/' . $docId . '/download" data-auto-download>Download</a>', $page['body']);
+        self::assertStringContainsString('/agreement-documents/' . $docId . '/make-available', $page['body'], 'staff can check it, then make it available');
+        self::assertStringNotContainsString('data-agreement-none-to-send', $page['body']);
+        self::assertStringNotContainsString('data-auto-download>', $this->call('GET', '/associates/' . $id)['body'], 'only once');
+        self::assertNull(AssociateKyc::agreementSent($id), 'kept, not shown to him');
+        // D-477: the copy signed by both may be a PDF, a photo or a Word file.
+        self::assertSame('pdf,jpg,jpeg,png,doc,docx', Database::connection()->query("SELECT allowed_extensions FROM file_upload_contexts WHERE context_key = 'associate_agreement'")->fetchColumn());
+    }
+
     public function testTheWholeFlowFromKycToActive(): void
     {
         $a = $this->invited();

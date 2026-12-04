@@ -193,6 +193,11 @@ FROM (
          IF((SELECT COUNT(*) FROM information_schema.tables WHERE table_schema = DATABASE() AND table_name = 'role_report_access') = 1,
             'RUN IT (safe to run again; confirm with check_data_after_migrations.sql)', 'NEEDED')
   UNION ALL
+  SELECT '2026-12-04h',
+         'Copy of the agreement signed by both: PDF, photo or Word (D-477)',
+         IF((SELECT COUNT(*) FROM file_upload_contexts WHERE context_key = 'associate_agreement' AND allowed_extensions LIKE '%docx%') = 1,
+            'already done', 'NEEDED')
+  UNION ALL
   SELECT '2026-12-04g',
          'Every associate agreement signed by both is kept: associate_agreement_finals (D-476)',
          IF((SELECT COUNT(*) FROM information_schema.tables WHERE table_schema = DATABASE() AND table_name = 'associate_agreement_finals') = 1,

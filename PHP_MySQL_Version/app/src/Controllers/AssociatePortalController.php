@@ -814,7 +814,7 @@ final class AssociatePortalController
             return;
         }
         AuditLogRepository::log(null, 'ASSOCIATE_AGREEMENT_DOWNLOADED_BY_ASSOCIATE', 'associates', (int) $a['id']);
-        AssociateAdminController::sendFile((string) $file['server_path'], (string) $file['original_filename'], 'application/pdf');
+        AssociateAdminController::sendFile((string) $file['server_path'], (string) $file['original_filename'], (string) ($file['mime_type'] ?? 'application/pdf')); // D-477: PDF, photo or Word
     }
 
     /** D-459 (owner 4 Dec 2026): the agreement NexaCrest sent to his portal — he downloads it, signs it and uploads the signed copy. */

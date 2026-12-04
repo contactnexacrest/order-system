@@ -8,6 +8,9 @@
 use App\Helpers\Csrf;
 
 $__ac = \App\Services\AssociateAgreementCopies::forStaff($a, $documents);
+// D-477: after "Generate" with "download", the new copy downloads by itself from this list (app.js, data-auto-download).
+$__autoDl = isset($_SESSION['agreement_download'][(int) $a['id']]) ? '/associates/' . (int) $a['id'] . '/agreement-documents/' . (int) $_SESSION['agreement_download'][(int) $a['id']] . '/download' : null;
+unset($_SESSION['agreement_download'][(int) $a['id']]);
 ?>
 <div class="section" id="agreement-copies" data-agreement-copies>
   <h2>Agreement</h2>
@@ -21,7 +24,7 @@ $__ac = \App\Services\AssociateAgreementCopies::forStaff($a, $documents);
     </span>
     <form method="post" action="/associates/<?= $id ?>/agreement-signed-by-both" enctype="multipart/form-data" class="inline-form" data-agreement-final-form style="flex-basis:100%">
       <?= Csrf::field() ?>
-      <label>Copy signed by both (PDF) *<input type="file" name="document" accept=".pdf,.jpg,.jpeg,.png" required></label>
+      <label>Copy signed by both (PDF, photo or Word) *<input type="file" name="document" accept=".pdf,.jpg,.jpeg,.png,.doc,.docx" required></label>
       <button type="submit" class="btn-sm">Upload copy signed by both</button>
     </form>
   </div>
@@ -31,7 +34,7 @@ $__ac = \App\Services\AssociateAgreementCopies::forStaff($a, $documents);
   <details class="open-form" data-agreement-replace><summary>Replace copy signed by both&hellip;</summary>
     <form method="post" action="/associates/<?= $id ?>/agreement-signed-by-both/replace" enctype="multipart/form-data" class="field-grid">
       <?= Csrf::field() ?>
-      <label>New copy signed by both (PDF) *<input type="file" name="document" accept=".pdf,.jpg,.jpeg,.png" required></label>
+      <label>New copy signed by both (PDF, photo or Word) *<input type="file" name="document" accept=".pdf,.jpg,.jpeg,.png,.doc,.docx" required></label>
       <label>Why it is replaced *<input type="text" name="reason" required minlength="10" maxlength="300" placeholder="e.g. the scan missed page 7"></label>
       <p class="muted small" style="grid-column:1/-1">MD / ED only. The old copy stays in the list as "Replaced", with your reason; he sees only the new one and is told.</p>
       <p><button type="submit" class="btn-sm">Replace copy</button></p>
@@ -45,10 +48,11 @@ $__ac = \App\Services\AssociateAgreementCopies::forStaff($a, $documents);
     <tr<?= $__r['active'] ? ' class="row-active"' : '' ?>><td><?= htmlspecialchars($__r['copy']) ?></td><td><?= htmlspecialchars($__r['number']) ?></td><td class="nowrap"><?= htmlspecialchars($__r['added']) ?></td><td><?= htmlspecialchars($__r['by']) ?></td>
       <td><?= $__r['active'] ? '<span class="active-tag">ACTIVE</span> ' : '' ?><?= htmlspecialchars($__r['status']) ?></td>
       <td class="<?= str_starts_with($__r['sees'], 'yes') ? '' : 'muted small' ?>"><?= htmlspecialchars($__r['sees']) ?></td>
-      <td class="nowrap"><?php if ($__r['download'] !== null): ?><a href="<?= htmlspecialchars($__r['download']) ?>">Download</a><?php endif; ?>
+      <td class="copy-actions"><?php if ($__r['download'] !== null): ?><a href="<?= htmlspecialchars($__r['download']) ?>"<?= $__r['download'] === $__autoDl ? ' data-auto-download' : '' ?>>Download</a><?php endif; ?>
         <?php if ($__r['make_available'] !== null): ?><form method="post" action="<?= htmlspecialchars($__r['make_available']) ?>" class="inline-form" style="display:inline" data-confirm="<?= $__ac['final'] !== null ? 'Start a later agreement with this copy? He stays Active and keeps his current copy until both have signed this one. He is told by e-mail and a portal notice.' : 'Show this copy in his portal to sign? He is told by e-mail and a portal notice.' ?>"><?= Csrf::field() ?><button type="submit" class="btn-sm">Make available to him</button></form><?php endif; ?></td></tr>
     <?php endforeach; ?>
     <?php if ($__ac['rows'] === []): ?><tr><td colspan="7" class="muted">No agreement yet — generate it below.</td></tr><?php endif; ?>
   </table>
+  <?php if ($__ac['none_to_send']): ?><p class="review-banner" data-agreement-none-to-send><b>No copy to make available yet.</b> Generate it below — the copy is kept in this list (he does not see it). Download it from here to check it, then press "Make available to him" on it.<?= $__ac['not_kept'] ? ' A copy marked "Downloaded only (no copy kept)" was made before copies were kept and cannot be sent — generate it again.' : '' ?></p><?php endif; ?>
   <p class="muted small">Generate keeps the copy here (he does not see it). Press "Make available to him" on the copy he should sign — only once his KYC is complete. For an Addendum or a renewal later, generate it and make it available the same way: he stays Active meanwhile. Nothing is ever deleted.</p>
 </div>
