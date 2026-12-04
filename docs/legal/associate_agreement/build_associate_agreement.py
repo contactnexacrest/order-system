@@ -589,7 +589,7 @@ fld = lambda instr: (f'<w:r>{rpr(15, GREY)}<w:fldChar w:fldCharType="begin"/></w
                      f'<w:r>{rpr(15, GREY)}<w:fldChar w:fldCharType="separate"/></w:r><w:r>{rpr(15, GREY)}<w:t>1</w:t></w:r><w:r>{rpr(15, GREY)}<w:fldChar w:fldCharType="end"/></w:r>')
 foot_xml = (f'<w:p {W}><w:pPr><w:pBdr><w:top w:val="single" w:sz="4" w:space="4" w:color="{BORDER}"/></w:pBdr><w:spacing w:before="0" w:after="0"/><w:tabs><w:tab w:val="right" w:pos="{FULL}"/></w:tabs></w:pPr>'
             + runs(('Addendum to the Associate Agreement · [[SC/ASA/YYYY/NNN]] · Add.01 · Page ' if ADDENDUM else 'Associate Agreement · [[SC/ASA/YYYY/NNN]] · Rev.00 · Page '), 15, GREY) + fld('PAGE') + runs(' of ', 15, GREY) + fld('NUMPAGES')
-            + f'<w:r>{rpr(15, GREY)}<w:tab/></w:r>' + runs('Initials — NexaCrest: ________   Associate: ________', 15, GREY) + '</w:p>')
+            + f'<w:r>{rpr(15, GREY)}<w:tab/></w:r>' + runs('Signature — NexaCrest: ________   Associate: ________', 15, GREY) + '</w:p>')
 footer._element.append(parse_xml(foot_xml))
 
 d.core_properties.title = ('Addendum to the Associate Agreement (template)' if ADDENDUM else 'Commission Structure and Associate Agreement (template)') + (' — Option 2' if OPTION2 else '') + (' — wet ink' if WET else '')

@@ -401,6 +401,6 @@ final class AssociateAgreementFill
     public static function pdfReference(string $kind, string $number): string
     {
         return ($kind === 'addendum' ? 'Addendum to the Associate Agreement · ' . $number . ' · Add.01' : 'Associate Agreement · ' . $number . ' · Rev.00')
-            . ' · Initials — NexaCrest: ________   Associate: ________';
+            . ' · Signature — NexaCrest: ________   Associate: ________';
     }
 }
