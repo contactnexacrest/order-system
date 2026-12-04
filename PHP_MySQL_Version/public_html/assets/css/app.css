@@ -1321,6 +1321,9 @@ table.product-list .unit-tail + br { display: none; }
 
 /* QA SUI-004 (13 Nov 2026): long unbroken values (e-mail addresses, references) in key/value tables wrap instead of widening the page on a phone. */
 table.kv td, table.kv th { overflow-wrap: anywhere; }
+/* Audit 4 Dec 2026: a label never breaks mid-word ("Associat / e number"); only the value may wrap anywhere. */
+table.kv th { overflow-wrap: normal; white-space: nowrap; vertical-align: top; text-align: left; padding-right: 1rem; }
+@media (max-width: 480px) { table.kv th { white-space: normal; } }
 
 /* D-378 review: Mark as Lost keeps its optional category inside its own small form, captioned,
    beside the button (not a full-width drop-down above Mark as Lost and Request Cancellation). */
@@ -1425,3 +1428,7 @@ details.report-details[open] > summary .report-name::before{transform:rotate(90d
 
 /* Owner 4 Dec 2026: a short red note beside a field ("— needed for your agreement"). */
 .text-danger { color: #b42318; }
+
+/* Audit 4 Dec 2026: search boxes (Associates, Agreements, Market countries) look like every other field and are wide enough for their hint. */
+input[type=search]{padding:0.55rem 0.75rem;border:1px solid var(--line);border-radius:10px;font-size:0.95rem;color:var(--ink);background:#fff;font-family:inherit;min-width:18rem;max-width:100%;}
+input[type=search]:focus{outline:none;border-color:var(--navy);box-shadow:0 0 0 3px var(--navy-soft);}

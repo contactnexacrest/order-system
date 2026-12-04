@@ -36,7 +36,7 @@
   <h2>What happened</h2>
   <table class="list">
     <?php foreach ($events as $e): ?><tr><td><?= htmlspecialchars(\App\Helpers\Dates::short(substr((string) $e['created_at'], 0, 10))) ?></td><td><?= htmlspecialchars((string) $e['message']) ?></td></tr><?php endforeach; ?>
-    <?php if ($events === []): ?><tr><td class="muted">Nothing yet.</td></tr><?php endif; ?>
+    <?php if ($events === []): ?><tr><td class="muted">No notices about this order yet.</td></tr><?php endif; ?>
   </table>
   <p><a href="/associate/orders">All orders</a></p>
 </div>

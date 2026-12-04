@@ -28,7 +28,7 @@
   <h2>What happened</h2>
   <table class="list">
     {% for e in events %}<tr><td>{{ e.created_at | shortDate }}</td><td>{{ e.message }}</td></tr>{% endfor %}
-    {% if events.length == 0 %}<tr><td class="muted">Nothing yet.</td></tr>{% endif %}
+    {% if events.length == 0 %}<tr><td class="muted">No notices about this order yet.</td></tr>{% endif %}
   </table>
   <p><a href="/associate/orders">All orders</a></p>
 </div>

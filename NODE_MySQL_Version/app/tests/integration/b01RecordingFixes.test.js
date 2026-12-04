@@ -1,5 +1,6 @@
 'use strict';
 
+const auditWords = require('../../src/helpers/auditWords'); // audit 4 Dec 2026
 const fs = require('fs');
 const path = require('path');
 const bcrypt = require('bcrypt');
@@ -77,14 +78,14 @@ describe('D-268 fixes found while recording B01', () => {
 
     let html = (await (await signIn(exec)).get('/')).text;
     expect(html).toContain('Recent Activity');
-    expect(html).toContain(`T${tag}_MY_OWN_ACTION`); // their own action
-    expect(html).toContain(`T${tag}_OTHER_ON_MY_ORDER`); // an action on an order they can open
-    expect(html).not.toContain(`T${tag}_OTHER_LOGIN`); // never another person's login
-    expect(html).not.toContain(`T${tag}_OTHER_ON_HIDDEN_ORDER`); // never an order they cannot open
+    expect(html).toContain(auditWords.action(`T${tag}_MY_OWN_ACTION`)); // their own action
+    expect(html).toContain(auditWords.action(`T${tag}_OTHER_ON_MY_ORDER`)); // an action on an order they can open
+    expect(html).not.toContain(auditWords.action(`T${tag}_OTHER_LOGIN`)); // never another person's login
+    expect(html).not.toContain(auditWords.action(`T${tag}_OTHER_ON_HIDDEN_ORDER`)); // never an order they cannot open
 
     html = (await (await signIn(await createUser('Admin'))).get('/')).text;
     for (const what of ['OTHER_LOGIN', 'OTHER_ON_HIDDEN_ORDER', 'OTHER_ON_MY_ORDER', 'MY_OWN_ACTION']) {
-      expect(html).toContain(`T${tag}_${what}`); // Admin (audit-log permission) keeps the full feed
+      expect(html).toContain(auditWords.action(`T${tag}_${what}`)); // Admin (audit-log permission) keeps the full feed
     }
   });
 

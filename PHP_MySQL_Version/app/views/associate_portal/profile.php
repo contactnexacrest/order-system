@@ -18,7 +18,7 @@ $__usable = AssociateBankRepository::usable((int) $me['id']);
     <tr><th>Name</th><td><?= htmlspecialchars((string) $me['name']) ?></td></tr>
     <tr><th>Associate number</th><td data-associate-no>A<?= sprintf('%04d', (int) $me['id']) ?> <small class="muted">— shown on your payment advices</small></td></tr>
     <tr><th>E-mail (login)</th><td><?= htmlspecialchars((string) $me['email']) ?> <small class="muted">— ask NexaCrest to change it</small></td></tr>
-    <tr><th>Agreement</th><td>signed <?= $__d($me['agreement_signed_on']) ?>, ends <?= $__d($me['agreement_ends_on']) ?><?php if (!empty($me['agreement_file_id'])): ?> · <a href="/associate/agreement">Download my agreement</a><?php endif; ?></td></tr>
+    <tr><th>Agreement</th><td><?php if (empty($me['agreement_signed_on'])): ?>Not signed yet<?php else: ?>Signed <?= $__d($me['agreement_signed_on']) ?>, ends <?= $__d($me['agreement_ends_on']) ?><?php endif; ?><?php if (!empty($me['agreement_file_id'])): ?> · <a href="/associate/agreement">Download my agreement</a><?php endif; ?></td></tr>
     <tr><th>My commission</th><td>
       <?php if ((int) $me['no_commission'] === 1): ?>No commission under your agreement.<?php else: ?>
       <?php require __DIR__ . '/_my_commission.php'; // D-292: the current % only, and How it works ?><?php endif; ?></td></tr>

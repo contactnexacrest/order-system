@@ -31,7 +31,7 @@ $__d = static fn ($v): string => $v ? \App\Helpers\Dates::short(substr((string) 
       <?php if (!$__portal && !empty($c['override'])): ?><br><small class="muted">Changed by the MD: <?= htmlspecialchars((string) $c['override_reason']) ?></small><?php endif; ?></td></tr>
     <tr><th>GST</th><td><?= trim($c['gstin']) !== '' ? 'We add GST of ' . rtrim(rtrim(number_format((float) $c['gst_pct'], 2), '0'), '.') . '% when we have your tax invoice' : 'No GST (you are not registered for GST)' ?></td></tr>
     <tr><th>Full payment</th><td><?= $c['fully_paid_on'] ? $__d($c['fully_paid_on']) . ' ✓' : 'not yet' ?></td></tr>
-    <tr><th>When we pay</th><td><?= $c['due_on'] ? 'due ' . $__d($c['due_on']) . ', paid on ' . $__d($c['payout_run_on']) : 'after the buyer has paid in full' ?><?= $c['claim_hold'] ? ' — <b>on hold while the buyer has an open claim</b>' : '' ?></td></tr>
+    <tr><th>When we pay</th><td><?= $c['due_on'] ? 'In our payment of ' . $__d($c['payout_run_on']) . ' (due from ' . $__d($c['due_on']) . ')' : 'After the buyer has paid in full' ?><?= $c['claim_hold'] ? ' — <b>on hold while the buyer has an open claim</b>' : '' ?></td></tr>
     <?php // D-393 (owner 19 Nov 2026, following D-292): the associate never sees whether an order counts toward a level — staff only. ?>
     <?php if (empty($c['portal'])): ?>
     <tr><th>Counts toward the ladder</th><td data-ladder-step><?= htmlspecialchars((string) ($c['ladder_text'] ?? '—')) ?> <span class="help" title="D-410: an order of ₹<?= \App\Helpers\MoneyFormat::indian((float) $c['threshold_inr'], 0) ?> or more counts as one step once its advance has cleared (LC: LC confirmed; no advance and no LC: paid in full). Same client within the group days = one step.">ℹ</span></td></tr>
