@@ -107,7 +107,7 @@ function requiredItems(a) {
     : [{ key: 'id', label: 'ID proof (passport, national ID card, residence permit or driving licence)', kinds: ['identity'] }];
   items.push({ key: 'address', label: 'Address proof', kinds: ['address'] });
   items.push({ key: 'bank', label: 'Bank proof (cancelled cheque or bank statement)', kinds: ['bank_proof'] });
-  items.push({ key: 'agreement', label: 'Signed agreement', kinds: ['agreement'] });
+  // D-459 (owner 4 Dec 2026): the signed agreement is no longer a KYC item — it comes after KYC (agreementStatus()).
   if (india && String((a && a.gstin) || '').trim() !== '') {
     items.push({ key: 'gst', label: 'GST certificate', kinds: ['gst'] });
   }
@@ -161,7 +161,63 @@ async function missingForPayout(a, on = null) {
   const grace = due !== null && day <= due;
   const videoDue = a.video_kyc_due_on ? dayOf(a.video_kyc_due_on) : null; // D-417
   const videoGrace = videoDue !== null && day <= videoDue;
-  return (await checklist(a)).filter((i) => i.status !== 'accepted' && !(grace && i.key === 'address') && !(videoGrace && i.key === 'video')).map((i) => i.label);
+  const out = (await checklist(a)).filter((i) => i.status !== 'accepted' && !(grace && i.key === 'address') && !(videoGrace && i.key === 'video')).map((i) => i.label);
+  if ((await agreementStatus(a)).status !== 'accepted') out.push(AGREEMENT_LABEL); // D-459: still needed before any payout, now outside KYC
+  return out;
+}
+
+/** D-459: the label of the signed agreement (needed before Active and before any payout). */
+const AGREEMENT_LABEL = 'Signed agreement';
+
+/**
+ * D-459 (owner 4 Dec 2026): where the associate's agreement stands, after KYC — accepted / pending / rejected /
+ * to_sign (sent to his portal) / not_sent. Port of AssociateKyc::agreementStatus.
+ */
+async function agreementStatus(a, documents = null) {
+  const docs = (documents || await associateDocumentRepository.forAssociate(Number(a.id))).filter((d) => d.kind === 'agreement');
+  const accepted = docs.filter((d) => d.status === 'accepted');
+  const sent = await agreementSent(Number(a.id));
+  if (accepted.length || a.agreement_file_id) return { status: 'accepted', doc: accepted[0] || null, sent };
+  const latest = docs[0] || null;
+  if (latest) return { status: latest.status === 'rejected' ? 'rejected' : 'pending', doc: latest, sent };
+  return { status: sent ? 'to_sign' : 'not_sent', doc: null, sent };
+}
+
+/** D-459: the latest agreement NexaCrest sent to his portal, or null. */
+async function agreementSent(associateId) {
+  return (await db.queryOne('SELECT * FROM associate_agreement_documents WHERE associate_id = :a AND sent_to_portal_at IS NOT NULL AND file_id IS NOT NULL ORDER BY id DESC LIMIT 1',
+    { a: associateId })) || null;
+}
+
+const AGREEMENT_STATUS_LABELS = { accepted: 'Accepted', pending: 'Signed copy received — being checked', rejected: 'Signed copy not accepted — please upload it again',
+  to_sign: 'Ready to sign — download it, sign it and upload the signed copy', not_sent: 'Not sent yet — NexaCrest sends it once your documents are accepted' };
+
+/** D-459: true when every KYC item is accepted (no grace). */
+async function complete(a) {
+  return (await missing(a)).length === 0;
+}
+
+/** D-459: what still stands between an Invited associate and Active (KYC, verified bank, accepted signed agreement). */
+async function missingForActive(a) {
+  const out = await missing(a);
+  if (!(await require('../repositories/associateBankRepository').hasVerified(Number(a.id)))) out.push('Bank details confirmed and verified');
+  if ((await agreementStatus(a)).status !== 'accepted') out.push(AGREEMENT_LABEL);
+  return out;
+}
+
+/**
+ * D-459: once his signed agreement is accepted — with KYC complete and bank details verified — an Invited associate
+ * becomes Active by himself; his code and links work and he is told so. Returns true when he was made Active now.
+ */
+async function activateIfReady(associateId, userId) {
+  const associateRepository = require('../repositories/associateRepository');
+  const a = await associateRepository.find(Number(associateId));
+  if (!a || a.status !== 'invited' || (await missingForActive(a)).length) return false;
+  const reason = 'Signed agreement accepted — KYC complete and bank details verified (D-459).';
+  await associateRepository.setFields(Number(associateId), { status: 'active', status_reason: reason });
+  await require('../repositories/auditLogRepository').log(userId, 'ASSOCIATE_STATUS_CHANGED', 'associates', Number(associateId), 'status', 'invited', 'active', reason);
+  await require('./associateService').notify(a, 'status_changed', 'Your signed agreement was accepted and your account is now active. Your personal code and links work from now on — share them with your buyers (Clients in your portal).', null, null, null, userId);
+  return true;
 }
 
 /** D-417 / D-456: the checklist label of the video KYC (a recorded video or a live call). */
@@ -248,6 +304,7 @@ async function recordVideo(a, seenOn, note, userId, today = null) {
   await db.execute('UPDATE associates SET video_kyc_at = :d, video_kyc_by = :u, video_kyc_note = :n WHERE id = :id',
     { d: `${on} 00:00:00`, u: userId, n: what, id: Number(a.id) });
   await require('../repositories/auditLogRepository').log(userId, 'ASSOCIATE_VIDEO_KYC_RECORDED', 'associates', Number(a.id), 'video_kyc', before, `${on} — ${what}`);
+  await activateIfReady(Number(a.id), userId); // D-459
   return null;
 }
 
@@ -285,6 +342,7 @@ async function review(a, docId, decision, reason, userId) {
   await require('../repositories/auditLogRepository').log(userId, status === 'accepted' ? 'ASSOCIATE_DOCUMENT_ACCEPTED' : 'ASSOCIATE_DOCUMENT_REJECTED', 'associate_documents', Number(docId), 'status', String(doc.status), status);
   await require('./associateService').notify(a, status === 'accepted' ? 'document_accepted' : 'document_rejected',
     status === 'accepted' ? `Your ${label} was accepted.` : `Your ${label} was not accepted: ${why} Please upload it again in your portal (My profile).`, null, null, null, userId);
+  if (status === 'accepted') await activateIfReady(Number(a.id), userId); // D-459: the last missing piece may have just been accepted
   return null;
 }
 
@@ -301,5 +359,6 @@ async function notifyStaffOfUpload(a, kind) {
 module.exports = {
   REFERENCE_RULES, OTHER_RULE, STATUS_LABELS, ID_DOC_TYPES, ID_KINDS, ADDRESS_PROOF_GRACE_DAYS,
   normaliseReference, requiredItems, checklist, missing, missingForPayout, addressGraceNote, appFileName, idDocType, checkUpload, review, notifyStaffOfUpload,
-  VIDEO_LABEL, videoGraceNote, recordVideo, videoInputError, VIDEO_CODE_DAYS, videoCode, videoSteps, VIDEO_STAFF_CHECKS,
+  VIDEO_LABEL, videoGraceNote, recordVideo, videoInputError,
+  AGREEMENT_LABEL, AGREEMENT_STATUS_LABELS, agreementStatus, agreementSent, complete, missingForActive, activateIfReady, VIDEO_CODE_DAYS, videoCode, videoSteps, VIDEO_STAFF_CHECKS,
 };

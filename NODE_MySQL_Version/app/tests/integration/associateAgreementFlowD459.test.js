@@ -1,0 +1,134 @@
+'use strict';
+
+/**
+ * D-459 (owner 4 Dec 2026, changes D-252): the signed agreement is not a KYC item. KYC complete → the MD / ED sends the
+ * generated agreement to his portal → he downloads it, signs it, uploads it → staff accept it → with KYC complete and
+ * bank details verified he becomes Active by himself and his code and links work. Payouts still need the signed
+ * agreement. PHP twin: AssociateAgreementFlowD459Test.php.
+ */
+const bcrypt = require('bcrypt');
+const crypto = require('crypto');
+const request = require('supertest');
+const app = require('../../src/server');
+const db = require('../../src/config/db');
+const associateRepository = require('../../src/repositories/associateRepository');
+const associateDocumentRepository = require('../../src/repositories/associateDocumentRepository');
+const brandRepository = require('../../src/repositories/associateBrandRepository');
+const incentiveRepository = require('../../src/repositories/incentiveRepository');
+const brands = require('../../src/services/associateBrands');
+const associateKyc = require('../../src/services/associateKyc');
+const associatePortalService = require('../../src/services/associatePortalService');
+const { todayIst } = require('../../src/helpers/dbDateTime');
+const { completeAssociateKyc } = require('../support/fixtures');
+
+describe('D-459 KYC → agreement to sign → Active', () => {
+  const PASSWORD = 'JestD459!12345';
+  const A_PASSWORD = 'D459Assoc12345';
+  const csrfOf = (html) => html.match(/name="_csrf"\s+value="([^"]+)"/)[1];
+  let md;
+
+  afterAll(async () => {
+    await db.pool.end();
+  });
+
+  beforeEach(async () => {
+    brands.reset();
+    await db.execute("UPDATE company_settings SET setting_value = 'U12345KA2020PTC123456' WHERE setting_key = 'cin'");
+    const role = await db.queryOne("SELECT id FROM roles WHERE name = 'Managing Director'");
+    md = (await db.execute(
+      `INSERT INTO users (name, email, phone, password_hash, role_id, is_active, force_password_change, two_fa_enabled, is_super_admin)
+       VALUES ('Jest D459 MD', :email, NULL, :hash, :r, 1, 0, 0, 0)`,
+      { email: `jest-d459-${crypto.randomBytes(4).toString('hex')}@email.com`, hash: await bcrypt.hash(PASSWORD, 4), r: role.id },
+    )).insertId;
+    for (const [k, v] of Object.entries({ associate_default_mode: 'rate_card', rc_first_pct: '3.00', rc_repeat_pct: '2.00', rc_earning_months: '36', rc_agreement_months: '12' })) {
+      await incentiveRepository.setSetting(k, v, md);
+    }
+  });
+
+  async function invited() {
+    const tag = crypto.randomBytes(3).toString('hex');
+    const brand = await brandRepository.save(null, { code: `fl${tag}`, name: `Flow Division ${tag}`, tagline: brands.DEFAULT_TAGLINE, products: 'Natural Stone', website: null, email: null, status: 'active' }, md);
+    const id = (await db.execute(`INSERT INTO associates (name, status, commission_mode, email, phone, address, based_in, country, tax_id, personal_code, brand_id, portal_enabled)
+      VALUES (:n, 'invited', 'rate_card', :e, '+49-0000000000', 'Demo Strasse 2, 10115 Berlin, Germany', 'abroad', 'Germany', 'DE123456789', :c, :b, 1)`,
+    { n: `D459 Associate ${tag}`, e: `d459-${tag}@email.com`, c: `F${tag.toUpperCase()}`, b: brand })).insertId;
+    return associateRepository.find(id);
+  }
+
+  async function staff() {
+    const agent = request.agent(app);
+    const csrf = csrfOf((await agent.get('/login')).text);
+    const email = (await db.queryOne('SELECT email FROM users WHERE id = :id', { id: md })).email;
+    await agent.post('/login').type('form').send({ _csrf: csrf, email, password: PASSWORD });
+    return agent;
+  }
+
+  async function portal(a) {
+    const agent = request.agent(app);
+    const token = await associatePortalService.issueToken(Number(a.id), 'set_password', 60);
+    const csrf = csrfOf((await agent.get(`/associate/set-password/${token}`)).text);
+    await agent.post(`/associate/set-password/${token}`).type('form').send({ _csrf: csrf, new_password: A_PASSWORD, confirm_password: A_PASSWORD });
+    const loginCsrf = csrfOf((await agent.get('/associate/login')).text);
+    await agent.post('/associate/login').type('form').send({ _csrf: loginCsrf, email: a.email, password: A_PASSWORD });
+    const codePage = (await agent.get('/associate/login/code')).text;
+    const code = codePage.match(/your login code is (\d{6})/)[1];
+    await agent.post('/associate/login/code').type('form').send({ _csrf: csrfOf(codePage), code });
+    return agent;
+  }
+
+  const generate = (agent, id, csrf) => agent.post(`/associates/${id}/agreement-generate`).type('form')
+    .send({ _csrf: csrf, kind: 'agreement', signature: 'wet', format: 'docx', deliver: 'portal', effective_on: todayIst(), place: 'Bengaluru, Karnataka, India' });
+
+  test('the whole flow from KYC to Active', async () => {
+    let a = await invited();
+    const id = Number(a.id);
+    expect(associateKyc.requiredItems(a).map((i) => i.key)).not.toContain('agreement'); // not a KYC item
+
+    const s = await staff();
+    let page = (await s.get(`/associates/${id}`)).text;
+    expect(page).toContain('value="portal" disabled data-deliver-portal');
+    expect(page).toContain('Signed agreement:</b> Not sent yet');
+    await generate(s, id, csrfOf(page));
+    expect(await associateKyc.agreementSent(id)).toBeNull(); // refused while KYC is open
+
+    await completeAssociateKyc(id);
+    await db.execute("DELETE FROM associate_documents WHERE associate_id = :a AND kind = 'agreement'", { a: id });
+    await db.execute("UPDATE associate_documents SET reference = 'Z1234567', id_doc_type = 'passport' WHERE associate_id = :a AND kind = 'identity'", { a: id });
+    await db.execute("INSERT INTO associate_bank_accounts (associate_id, holder_name, account_number_enc, account_last4, bank_name, status) VALUES (:a, 'TEST Holder', 'x', '1234', 'TEST Bank', 'verified')", { a: id });
+    a = await associateRepository.find(id);
+    expect(await associateKyc.complete(a)).toBe(true);
+    expect(await associateKyc.missingForActive(a)).toEqual(['Signed agreement']);
+    expect(await associateKyc.missingForPayout(a)).toContain('Signed agreement'); // payouts still need it
+    page = (await s.get(`/associates/${id}`)).text;
+    await s.post(`/associates/${id}/status`).type('form').send({ _csrf: csrfOf(page), status: 'active', reason: 'Trying to activate before the agreement' });
+    expect((await associateRepository.find(id)).status).toBe('invited');
+
+    page = (await s.get(`/associates/${id}`)).text;
+    expect((await generate(s, id, csrfOf(page))).status).toBe(302);
+    const sent = await associateKyc.agreementSent(id);
+    expect(sent).not.toBeNull();
+    expect((await associateKyc.agreementStatus(a)).status).toBe('to_sign');
+    expect((await db.queryOne("SELECT new_value FROM audit_log WHERE action_type = 'ASSOCIATE_AGREEMENT_GENERATED' AND entity_id = :a ORDER BY id DESC LIMIT 1", { a: id })).new_value).toMatch(/sent to his portal$/);
+
+    const p = await portal(a);
+    const profile = (await p.get('/associate/profile')).text;
+    expect(profile).toContain('data-my-agreement');
+    expect(profile).toContain('Ready to sign — download it, sign it and upload the signed copy');
+    expect(profile).toContain('href="/associate/agreement/to-sign"');
+    const dl = await p.get('/associate/agreement/to-sign').buffer(true).parse((r, cb) => { const c = []; r.on('data', (d) => c.push(d)); r.on('end', () => cb(null, Buffer.concat(c))); });
+    expect(dl.status).toBe(200);
+    expect(dl.body.slice(0, 2).toString()).toBe('PK'); // the Word file
+    expect((await p.get('/associate/clients')).text).toContain('data-code-not-active');
+
+    const f = (await db.execute("INSERT INTO file_store (file_origin, server_path, uuid_filename, original_filename, file_size_bytes, mime_type) VALUES ('RECEIVED', '/tmp/none.pdf', :u, 'signed.pdf', 10, 'application/pdf')",
+      { u: `sg-${crypto.randomBytes(4).toString('hex')}.pdf` })).insertId;
+    const doc = Number(await associateDocumentRepository.add(id, 'agreement', f, null, null, true, null));
+    expect((await associateKyc.agreementStatus(await associateRepository.find(id))).status).toBe('pending');
+    expect(await associateKyc.review(await associateRepository.find(id), doc, 'accept', '', md)).toBeNull();
+    const after = await associateRepository.find(id);
+    expect(after.status).toBe('active');
+    expect(await associateKyc.missingForPayout(after)).toEqual([]);
+    expect((await db.queryOne("SELECT new_value FROM audit_log WHERE action_type = 'ASSOCIATE_STATUS_CHANGED' AND entity_id = :a ORDER BY id DESC LIMIT 1", { a: id })).new_value).toBe('active');
+    expect((await db.queryOne("SELECT message FROM associate_events WHERE associate_id = :a AND event = 'status_changed' ORDER BY id DESC LIMIT 1", { a: id })).message).toContain('your account is now active');
+    expect((await p.get('/associate/clients')).text).not.toContain('data-code-not-active');
+  });
+});

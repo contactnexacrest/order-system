@@ -1,0 +1,166 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Tests\Integration;
+
+use App\Config\Database;
+use App\Helpers\Csrf;
+use App\Helpers\Flash;
+use App\Helpers\Router;
+use App\Repositories\AssociateBrandRepository;
+use App\Repositories\AssociateDocumentRepository;
+use App\Repositories\AssociateRepository;
+use App\Repositories\IncentiveRepository;
+use App\Services\AssociateBrands;
+use App\Services\AssociateKyc;
+use App\Services\AuthService;
+use App\Services\PermissionService;
+use App\Tests\Support\DbTestCase;
+
+/**
+ * D-459 (owner 4 Dec 2026, changes D-252): the signed agreement is not a KYC item. KYC complete → the MD / ED sets the
+ * commission and sends the generated agreement to his portal → he downloads it, signs it, uploads it → staff accept it
+ * → with KYC complete and bank details verified he becomes Active by himself and his code and links work. Associates
+ * already Active stay Active; payouts still need the signed agreement. Node twin: associateAgreementFlowD459.test.js.
+ */
+final class AssociateAgreementFlowD459Test extends DbTestCase
+{
+    private static ?Router $router = null;
+    private int $md;
+
+    private static function router(): Router
+    {
+        if (self::$router === null) {
+            $_SERVER['REQUEST_METHOD'] = 'GET';
+            $_SERVER['REQUEST_URI'] = '/__d459-routes-build__';
+            ob_start();
+            require dirname(__DIR__, 3) . '/public_html/index.php';
+            ob_end_clean();
+            restore_exception_handler();
+            self::$router = $router;
+        }
+        return self::$router;
+    }
+
+    protected function setUp(): void
+    {
+        parent::setUp();
+        self::router();
+        AssociateBrands::reset();
+        $this->md = $this->createTestUser('Managing Director');
+        Database::connection()->exec("UPDATE company_settings SET setting_value = 'U12345KA2020PTC123456' WHERE setting_key = 'cin'");
+        foreach (['associate_default_mode' => 'rate_card', 'rc_first_pct' => '3.00', 'rc_repeat_pct' => '2.00', 'rc_earning_months' => '36', 'rc_agreement_months' => '12'] as $k => $v) {
+            IncentiveRepository::setSetting($k, $v, $this->md);
+        }
+    }
+
+    protected function tearDown(): void
+    {
+        Flash::pull();
+        $_SESSION = [];
+        $_POST = [];
+        $_SERVER['REQUEST_URI'] = '/';
+        $_SERVER['REQUEST_METHOD'] = 'GET';
+        http_response_code(200);
+        parent::tearDown();
+    }
+
+    /** @return array{body: string, flash: ?string} */
+    private function call(string $method, string $path, array $post = []): array
+    {
+        Flash::pull();
+        $_POST = $method === 'POST' ? $post + ['_csrf' => Csrf::token()] : [];
+        $_SERVER['REQUEST_METHOD'] = $method;
+        $_SERVER['REQUEST_URI'] = $path;
+        http_response_code(200);
+        PermissionService::resetCache();
+        ob_start();
+        try {
+            self::router()->dispatch($method, $path);
+        } finally {
+            $body = (string) ob_get_clean();
+        }
+        $all = Flash::pull();
+        return ['body' => $body, 'flash' => (end($all) ?: [])['message'] ?? null];
+    }
+
+    private function invited(): array
+    {
+        $tag = bin2hex(random_bytes(3));
+        $brand = AssociateBrandRepository::save(null, ['code' => 'fl' . $tag, 'name' => 'Flow Division ' . $tag, 'tagline' => AssociateBrands::DEFAULT_TAGLINE,
+            'products' => 'Natural Stone', 'website' => null, 'email' => null, 'status' => 'active'], $this->md);
+        $pdo = Database::connection();
+        $pdo->prepare("INSERT INTO associates (name, status, commission_mode, email, phone, address, based_in, country, tax_id, personal_code, brand_id, portal_enabled)
+            VALUES (:n, 'invited', 'rate_card', :e, '+49-0000000000', 'Demo Strasse 2, 10115 Berlin, Germany', 'abroad', 'Germany', 'DE123456789', :c, :b, 1)")
+            ->execute(['n' => 'D459 Associate ' . $tag, 'e' => 'd459-' . $tag . '@email.com', 'c' => 'F' . strtoupper($tag), 'b' => $brand]);
+        return AssociateRepository::find((int) $pdo->lastInsertId());
+    }
+
+    public function testTheWholeFlowFromKycToActive(): void
+    {
+        $a = $this->invited();
+        $id = (int) $a['id'];
+        self::assertNotContains('agreement', array_column(AssociateKyc::requiredItems($a), 'key'), 'not a KYC item');
+
+        // While KYC is open the agreement cannot be sent to his portal (a download is still possible).
+        $_SESSION = ['_auth_user_id' => $this->md, '_session_version' => AuthService::sessionVersion() ?? 0];
+        $page = $this->call('GET', '/associates/' . $id)['body'];
+        self::assertStringContainsString('value="portal" disabled data-deliver-portal', $page);
+        self::assertStringContainsString('Signed agreement:</b> Not sent yet', $page);
+        $r = $this->call('POST', '/associates/' . $id . '/agreement-generate', ['kind' => 'agreement', 'signature' => 'wet', 'format' => 'pdf', 'deliver' => 'portal', 'effective_on' => date('Y-m-d'), 'place' => 'Bengaluru, Karnataka, India']);
+        self::assertStringStartsWith('Send it to his portal once his KYC is complete', (string) $r['flash']);
+
+        // KYC complete (no agreement yet), bank details verified.
+        $this->completeAssociateKyc($id);
+        Database::connection()->exec("DELETE FROM associate_documents WHERE associate_id = {$id} AND kind = 'agreement'");
+        Database::connection()->exec("UPDATE associate_documents SET reference = 'Z1234567', id_doc_type = 'passport' WHERE associate_id = {$id} AND kind = 'identity'");
+        Database::connection()->exec("INSERT INTO associate_bank_accounts (associate_id, holder_name, account_number_enc, account_last4, bank_name, status) VALUES ({$id}, 'TEST Holder', 'x', '1234', 'TEST Bank', 'verified')");
+        $a = AssociateRepository::find($id);
+        self::assertTrue(AssociateKyc::complete($a));
+        self::assertSame(['Signed agreement'], AssociateKyc::missingForActive($a));
+        self::assertContains('Signed agreement', AssociateKyc::missingForPayout($a), 'payouts still need it');
+        $r = $this->call('POST', '/associates/' . $id . '/status', ['status' => 'active', 'reason' => 'Trying to activate before the agreement']);
+        self::assertSame('Not yet — still needed: Signed agreement.', $r['flash']);
+
+        // Sent to his portal.
+        $r = $this->call('POST', '/associates/' . $id . '/agreement-generate', ['kind' => 'agreement', 'signature' => 'wet', 'format' => 'pdf', 'deliver' => 'portal', 'effective_on' => date('Y-m-d'), 'place' => 'Bengaluru, Karnataka, India']);
+        self::assertStringStartsWith('Agreement ', (string) $r['flash']);
+        self::assertStringContainsString('sent to his portal', (string) $r['flash']);
+        $sent = AssociateKyc::agreementSent($id);
+        self::assertNotNull($sent);
+        self::assertSame('to_sign', AssociateKyc::agreementStatus($a)['status']);
+        self::assertStringEndsWith('sent to his portal', (string) Database::connection()->query("SELECT new_value FROM audit_log WHERE action_type = 'ASSOCIATE_AGREEMENT_GENERATED' AND entity_id = {$id} ORDER BY id DESC LIMIT 1")->fetchColumn());
+
+        // His portal: download it; the code and link do not work yet.
+        $_SESSION = ['_associate_portal_id' => $id];
+        $profile = $this->call('GET', '/associate/profile')['body'];
+        self::assertStringContainsString('data-my-agreement', $profile);
+        self::assertStringContainsString('Ready to sign — download it, sign it and upload the signed copy', $profile);
+        self::assertStringContainsString('href="/associate/agreement/to-sign"', $profile);
+        $pdf = $this->call('GET', '/associate/agreement/to-sign')['body'];
+        self::assertStringStartsWith('%PDF', $pdf);
+        self::assertStringContainsString('data-code-not-active', $this->call('GET', '/associate/clients')['body']);
+
+        // He uploads the signed copy; staff accept it; he becomes Active by himself.
+        $pdo = Database::connection();
+        $pdo->exec("INSERT INTO file_store (file_origin, server_path, uuid_filename, original_filename, file_size_bytes, mime_type) VALUES ('RECEIVED', '/tmp/none.pdf', 'sg-" . bin2hex(random_bytes(4)) . ".pdf', 'signed.pdf', 10, 'application/pdf')");
+        $doc = AssociateDocumentRepository::add($id, 'agreement', (int) $pdo->lastInsertId(), null, null, true, null);
+        self::assertSame('pending', AssociateKyc::agreementStatus(AssociateRepository::find($id))['status']);
+        self::assertNull(AssociateKyc::review(AssociateRepository::find($id), $doc, 'accept', '', $this->md));
+        $after = AssociateRepository::find($id);
+        self::assertSame('active', $after['status']);
+        self::assertSame([], AssociateKyc::missingForPayout($after));
+        self::assertSame('active', Database::connection()->query("SELECT new_value FROM audit_log WHERE action_type = 'ASSOCIATE_STATUS_CHANGED' AND entity_id = {$id} ORDER BY id DESC LIMIT 1")->fetchColumn());
+        self::assertStringContainsString('your account is now active', (string) Database::connection()->query("SELECT message FROM associate_events WHERE associate_id = {$id} AND event = 'status_changed' ORDER BY id DESC LIMIT 1")->fetchColumn());
+        $_SESSION = ['_associate_portal_id' => $id];
+        self::assertStringNotContainsString('data-code-not-active', $this->call('GET', '/associate/clients')['body']);
+    }
+
+    public function testACodeOfAnAssociateNotActiveYetIsNotApplied(): void
+    {
+        $a = $this->invited();
+        $m = new \ReflectionMethod(\App\Services\AssociateIntakeService::class, 'notActiveReason');
+        self::assertSame('the associate is not active yet', $m->invoke(null, $a));
+    }
+}

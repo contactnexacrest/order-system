@@ -149,6 +149,7 @@ final class UngatedRoutesTest extends DbTestCase
         // Owner decision 1 Nov 2026 (AS-1, AS-5): the associate portal (its own sign-in) and the buyer's invitation link / e-mail code.
         'GET /associate associate',
         'GET /associate/agreement associate',
+        'GET /associate/agreement/to-sign associate', // D-459
         'GET /associate/clients associate',
         'GET /associate/commission associate',
         'GET /associate/documents/{} associate',
@@ -506,7 +507,7 @@ final class UngatedRoutesTest extends DbTestCase
             }
             $checked++;
         }
-        self::assertSame(30, $checked); // D-458: + POST /associate/documents/{id}/remove; D-428: − GET /associate/clients/{id}/certificate; D-410: + GET /associate/payment-advices/{id}/{format}; D-283: + /associate/keep-alive; D-293: + GET/POST /associate/bank/confirm, POST /associate/bank/confirm/code, POST /associate/bank/not-me
+        self::assertSame(31, $checked); // D-459: + GET /associate/agreement/to-sign; D-458: + POST /associate/documents/{id}/remove; D-428: − GET /associate/clients/{id}/certificate; D-410: + GET /associate/payment-advices/{id}/{format}; D-283: + /associate/keep-alive; D-293: + GET/POST /associate/bank/confirm, POST /associate/bank/confirm/code, POST /associate/bank/not-me
         self::assertSame([], $wrong);
     }
 
@@ -615,7 +616,7 @@ final class UngatedRoutesTest extends DbTestCase
                 [$code, $body] = $this->dispatch('GET', $route['pattern']);
                 // /associate/login/code and /associate/logout go to the login, /associate/agreement is 404 until an agreement is on file;
                 // D-255: /associate/prices now goes to the catalogue, /pricing/line-quote is 404 (JSON) without a product.
-                $redirectsOnPurpose = in_array($route['pattern'], ['/2fa', '/client/login/code', '/gallery/file', '/company-assets/preview', '/choose-department', '/associate/login/code', '/associate/logout', '/associate/agreement', '/associate/prices', '/pricing/line-quote', '/associate/bank/confirm' /* D-293: to the profile when nothing waits for confirmation */], true);
+                $redirectsOnPurpose = in_array($route['pattern'], ['/2fa', '/client/login/code', '/gallery/file', '/company-assets/preview', '/choose-department', '/associate/login/code', '/associate/logout', '/associate/agreement', '/associate/agreement/to-sign' /* D-459: 404 until one is sent */, '/associate/prices', '/pricing/line-quote', '/associate/bank/confirm' /* D-293: to the profile when nothing waits for confirmation */], true);
                 if ($code >= 500 || ($code !== 200 && !$redirectsOnPurpose) || ($code === 200 && trim($body) === '')) {
                     $failed[] = self::label($route) . " → {$code}";
                 }
@@ -625,7 +626,7 @@ final class UngatedRoutesTest extends DbTestCase
             Flash::pull();
             $checked++;
         }
-        self::assertSame(42, $checked); // D-265: + GET /client/login/code; D-282: + GET /associate/forgot-password; D-310: + GET /approvals; D-293: + GET /associate/bank/confirm
+        self::assertSame(43, $checked); // D-459: + GET /associate/agreement/to-sign; D-265: + GET /client/login/code; D-282: + GET /associate/forgot-password; D-310: + GET /approvals; D-293: + GET /associate/bank/confirm
         self::assertSame([], $failed);
     }
 

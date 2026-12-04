@@ -3266,6 +3266,27 @@ Quotation's printed validity. Tests: `ProspectD394Test` /
     `ASSOCIATE_VIDEO_KYC_RECORDED`), so the item is done. Staff see what to
     check (`VIDEO_STAFF_CHECKS`). The live call stays. Checklist label: "Video
     KYC (ID proof and address proof clearly visible)".
+  - **Signed agreement after KYC; Active on its acceptance (D-459, 4 Dec
+    2026, changes D-252):** `AssociateKyc::requiredItems` no longer has an
+    agreement item. `agreementStatus()` gives accepted (an accepted
+    associate upload of kind `agreement`, or `associates.agreement_file_id`)
+    / pending / rejected / to_sign (sent to his portal) / not_sent;
+    `missingForPayout()` adds "Signed agreement" until accepted (payout rule
+    unchanged). Generate agreement has **4. Then:** Download, or **Send it to
+    his portal for signing** (only when `AssociateKyc::complete()`; refused
+    otherwise): the copy is stored (`file_store`, internal), recorded in
+    `associate_agreement_documents.file_id` / `sent_to_portal_at` (migration
+    2026-12-04c), audited "…, sent to his portal", and he is notified
+    (`agreement_to_sign`). Portal *My profile → My agreement* shows the status
+    and `GET /associate/agreement/to-sign`. Accepting any document, recording
+    video KYC or verifying bank details calls `activateIfReady()`: an
+    `invited` associate with `missingForActive()` empty (KYC, verified bank,
+    accepted agreement) becomes `active` (audit `ASSOCIATE_STATUS_CHANGED`,
+    notice `status_changed`). Manual Change status → Active for an Invited
+    associate is refused until then. Before Active his code / link is not
+    applied ("the associate is not active yet", D-246 — no error to the
+    buyer); the portal shows no code or links. Already-Active associates stay
+    Active.
   - **Removing a Pending upload (D-458, 4 Dec 2026):** the associate may remove
     a document he uploaded while it is still `received` (not an invoice):
     `POST /associate/documents/{id}/remove`

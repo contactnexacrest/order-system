@@ -1198,6 +1198,7 @@ $router->post('/associate/bank/confirm/code', [$associatePortal, 'sendBankCode']
 $router->post('/associate/bank/confirm', [$associatePortal, 'confirmBank'], [AssociateAuth::required(), CsrfCheck::verify()]);
 $router->post('/associate/bank/not-me', [$associatePortal, 'bankNotMe'], [AssociateAuth::required(), CsrfCheck::verify()]);
 $router->get('/associate/agreement', [$associatePortal, 'downloadAgreement'], [AssociateAuth::required()]);
+$router->get('/associate/agreement/to-sign', [$associatePortal, 'downloadAgreementToSign'], [AssociateAuth::required()]); // D-459
 $router->get('/associate/messages', [$associatePortal, 'messages'], [AssociateAuth::required()]);
 $router->post('/associate/messages', [$associatePortal, 'sendMessage'], [AssociateAuth::required(), CsrfCheck::verify()]);
 

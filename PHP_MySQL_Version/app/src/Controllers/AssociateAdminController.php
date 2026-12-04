@@ -656,6 +656,9 @@ final class AssociateAdminController
             Flash::set('error', 'Give the reason for the change (10 to 300 characters).');
         } elseif ($status === 'active' && !AssociateBankRepository::hasVerified((int) $a['id'])) {
             Flash::set('error', 'An associate becomes Active once they have confirmed their bank details and NexaCrest has verified them.');
+        } elseif ($status === 'active' && $a['status'] === 'invited' && ($__wait = \App\Services\AssociateKyc::missingForActive($a)) !== []) {
+            // D-459 (owner 4 Dec 2026): an Invited associate becomes Active only after KYC, verified bank details and his accepted signed agreement.
+            Flash::set('error', 'Not yet — still needed: ' . implode(', ', $__wait) . '.');
         } else {
             AssociateRepository::setFields((int) $a['id'], ['status' => $status, 'status_reason' => $reason]);
             AuditLogRepository::log((int) $user['id'], 'ASSOCIATE_STATUS_CHANGED', 'associates', (int) $a['id'], 'status', (string) $a['status'], $status);
@@ -819,6 +822,11 @@ final class AssociateAdminController
         $kind = (string) ($_POST['kind'] ?? '');
         $signature = (string) ($_POST['signature'] ?? '');
         $format = (string) ($_POST['format'] ?? '');
+        $toPortal = ($_POST['deliver'] ?? 'download') === 'portal'; // D-459: send it to his portal for signing
+        if ($toPortal && ($__kycWait = \App\Services\AssociateKyc::missing($a)) !== []) {
+            $back('Send it to his portal once his KYC is complete — still needed: ' . implode(', ', $__kycWait) . '. (You can still download a copy.)');
+            return;
+        }
         if (!isset(\App\Services\AssociateAgreementFill::KINDS[$kind], \App\Services\AssociateAgreementFill::SIGNATURES[$signature], \App\Services\AssociateAgreementFill::FORMATS[$format])) {
             $back('Choose the document, NexaCrest\'s signature and the file.');
             return;
@@ -864,6 +872,24 @@ final class AssociateAdminController
             @unlink($path);
             $path = tempnam(sys_get_temp_dir(), 'agr') . '.pdf';
             file_put_contents($path, $pdf);
+        }
+        if ($toPortal) { // D-459: kept and sent to his portal; he downloads it, signs it and uploads the signed copy
+            $dir = rtrim(\App\Config\Env::storageBasePath(), '/') . '/associates/agreements';
+            if (!is_dir($dir)) {
+                mkdir($dir, 0755, true);
+            }
+            $uuid = bin2hex(random_bytes(16)) . '.' . $format;
+            $mime = $format === 'pdf' ? 'application/pdf' : 'application/vnd.openxmlformats-officedocument.wordprocessingml.document';
+            rename($path, $dir . '/' . $uuid);
+            $fileId = \App\Repositories\FileStoreRepository::insertGenerated(null, null, null, $dir . '/' . $uuid, $uuid, $title . '.' . $format, (int) filesize($dir . '/' . $uuid), $mime, (int) self::user()['id'], true);
+            \App\Services\AssociateAgreementFill::record($a, $kind, $signature, $format, (string) $r['number'], (string) $r['effective_on'], (int) self::user()['id'], $fileId);
+            AuditLogRepository::log((int) self::user()['id'], 'ASSOCIATE_AGREEMENT_GENERATED', 'associates', (int) $a['id'], null, null,
+                $r['number'] . ' — ' . ($kind === 'addendum' ? 'Addendum' : 'Agreement') . ', Option ' . \App\Services\AssociateAgreementFill::optionOf($a)
+                . ', ' . ($signature === 'wet' ? 'wet ink' : 'seal and signature images') . ', ' . strtoupper($format) . ', sent to his portal');
+            AssociateService::notify($a, 'agreement_to_sign', 'Your agreement ' . $r['number'] . ' is ready. Download it in your portal (My profile → My agreement), sign it and upload the signed copy there. Your account becomes active once NexaCrest has accepted it.', null, null, null, (int) self::user()['id']);
+            Flash::set('success', 'Agreement ' . $r['number'] . ' sent to his portal — he signs it and uploads the signed copy; accept it under KYC and documents.');
+            header('Location: /associates/' . (int) $a['id'] . '#generate-agreement');
+            return;
         }
         \App\Services\AssociateAgreementFill::record($a, $kind, $signature, $format, (string) $r['number'], (string) $r['effective_on'], (int) self::user()['id']);
         AuditLogRepository::log((int) self::user()['id'], 'ASSOCIATE_AGREEMENT_GENERATED', 'associates', (int) $a['id'], null, null,
@@ -1105,6 +1131,7 @@ final class AssociateAdminController
             $mailed = AssociateService::notify($a, 'bank_changed', 'We have checked your bank account ' . AssociateBankRepository::masked($b) . '. We will pay into it from '
                 . \App\Helpers\Dates::short((string) $b['usable_from']) . '. If you did not ask for this change, contact NexaCrest at once.', null, null, null, $uid);
             // D-280: "e-mailed" only when it was.
+            \App\Services\AssociateKyc::activateIfReady((int) $a['id'], $uid); // D-459
             Flash::set('success', 'Verified. Usable from ' . \App\Helpers\Dates::short((string) $b['usable_from']) . ($mailed ? '; the associate was e-mailed.' : '; the associate sees it in their portal (the e-mail could not be sent).'));
         }
         self::back((int) $a['id'], 'bank');

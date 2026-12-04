@@ -109,6 +109,7 @@ const ASSOCIATE_EVENT_KINDS = {
   document_added: 'associate_kyc_price_message', document_accepted: 'associate_kyc_price_message',
   document_rejected: 'associate_kyc_price_message', price_ready: 'associate_kyc_price_message',
   message: 'associate_kyc_price_message', bank_rejected: 'associate_kyc_price_message',
+  agreement_to_sign: 'associate_kyc_price_message', // D-459
   code_changed: 'associate_code_status', status_changed: 'associate_code_status', lock_ending: 'associate_code_status',
   registration_lapsed: 'associate_code_status', agreement_ending: 'associate_code_status',
   rate_changed: 'associate_commission', new_client_reminder: 'associate_commission', // D-442

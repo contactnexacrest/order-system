@@ -141,7 +141,7 @@ final class AssociateKyc
             : [['key' => 'id', 'label' => 'ID proof (passport, national ID card, residence permit or driving licence)', 'kinds' => ['identity']]];
         $items[] = ['key' => 'address', 'label' => 'Address proof', 'kinds' => ['address']];
         $items[] = ['key' => 'bank', 'label' => 'Bank proof (cancelled cheque or bank statement)', 'kinds' => ['bank_proof']];
-        $items[] = ['key' => 'agreement', 'label' => 'Signed agreement', 'kinds' => ['agreement']];
+        // D-459 (owner 4 Dec 2026): the signed agreement is no longer a KYC item — it comes after KYC (agreementStatus()).
         if ($india && trim((string) ($a['gstin'] ?? '')) !== '') {
             $items[] = ['key' => 'gst', 'label' => 'GST certificate', 'kinds' => ['gst']];
         }
@@ -210,8 +210,73 @@ final class AssociateKyc
         $on ??= date('Y-m-d');
         $grace = !empty($a['address_proof_due_on']) && $on <= substr((string) $a['address_proof_due_on'], 0, 10);
         $videoGrace = !empty($a['video_kyc_due_on']) && $on <= substr((string) $a['video_kyc_due_on'], 0, 10); // D-417
-        return array_values(array_map(static fn (array $i): string => $i['label'], array_filter(self::checklist($a),
+        $out = array_values(array_map(static fn (array $i): string => $i['label'], array_filter(self::checklist($a),
             static fn (array $i): bool => $i['status'] !== 'accepted' && !($grace && $i['key'] === 'address') && !($videoGrace && $i['key'] === 'video'))));
+        if (self::agreementStatus($a)['status'] !== 'accepted') { // D-459: still needed before any payout, now outside KYC
+            $out[] = self::AGREEMENT_LABEL;
+        }
+        return $out;
+    }
+
+    /** D-459: the label of the signed agreement (needed before Active and before any payout). */
+    public const AGREEMENT_LABEL = 'Signed agreement';
+
+    /**
+     * D-459 (owner 4 Dec 2026): where the associate's agreement stands, after KYC —
+     *  accepted (his signed copy accepted, or a signed agreement NexaCrest put on his record),
+     *  pending (his signed copy is being checked), rejected (his signed copy was rejected — he uploads it again),
+     *  to_sign (NexaCrest sent the agreement to his portal), not_sent (nothing yet).
+     * @return array{status:string, doc:?array, sent:?array}
+     */
+    public static function agreementStatus(array $a, ?array $documents = null): array
+    {
+        $documents ??= AssociateDocumentRepository::forAssociate((int) $a['id']);
+        $docs = array_values(array_filter($documents, static fn (array $d): bool => $d['kind'] === 'agreement'));
+        $accepted = array_values(array_filter($docs, static fn (array $d): bool => $d['status'] === 'accepted'));
+        $sent = self::agreementSent((int) $a['id']);
+        if ($accepted !== [] || !empty($a['agreement_file_id'])) {
+            return ['status' => 'accepted', 'doc' => $accepted[0] ?? null, 'sent' => $sent];
+        }
+        $latest = $docs[0] ?? null;
+        if ($latest !== null) {
+            return ['status' => $latest['status'] === 'rejected' ? 'rejected' : 'pending', 'doc' => $latest, 'sent' => $sent];
+        }
+        return ['status' => $sent !== null ? 'to_sign' : 'not_sent', 'doc' => null, 'sent' => $sent];
+    }
+
+    /** D-459: the latest agreement NexaCrest sent to his portal (associate_agreement_documents with a file), or null. */
+    public static function agreementSent(int $associateId): ?array
+    {
+        $stmt = Database::connection()->prepare('SELECT * FROM associate_agreement_documents WHERE associate_id = :a AND sent_to_portal_at IS NOT NULL AND file_id IS NOT NULL ORDER BY id DESC LIMIT 1');
+        $stmt->execute(['a' => $associateId]);
+        $row = $stmt->fetch();
+        return $row === false ? null : $row;
+    }
+
+    public const AGREEMENT_STATUS_LABELS = ['accepted' => 'Accepted', 'pending' => 'Signed copy received — being checked', 'rejected' => 'Signed copy not accepted — please upload it again',
+        'to_sign' => 'Ready to sign — download it, sign it and upload the signed copy', 'not_sent' => 'Not sent yet — NexaCrest sends it once your documents are accepted'];
+
+    /** D-459: true when every KYC item is accepted (no grace) — the agreement can then be sent. */
+    public static function complete(array $a): bool
+    {
+        return self::missing($a) === [];
+    }
+
+    /**
+     * D-459: what still stands between an Invited associate and Active — KYC, verified bank details, the accepted signed
+     * agreement. Empty = he can be made Active.
+     * @return list<string>
+     */
+    public static function missingForActive(array $a): array
+    {
+        $out = self::missing($a);
+        if (!\App\Repositories\AssociateBankRepository::hasVerified((int) $a['id'])) {
+            $out[] = 'Bank details confirmed and verified';
+        }
+        if (self::agreementStatus($a)['status'] !== 'accepted') {
+            $out[] = self::AGREEMENT_LABEL;
+        }
+        return $out;
     }
 
     /** D-290: "Add your address proof by 10 Jan 2027 — after that, payouts wait for it." or null. */
@@ -309,6 +374,7 @@ final class AssociateKyc
         \App\Config\Database::connection()->prepare('UPDATE associates SET video_kyc_at = :d, video_kyc_by = :u, video_kyc_note = :n WHERE id = :id')
             ->execute(['d' => $seenOn . ' 00:00:00', 'u' => $userId, 'n' => $note, 'id' => (int) $a['id']]);
         \App\Repositories\AuditLogRepository::log($userId, 'ASSOCIATE_VIDEO_KYC_RECORDED', 'associates', (int) $a['id'], 'video_kyc', $before, $seenOn . ' — ' . $note);
+        self::activateIfReady((int) $a['id'], $userId); // D-459
         return null;
     }
 
@@ -360,7 +426,28 @@ final class AssociateKyc
         \App\Repositories\AuditLogRepository::log($userId, $status === 'accepted' ? 'ASSOCIATE_DOCUMENT_ACCEPTED' : 'ASSOCIATE_DOCUMENT_REJECTED', 'associate_documents', $docId, 'status', (string) $doc['status'], $status);
         AssociateService::notify($a, $status === 'accepted' ? 'document_accepted' : 'document_rejected',
             $status === 'accepted' ? "Your {$label} was accepted." : "Your {$label} was not accepted: {$reason} Please upload it again in your portal (My profile).", null, null, null, $userId);
+        if ($status === 'accepted') { // D-459: the last missing piece may have just been accepted
+            self::activateIfReady((int) $a['id'], $userId);
+        }
         return null;
+    }
+
+    /**
+     * D-459 (owner 4 Dec 2026): once his signed agreement is accepted — with KYC complete and bank details verified — an
+     * Invited associate becomes Active by himself: his personal code and links start working and he is told so.
+     * @return bool true when he was made Active now
+     */
+    public static function activateIfReady(int $associateId, ?int $userId): bool
+    {
+        $a = \App\Repositories\AssociateRepository::find($associateId);
+        if ($a === null || $a['status'] !== 'invited' || self::missingForActive($a) !== []) {
+            return false;
+        }
+        $reason = 'Signed agreement accepted — KYC complete and bank details verified (D-459).';
+        \App\Repositories\AssociateRepository::setFields($associateId, ['status' => 'active', 'status_reason' => $reason]);
+        \App\Repositories\AuditLogRepository::log($userId, 'ASSOCIATE_STATUS_CHANGED', 'associates', $associateId, 'status', 'invited', 'active', $reason);
+        AssociateService::notify($a, 'status_changed', 'Your signed agreement was accepted and your account is now active. Your personal code and links work from now on — share them with your buyers (Clients in your portal).', null, null, null, $userId);
+        return true;
     }
 
     /** Tells the staff who manage associates that a document arrived (in-app). */

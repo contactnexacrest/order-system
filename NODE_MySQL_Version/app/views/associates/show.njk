@@ -242,7 +242,11 @@
       {% endfor %}
     </table></div>
     {% set __kycOk = true %}{% for i in kyc %}{% if i.status != 'accepted' %}{% set __kycOk = false %}{% endif %}{% endfor %}
-    <p class="{{ 'muted' if __kycOk else 'review-banner bad' }} small">{{ 'KYC complete — commission can be paid.' if __kycOk else 'KYC not complete — commission cannot be marked paid until every item is accepted.' }}</p>
+    <p class="{{ 'muted' if __kycOk else 'review-banner bad' }} small">{{ 'KYC complete — set his commission and send him the agreement to sign (Generate agreement, "Send to his portal").' if __kycOk else 'KYC not complete — the agreement can be sent to his portal, and commission paid, only once every item is accepted.' }}</p>
+    {# D-459: the signed agreement comes after KYC #}
+    {% set __agLabels = {'accepted': 'Accepted', 'pending': 'Signed copy uploaded — check it in the list below (Accept / Reject)', 'rejected': 'Signed copy rejected — waiting for a new one', 'not_sent': 'Not sent yet'} %}
+    <p class="small" data-agreement-status><b>Signed agreement:</b> {% if agreementState.status == 'to_sign' %}Sent to his portal ({{ agreementState.sent.agreement_no }}, {{ agreementState.sent.sent_to_portal_at | shortDate }}) — waiting for his signed copy{% else %}{{ __agLabels[agreementState.status] }}{% endif %}.
+      {% if a.status == 'invited' %}<br>{% if activeWait.length == 0 %}Everything is in — he becomes Active.{% else %}He becomes Active by himself once these are done: {{ activeWait | join(', ') }}.{% endif %}{% endif %}</p>
     {% if addressGrace %}<p class="small" data-address-grace>{{ addressGrace }}</p>{% endif %}{# D-290: 60 days for an associate accepted before 11 Nov 2026 #}
     {% if videoGrace %}<p class="small" data-video-grace>{{ videoGrace }}</p>{% endif %}{# D-417 #}
     {% if canManage %}{# D-417: staff record the live video KYC #}

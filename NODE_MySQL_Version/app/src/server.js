@@ -1837,6 +1837,7 @@ app.post('/associate/bank/confirm/code', requireAssociateAuth, verifyCsrf, async
 app.post('/associate/bank/confirm', requireAssociateAuth, verifyCsrf, asyncHandler(associatePortalController.confirmBank));
 app.post('/associate/bank/not-me', requireAssociateAuth, verifyCsrf, asyncHandler(associatePortalController.bankNotMe));
 app.get('/associate/agreement', requireAssociateAuth, asyncHandler(associatePortalController.downloadAgreement));
+app.get('/associate/agreement/to-sign', requireAssociateAuth, asyncHandler(associatePortalController.downloadAgreementToSign)); // D-459
 app.get('/associate/messages', requireAssociateAuth, asyncHandler(associatePortalController.messages));
 app.post('/associate/messages', requireAssociateAuth, verifyCsrf, asyncHandler(associatePortalController.sendMessage));
 

@@ -81,6 +81,7 @@ async function introducer(code, token) {
 /** Why an associate cannot bring a new client right now, or null when they can. */
 function notActiveReason(a) {
   if (!a) return 'the associate no longer exists';
+  if (a.status === 'invited') return 'the associate is not active yet'; // D-459: his code and links work once his signed agreement is accepted
   if (a.status !== 'active') return `the associate is ${String(a.status).replace(/_/g, ' ')}`;
   return null;
 }

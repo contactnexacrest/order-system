@@ -238,6 +238,9 @@ async function completeAssociateKyc(associateId) {
     await db.execute("INSERT INTO associate_documents (associate_id, kind, file_id, uploaded_by_associate, status) VALUES (:a, :k, :f, 1, 'accepted')",
       { a: Number(associateId), k: item.kinds[0], f: fileId });
   }
+  // D-459: the signed agreement is no longer a KYC item, but payouts (and Active) still need it.
+  await db.execute("INSERT INTO associate_documents (associate_id, kind, file_id, uploaded_by_associate, status) VALUES (:a, 'agreement', :f, 1, 'accepted')",
+    { a: Number(associateId), f: await createTestFile(null, null) });
 }
 
 /**

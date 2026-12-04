@@ -33251,6 +33251,39 @@
   },
   {
    "method": "GET",
+   "path": "/associate/agreement/to-sign",
+   "controller": "AssociatePortalController",
+   "action": "downloadAgreementToSign",
+   "requires_all": [],
+   "requires_any": [],
+   "guards": [
+    "associate_auth"
+   ],
+   "php_line": 1163,
+   "node_line": 1700,
+   "node_handler": "associatePortalController.downloadAgreementToSign",
+   "node_difference": null,
+   "sweep_coverage": [
+    "UngatedRoutes: sign-in / CSRF / unknown-id sweep"
+   ],
+   "php_file": "PHP_MySQL_Version/public_html/index.php",
+   "node_file": "NODE_MySQL_Version/app/src/server.js",
+   "public": false,
+   "actor": "associate_portal",
+   "specific_test_files": {
+    "php": [
+     "AssociateAgreementFlowD459Test.php"
+    ],
+    "node": [
+     "associateAgreementFlowD459.test.js"
+    ],
+    "e2e": []
+   },
+   "money_route": false,
+   "cafin_route": false
+  },
+  {
+   "method": "GET",
    "path": "/associate/messages",
    "controller": "AssociatePortalController",
    "action": "messages",

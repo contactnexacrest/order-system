@@ -126,9 +126,9 @@ final class AssociateBatch2Test extends DbTestCase
         $a = $this->associate(['gstin' => '29ABCDE1234F1Z5']);
         $labels = array_map(static fn (array $i): string => $i['label'], AssociateKyc::checklist($a));
         // D-290 (11 Nov 2026): ID proof and address proof are separate required items in India and abroad.
-        self::assertSame(['PAN card', 'ID proof (Aadhaar card, passport or other ID document)', 'Address proof', 'Bank proof (cancelled cheque or bank statement)', 'Signed agreement', 'GST certificate', 'Video KYC (ID proof and address proof clearly visible)'], $labels); // D-417: live video KYC
+        self::assertSame(['PAN card', 'ID proof (Aadhaar card, passport or other ID document)', 'Address proof', 'Bank proof (cancelled cheque or bank statement)', 'GST certificate', 'Video KYC (ID proof and address proof clearly visible)'], $labels); // D-417: live video KYC; D-459: the signed agreement comes after KYC
         $abroad = $this->associate(['based_in' => 'abroad', 'currency_code' => 'USD']);
-        self::assertSame(['ID proof (passport, national ID card, residence permit or driving licence)', 'Address proof', 'Bank proof (cancelled cheque or bank statement)', 'Signed agreement', 'Video KYC (ID proof and address proof clearly visible)'], array_map(static fn (array $i): string => $i['label'], AssociateKyc::checklist($abroad)));
+        self::assertSame(['ID proof (passport, national ID card, residence permit or driving licence)', 'Address proof', 'Bank proof (cancelled cheque or bank statement)', 'Video KYC (ID proof and address proof clearly visible)'], array_map(static fn (array $i): string => $i['label'], AssociateKyc::checklist($abroad)));
 
         $pan = $this->doc((int) $a['id'], 'pan', 'ABCDE1234F');
         $aad = $this->doc((int) $a['id'], 'aadhaar', 'XXXX XXXX 1234');
@@ -175,7 +175,7 @@ final class AssociateBatch2Test extends DbTestCase
 
         // Staff page shows the checklist and the accept / reject form.
         $html = $this->render(fn () => (new AssociateAdminController())->show(['id' => (string) $a['id']]));
-        self::assertStringContainsString('KYC complete — commission can be paid.', $html);
+        self::assertStringContainsString('KYC complete — set his commission and send him the agreement to sign', $html);
         self::assertStringContainsString('/documents/' . $bank2 . '/review', $html);
     }
 

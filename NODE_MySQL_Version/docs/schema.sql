@@ -7135,3 +7135,5 @@ ALTER TABLE associates ADD COLUMN video_kyc_code VARCHAR(6) NULL, ADD COLUMN vid
 -- 2026-12-04b — An associate removes his own Pending document (D-458): status 'removed' and when.
 ALTER TABLE associate_documents MODIFY COLUMN status ENUM('received','accepted','rejected','removed') NOT NULL DEFAULT 'received';
 ALTER TABLE associate_documents ADD COLUMN removed_at DATETIME NULL;
+-- 2026-12-04c — The agreement sent to the associate's portal for signing (D-459).
+ALTER TABLE associate_agreement_documents ADD COLUMN file_id BIGINT UNSIGNED NULL, ADD COLUMN sent_to_portal_at DATETIME NULL;

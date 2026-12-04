@@ -14,7 +14,7 @@ const request = require('supertest');
 const app = require('../../src/server');
 const db = require('../../src/config/db');
 const { todayIst } = require('../../src/helpers/dbDateTime');
-const { createTestClient, createTestOrder, createTestFile, createTestDocument, pinWorkedExamplePricing, resetPricingSettings, configureProductForQuoting, baseSpecJson, soldAs } = require('../support/fixtures');
+const { completeAssociateKyc, createTestClient, createTestOrder, createTestFile, createTestDocument, pinWorkedExamplePricing, resetPricingSettings, configureProductForQuoting, baseSpecJson, soldAs } = require('../support/fixtures');
 
 /**
  * Port of RouteBehaviourTest.php. QA Round 6, Batch 5 (R5-14): QA found 124
@@ -515,6 +515,7 @@ describe('Route behaviour (QA Round 6, R5-14)', () => {
     // D-291: the MD's commission rule page.
     expectPage(await holder.call('GET', `/associates/${id}/commission-rule`), 'Commission rule — Route Associate', 'GET /associates/:id/commission-rule');
     expectDone(await holder.call('POST', `/associates/${id}/commission-rule`, { rule: 'ladder', reason: 'Route test: keep the standard ladder.', confirmed: '1', checked: '1' }), 'POST /associates/:id/commission-rule', 'Nothing changed.');
+    await completeAssociateKyc(id); // D-459: an Invited associate becomes Active only after KYC and his accepted signed agreement
     expectDone(await holder.call('POST', `/associates/${id}/status`, { status: 'active', reason: 'Route test activation' }), 'POST /associates/:id/status');
 
     expectDone(await holder.call('POST', `/associates/${id}/portal/invite`), 'POST /associates/:id/portal/invite',
