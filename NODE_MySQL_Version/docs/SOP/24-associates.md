@@ -249,8 +249,9 @@ details. Two ways, in any mix:
   unused link.
 - **Money in his portal** (D-484, 4 Dec 2026): every commission amount on his
   screens reads **₹ first, the order currency in brackets** — e.g. ₹1,00,800.00
-  (USD 1,200.00); nothing yet: ₹0.00 (USD 0.00). The printable statement and the
-  CSV are unchanged for now.
+  (USD 1,200.00); nothing yet: ₹0.00 (USD 0.00). Each order shows the same once
+  fixed; before the buyer has paid in full: "USD … — in ₹ once the buyer has paid
+  in full". The printable statement and the CSV are unchanged for now.
 - **Staff: his buyer links** (D-483, 4 Dec 2026): on his page, **Clients &
   links** starts with every link he made — the status he sees, his question to
   NexaCrest (⚠), **Copy link** (the same link), **Change expiry…** (tomorrow to

@@ -1,7 +1,9 @@
 {# Expects: o (order row with currency_code and commission {state, label, amount, level}). D-245 P3: the level, not a rung rate. #}
 {% set cm = o.commission %}
 {# D-292: the % fixed on the order (never a level name) and the owner's statuses. #}
-{% if cm.amount !== null and cm.amount !== undefined %}{{ o.currency_code }} {{ cm.amount | money }}{% if cm.rate_text %} <small class="muted">({{ cm.rate_text }})</small>{% endif %}<br>{% endif %}
+{# D-484 (owner 4 Dec 2026: "wherever we show the commission — even for each order — show like this"): once fixed, ₹ first and the order currency in brackets; before the buyer has paid in full the order currency, and the rupees once fixed (never an estimate, D-264 / D-469). #}
+{% set __fx = cm.fixed_inr !== null and cm.fixed_inr !== undefined and cm.fixed_rate !== null and cm.fixed_rate !== undefined and cm.fixed_inr > 0 %}
+{% if cm.amount !== null and cm.amount !== undefined %}{% if __fx %}<span data-inr-first>₹{{ cm.fixed_inr | inr }} <small class="fc-bracket">({{ o.currency_code }} {{ cm.amount | money }})</small></span>{% else %}{{ o.currency_code }} {{ cm.amount | money }} <small class="muted" data-inr-later>— in ₹ once the buyer has paid in full</small>{% endif %}{% if cm.rate_text %} <small class="muted">({{ cm.rate_text }})</small>{% endif %}<br>{% endif %}
 {% set __b = badgeOf(cm) if badgeOf else null %}{# D-453: ⚪ waiting · 🟠 eligible · 🔵 earned · 🟢 paid #}
 <span class="badge {{ {'paid': 'badge-active', 'to_be_paid': 'badge-tobepaid', 'eligible': 'badge-notyet', 'waiting': 'badge-waiting'}[__b] or ({'held': 'badge-lost'}[cm.state] or 'badge-inactive') }}" data-badge="{{ __b or '' }}">{{ {'paid': '🟢 ', 'to_be_paid': '🔵 ', 'eligible': '🟠 ', 'waiting': '⚪ '}[__b] or '' }}{{ cm.label }}</span>
 {% if cm.fixed_line %}<br><small data-fixed-rupees>{{ cm.fixed_line }}</small>{% endif %}{# D-264: India only, once fixed (set by the portal controller) #}
