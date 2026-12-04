@@ -325,7 +325,7 @@ async function record(a, kind, signature, format, number, effectiveOn, userId, f
 
 /** The footer line of the PDF (the Word file has it in its own footer). */
 function pdfReference(kind, number) {
-  return `${kind === 'addendum' ? `Addendum to the Associate Agreement · ${number} · Add.01` : `Associate Agreement · ${number} · Rev.00`} · Initials — NexaCrest: ________   Associate: ________`;
+  return `${kind === 'addendum' ? `Addendum to the Associate Agreement · ${number} · Add.01` : `Associate Agreement · ${number} · Rev.00`} · Signature — NexaCrest: ________   Associate: ________`;
 }
 
 module.exports = { hasIdUpload, associateToDo,

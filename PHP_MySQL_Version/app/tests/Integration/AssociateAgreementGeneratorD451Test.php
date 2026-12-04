@@ -205,6 +205,15 @@ final class AssociateAgreementGeneratorD451Test extends DbTestCase
         // D-474 (owner 4 Dec 2026, confirmed twice): Clause 7.4 in the words of D-470 — "exchange rate", no SHA option.
         self::assertStringContainsString("NexaCrest sends the fixed Rupee amount by SWIFT. The Associate's bank converts it into the Associate's currency at its own exchange rate. All bank charges until the money reaches the Associate's bank are NexaCrest's; the Associate's own bank's charges for receiving and converting it are the Associate's.", $t);
         self::assertStringNotContainsString('unless it notifies otherwise', $t);
+        // D-476 (owner 4 Dec 2026, confirmed twice): the footer on every page asks for signatures, not initials.
+        self::assertStringEndsWith('Signature — NexaCrest: ________   Associate: ________', \App\Services\AssociateAgreementFill::pdfReference('agreement', 'X/1'));
+        foreach (['associate_agreement_template.docx', 'associate_agreement_addendum_template_wet.docx'] as $__f) {
+            $__z = new \ZipArchive();
+            self::assertTrue($__z->open(dirname(__DIR__, 3) . '/storage/assets/reference_library/' . $__f) === true);
+            self::assertStringContainsString('Signature — NexaCrest', (string) $__z->getFromName('word/footer1.xml'));
+            self::assertStringNotContainsString('Initials', (string) $__z->getFromName('word/footer1.xml'));
+            $__z->close();
+        }
         @unlink($r['path']);
         Database::connection()->exec('UPDATE associates SET tax_id = NULL WHERE id = ' . (int) $a['id']);
         $r = AssociateAgreementFill::build(AssociateRepository::find((int) $a['id']), 'agreement', 'images');

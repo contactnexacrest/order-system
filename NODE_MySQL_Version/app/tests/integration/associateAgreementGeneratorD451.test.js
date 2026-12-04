@@ -188,6 +188,8 @@ describe('Associate agreement generator (D-451)', () => {
     // D-474 (owner 4 Dec 2026, confirmed twice): Clause 7.4 in the words of D-470 — "exchange rate", no SHA option.
     expect(t).toContain("NexaCrest sends the fixed Rupee amount by SWIFT. The Associate's bank converts it into the Associate's currency at its own exchange rate. All bank charges until the money reaches the Associate's bank are NexaCrest's; the Associate's own bank's charges for receiving and converting it are the Associate's.");
     expect(t).not.toContain('unless it notifies otherwise');
+    // D-476 (owner 4 Dec 2026, confirmed twice): the footer on every page asks for signatures, not initials.
+    expect(fill.pdfReference('agreement', 'X/1').endsWith('Signature — NexaCrest: ________   Associate: ________')).toBe(true);
     await db.execute('UPDATE associates SET tax_id = NULL WHERE id = :id', { id: Number(a.id) });
     r = await fill.build(await associateRepository.find(Number(a.id)), 'agreement', 'images');
     expect(await text(r.buffer)).toContain('Tax ID: None given');
