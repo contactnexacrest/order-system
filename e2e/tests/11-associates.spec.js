@@ -124,7 +124,7 @@ test.describe.serial('Associate: invite → buyer registers → accepted → por
     await expect(page.locator('.associate-line')).toContainText(`Associate client — introduced by ${ASSOCIATE_NAME}`);
     await page.goto(associatePath);
     await expect(page.locator('#clients')).toContainText(BUYER);
-    await expect(page.locator('#invitations')).toContainText('Accepted — your client');
+    await expect(page.locator('#buyer-links')).toContainText('Accepted — your client'); // D-483: buyer links at the top of Clients & links
   });
 
   test('the associate sees the client (no certificate, D-428); Sales sees no amounts', async ({ page, browser }) => {

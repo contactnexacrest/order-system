@@ -484,11 +484,12 @@ test.describe.serial('Deep per-role pipeline workflows', () => {
 
     await logout(page);
 
-    await test.step('Export Executive — Debit Note (generate_documents)', async () => {
-      await login(page, 'exportExecutive');
+    // D-496 (owner 4 Dec 2026): buyer invoices (CI, Debit Note) are hidden from Sales — Logistics generates them.
+    await test.step('Logistics Executive — Debit Note (generate_documents, view_buyer_invoices)', async () => {
+      await login(page, 'logisticsExecutive');
       await page.goto(`/orders/${orderId}`);
       await generateDocument(page, orderId, 'FDN', 'generated');
-      await approveAsAdmin(page, orderId, 'FDN', 'exportExecutive');
+      await approveAsAdmin(page, orderId, 'FDN', 'logisticsExecutive');
     });
 
     await logout(page);
@@ -593,11 +594,11 @@ test.describe.serial('Deep per-role pipeline workflows', () => {
 
     await logout(page);
 
-    await test.step('Export Executive — Stage 8 generate the Commercial Invoice (generate_documents; Accounts Executive does not hold it)', async () => {
-      await login(page, 'exportExecutive');
+    await test.step('Logistics Executive — Stage 8 generate the Commercial Invoice (generate_documents, view_buyer_invoices; D-496: not Sales)', async () => {
+      await login(page, 'logisticsExecutive');
       await page.goto(`/orders/${orderId}`);
       await generateDocument(page, orderId, 'CI', 'generated');
-      await approveAsAdmin(page, orderId, 'CI', 'exportExecutive');
+      await approveAsAdmin(page, orderId, 'CI', 'logisticsExecutive');
       // 11b: the scanned BL copy goes to the buyer before the balance (manage_shipping).
       await submitStepForm(page, 8, `/orders/${orderId}/scanned-bl-sent`, {}, /Mark Scanned BL Copy Sent/);
     });
