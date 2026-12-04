@@ -3107,6 +3107,10 @@ Quotation's printed validity. Tests: `ProspectD394Test` /
   category label under each name, "Waiting for approval" / "Not approved" badge, tick boxes + "Move to category" (active and inactive products alike; products already in that category are named in the message as "Already in …, so not moved" — D-490)
   (`POST /products/move-category`, same brand freely, another brand only for staff who see all brands with a reason — D-495, Audit Log `PRODUCT_CATEGORY_MOVED`). Pick from Products on an
   order line is grouped "Brand › Main › Sub".
+- **Documents closed by default (D-496).** `MoneyVisibility::canSeeDocument` / `canSeeDocument`: a money class → its
+  permission (CI / FDN → `view_buyer_invoices`, not Sales); `NO_MONEY_DOCUMENTS` → open; `OWN_RULE_DOCUMENTS` (CAFIN) →
+  its own rule; anything else → only someone holding every money permission. `isClassified()`; the money-separation
+  tests fail on any unclassified document type. Order comment attachments check `OrderAccessService::denialReason`.
 - **E-mails by department (D-496).** `MailSenderService::send` / `mailSenderService.send` asks `MailRouting::route(kind,
   docType, template, to)`: a buyer / supplier e-mail goes FROM the department mailbox (`mailbox_sales`, `_accounts`,
   `_purchase`, `_logistics`), Reply-To it, copy only to it; never the company-wide copy list (`mail_cc_emails`). Document

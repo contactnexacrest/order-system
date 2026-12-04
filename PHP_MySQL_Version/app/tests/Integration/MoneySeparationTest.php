@@ -77,6 +77,22 @@ final class MoneySeparationTest extends DbTestCase
         }
     }
 
+    public function testEveryDocumentTypeIsClassifiedAndAnUnknownOneIsClosedD496(): void
+    {
+        // D-496 (owner 4 Dec 2026, "must be future proof"): a new document type must be put in a money group (or the
+        // no-money list) — until then only people who see every kind of money see it.
+        $codes = \App\Config\Database::connection()->query('SELECT code FROM document_types')->fetchAll(\PDO::FETCH_COLUMN);
+        self::assertNotEmpty($codes);
+        $unclassified = array_values(array_filter($codes, static fn (string $c): bool => !MoneyVisibility::isClassified($c)));
+        self::assertSame([], $unclassified, 'add each new document type to MoneyVisibility::DOCUMENT_CLASSES or NO_MONEY_DOCUMENTS');
+        $this->signIn($this->createTestUser('Export Executive'));
+        self::assertFalse(MoneyVisibility::canSeeDocument('NEWTYPE'), 'Sales does not see an unclassified type');
+        self::assertTrue(MoneyVisibility::canSeeDocument('PL'), 'a no-money document stays open');
+        self::assertFalse(MoneyVisibility::canSeeDocument('CI'));
+        $this->signIn($this->createTestUser('Managing Director'));
+        self::assertTrue(MoneyVisibility::canSeeDocument('NEWTYPE'), 'the MD sees it');
+    }
+
     public function testDocumentsCarryTheirMoneyClass(): void
     {
         foreach (['QT', 'PI', 'OC', 'AMD', 'BUYERPO', 'COOPREP'] as $code) {

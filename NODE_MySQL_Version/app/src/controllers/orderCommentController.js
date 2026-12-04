@@ -49,6 +49,13 @@ async function post(req, res) {
 async function downloadAttachment(req, res) {
   const orderId = parseInt(req.params.id, 10);
   const fileId = parseInt(req.params.fileId, 10);
+  // D-496: only someone who may open this order gets its comment attachments (as the order page and file downloads).
+  const order = await require('../repositories/orderRepository').find(orderId);
+  const denied = !order ? 'Order not found.' : await require('../services/orderAccessService').denialReason(order, req.user && req.user.id, req.permissions);
+  if (denied !== null) {
+    res.status(order ? 403 : 404).send(denied);
+    return;
+  }
   const file = await orderCommentRepository.findAttachmentForOrder(fileId, orderId);
   if (!file || !fs.existsSync(file.server_path)) {
     res.status(404).send('File not found.');

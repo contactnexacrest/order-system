@@ -42,9 +42,23 @@ function can(permissions, cls) {
   return Boolean(permissions && PERMISSIONS[cls] && permissions[PERMISSIONS[cls]]);
 }
 
+/**
+ * D-496 (owner 4 Dec 2026, "must be future proof"): document types that carry no money; CAFIN has its own rule.
+ * Any other type not in DOCUMENT_CLASSES is CLOSED: only people who see every kind of money see it until classified.
+ */
+const NO_MONEY_DOCUMENTS = ['PL', 'ANNEXA', 'BLE', 'CHECKLIST', 'CHECKLIST_3_PACKING', 'CHECKLIST_4_SHIPPING',
+  'SOP_A_SALES', 'SOP_B_SALES', 'STAGEGATE', 'WALLREF'];
+const OWN_RULE_DOCUMENTS = ['CAFIN'];
+
+function isClassified(typeCode) {
+  return Object.prototype.hasOwnProperty.call(DOCUMENT_CLASSES, typeCode) || NO_MONEY_DOCUMENTS.includes(typeCode) || OWN_RULE_DOCUMENTS.includes(typeCode);
+}
+
 function canSeeDocument(permissions, typeCode) {
   const cls = documentClass(typeCode);
-  return cls === null || can(permissions, cls);
+  if (cls !== null) return can(permissions, cls);
+  if (!typeCode || isClassified(typeCode)) return true;
+  return Object.keys(PERMISSIONS).every((c) => can(permissions, c)); // D-496: an unclassified type is closed by default
 }
 
 /** Order costs and expense receipts: Finance and management only. */
@@ -88,6 +102,6 @@ async function isProcurementRole(roleId) {
 }
 
 module.exports = {
-  SELLING, BUYER_PAYMENTS, PURCHASE, LOGISTICS, BUYER_INVOICES, FINANCIALS, PERMISSIONS, DOCUMENT_CLASSES,
+  SELLING, BUYER_PAYMENTS, PURCHASE, LOGISTICS, BUYER_INVOICES, FINANCIALS, NO_MONEY_DOCUMENTS, OWN_RULE_DOCUMENTS, isClassified, PERMISSIONS, DOCUMENT_CLASSES,
   documentClass, can, canSeeDocument, canSeeFile, flags, isProcurementRole,
 };
