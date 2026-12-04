@@ -73,7 +73,7 @@ test.describe.serial('D-410: associate rules, client-price choice and payment ad
 
   test("MD: the associate's page — number, ladder steps, the client-price choice and a change with a reason", async ({ page }) => {
     await login(page, 'admin');
-    await page.goto(`/associates/${associateId}`);
+    await page.goto(`/associates/${associateId}#commission-rule`); // D-468: opens the Commission & agreement tab
     await expect(page.locator('[data-associate-no]')).toHaveText(`A${String(associateId).padStart(4, '0')}`);
     await expect(page.locator('[data-commission-rule]')).toContainText('Ladder steps so far');
     await expect(page.locator('[data-step-rule]').first()).toContainText('15 days');
@@ -163,7 +163,7 @@ test.describe.serial('D-410: associate rules, client-price choice and payment ad
 
   test('MD: the payment advices list and a correction ("Rev 1") with a reason', async ({ page }) => {
     await login(page, 'admin');
-    await page.goto(`/associates/${associateId}`);
+    await page.goto(`/associates/${associateId}#payment-advices`); // D-468: opens the Orders & payouts tab
     const list = page.locator('[data-payment-advices]');
     await expect(list).toContainText(UTR);
     await expect(list).toContainText('₹1,98,000.00'); // rupees in Indian grouping

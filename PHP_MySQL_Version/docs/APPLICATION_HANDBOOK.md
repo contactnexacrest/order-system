@@ -1566,6 +1566,17 @@ code (`/associate/login`, `/associate/login/code`, middleware
 `AssociateAuth`). A buyer login never opens it, and an associate never sees
 a buyer's portal.
 
+**Staff associate page (D-468, 4 Dec 2026; mockups docs/mockups/2026-12-04-associate-page).**
+`AssociateStaffView::summary` (Node `associateStaffView.js`): for an Invited associate the "Next step to make
+him Active" line (each KYC item and the signed agreement; only "check it" / "send it to his portal" link,
+`STAFF_ACTIONS`), five key facts (Commission rule label, KYC "x of y accepted" and documents waiting, agreement
+status, usable bank account or "Not given", clients · orders) and "Waiting for you" (documents with status
+`received`, bank accounts `pending`, last message from the associate, KYC complete with no agreement sent).
+Tabs (`data-page-tabs`, panels `tab-overview`, `tab-kyc`, `tab-commission`, `tab-clients`, `tab-orders`,
+`tab-bank`, `tab-portal`, `tab-history`) wrap the existing sections unchanged; each section keeps its id, so
+`#documents`, `#bank`, `#commission-rule`, `#payment-advices` … open the right tab. Staff without
+"Manage associates" see only the tabs their permissions show.
+
 **Page layout (D-467, 4 Dec 2026; mockups docs/mockups/2026-12-04-associate-portal).**
 `AssociatePortalView` (Node `associatePortalView.js`) feeds three pages.
 *Home*: status chip (Active / Getting started / Suspended / Agreement ended),

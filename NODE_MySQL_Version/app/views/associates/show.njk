@@ -17,11 +17,38 @@
     </div>
     <div class="btn-row" style="margin-top:0">
       <a class="btn-sm btn-secondary" href="/associates">All associates</a>
-      {% if canManage %}<a class="btn-sm btn-secondary" href="/associates/{{ id }}/edit" data-edit-associate>Edit details</a> <a class="btn-sm btn-secondary" href="/associates/{{ id }}/view-as">View their portal (read-only)</a>{% endif %}{# D-255 #}{% if permissions.manage_pricing %} <a class="btn-sm btn-secondary" href="/associates/{{ id }}/price-access">Price access</a>{% endif %}
+      {% if canManage %}<a class="btn-sm btn-secondary" href="/associates/{{ id }}/edit" data-edit-associate>Edit details</a> <a class="btn-sm btn-secondary" href="/associates/{{ id }}/view-as">View their portal (read-only)</a>{% endif %}{% if canManage %} <a class="btn-sm btn-secondary" href="#change-status">Change status</a>{% endif %}{# D-255 #}{% if permissions.manage_pricing %} <a class="btn-sm btn-secondary" href="/associates/{{ id }}/price-access">Price access</a>{% endif %}
     </div>
   </div>
 
+  {# D-468 (owner 4 Dec 2026, mockups 2026-12-04-associate-page): next step, five key facts, "Waiting for you", tabs. #}
+  {% if sv and canManage and sv.next.length %}
+  <div class="staff-next" data-next-step><b>Next step to make him Active:</b>
+    {% for n in sv.next %}<span class="staff-next-item">{% if n.ok %}<span class="ok">&#10003;</span>{% else %}<span class="no">&#10007;</span>{% endif %} {{ n.label }}{% if n.action %} — {% if n.link %}<a href="#{{ n.tab }}">{{ n.action }}</a>{% else %}<span class="muted">{{ n.action }}</span>{% endif %}{% endif %}</span>{% endfor %}
+  </div>
+  {% endif %}
+  {% if sv %}
+  <div class="staff-facts" data-key-facts>
+    {% for f in sv.facts %}<a class="staff-fact{{ ' is-alert' if f.alert else '' }}" href="#{{ f.tab }}"><span class="k">{{ f.k }}</span><span class="v">{{ f.v }}</span><span class="s">{{ f.s }}</span></a>{% endfor %}
+  </div>
+  {% endif %}
+
+  <div class="portal-tabs staff-tabs" data-page-tabs>
+    <div class="tabs-nav" role="tablist">
+      {% if canManage %}<button type="button" class="tab-btn" data-tab-target="tab-overview" aria-selected="true">Overview</button>{% endif %}
+      {% if full %}<button type="button" class="tab-btn" data-tab-target="tab-kyc" aria-selected="false">KYC &amp; documents{% if sv and sv.counts.kyc > 0 %} <span class="portal-count">{{ sv.counts.kyc }}</span>{% endif %}</button>{% endif %}
+      <button type="button" class="tab-btn" data-tab-target="tab-commission" aria-selected="false">Commission &amp; agreement</button>
+      <button type="button" class="tab-btn" data-tab-target="tab-clients" aria-selected="false">Clients &amp; links</button>
+      {% if full and canManage %}<button type="button" class="tab-btn" data-tab-target="tab-orders" aria-selected="false">Orders &amp; payouts</button>{% endif %}
+      {% if full %}<button type="button" class="tab-btn" data-tab-target="tab-bank" aria-selected="false">Bank{% if sv and sv.counts.bank > 0 %} <span class="portal-count">{{ sv.counts.bank }}</span>{% endif %}</button>{% endif %}
+      {% if canManage %}<button type="button" class="tab-btn" data-tab-target="tab-portal" aria-selected="false">Portal &amp; access</button>{% endif %}
+      {% if full and canManage %}<button type="button" class="tab-btn" data-tab-target="tab-history" aria-selected="false">Messages &amp; history{% if sv and sv.counts.history > 0 %} <span class="portal-count">{{ sv.counts.history }}</span>{% endif %}</button>{% endif %}
+    </div>
+    <div class="portal-tabs-body">
+
   {% if canManage %}
+  <div class="tab-panel" id="tab-overview" data-page-tab-panel>
+  <div class="staff-overview">
   <div class="section" id="profile">
     <h2>Profile and agreement</h2>
     <table class="kv">
@@ -55,7 +82,7 @@
         {% endif %}</td></tr>
       {# D-291 / D-292 (11 Nov 2026): the rule, level and progress are in the Commission section below. #}
     </table>
-    <form method="post" action="/associates/{{ id }}/status" class="inline-form">
+    <form method="post" action="/associates/{{ id }}/status" class="inline-form" id="change-status">
       <input type="hidden" name="_csrf" value="{{ csrfToken }}">
       <label>Change status <select name="status" required><option value="">Choose…</option>
         {% for k, l in statuses %}{% if k != 'inactive' and k != a.status %}<option value="{{ k }}">{{ l }}</option>{% endif %}{% endfor %}
@@ -64,173 +91,17 @@
       <button type="submit" class="btn-sm">Change status</button>
     </form>
   </div>
-
-  <div class="section" id="portal">
-    {# Owner decision D-282 (11 Nov 2026, points 2 + 5, mockup access.png): three blocks — Portal login · Quotation link · Personal code. #}
-    <div class="portal-block" data-testid="associate-portal-login">
-      <h3>Portal login</h3>
-      <p>Portal: <span class="badge {{ 'badge-active' if a.portal_enabled == 1 else 'badge-optional' }}">{{ 'On' if a.portal_enabled == 1 else 'Off' }}</span>
-        <span class="muted small">{{ 'Password set' if a.password_hash else 'Password not set yet' }} · {{ ('last login ' + (a.last_login_at | humanDate)) if a.last_login_at else 'never logged in' }}</span></p>
-      <p class="small"><b>Login page — send this to the associate any time</b></p>
-      {% set copyLink = associateLoginUrl %}{% set copyNote = null %}{% include "partials/copy_link.njk" %}
-      <p class="muted small">On this page they log in, or click "Forgot password?" to get a new link by e-mail themselves.</p>
-      <div class="btn-row">
-        <form method="post" action="/associates/{{ id }}/portal/invite" style="display:inline"><input type="hidden" name="_csrf" value="{{ csrfToken }}"><button type="submit" class="btn-sm">Send set-password link</button></form>
-        {% if a.portal_enabled == 1 %}<form method="post" action="/associates/{{ id }}/portal/disable" style="display:inline" data-confirm="Switch off this associate's portal?"><input type="hidden" name="_csrf" value="{{ csrfToken }}"><button type="submit" class="btn-sm btn-secondary">Switch portal off</button></form>{% endif %}
-      </div>
-    </div>
-
-    {% if codeLink %}
-    <div class="portal-block" data-testid="associate-quotation-link">
-      <h3>Quotation link (with Associate code)</h3>
-      {% set copyLink = codeLink %}{% set copyNote = null %}{% include "partials/copy_link.njk" %}
-      <p class="muted small">Buyers who ask for a quotation through this link are registered as this associate's clients.</p>
-    </div>
-    {% endif %}
-
-    <div class="portal-block" data-testid="associate-personal-code">
-      <h3>Personal code</h3>
-      <p>Current code: <b>{{ a.personal_code if a.personal_code else '— none yet' }}</b></p>
-      {# Owner decision D-254: old codes keep bringing buyers to the associate unless blocked here (e.g. after a leak). #}
-      <form method="post" action="/associates/{{ id }}/code" data-confirm="Set a new personal code for this associate?">
-        <input type="hidden" name="_csrf" value="{{ csrfToken }}">
-        <div class="portal-block-code-form">
-          <label>New code — readable part *<input type="text" name="readable" required minlength="3" maxlength="12" pattern="[A-Za-z0-9 ]{3,12}" placeholder="e.g. DEMO"></label>
-          <label class="checkbox-label"><input type="checkbox" name="block_old" value="1"> Block the old code (e.g. it leaked)</label>
-          <input type="text" name="block_reason" maxlength="300" minlength="10" placeholder="Why it is blocked (needed when blocking)" aria-label="Why the old code is blocked" data-required-when="block_old=1" data-required-when-message="Say why the old code is blocked (at least 10 characters).">
-        </div>
-        <p style="margin-top:14px"><button type="submit" class="btn-sm">Set code</button></p>
-      </form>
-    {% if codes and codes.length %}
-      <div class="table-scroll"><table class="list"><tr><th>Code</th><th>From</th><th>To</th><th>Status</th></tr>
-        {% for c in codes %}<tr><td style="font-family:monospace">{{ c.code }}</td><td>{{ (c.issued_at | shortDate) if c.issued_at else '—' }}</td><td>{{ (c.retired_at | shortDate) if c.retired_at else '—' }}</td>
-          <td>{% if c.blocked_at %}Blocked — {{ c.blocked_reason }}{% elif c.code == a.personal_code %}Current{% else %}Still accepted (old links){% endif %}</td></tr>{% endfor %}
-      </table></div>
-    {% endif %}
+    <div class="portal-box" data-waiting-for-you>
+      <h2>Waiting for you</h2>
+      {% if sv and sv.waiting.length %}
+        <table class="list">{% for w in sv.waiting %}<tr><td>{{ w.text }}</td><td class="num"><a class="btn-sm btn-secondary" href="#{{ w.tab }}">{{ w.button }}</a></td></tr>{% endfor %}</table>
+      {% else %}<p class="muted small">Nothing is waiting for you on this associate.</p>{% endif %}
     </div>
   </div>
-  {% if portalAccess %}{% include "associates/_portal_access.njk" %}{% endif %}{# D-261 #}
+  </div>
   {% endif %}
-
-  {% include "associates/_commission_rule.njk" %}{# D-291 / D-292 #}
-  {% if canPricing and canManage and agreementPreview %}{% include "associates/_generate_agreement.njk" %}{% endif %}{# D-451 #}
-
-  <div class="section" id="clients">
-    <h2>Clients introduced ({{ clients.length }})</h2>
-    <div class="table-scroll"><table class="list">
-      <tr><th>Client</th><th>Country</th><th>Registered</th><th>Came via</th><th>Protected until</th><th>Orders</th>{% if canChangeLink %}<th>Change</th>{% endif %}</tr>
-      {% for c in clients %}
-        <tr>
-          <td><a href="/clients/{{ c.id }}">{{ c.company_legal_name }}</a> <small class="muted">{{ c.client_unique_number }}</small></td>
-          <td>{{ c.country_of_destination or '' }}</td>
-          <td>{{ (c.associate_registered_on | shortDate) if c.associate_registered_on else '—' }}</td>
-          <td>{{ c.came_via or __sourceLabel[c.associate_source] or 'linked earlier' }}</td>
-          <td>{{ (c.associate_locked_until | shortDate) if c.associate_locked_until else '—' }}</td>
-          <td>{% if c.order_refs and c.order_refs.length %}{{ c.order_refs | join(', ') }}{% else %}<span class="muted">none yet</span>{% endif %}</td>
-          {% if canChangeLink %}<td>
-            <form method="post" action="/associates/{{ id }}/clients/{{ c.id }}/unlink" class="inline-form" data-confirm="Change this client's associate? The associate is told at once.">
-              <input type="hidden" name="_csrf" value="{{ csrfToken }}">
-              <select name="move_to" aria-label="Move to another associate"><option value="">Remove the link</option>
-                {% for o in allAssociates %}{% if o.id != id %}<option value="{{ o.id }}">Move to {{ o.name }}</option>{% endif %}{% endfor %}
-              </select>
-              <input type="text" name="reason" required minlength="10" maxlength="300" placeholder="Reason (shown to the associate)" aria-label="Reason">
-              <button type="submit" class="btn-sm btn-secondary">Change</button>
-            </form></td>{% endif %}
-        </tr>
-      {% endfor %}
-      {% if clients.length == 0 %}<tr><td colspan="7" class="muted">No clients yet.</td></tr>{% endif %}
-    </table></div>
-    {% if canManage %}
-      <form method="post" action="/associates/{{ id }}/clients" class="inline-form">
-        <input type="hidden" name="_csrf" value="{{ csrfToken }}">
-        <select name="client_id" required aria-label="Client introduced by {{ a.name }}">
-          <option value="">Link a client already on file…</option>
-          {% for c in unlinkedClients %}<option value="{{ c.id }}">{{ c.company_legal_name }} ({{ c.client_unique_number }})</option>{% endfor %}
-        </select>
-        <input type="date" name="registered_on" required max="{{ today() }}" value="{{ today() }}" aria-label="Introduced on">
-        <input type="text" name="reason" required minlength="10" maxlength="300" placeholder="How they introduced the client" aria-label="How they introduced the client">
-        <button type="submit" class="btn-sm">Link</button>
-      </form>
-      <p class="muted small">Normally the buyer registers through the associate's buyer registration link or quotation link (personal code) and confirms the introduction themselves; this is for clients already on file. Once linked, only the MD, the ED and people with "Manage associate rules" can change it.</p>
-    {% endif %}
-  </div>
-
   {% if full %}
-  {% if canManage %}
-  <div class="section" id="invitations">
-    <h2>Buyer registration links and codes used</h2>
-    <div class="table-scroll"><table class="list">
-      <tr><th>Created</th><th>For</th><th>Kind</th><th>Status</th><th>Expires</th></tr>
-      {% for i in invitations %}
-        <tr><td>{{ (i.created_at | shortDate) if i.created_at else '—' }}</td><td>{{ i.company_name }}{% if i.country %} ({{ i.country }}){% endif %}</td>
-          <td>{% if i.kind == 'personal_code' %}Personal code{% if i.code_used %} {{ i.code_used }}{% endif %}{% else %}Buyer registration link (one buyer){% endif %}</td><td>{{ invitationStatuses[i.status] or i.status }}</td><td>{{ (i.expires_at | shortDate) if i.expires_at else '—' }}</td></tr>
-      {% endfor %}
-      {% if invitations.length == 0 %}<tr><td colspan="5" class="muted">None yet.</td></tr>{% endif %}
-    </table></div>
-  </div>
-
-  {% if advices and advices.length %}{# D-410 (8): this associate's Commission Payment Advices (one per bank transfer) #}
-  <div class="section" id="payment-advices">
-    <h2>Payment advices</h2>
-    <div class="table-scroll"><table class="list" data-payment-advices>
-      <tr><th>Advice</th><th>Paid on</th><th>Bank reference</th><th class="num">Paid</th><th>Download</th>{% if canPricing %}<th>Correct</th>{% endif %}</tr>
-      {% for v in advices %}
-        <tr><td>{{ v.advice_no }}{% if v.revision > 0 %} Rev {{ v.revision }}<br><small class="muted">{{ v.revision_reason }}</small>{% endif %}{% if v.superseded_at %} <small class="muted">(superseded)</small>{% endif %}</td>
-          <td>{{ v.paid_on | shortDate }}</td><td>{{ v.paid_reference or '—' }}</td>
-          <td class="num">{% if v.currency_code == 'INR' %}₹{{ v.total_paid | inr }}{% else %}{{ v.currency_code }} {{ v.total_paid | money }}{% endif %}</td>
-          <td><a href="/associates/{{ id }}/payment-advices/{{ v.id }}/pdf">PDF</a> · <a href="/associates/{{ id }}/payment-advices/{{ v.id }}/docx">Word</a></td>
-          {% if canPricing %}<td>{% if not v.superseded_at %}
-            <form method="post" action="/associates/{{ id }}/payment-advices/{{ v.id }}/revise" class="inline-form"><input type="hidden" name="_csrf" value="{{ csrfToken }}">
-              <input type="text" name="reason" required minlength="10" maxlength="300" placeholder="e.g. Bank reference typed wrong" aria-label="Reason for the correction">
-              <button type="submit" class="btn-sm btn-secondary">Make Rev</button></form>{% else %}—{% endif %}</td>{% endif %}</tr>
-      {% endfor %}
-    </table></div>
-    <p class="muted small">Made once when the payment is marked paid. A correction makes "Rev 1" with your reason; the earlier advice is kept and marked superseded.</p>
-  </div>
-  {% endif %}
-
-  <div class="section" id="commission">
-    <h2>Orders and commission</h2>
-    <div class="table-scroll"><table class="list">
-      <tr><th>Order</th><th>Client</th><th>Stage</th><th>FOB value</th><th>Buyer paid in full</th>{% set __ladderCol = rule and rule.mode != 'rate_card' %}{# D-450: Option 2 has no ladder steps #}{% if rule %}<th>Level</th>{% endif %}{% if __ladderCol %}<th>Ladder step <span class="help" title="Which ladder step this order is (D-410). Orders of the same client within the group days share one step; orders below the minimum do not count.">ℹ</span></th>{% endif %}<th>Associate commission</th></tr>
-      {% for o in orders %}{% set cm = o.commission %}
-        <tr><td><a href="/orders/{{ o.id }}">{{ o.order_reference }}</a></td><td>{{ o.company_legal_name }}</td><td>{{ o.stage }}</td>
-          <td>{{ o.currency_code }} {{ o.fob_value | money }}</td><td>{{ 'Yes' if o.buyer_paid_in_full else 'No' }}</td>
-          {% if rule %}<td>{{ cm.level or '—' }}</td>{% endif %}{% if __ladderCol %}<td data-ladder-step>{{ (cm.detail.ladder_text if cm.detail else cm.ladder_text) or '—' }}</td>{% endif %}{# D-292: levels only with "See associate commission rules" #}
-          <td>{% if cm.amount !== null and cm.amount !== undefined %}{{ o.currency_code }} {{ cm.amount | money }}<br>{% endif %}<small data-stage="{{ (badgeOf(cm) if badgeOf else '') or '' }}">{{ cm.label }}</small></td></tr>
-      {% endfor %}
-      {% if orders.length == 0 %}<tr><td colspan="8" class="muted">No orders yet.</td></tr>{% endif %}
-    </table></div>
-    <h3>Payouts</h3>
-    <div class="table-scroll"><table class="list">
-      <tr><th>Due / payout run</th><th>Order</th><th>Amount INR</th><th>Status</th><th>Paid</th><th>Invoice</th><th>Action</th></tr>
-      {% for p in payouts %}{% set inv = invoiceByPayout[p.id] %}
-        <tr><td>{% if p.due_on %}due {{ p.due_on | shortDate }}<br><small class="muted">run {{ p.payout_run_on | shortDate }}</small>{% else %}{{ p.incentive_month }}{% endif %}</td><td>{{ p.order_reference }}{% if p.note %}<br><small class="muted">{{ p.note }}</small>{% endif %}</td>
-          <td>{{ p.amount_inr | inr }}{% if (p.gst_inr | float) > 0 %}<br><small class="muted">+ GST ₹{{ p.gst_inr | inr }}</small>{% endif %}</td><td>{{ p.status | capitalize }}{% if p.hold_reason %}<br><small>{{ p.hold_reason }}</small>{% endif %}{% if p.block %}<br><small class="muted">{{ p.block }}</small>{% endif %}</td>
-          <td>{% if p.status == 'paid' %}{{ p.paid_on | shortDate }} · ₹{{ p.paid_inr | inr }}{% if (p.tds_inr | float) > 0 %} (TDS ₹{{ p.tds_inr | inr }}){% endif %}{% if p.paid_reference %}<br><small>{{ p.paid_reference }}</small>{% endif %}{% else %}—{% endif %}</td>
-          <td>{% if inv %}<a href="/associates/{{ id }}/documents/{{ inv.id }}">{{ inv.reference or 'Invoice' }}</a>{% else %}—{% endif %}</td>
-          <td>
-            {% if p.status == 'due' and (p.amount_inr | float) > 0 %}
-              <form method="post" action="/associates/payouts/{{ p.id }}/hold" class="inline-form"><input type="hidden" name="_csrf" value="{{ csrfToken }}"><input type="text" name="reason" required minlength="10" maxlength="300" placeholder="Reason" aria-label="Reason for the hold"><button type="submit" class="btn-sm btn-secondary">Hold</button></form>
-            {% elif p.status == 'held' %}
-              <form method="post" action="/associates/payouts/{{ p.id }}/release" style="display:inline"><input type="hidden" name="_csrf" value="{{ csrfToken }}"><button type="submit" class="btn-sm">Release</button></form>
-            {% elif p.status == 'paid' and (p.amount_inr | float) > 0 %}
-              {# Owner decision D-245 P3: taken back only for the associate's fraud or breach, with a reason — never for a later buyer claim or refund. #}
-              <form method="post" action="/associates/payouts/{{ p.id }}/clawback" class="inline-form" data-confirm="Take this amount back from the associate's next payout?"><input type="hidden" name="_csrf" value="{{ csrfToken }}">
-                <select name="takeback_kind" required aria-label="Why it is taken back"><option value="">Choose…</option><option value="fraud">Fraud</option><option value="breach">Breach of the agreement</option></select>
-                <input type="number" name="amount_inr" required min="0.01" step="0.01" max="{{ p.paid_inr }}" placeholder="₹" aria-label="Amount to take back">
-                <input type="text" name="reason" required minlength="10" maxlength="300" placeholder="What happened" aria-label="What the fraud or breach was"><button type="submit" class="btn-sm btn-secondary">Take back</button></form>
-            {% endif %}
-          </td></tr>
-      {% endfor %}
-      {% if payouts.length == 0 %}<tr><td colspan="7" class="muted">No payouts yet. Commission is earned once the buyer has paid an order in full.</td></tr>{% endif %}
-    </table></div>
-    <p class="muted small">Accounts pay due payouts on <a href="/incentives/payouts">Incentive payouts</a>, only into a verified bank account. TDS (India, section 194H): {{ tdsPct | pct2 }}% unless the CA advises otherwise; abroad: Form 15CA/15CB.</p>
-  </div>
-  {% endif %}
-
-  {% include "associates/_bank_section.njk" %}{# D-293 #}
-
+  <div class="tab-panel" id="tab-kyc" data-page-tab-panel>
   <div class="section" id="documents">
     <h2>KYC and documents</h2>
     {# Owner decision D-252 (A3): the KYC checklist; commission cannot be marked paid until every item is accepted. #}
@@ -292,8 +163,183 @@
       <button type="submit" class="btn-sm">Upload</button>
     </form>
   </div>
-
+  </div>
+  {% endif %}
+  <div class="tab-panel" id="tab-commission" data-page-tab-panel>
+  {% include "associates/_commission_rule.njk" %}{# D-291 / D-292 #}
+  {% if canPricing and canManage and agreementPreview %}{% include "associates/_generate_agreement.njk" %}{% endif %}{# D-451 #}
+  </div>
+  <div class="tab-panel" id="tab-clients" data-page-tab-panel>
+  <div class="section" id="clients">
+    <h2>Clients introduced ({{ clients.length }})</h2>
+    <div class="table-scroll"><table class="list">
+      <tr><th>Client</th><th>Country</th><th>Registered</th><th>Came via</th><th>Protected until</th><th>Orders</th>{% if canChangeLink %}<th>Change</th>{% endif %}</tr>
+      {% for c in clients %}
+        <tr>
+          <td><a href="/clients/{{ c.id }}">{{ c.company_legal_name }}</a> <small class="muted">{{ c.client_unique_number }}</small></td>
+          <td>{{ c.country_of_destination or '' }}</td>
+          <td>{{ (c.associate_registered_on | shortDate) if c.associate_registered_on else '—' }}</td>
+          <td>{{ c.came_via or __sourceLabel[c.associate_source] or 'linked earlier' }}</td>
+          <td>{{ (c.associate_locked_until | shortDate) if c.associate_locked_until else '—' }}</td>
+          <td>{% if c.order_refs and c.order_refs.length %}{{ c.order_refs | join(', ') }}{% else %}<span class="muted">none yet</span>{% endif %}</td>
+          {% if canChangeLink %}<td>
+            <form method="post" action="/associates/{{ id }}/clients/{{ c.id }}/unlink" class="inline-form" data-confirm="Change this client's associate? The associate is told at once.">
+              <input type="hidden" name="_csrf" value="{{ csrfToken }}">
+              <select name="move_to" aria-label="Move to another associate"><option value="">Remove the link</option>
+                {% for o in allAssociates %}{% if o.id != id %}<option value="{{ o.id }}">Move to {{ o.name }}</option>{% endif %}{% endfor %}
+              </select>
+              <input type="text" name="reason" required minlength="10" maxlength="300" placeholder="Reason (shown to the associate)" aria-label="Reason">
+              <button type="submit" class="btn-sm btn-secondary">Change</button>
+            </form></td>{% endif %}
+        </tr>
+      {% endfor %}
+      {% if clients.length == 0 %}<tr><td colspan="7" class="muted">No clients yet.</td></tr>{% endif %}
+    </table></div>
+    {% if canManage %}
+      <form method="post" action="/associates/{{ id }}/clients" class="inline-form">
+        <input type="hidden" name="_csrf" value="{{ csrfToken }}">
+        <select name="client_id" required aria-label="Client introduced by {{ a.name }}">
+          <option value="">Link a client already on file…</option>
+          {% for c in unlinkedClients %}<option value="{{ c.id }}">{{ c.company_legal_name }} ({{ c.client_unique_number }})</option>{% endfor %}
+        </select>
+        <input type="date" name="registered_on" required max="{{ today() }}" value="{{ today() }}" aria-label="Introduced on">
+        <input type="text" name="reason" required minlength="10" maxlength="300" placeholder="How they introduced the client" aria-label="How they introduced the client">
+        <button type="submit" class="btn-sm">Link</button>
+      </form>
+      <p class="muted small">Normally the buyer registers through the associate's buyer registration link or quotation link (personal code) and confirms the introduction themselves; this is for clients already on file. Once linked, only the MD, the ED and people with "Manage associate rules" can change it.</p>
+    {% endif %}
+  </div>
+  {% if full and canManage %}
+  <div class="section" id="invitations">
+    <h2>Buyer registration links and codes used</h2>
+    <div class="table-scroll"><table class="list">
+      <tr><th>Created</th><th>For</th><th>Kind</th><th>Status</th><th>Expires</th></tr>
+      {% for i in invitations %}
+        <tr><td>{{ (i.created_at | shortDate) if i.created_at else '—' }}</td><td>{{ i.company_name }}{% if i.country %} ({{ i.country }}){% endif %}</td>
+          <td>{% if i.kind == 'personal_code' %}Personal code{% if i.code_used %} {{ i.code_used }}{% endif %}{% else %}Buyer registration link (one buyer){% endif %}</td><td>{{ invitationStatuses[i.status] or i.status }}</td><td>{{ (i.expires_at | shortDate) if i.expires_at else '—' }}</td></tr>
+      {% endfor %}
+      {% if invitations.length == 0 %}<tr><td colspan="5" class="muted">None yet.</td></tr>{% endif %}
+    </table></div>
+  </div>
+  {% endif %}
+  </div>
+  {% if full and canManage %}
+  <div class="tab-panel" id="tab-orders" data-page-tab-panel>
+  {% if advices and advices.length %}{# D-410 (8): this associate's Commission Payment Advices (one per bank transfer) #}
+  <div class="section" id="payment-advices">
+    <h2>Payment advices</h2>
+    <div class="table-scroll"><table class="list" data-payment-advices>
+      <tr><th>Advice</th><th>Paid on</th><th>Bank reference</th><th class="num">Paid</th><th>Download</th>{% if canPricing %}<th>Correct</th>{% endif %}</tr>
+      {% for v in advices %}
+        <tr><td>{{ v.advice_no }}{% if v.revision > 0 %} Rev {{ v.revision }}<br><small class="muted">{{ v.revision_reason }}</small>{% endif %}{% if v.superseded_at %} <small class="muted">(superseded)</small>{% endif %}</td>
+          <td>{{ v.paid_on | shortDate }}</td><td>{{ v.paid_reference or '—' }}</td>
+          <td class="num">{% if v.currency_code == 'INR' %}₹{{ v.total_paid | inr }}{% else %}{{ v.currency_code }} {{ v.total_paid | money }}{% endif %}</td>
+          <td><a href="/associates/{{ id }}/payment-advices/{{ v.id }}/pdf">PDF</a> · <a href="/associates/{{ id }}/payment-advices/{{ v.id }}/docx">Word</a></td>
+          {% if canPricing %}<td>{% if not v.superseded_at %}
+            <form method="post" action="/associates/{{ id }}/payment-advices/{{ v.id }}/revise" class="inline-form"><input type="hidden" name="_csrf" value="{{ csrfToken }}">
+              <input type="text" name="reason" required minlength="10" maxlength="300" placeholder="e.g. Bank reference typed wrong" aria-label="Reason for the correction">
+              <button type="submit" class="btn-sm btn-secondary">Make Rev</button></form>{% else %}—{% endif %}</td>{% endif %}</tr>
+      {% endfor %}
+    </table></div>
+    <p class="muted small">Made once when the payment is marked paid. A correction makes "Rev 1" with your reason; the earlier advice is kept and marked superseded.</p>
+  </div>
+  {% endif %}
+  <div class="section" id="commission">
+    <h2>Orders and commission</h2>
+    <div class="table-scroll"><table class="list">
+      <tr><th>Order</th><th>Client</th><th>Stage</th><th>FOB value</th><th>Buyer paid in full</th>{% set __ladderCol = rule and rule.mode != 'rate_card' %}{# D-450: Option 2 has no ladder steps #}{% if rule %}<th>Level</th>{% endif %}{% if __ladderCol %}<th>Ladder step <span class="help" title="Which ladder step this order is (D-410). Orders of the same client within the group days share one step; orders below the minimum do not count.">ℹ</span></th>{% endif %}<th>Associate commission</th></tr>
+      {% for o in orders %}{% set cm = o.commission %}
+        <tr><td><a href="/orders/{{ o.id }}">{{ o.order_reference }}</a></td><td>{{ o.company_legal_name }}</td><td>{{ o.stage }}</td>
+          <td>{{ o.currency_code }} {{ o.fob_value | money }}</td><td>{{ 'Yes' if o.buyer_paid_in_full else 'No' }}</td>
+          {% if rule %}<td>{{ cm.level or '—' }}</td>{% endif %}{% if __ladderCol %}<td data-ladder-step>{{ (cm.detail.ladder_text if cm.detail else cm.ladder_text) or '—' }}</td>{% endif %}{# D-292: levels only with "See associate commission rules" #}
+          <td>{% if cm.amount !== null and cm.amount !== undefined %}{{ o.currency_code }} {{ cm.amount | money }}<br>{% endif %}<small data-stage="{{ (badgeOf(cm) if badgeOf else '') or '' }}">{{ cm.label }}</small></td></tr>
+      {% endfor %}
+      {% if orders.length == 0 %}<tr><td colspan="8" class="muted">No orders yet.</td></tr>{% endif %}
+    </table></div>
+    <h3>Payouts</h3>
+    <div class="table-scroll"><table class="list">
+      <tr><th>Due / payout run</th><th>Order</th><th>Amount INR</th><th>Status</th><th>Paid</th><th>Invoice</th><th>Action</th></tr>
+      {% for p in payouts %}{% set inv = invoiceByPayout[p.id] %}
+        <tr><td>{% if p.due_on %}due {{ p.due_on | shortDate }}<br><small class="muted">run {{ p.payout_run_on | shortDate }}</small>{% else %}{{ p.incentive_month }}{% endif %}</td><td>{{ p.order_reference }}{% if p.note %}<br><small class="muted">{{ p.note }}</small>{% endif %}</td>
+          <td>{{ p.amount_inr | inr }}{% if (p.gst_inr | float) > 0 %}<br><small class="muted">+ GST ₹{{ p.gst_inr | inr }}</small>{% endif %}</td><td>{{ p.status | capitalize }}{% if p.hold_reason %}<br><small>{{ p.hold_reason }}</small>{% endif %}{% if p.block %}<br><small class="muted">{{ p.block }}</small>{% endif %}</td>
+          <td>{% if p.status == 'paid' %}{{ p.paid_on | shortDate }} · ₹{{ p.paid_inr | inr }}{% if (p.tds_inr | float) > 0 %} (TDS ₹{{ p.tds_inr | inr }}){% endif %}{% if p.paid_reference %}<br><small>{{ p.paid_reference }}</small>{% endif %}{% else %}—{% endif %}</td>
+          <td>{% if inv %}<a href="/associates/{{ id }}/documents/{{ inv.id }}">{{ inv.reference or 'Invoice' }}</a>{% else %}—{% endif %}</td>
+          <td>
+            {% if p.status == 'due' and (p.amount_inr | float) > 0 %}
+              <form method="post" action="/associates/payouts/{{ p.id }}/hold" class="inline-form"><input type="hidden" name="_csrf" value="{{ csrfToken }}"><input type="text" name="reason" required minlength="10" maxlength="300" placeholder="Reason" aria-label="Reason for the hold"><button type="submit" class="btn-sm btn-secondary">Hold</button></form>
+            {% elif p.status == 'held' %}
+              <form method="post" action="/associates/payouts/{{ p.id }}/release" style="display:inline"><input type="hidden" name="_csrf" value="{{ csrfToken }}"><button type="submit" class="btn-sm">Release</button></form>
+            {% elif p.status == 'paid' and (p.amount_inr | float) > 0 %}
+              {# Owner decision D-245 P3: taken back only for the associate's fraud or breach, with a reason — never for a later buyer claim or refund. #}
+              <form method="post" action="/associates/payouts/{{ p.id }}/clawback" class="inline-form" data-confirm="Take this amount back from the associate's next payout?"><input type="hidden" name="_csrf" value="{{ csrfToken }}">
+                <select name="takeback_kind" required aria-label="Why it is taken back"><option value="">Choose…</option><option value="fraud">Fraud</option><option value="breach">Breach of the agreement</option></select>
+                <input type="number" name="amount_inr" required min="0.01" step="0.01" max="{{ p.paid_inr }}" placeholder="₹" aria-label="Amount to take back">
+                <input type="text" name="reason" required minlength="10" maxlength="300" placeholder="What happened" aria-label="What the fraud or breach was"><button type="submit" class="btn-sm btn-secondary">Take back</button></form>
+            {% endif %}
+          </td></tr>
+      {% endfor %}
+      {% if payouts.length == 0 %}<tr><td colspan="7" class="muted">No payouts yet. Commission is earned once the buyer has paid an order in full.</td></tr>{% endif %}
+    </table></div>
+    <p class="muted small">Accounts pay due payouts on <a href="/incentives/payouts">Incentive payouts</a>, only into a verified bank account. TDS (India, section 194H): {{ tdsPct | pct2 }}% unless the CA advises otherwise; abroad: Form 15CA/15CB.</p>
+  </div>
+  </div>
+  {% endif %}
+  {% if full %}
+  <div class="tab-panel" id="tab-bank" data-page-tab-panel>
+  {% include "associates/_bank_section.njk" %}{# D-293 #}
+  </div>
+  {% endif %}
   {% if canManage %}
+  <div class="tab-panel" id="tab-portal" data-page-tab-panel>
+  <div class="section" id="portal">
+    {# Owner decision D-282 (11 Nov 2026, points 2 + 5, mockup access.png): three blocks — Portal login · Quotation link · Personal code. #}
+    <div class="portal-block" data-testid="associate-portal-login">
+      <h3>Portal login</h3>
+      <p>Portal: <span class="badge {{ 'badge-active' if a.portal_enabled == 1 else 'badge-optional' }}">{{ 'On' if a.portal_enabled == 1 else 'Off' }}</span>
+        <span class="muted small">{{ 'Password set' if a.password_hash else 'Password not set yet' }} · {{ ('last login ' + (a.last_login_at | humanDate)) if a.last_login_at else 'never logged in' }}</span></p>
+      <p class="small"><b>Login page — send this to the associate any time</b></p>
+      {% set copyLink = associateLoginUrl %}{% set copyNote = null %}{% include "partials/copy_link.njk" %}
+      <p class="muted small">On this page they log in, or click "Forgot password?" to get a new link by e-mail themselves.</p>
+      <div class="btn-row">
+        <form method="post" action="/associates/{{ id }}/portal/invite" style="display:inline"><input type="hidden" name="_csrf" value="{{ csrfToken }}"><button type="submit" class="btn-sm">Send set-password link</button></form>
+        {% if a.portal_enabled == 1 %}<form method="post" action="/associates/{{ id }}/portal/disable" style="display:inline" data-confirm="Switch off this associate's portal?"><input type="hidden" name="_csrf" value="{{ csrfToken }}"><button type="submit" class="btn-sm btn-secondary">Switch portal off</button></form>{% endif %}
+      </div>
+    </div>
+
+    {% if codeLink %}
+    <div class="portal-block" data-testid="associate-quotation-link">
+      <h3>Quotation link (with Associate code)</h3>
+      {% set copyLink = codeLink %}{% set copyNote = null %}{% include "partials/copy_link.njk" %}
+      <p class="muted small">Buyers who ask for a quotation through this link are registered as this associate's clients.</p>
+    </div>
+    {% endif %}
+
+    <div class="portal-block" data-testid="associate-personal-code">
+      <h3>Personal code</h3>
+      <p>Current code: <b>{{ a.personal_code if a.personal_code else '— none yet' }}</b></p>
+      {# Owner decision D-254: old codes keep bringing buyers to the associate unless blocked here (e.g. after a leak). #}
+      <form method="post" action="/associates/{{ id }}/code" data-confirm="Set a new personal code for this associate?">
+        <input type="hidden" name="_csrf" value="{{ csrfToken }}">
+        <div class="portal-block-code-form">
+          <label>New code — readable part *<input type="text" name="readable" required minlength="3" maxlength="12" pattern="[A-Za-z0-9 ]{3,12}" placeholder="e.g. DEMO"></label>
+          <label class="checkbox-label"><input type="checkbox" name="block_old" value="1"> Block the old code (e.g. it leaked)</label>
+          <input type="text" name="block_reason" maxlength="300" minlength="10" placeholder="Why it is blocked (needed when blocking)" aria-label="Why the old code is blocked" data-required-when="block_old=1" data-required-when-message="Say why the old code is blocked (at least 10 characters).">
+        </div>
+        <p style="margin-top:14px"><button type="submit" class="btn-sm">Set code</button></p>
+      </form>
+    {% if codes and codes.length %}
+      <div class="table-scroll"><table class="list"><tr><th>Code</th><th>From</th><th>To</th><th>Status</th></tr>
+        {% for c in codes %}<tr><td style="font-family:monospace">{{ c.code }}</td><td>{{ (c.issued_at | shortDate) if c.issued_at else '—' }}</td><td>{{ (c.retired_at | shortDate) if c.retired_at else '—' }}</td>
+          <td>{% if c.blocked_at %}Blocked — {{ c.blocked_reason }}{% elif c.code == a.personal_code %}Current{% else %}Still accepted (old links){% endif %}</td></tr>{% endfor %}
+      </table></div>
+    {% endif %}
+    </div>
+  </div>
+  {% if portalAccess %}{% include "associates/_portal_access.njk" %}{% endif %}{# D-261 #}
+  </div>
+  {% endif %}
+  {% if full and canManage %}
+  <div class="tab-panel" id="tab-history" data-page-tab-panel>
   <div class="section" id="messages">
     <h2>Messages</h2>
     {% for m in messages %}
@@ -305,15 +351,16 @@
       <button type="submit" class="btn-sm">Send</button>
     </form>
   </div>
-
   <div class="section" id="history">
     <h2>History <small class="muted">(nobody can edit it)</small></h2>
     <div class="table-scroll"><table class="list">
       {% for e in events %}<tr><td>{{ e.created_at }}</td><td>{{ e.message }}</td></tr>{% endfor %}
     </table></div>
   </div>
+  </div>
   {% endif %}
-  {% endif %}
+    </div>
+  </div>
 </div>
 
 {% include "agreements/_party_card.njk" %}

@@ -1,0 +1,82 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Services;
+
+use App\Repositories\AssociateBankRepository;
+
+/**
+ * D-468 (owner 4 Dec 2026: "build staff associate page now"; mockups docs/mockups/2026-12-04-associate-page 1–4):
+ * the top of the staff associate page — the "Next step to make him Active" line, the five key facts and the
+ * "Waiting for you" list — and the red counts on its tabs. Node twin: services/associateStaffView.js.
+ */
+final class AssociateStaffView
+{
+    /** The next-step words that are something staff do (shown as links); the rest ("waiting for him") is plain text. */
+    public const STAFF_ACTIONS = ['check it', 'send it to his portal'];
+
+    /**
+     * @param list<array<string,mixed>> $kyc       AssociateKyc::checklist()
+     * @param list<array<string,mixed>> $documents the associate's documents
+     * @param list<array<string,mixed>> $banks     the associate's bank accounts
+     * @param list<array<string,mixed>> $clients
+     * @param list<array<string,mixed>> $orders
+     * @param list<array<string,mixed>> $messages
+     * @return array<string,mixed>
+     */
+    public static function summary(array $a, array $kyc, array $documents, array $banks, ?array $usableBank, array $clients, array $orders, array $messages): array
+    {
+        $accepted = count(array_filter($kyc, static fn (array $i): bool => $i['status'] === 'accepted'));
+        $toCheck = count(array_filter($documents, static fn (array $d): bool => ($d['status'] ?? '') === 'received'));
+        $agreement = AssociateKyc::agreementStatus($a, $documents);
+        $bankToVerify = count(array_filter($banks, static fn (array $b): bool => ($b['status'] ?? '') === 'pending'));
+        $lastMessage = $messages !== [] ? $messages[count($messages) - 1] : null;
+        $unanswered = $lastMessage !== null && (int) ($lastMessage['from_associate'] ?? 0) === 1;
+
+        $next = [];
+        if (($a['status'] ?? '') === 'invited') {
+            foreach ($kyc as $i) {
+                $next[] = ['label' => self::shortLabel((string) $i['label']), 'ok' => $i['status'] === 'accepted',
+                    'action' => $i['status'] === 'pending' ? 'check it' : ($i['status'] === 'accepted' ? null : 'waiting for him'), 'tab' => 'documents'];
+            }
+            $next[] = ['label' => 'Signed agreement', 'ok' => $agreement['status'] === 'accepted',
+                'action' => ['accepted' => null, 'pending' => 'check it', 'rejected' => 'waiting for him', 'to_sign' => 'sent — waiting for him', 'not_sent' => AssociateKyc::complete($a) ? 'send it to his portal' : 'after KYC'][$agreement['status']] ?? null,
+                'tab' => $agreement['status'] === 'pending' ? 'documents' : 'generate-agreement'];
+        }
+
+        $mode = (string) ($a['commission_mode'] ?? 'ladder');
+        $facts = [
+            ['k' => 'Commission', 'v' => (int) ($a['no_commission'] ?? 0) === 1 ? 'No commission' : (AssociateCommission::RULE_LABELS[$mode] ?? ucfirst($mode)), 's' => 'see Commission & agreement', 'tab' => 'commission-rule'],
+            ['k' => 'KYC', 'v' => $accepted . ' of ' . count($kyc) . ' accepted', 's' => $toCheck > 0 ? $toCheck . ' waiting for you' : ($accepted === count($kyc) ? 'complete' : 'waiting for him'), 'tab' => 'documents', 'alert' => $toCheck > 0],
+            ['k' => 'Agreement', 'v' => ['accepted' => 'Accepted', 'pending' => 'Signed copy to check', 'rejected' => 'Sent back to him', 'to_sign' => 'Sent — not signed yet', 'not_sent' => 'Not sent yet'][$agreement['status']] ?? '—',
+                's' => $agreement['status'] === 'not_sent' ? 'after KYC' : (!empty($a['agreement_ends_on']) ? 'ends ' . \App\Helpers\Dates::short((string) $a['agreement_ends_on']) : ''), 'tab' => 'generate-agreement', 'alert' => $agreement['status'] === 'pending'],
+            ['k' => 'Bank details', 'v' => $usableBank !== null ? AssociateBankRepository::masked($usableBank) : ($banks === [] ? 'Not given' : 'Not checked yet'),
+                's' => $bankToVerify > 0 ? $bankToVerify . ' to verify' : ($usableBank !== null ? 'checked' : 'needed before the first payout'), 'tab' => 'bank', 'alert' => $bankToVerify > 0],
+            ['k' => 'Clients · orders', 'v' => count($clients) . ' · ' . count($orders), 's' => 'introduced by this associate', 'tab' => 'clients'],
+        ];
+
+        $waiting = [];
+        if ($toCheck > 0) {
+            $waiting[] = ['text' => $toCheck === 1 ? '1 document uploaded — not checked yet' : "{$toCheck} documents uploaded — not checked yet", 'tab' => 'documents', 'button' => 'Check'];
+        }
+        if ($bankToVerify > 0) {
+            $waiting[] = ['text' => 'New bank details — to verify', 'tab' => 'bank', 'button' => 'Verify'];
+        }
+        if ($unanswered) {
+            $waiting[] = ['text' => 'Message: "' . mb_strimwidth((string) $lastMessage['body'], 0, 80, '…') . '"', 'tab' => 'messages', 'button' => 'Reply'];
+        }
+        if (($a['status'] ?? '') === 'invited' && $agreement['status'] === 'not_sent' && AssociateKyc::complete($a)) {
+            $waiting[] = ['text' => 'KYC complete — the agreement can be sent to his portal', 'tab' => 'generate-agreement', 'button' => 'Open'];
+        }
+
+        return ['next' => $next, 'facts' => $facts, 'waiting' => $waiting,
+            'counts' => ['kyc' => $toCheck + ($agreement['status'] === 'pending' ? 1 : 0), 'bank' => $bankToVerify, 'history' => $unanswered ? 1 : 0]];
+    }
+
+    /** "ID proof (Aadhaar card, passport or other ID document)" → "ID proof". */
+    public static function shortLabel(string $label): string
+    {
+        return trim((string) preg_replace('/\s*\(.*\)$/', '', $label));
+    }
+}

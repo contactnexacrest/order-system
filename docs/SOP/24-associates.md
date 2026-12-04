@@ -594,6 +594,17 @@ confirms → staff verify → wait**.
 
 ## The associate's page (staff)
 
+**Layout (D-468, 4 Dec 2026).** At the top: name, number, status and the buttons (All associates, Edit
+details, View their portal, **Change status**, Price access). For an Invited associate, **Next step to make
+him Active** lists each KYC item and the signed agreement with ✓ / ✗ — "check it" and "send it to his
+portal" are links to the place to act; "waiting for him" is not. Then five key facts (Commission, KYC,
+Agreement, Bank details, Clients · orders), each opening its tab; a gold border means something waits for
+you. Below, tabs: **Overview** (profile, change status, and "Waiting for you": documents to check, bank
+details to verify, an unanswered message, an agreement ready to send) · **KYC & documents** · **Commission &
+agreement** · **Clients & links** · **Orders & payouts** · **Bank** · **Portal & access** · **Messages &
+history**. A red number on a tab counts what waits there. A link to a part of the page (e.g. after a save,
+`/associates/12#documents`) opens its tab.
+
 Profile and agreement · Change status · Portal and personal code (send /
 resend access, switch off, set a new code) · **View their portal
 (read-only)** — staff see exactly what the associate sees; nothing can be

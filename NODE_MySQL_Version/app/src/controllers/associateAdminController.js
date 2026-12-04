@@ -446,6 +446,8 @@ async function show(req, res) {
     if (req.session.agreement_missing) delete req.session.agreement_missing[Number(a.id)];
     data.canAgreementImages = await isMdOrEd(req);
   }
+  // D-468: the next step, the five key facts, "Waiting for you" and the tab counts (staff with the full page).
+  data.sv = data.documents && data.kyc ? await require('../services/associateStaffView').summary(a, data.kyc, data.documents, data.banks || [], data.usableBank || null, data.clients || [], data.orders || [], data.messages || []) : null;
   res.renderView('associates/show', data, 'layout/base');
 }
 

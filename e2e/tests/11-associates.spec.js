@@ -58,6 +58,7 @@ test.describe.serial('Associate: invite → buyer registers → accepted → por
     await expect(page.locator('.alert-success')).toContainText('Status changed to Active.');
 
     // D-282: "Send set-password link"; the flash says truthfully whether it was e-mailed, and always shows the link with Copy.
+    await page.locator('button.tab-btn[data-tab-target="tab-portal"]').click(); // D-468: the staff page has tabs
     await page.getByRole('button', { name: 'Send set-password link' }).click();
     const flash = await page.locator('.alert-success').innerText();
     expect(flash).toContain(ASSOCIATE_EMAIL);
