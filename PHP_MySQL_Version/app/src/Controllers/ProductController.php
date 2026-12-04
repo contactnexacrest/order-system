@@ -197,6 +197,8 @@ final class ProductController
         return [
             'hsCodes' => \App\Repositories\HsCodeRepository::active(),
             'categoryDefaultHs' => (string) ($category['default_hs_code'] ?? ''),
+            // D-492: Edit details offers the category (grouped by brand, D-491); the brand follows it.
+            'categoryGroups' => $product !== null ? \App\Repositories\ProductCategoryRepository::optionGroups(\App\Repositories\ProductCategoryRepository::choicesFor($categoryId), 'name') : [],
             'categoryName' => (string) ($category['name'] ?? ''),
             'categoryId' => $categoryId,
             'canManageHs' => $this->can('manage_hs_codes'),
@@ -536,7 +538,8 @@ final class ProductController
 
         $data = $this->readProductForm($product);
         [$ruleFields, $ruleError] = $this->readPriceRuleFields();
-        $error = $this->validateProduct($data) ?? $this->applySellingUnit($data) ?? $ruleError;
+        [$newCategory, $categoryReason, $categoryError] = self::readCategoryChange($product); // D-492
+        $error = $this->validateProduct($data) ?? $this->applySellingUnit($data) ?? $ruleError ?? $categoryError;
         if ($error !== null) {
             Flash::set('error', $error);
             header("Location: /products/{$id}/edit");
@@ -545,6 +548,11 @@ final class ProductController
 
         $user = AuthService::currentUser();
         ProductRepository::update($id, $data, (int) $user['id']);
+        if ($newCategory !== null) { // D-492: the category (and so the brand) changed on Edit details, with a reason
+            \App\Config\Database::connection()->prepare('UPDATE catalog_products SET category_id = :c, updated_by = :u WHERE id = :id')
+                ->execute(['c' => $newCategory, 'u' => (int) $user['id'], 'id' => $id]);
+            AuditLogRepository::log((int) $user['id'], 'PRODUCT_CATEGORY_MOVED', 'catalog_products', $id, 'category_id', (string) ($product['category_id'] ?? ''), (string) $newCategory, $categoryReason);
+        }
         foreach ($ruleFields as $k => $v) {
             $old = $product[$k] ?? null;
             if (($old === null) !== ($v === null) || ($old !== null && (float) $old !== (float) $v)) {
@@ -555,6 +563,33 @@ final class ProductController
         AuditLogRepository::log((int) $user['id'], 'PRODUCT_UPDATED', 'products', $id, null, null, $data['name']);
         Flash::set('success', 'Product updated.');
         header("Location: /products/{$id}");
+    }
+
+    /**
+     * D-492 (owner 4 Dec 2026): the category posted by Edit details. Unchanged or not posted = [null, null, null].
+     * A change needs a category the person may use (a brand manager: their brand's, D-435) and a reason of 10+ characters.
+     *
+     * @return array{0: ?int, 1: ?string, 2: ?string} [new category id, reason, error]
+     */
+    public static function readCategoryChange(array $product): array
+    {
+        if (!isset($_POST['category_id'])) {
+            return [null, null, null];
+        }
+        $new = (int) $_POST['category_id'];
+        $current = \App\Services\ProductSpecs::categoryIdFor($product);
+        if ($new === (int) ($current ?? 0)) {
+            return [null, null, null];
+        }
+        $allowed = array_map(static fn (array $c): int => (int) $c['id'], \App\Repositories\ProductCategoryRepository::choicesFor($current));
+        if ($new <= 0 || !in_array($new, $allowed, true)) {
+            return [null, null, 'Choose one of the categories in the list.'];
+        }
+        $reason = trim((string) ($_POST['category_reason'] ?? ''));
+        if (mb_strlen($reason) < 10) {
+            return [null, null, 'Give a reason for changing the category (at least 10 characters).'];
+        }
+        return [$new, $reason, null];
     }
 
     /**

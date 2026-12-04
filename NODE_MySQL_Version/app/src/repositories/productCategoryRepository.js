@@ -381,6 +381,20 @@ function optionGroups(rows, textKey = null) {
   return out;
 }
 
+/**
+ * D-435 / D-492: the categories a product may be put in (a brand manager: their brand's), plus the one it is in now
+ * (its tree row, so its brand shows even outside the person's brand). name = the display name.
+ * Port of ProductCategoryRepository::choicesFor; brandScope = associateBrands.userBrandId(req.user).
+ */
+async function choicesFor(currentId, brandScope) {
+  const list = (await pickable(brandScope)).map((c) => ({ ...c, name: displayName(c) }));
+  if (currentId !== null && currentId !== undefined && !list.some((c) => Number(c.id) === Number(currentId))) {
+    const cur = (await tree()).find((c) => Number(c.id) === Number(currentId));
+    if (cur) list.unshift({ ...cur, name: displayName(cur) });
+  }
+  return list;
+}
+
 /** D-491: the brand line under a category drop-down for the chosen category id (null / unknown = none chosen yet). */
 function brandLine(groups, selected) {
   for (const g of groups || []) {
@@ -394,6 +408,7 @@ function brandLine(groups, selected) {
 }
 
 module.exports = {
+  choicesFor,
   optionGroups,
   brandLine,
   INHERITED, BRAND_PRICING, findOwn, displayName, tree, pickable, idsForBrand, setBrand, children,

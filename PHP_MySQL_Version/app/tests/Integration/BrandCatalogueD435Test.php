@@ -342,5 +342,20 @@ final class BrandCatalogueD435Test extends DbTestCase
         self::assertStringContainsString('<optgroup label="' . $stone['name'] . '">', $body);
         self::assertStringContainsString('data-category-brand>Brand: ' . $stone['name'] . ' (from the category)</span>', $body);
         self::assertStringContainsString('<optgroup label="' . $stone['name'] . '">', $this->call('GET', '/products')['body'], 'the Move to category box too');
+
+        // D-492 (owner 4 Dec 2026): Edit details offers the category too; a change needs a reason (Audit Log).
+        $edit = $this->call('GET', '/products/' . $pid . '/edit')['body'];
+        self::assertStringContainsString('name="category_id" required data-category-select data-was="' . $sub . '"', $edit);
+        self::assertStringContainsString('data-category-brand>Brand: ' . $stone['name'] . ' (from the category)</span>', $edit);
+        $p = ProductRepository::find($pid);
+        $form = ['name' => (string) $p['name'], 'specifications' => (string) $p['specifications'], 'hs_code' => (string) $p['hs_code'], 'origin' => 'India', 'is_active' => '1'];
+        $r = $this->call('POST', '/products/' . $pid . '/update', $form + ['category_id' => (string) $main, 'category_reason' => '']);
+        self::assertSame('Give a reason for changing the category (at least 10 characters).', $r['flash']);
+        self::assertSame($sub, (int) ProductRepository::find($pid)['category_id']);
+        $r = $this->call('POST', '/products/' . $pid . '/update', $form + ['category_id' => (string) $main, 'category_reason' => 'Back to the main category']);
+        self::assertSame('Product updated.', $r['flash']);
+        self::assertSame($main, (int) ProductRepository::find($pid)['category_id']);
+        $r = $this->call('POST', '/products/' . $pid . '/update', $form + ['category_id' => (string) $main, 'category_reason' => '']);
+        self::assertSame('Product updated.', $r['flash'], 'no reason needed when the category is unchanged');
     }
 }

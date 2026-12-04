@@ -270,5 +270,20 @@ describe('Brand catalogue (D-435)', () => {
     expect(body).toContain(`<optgroup label="${stone.name}">`);
     expect(body).toContain(`data-category-brand>Brand: ${stone.name} (from the category)</span>`);
     expect((await agent.get('/products')).text).toContain(`<optgroup label="${stone.name}">`);
+
+    // D-492 (owner 4 Dec 2026): Edit details offers the category too; a change needs a reason (Audit Log).
+    const edit = (await agent.get(`/products/${pid}/edit`)).text;
+    expect(edit).toContain(`name="category_id" required data-category-select data-was="${sub}"`);
+    expect(edit).toContain(`data-category-brand>Brand: ${stone.name} (from the category)</span>`);
+    const p = await productRepository.find(pid);
+    const form = { name: String(p.name), specifications: String(p.specifications), hs_code: String(p.hs_code), origin: 'India', is_active: '1' };
+    r = await post(agent, `/products/${pid}/update`, { ...form, category_id: String(main), category_reason: '' });
+    expect(r.message).toBe('Give a reason for changing the category (at least 10 characters).');
+    expect(Number((await productRepository.find(pid)).category_id)).toBe(Number(sub));
+    r = await post(agent, `/products/${pid}/update`, { ...form, category_id: String(main), category_reason: 'Back to the main category' });
+    expect(r.message).toBe('Product updated.');
+    expect(Number((await productRepository.find(pid)).category_id)).toBe(Number(main));
+    r = await post(agent, `/products/${pid}/update`, { ...form, category_id: String(main), category_reason: '' });
+    expect(r.message).toBe('Product updated.');
   });
 });
