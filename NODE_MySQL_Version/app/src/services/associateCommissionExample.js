@@ -7,6 +7,7 @@
  * India / abroad wording; the payment date follows the real payment settings. PHP twin: Services/AssociateCommissionExample.php.
  */
 const { indian } = require('../helpers/moneyFormat');
+const { round2 } = require('../helpers/money'); // PHP round() (HNT-L01)
 
 const FOB_USD = 40000;
 const FX = 84;
@@ -46,11 +47,11 @@ async function build(me, settings = null) {
   const first = p ? Number(p.first_pct) : 3;
   const repeat = p ? Number(p.repeat_pct) : 2;
   const months = p ? Number(p.earning_months) : 36;
-  const pct = (v) => `${Number(v.toFixed(2))}%`;
+  const pct = (v) => `${round2(v)}%`;
   const usd = (v) => `USD ${v.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
   const inr = (v) => `₹${indian(v)}`;
-  const fc = Math.round(FOB_USD * first) / 100;
-  const rupees = Math.round(fc * FX * 100) / 100;
+  const fc = round2(FOB_USD * first / 100);
+  const rupees = round2(fc * FX);
   const paid = ymd(2027, 2, 15);
   const pay = payDate(paid, settings);
   const run = settings.run === 'weekly' ? 'weekly' : 'monthly';
@@ -64,8 +65,8 @@ async function build(me, settings = null) {
   lines.push(`**${label(paid)}:** the buyer's last payment reaches our bank at an exchange rate of ${inr(FX)} per USD. Your commission is fixed at **${inr(rupees)}** — this will not change.`);
   if (india) {
     const tdsPct = Number((await require('../repositories/incentiveRepository').settings()).associate_tds_pct ?? 2);
-    const tds = Math.round(rupees * tdsPct) / 100;
-    lines.push(`**${label(pay)}:** we pay it in our ${run} payment (point 4 above): **${inr(rupees)} less TDS of ${pct(tdsPct)} (${inr(tds)}) = ${inr(Math.round((rupees - tds) * 100) / 100)}** to your bank account, by bank transfer. TDS is deducted as the law requires. We pay all bank charges.`);
+    const tds = round2(rupees * tdsPct / 100);
+    lines.push(`**${label(pay)}:** we pay it in our ${run} payment (point 4 above): **${inr(rupees)} less TDS of ${pct(tdsPct)} (${inr(tds)}) = ${inr(round2(rupees - tds))}** to your bank account, by bank transfer. TDS is deducted as the law requires. We pay all bank charges.`);
   } else {
     lines.push(`**${label(pay)}:** we pay it in our ${run} payment (point 4 above): we send **${inr(rupees)} by SWIFT**. Your bank turns it into your currency at its own exchange rate. All charges until the money reaches your bank are ours; your own bank's charges for receiving and converting it are yours.`);
   }
