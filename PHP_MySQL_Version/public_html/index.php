@@ -1174,6 +1174,7 @@ $router->get('/associate', [$associatePortal, 'home'], [AssociateAuth::required(
 $router->get('/associate/clients', [$associatePortal, 'clients'], [AssociateAuth::required()]);
 $router->post('/associate/invitations', [$associatePortal, 'createInvitation'], [AssociateAuth::required(), CsrfCheck::verify()]);
 $router->post('/associate/invitations/{id}/cancel', [$associatePortal, 'cancelInvitation'], [AssociateAuth::required(), CsrfCheck::verify()]);
+$router->post('/associate/invitations/{id}/{action}', [$associatePortal, 'clientHelp'], [AssociateAuth::required(), CsrfCheck::verify()]); // D-463: resend-confirmation / buyer-email / new-link / ask
 $router->post('/associate/code/propose', [$associatePortal, 'proposeCode'], [AssociateAuth::required(), CsrfCheck::verify()]);
 $router->post('/associate/code', [$associatePortal, 'chooseCode'], [AssociateAuth::required(), CsrfCheck::verify()]);
 $router->get('/associate/orders', [$associatePortal, 'orders'], [AssociateAuth::required()]);

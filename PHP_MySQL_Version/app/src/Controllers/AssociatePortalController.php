@@ -261,6 +261,35 @@ final class AssociatePortalController
         header('Location: /associate/clients');
     }
 
+    /**
+     * D-463 (owner 4 Dec 2026): what an associate can do when his client is stuck — resend the confirmation e-mail,
+     * correct the buyer's e-mail, send a new link, ask NexaCrest. All on "My buyer registration links and codes used".
+     */
+    public function clientHelp(array $params): void
+    {
+        $a = self::me();
+        if (self::refuseWhenSuspended($a, '/associate/clients')) {
+            return;
+        }
+        $id = (int) ($params['id'] ?? 0);
+        $link = null;
+        [$ok, $message] = match ((string) ($params['action'] ?? '')) {
+            'resend-confirmation' => \App\Services\AssociateClientHelp::resendConfirmation($a, $id),
+            'buyer-email' => \App\Services\AssociateClientHelp::correctBuyerEmail($a, $id, (string) ($_POST['email'] ?? '')),
+            'new-link' => (static function () use ($a, $id, &$link): array {
+                [$ok, $msg, $link] = \App\Services\AssociateClientHelp::newLink($a, $id);
+                return [$ok, $msg];
+            })(),
+            'ask' => \App\Services\AssociateClientHelp::ask($a, $id, (string) ($_POST['reason'] ?? ''), (string) ($_POST['note'] ?? '')),
+            default => [false, 'Unknown action.'],
+        };
+        if ($link !== null) {
+            $_SESSION['_associate_new_link'] = $link;
+        }
+        Flash::set($ok ? 'success' : 'error', $message);
+        header('Location: /associate/clients#links');
+    }
+
     public function cancelInvitation(array $params): void
     {
         $a = self::me();
