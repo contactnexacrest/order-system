@@ -12,7 +12,8 @@
 --   2. Run the whole file once with @confirm = 'NO' — it only shows what it WOULD remove (STEP 1).
 --   3. If the list is right, change @confirm to 'YES-DEV-ONLY' and run the whole file again.
 -- Every DELETE / UPDATE below also checks @confirm, so nothing changes unless it is 'YES-DEV-ONLY'.
--- MySQL 5.7-safe: no CTEs, no window functions, no PREPARE.
+-- MySQL 5.7-safe: no CTEs, no window functions, no PREPARE. Works whichever of the 2026-12-04 migrations have run.
+-- Safe to run again: a second run removes whatever an interrupted first run left.
 -- =====================================================================================================================
 SET NAMES utf8mb4;
 SET @since   = '2026-12-04 00:00:00';
@@ -58,7 +59,7 @@ DELETE FROM associate_tokens             WHERE @confirm = 'YES-DEV-ONLY' AND ass
 DELETE FROM price_requests               WHERE @confirm = 'YES-DEV-ONLY' AND associate_id IN (SELECT id FROM tmp_cleanup_associates);
 DELETE FROM order_incentives             WHERE @confirm = 'YES-DEV-ONLY' AND associate_id IN (SELECT id FROM tmp_cleanup_associates);
 DELETE FROM incentive_payouts            WHERE @confirm = 'YES-DEV-ONLY' AND associate_id IN (SELECT id FROM tmp_cleanup_associates);
-DELETE FROM outside_remembered_devices   WHERE @confirm = 'YES-DEV-ONLY' AND party = 'associate' AND party_id IN (SELECT id FROM tmp_cleanup_associates);
+-- (Remembered devices of a deleted associate are left: they can never sign anyone in, and the table only exists after migration 2026-12-04e.)
 
 -- ---------------------------------------------------------------- STEP 3: unlink what stays, then remove the associates
 UPDATE clients                   SET associate_id = NULL WHERE @confirm = 'YES-DEV-ONLY' AND associate_id IN (SELECT id FROM tmp_cleanup_associates);
