@@ -112,13 +112,18 @@ async function submit(req, res) {
   await associateIntakeService.recordNote(id, introNow.note || null);
   const link = await issueCorrectionLink(id, data.email);
   if (introNow.associate) {
-    const code = await associateIntakeService.attach(id, introNow.associate, introNow.invitation, data.company_legal_name, data.country_of_destination, data.email, true, website || null, introNow.code || null);
-    req.session[associateIntakeService.SESSION_KEY] = id;
+    // D-463 (owner 4 Dec 2026): no code to type — the request is saved, staff are told at once, the buyer gets a
+    // one-click confirm link that nothing waits for.
+    const token = await associateIntakeService.attach(id, introNow.associate, introNow.invitation, data.company_legal_name, data.country_of_destination, data.email, true, website || null, introNow.code || null);
     await auditLogRepository.log(null, 'CLIENT_INTAKE_SUBMITTED', 'client_intake_submissions', id, 'associate_id', null, String(introNow.associate.id), `Submitted by ${data.company_legal_name} via the public quotation-details form, introduced by associate ${introNow.associate.name}.`);
-    if (associatePortalService.showCodeOnScreen()) {
-      flash.set(req, 'info', `Development only — the e-mail code is ${code}.`);
+    {
+      const staffRouting = require('../services/staffRouting');
+      await notificationRepository.notifyRouted(await permissionRepository.usersWithPermission('manage_orders'), (await staffRouting.managers('SALES')).length ? await staffRouting.managers('SALES') : await staffRouting.managingDirectors(), 'client_intake_submitted', null, `New Quotation-stage intake submitted: ${data.company_legal_name} (introduced by associate ${introNow.associate.name}).`);
     }
-    res.redirect('/quotation-details/verify');
+    if (associatePortalService.showCodeOnScreen()) {
+      flash.set(req, 'info', `Development only — the confirm link is /quotation-details/confirm/${token}`);
+    }
+    res.renderView('client_intake/thank_you', { correctionLink: link }, 'layout/bare');
     return;
   }
   if (website !== '') {
@@ -187,6 +192,12 @@ async function verify(req, res) {
     await notificationRepository.notifyRouted(await permissionRepository.usersWithPermission('manage_orders'), (await staffRouting.managers('SALES')).length ? await staffRouting.managers('SALES') : await staffRouting.managingDirectors(), 'client_intake_submitted', null, `New Quotation-stage intake submitted: ${s.company_legal_name} (introduced by associate ${s.associate_name}).`);
   }
   res.renderView('client_intake/thank_you', { correctionLink: null }, 'layout/bare');
+}
+
+/** D-463: the buyer's one-click "Yes, this is my request" link — never expires, nothing waits for it. */
+async function confirmLink(req, res) {
+  const s = await associateIntakeService.confirmByLink(String(req.params.token || ''));
+  res.renderView('client_intake/confirmed', { s }, 'layout/bare');
 }
 
 async function showEdit(req, res) {
@@ -371,4 +382,4 @@ async function issueCorrectionLink(submissionId, email) {
   return link;
 }
 
-module.exports = { show, submit, invite, showVerify, verify, showEdit, updateSubmission, issueCorrectionLink };
+module.exports = { show, submit, invite, showVerify, verify, confirmLink, showEdit, updateSubmission, issueCorrectionLink };

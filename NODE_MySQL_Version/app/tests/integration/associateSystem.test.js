@@ -388,30 +388,31 @@ describe('Associate system (owner decision 1 Nov 2026)', () => {
     country_of_destination: 'Netherlands', incoterm_preference: 'FOB', consignee_same_as_buyer: '1', website: '', ...extra,
   });
 
-  /** Submits the public form; returns the submission id and the e-mail code. */
+  /** Submits the public form; returns the submission id and the confirm-link token (D-463: no code to type). */
   async function submit(post) {
     session = {};
     await call(clientIntakeController.submit, { body: post });
     const id = Number(await value('SELECT MAX(id) AS id FROM client_intake_submissions'));
-    let code = null;
+    let token = null;
     for (const f of session._flash || []) {
-      const m = f.message.match(/the e-mail code is (\d{6})/);
-      if (m) code = m[1];
+      const m = f.message.match(/the confirm link is \/quotation-details\/confirm\/([0-9a-f]{48})/);
+      if (m) token = m[1];
     }
-    if (code === null && session[associateIntakeService.SESSION_KEY]) {
-      code = await associateIntakeService.sendEmailCode(id, String(post.email));
+    if (token === null && (await associateIntakeService.submission(id)).associate_id) {
+      token = await associateIntakeService.sendConfirmLink(id, String(post.email));
     }
-    return [id, code];
+    return [id, token];
   }
 
-  async function verify(id, code, introduced) {
-    session[associateIntakeService.SESSION_KEY] = id;
-    await call(clientIntakeController.verify, { body: { code, introduced } });
+  /** D-463: the buyer clicks the one-click confirm link; returns the page data. */
+  async function verify(id, token) {
+    const r = await call(clientIntakeController.confirmLink, { params: { token }, method: 'GET' });
+    return r;
   }
 
-  async function accept(id) {
+  async function accept(id, body = {}) {
     delete session._flash;
-    await call(clientIntakeReviewController.accept, { as: admin, params: { id: String(id) } });
+    await call(clientIntakeReviewController.accept, { as: admin, params: { id: String(id) }, body });
     return flash();
   }
 
@@ -427,13 +428,13 @@ describe('Associate system (owner decision 1 Nov 2026)', () => {
 
     const company = `Link Buyer BV ${tag}`;
     const [id, code] = await submit(intakePost(company, { associate_inv: inv.token }));
-    expect(code).not.toBeNull();
-    expect((await accept(id)).message).toContain('has not yet verified their e-mail'); // not verified: cannot be accepted yet
+    expect(code).not.toBeNull(); // D-463: a one-click confirm link, no code to type
+    expect((await associateInvitationRepository.find(inv.id)).status).toBe('registered'); // D-463: the request counts at once
+    expect((await accept(id)).message).toContain('has not clicked the confirm link yet'); // not confirmed: staff confirm him first
 
-    await verify(id, code === '000000' ? '111111' : '000000', 'yes');
-    expect(flash().message).toBe('That code is not correct.');
-    await verify(id, code, 'yes');
-    expect((await associateInvitationRepository.find(inv.id)).status).toBe('registered');
+    expect((await verify(id, '0'.repeat(48))).data.s).toBeNull();
+    expect((await verify(id, code)).data.s).not.toBeNull();
+    expect((await associateIntakeService.submission(id)).email_verified_at).not.toBeNull();
 
     const f = await accept(id);
     expect(f.message).toContain(`Linked to associate ${a.name} — protected until `);
@@ -453,7 +454,7 @@ describe('Associate system (owner decision 1 Nov 2026)', () => {
     const company = `Code Buyer GmbH ${tag}`;
     const [id, code] = await submit(intakePost(company, { associate_code: String(a.personal_code).toLowerCase() }));
     expect(Number((await associateIntakeService.submission(id)).associate_id)).toBe(Number(a.id)); // a code typed in lower case works
-    await verify(id, String(code), 'yes');
+    await verify(id, String(code));
     await accept(id);
     const c = await db.queryOne('SELECT associate_id, associate_source FROM clients WHERE company_legal_name = :n', { n: company });
     expect([String(c.associate_id), c.associate_source]).toEqual([String(a.id), 'code']);
@@ -486,26 +487,28 @@ describe('Associate system (owner decision 1 Nov 2026)', () => {
     const company = `Hidden Code Buyer ${tag}`;
     const [id, code] = await submit(intakePost(company, { associate_code: String(a.personal_code) }));
     expect(Number((await associateIntakeService.submission(id)).introduction_confirmed)).toBe(1); // the link or code is enough
-    await verify(id, String(code), '');
-    expect((await accept(id)).message).toContain(`Linked to associate ${a.name}`);
+    // D-463: the buyer never clicked — staff confirm him themselves and accept.
+    expect((await accept(id, { staff_checked: '1', staff_check_note: 'short' })).message).toMatch(/^Say how you confirmed the buyer/);
+    expect((await accept(id, { staff_checked: '1', staff_check_note: 'Called the buyer and spoke to the purchase head' })).message).toContain(`Linked to associate ${a.name}`);
+    expect((await db.queryOne('SELECT staff_check_note FROM client_intake_submissions WHERE id = :id', { id })).staff_check_note).toBe('Called the buyer and spoke to the purchase head');
   });
 
-  it('two associates claim one buyer: the first completed registration wins', async () => {
+  it('two associates claim one buyer: the first request wins (D-463)', async () => {
     const first = await associate();
     const second = await associate();
     const company = `Contested Buyer SA ${tag}`;
     const vat = `FR${crypto.randomBytes(5).toString('hex').toUpperCase()}`;
     const [idB, codeB] = await submit(intakePost(company, { associate_code: String(second.personal_code), vat_eori_tax_no: vat }));
     const [idA, codeA] = await submit(intakePost(company, { associate_code: String(first.personal_code), vat_eori_tax_no: vat }));
-    await verify(idA, String(codeA), 'yes');
-    await new Promise((r) => { setTimeout(r, 1100); });
-    await verify(idB, String(codeB), 'yes');
-    expect((await accept(idB)).message).toContain('the first completed registration counts, so decide that one first'); // B submitted first but verified second
-    await accept(idA);
+    // D-463: the request submitted first counts (B), whoever's buyer clicks the confirm link first.
+    await verify(idA, String(codeA));
+    await verify(idB, String(codeB));
+    expect((await accept(idA)).message).toContain('the first request counts, so decide that one first'); // A was sent second
+    await accept(idB);
     const c = await db.queryOne('SELECT id, associate_id FROM clients WHERE vat_eori_tax_no = :v', { v: vat });
-    expect(String(c.associate_id)).toBe(String(first.id));
-    expect((await associateIntakeService.reviewInfo(await associateIntakeService.submission(idB))).flags)
-      .toContain(`Same company as ${company}, already the client of associate ${first.name}.`);
+    expect(String(c.associate_id)).toBe(String(second.id));
+    expect((await associateIntakeService.reviewInfo(await associateIntakeService.submission(idA))).flags)
+      .toContain(`Same company as ${company}, already the client of associate ${second.name}.`);
   });
 
   it('a direct approach is recognised, and only the MD changes the link', async () => {

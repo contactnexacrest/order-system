@@ -17,6 +17,7 @@
     <div class="kanban-card-actions">
       <form method="post" action="/client-intake/{{ s.id }}/accept">
         <input type="hidden" name="_csrf" value="{{ csrfToken }}">
+            {% include "client_intake_review/_staff_check.njk" %}{# D-463 #}
         <button type="submit" class="btn-sm {{ 'btn-secondary' if s.prospect_match else 'btn-success' }}">{{ 'Accept as a new client' if s.prospect_match else 'Accept &amp; Create Client' | safe }}</button>
       </form>
       <form method="post" action="/client-intake/{{ s.id }}/reject" onsubmit="return confirm('Reject this quotation request?');">

@@ -731,6 +731,7 @@ app.get('/invite/:token', asyncHandler(clientIntakeController.invite));
 app.get('/associate-register/:token', asyncHandler(require('./controllers/associateRegistrationController').show));
 app.post('/associate-register/:token', verifyCsrf, asyncHandler(require('./controllers/associateRegistrationController').submit));
 app.get('/quotation-details/verify', asyncHandler(clientIntakeController.showVerify));
+app.get('/quotation-details/confirm/:token', asyncHandler(clientIntakeController.confirmLink)); // D-463: the buyer's one-click confirm link
 app.post('/quotation-details/verify', verifyCsrf, asyncHandler(clientIntakeController.verify));
 app.get('/quotation-details/edit/:token', asyncHandler(clientIntakeController.showEdit));
 app.post('/quotation-details/edit/:token', verifyCsrf, asyncHandler(clientIntakeController.updateSubmission));

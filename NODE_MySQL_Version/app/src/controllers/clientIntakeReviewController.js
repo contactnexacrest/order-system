@@ -28,6 +28,7 @@ async function withAssociateInfo(rows) {
   for (const s of rows) {
     const info = await associateIntakeService.reviewInfo(s);
     s.associateInfo = { associate: info.associate, verified: info.verified, confirmed: info.confirmed, flags: info.flags };
+    s.needs_staff_check = associateIntakeService.needsStaffCheck(s); // D-463
     // Owner decision D-394: the request's e-mail is a prospect's (active or deactivated, case-insensitive).
     s.prospect_match = await prospectService.matchingProspect(s.email);
   }
@@ -120,7 +121,7 @@ async function accept(req, res) {
   if (!exportScope(res)) return;
   const user = req.user;
   const id = parseInt(req.params.id, 10) || 0;
-  const submission = await clientIntakeRepository.find(id);
+  let submission = await clientIntakeRepository.find(id);
 
   if (!submission || submission.status !== 'pending') {
     flash.set(req, 'error', 'Submission not found, or already resolved.');
@@ -128,7 +129,17 @@ async function accept(req, res) {
     return;
   }
 
-  // Owner decision 1 Nov 2026 (AS-5): an associate's buyer must have verified, and the first completed registration goes first.
+  // D-463 (owner 4 Dec 2026): staff may accept an associate's buyer who has not clicked the confirm link after their own check.
+  if (associateIntakeService.needsStaffCheck(submission) && String((req.body || {}).staff_checked || '') === '1') {
+    const checkError = await associateIntakeService.recordStaffCheck(id, (req.body || {}).staff_check_note, user.id);
+    if (checkError) {
+      flash.set(req, 'error', checkError);
+      res.redirect('/client-intake');
+      return;
+    }
+    submission = await clientIntakeRepository.find(id);
+  }
+  // Owner decision 1 Nov 2026 (AS-5) as changed by D-463: the buyer clicked the link or staff confirmed him; the first request counts.
   const blocker = await associateIntakeService.acceptBlocker(submission);
   if (blocker) {
     flash.set(req, 'error', blocker);
