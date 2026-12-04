@@ -247,6 +247,9 @@ details. Two ways, in any mix:
   link was made for, staff see "The associate made this link for …, but the
   buyer registered as …" on Quotation Intake. The associate can cancel an
   unused link.
+- **Copy his link again** (D-486, 4 Dec 2026): on **Links and requests** every
+  link that still works has **Copy link**, so he can send it again until it
+  expires.
 - **Buyer e-mail** (D-485, 4 Dec 2026): when inviting, he may add each buyer's
   e-mail (optional; CSV column *email*). Only NexaCrest uses it, to reach the
   buyer when he asks for help — we never e-mail the buyer automatically, and the

@@ -3,7 +3,7 @@
 use App\Helpers\Csrf;
 use App\Repositories\AssociateInvitationRepository;
 ?>
-<?php if (AssociateInvitationRepository::isUsable($i) && $i['kind'] === 'client_link'): ?><form method="post" action="/associate/invitations/<?= (int) $i['id'] ?>/cancel" data-confirm="Cancel this link?" class="inline-form"><?= Csrf::field() ?><button type="submit" class="btn-sm btn-secondary">Cancel link</button></form><?php endif; ?>
+<?php if (AssociateInvitationRepository::isUsable($i) && $i['kind'] === 'client_link'): // D-486 (owner 4 Dec 2026): he can copy his link again until it expires ?><button type="button" class="btn-sm btn-secondary" data-copy="<?= htmlspecialchars(rtrim((string) \App\Config\Env::get('APP_URL', ''), '/') . '/invite/' . (string) $i['token']) ?>" data-copy-link>Copy link</button> <form method="post" action="/associate/invitations/<?= (int) $i['id'] ?>/cancel" data-confirm="Cancel this link?" class="inline-form"><?= Csrf::field() ?><button type="submit" class="btn-sm btn-secondary">Cancel link</button></form><?php endif; ?>
 <?php if (in_array('resend', $__st['actions'], true)): ?><form method="post" action="/associate/invitations/<?= (int) $i['id'] ?>/resend-confirmation" class="inline-form"><?= Csrf::field() ?><button type="submit" class="btn-sm btn-secondary">Resend confirmation e-mail</button></form><?php endif; ?>
 <?php if (in_array('new_link', $__st['actions'], true)): ?><form method="post" action="/associate/invitations/<?= (int) $i['id'] ?>/new-link" class="inline-form"><?= Csrf::field() ?><button type="submit" class="btn-sm btn-secondary">Send a new link</button></form><?php endif; ?>
 <?php if (in_array('email', $__st['actions'], true)): ?><details><summary class="small">Correct the buyer's e-mail</summary>

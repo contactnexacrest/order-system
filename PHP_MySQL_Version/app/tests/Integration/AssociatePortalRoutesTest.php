@@ -409,7 +409,10 @@ final class AssociatePortalRoutesTest extends DbTestCase
         self::assertStringContainsString('>Copy all</button>', $page);
         self::assertStringContainsString('Alpha Stone BV — ', $page);
         $this->asAssociate($a);
-        self::assertStringNotContainsString('data-new-links', $this->call('GET', '/associate/clients')['body'], 'shown once');
+        $this->asAssociate($a);
+        $again = $this->call('GET', '/associate/clients')['body'];
+        self::assertStringNotContainsString('data-new-links', $again, 'shown once');
+        self::assertSame(3, preg_match_all('#data-copy="[^"]*/invite/[0-9a-f]{32}" data-copy-link>Copy link</button>#', $again), 'D-486: he can copy each working link again');
 
         // A company he already has an open link for.
         $this->asAssociate($a);

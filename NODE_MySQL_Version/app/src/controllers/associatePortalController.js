@@ -301,6 +301,7 @@ async function clients(req, res) {
   for (const i of invitations) {
     i.usable = associateInvitationRepository.isUsable(i);
     i.help = await require('../services/associateClientHelp').state(i); // D-463
+    i.url = i.token ? `${associateService.appUrl().replace(/\/+$/, '')}/invite/${i.token}` : null; // D-486
   }
   const waiting = invitations.filter((i) => i.help.actions.includes('resend')); // D-467: "Waiting for the buyer"
   const newLink = req.session._associate_new_link || null;

@@ -374,7 +374,9 @@ describe('Associate portal and other QA Round 8 routes, through the real app', (
     expect((r.page.match(/<td><button type="button" class="btn-sm btn-secondary" data-copy="[^"]*\/invite\/[0-9a-f]{32}">Copy<\/button><\/td>/g) || []).length).toBe(3);
     expect(r.page).toContain('>Copy all</button>');
     expect(r.page).toContain('Alpha Stone BV — ');
-    expect((await agent.get('/associate/clients')).text).not.toContain('data-new-links'); // shown once
+    const again = (await agent.get('/associate/clients')).text;
+    expect(again).not.toContain('data-new-links'); // shown once
+    expect((again.match(/data-copy="[^"]*\/invite\/[0-9a-f]{32}" data-copy-link>Copy link<\/button>/g) || []).length).toBe(3); // D-486: copy each working link again
 
     r = await send(rows([['Delta Stone NV', 'Belgium'], ['Beta Granit GmbH', 'Germany']]));
     expect(r.message).toBe('Row 2: you already have a link for Beta Granit GmbH — see Links and requests. No link was made.');
