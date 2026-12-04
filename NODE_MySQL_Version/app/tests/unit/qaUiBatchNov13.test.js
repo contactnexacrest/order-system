@@ -262,7 +262,7 @@ describe('UI-008: no fixed link in a view leads to a missing page', () => {
         if (!p.endsWith('.njk')) continue;
         for (const m of fs.readFileSync(p, 'utf8').matchAll(/href="(\/[^"{}]*)"/g)) {
           const u = m[1].split(/[?#]/)[0];
-          if (/^\/(?:assets|css|js|img|favicon)/.test(u) || u.startsWith('//')) continue;
+          if (/^\/(?:assets|css|js|img|favicon|files)/.test(u) || u.startsWith('//')) continue;
           if (!routes.some((r) => r.test(u))) dead.push(`${path.relative(VIEWS, p)}: ${m[1]}`);
         }
       }

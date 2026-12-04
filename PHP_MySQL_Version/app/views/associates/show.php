@@ -178,6 +178,7 @@ $__sourceLabel = ['link' => 'buyer registration link', 'code' => 'personal code'
   <?php if (!empty($canPricing) && $canManage): require __DIR__ . '/_generate_agreement.php'; endif; // D-451 ?>
   </div>
   <div class="tab-panel" id="tab-clients" data-page-tab-panel>
+  <?php if ($full && $canManage && isset($buyerLinks)) { require __DIR__ . '/_buyer_links.php'; } // D-483: at the top ?>
   <div class="section" id="clients">
     <h2>Clients introduced (<?= count($clients) ?>)</h2>
     <div class="table-scroll"><table class="list">
@@ -217,19 +218,6 @@ $__sourceLabel = ['link' => 'buyer registration link', 'code' => 'personal code'
       <p class="muted small">Normally the buyer registers through the associate's link for that buyer and confirms the introduction themselves; this is for clients already on file. Once linked, only the MD, the ED and people with "Manage associate rules" can change it.</p>
     <?php endif; ?>
   </div>
-  <?php if ($full && $canManage): ?>
-  <div class="section" id="invitations">
-    <h2>Buyer registration links and codes used</h2>
-    <div class="table-scroll"><table class="list">
-      <tr><th>Created</th><th>For</th><th>Kind</th><th>Status</th><th>Expires</th></tr>
-      <?php foreach ($invitations as $i): ?>
-        <tr><td><?= $__d($i['created_at']) ?></td><td><?= htmlspecialchars(trim($i['company_name'] . ' ' . ($i['country'] ? '(' . $i['country'] . ')' : ''))) ?></td>
-          <td><?= $i['kind'] === 'personal_code' ? 'Personal code' . (!empty($i['code_used']) ? ' ' . htmlspecialchars((string) $i['code_used']) : '') : 'Buyer registration link (one buyer)' ?></td><td><?= htmlspecialchars(\App\Repositories\AssociateInvitationRepository::STATUSES[$i['status']] ?? $i['status']) ?></td><td><?= $__d($i['expires_at']) ?></td></tr>
-      <?php endforeach; ?>
-      <?php if ($invitations === []): ?><tr><td colspan="5" class="muted">None yet.</td></tr><?php endif; ?>
-    </table></div>
-  </div>
-  <?php endif; ?>
   </div>
   <?php if ($full && $canManage): ?>
   <div class="tab-panel" id="tab-orders" data-page-tab-panel>

@@ -1584,3 +1584,6 @@ details.open-form[open] > summary{color:var(--navy) !important;background:#e9eef
 .agreement-steps>div.c{background:#fff8ea;border-color:#f0d9a8;}
 .active-tag{display:inline-block;background:#1f7a44;color:#fff;border-radius:999px;padding:.05rem .55rem;font-size:.7rem;font-weight:700;}
 tr.row-active td{background:#f3fbf6;}
+
+/* D-483: his question to NexaCrest, on the staff list of his buyer links */
+.ask-chip{display:inline-block;background:#fff3cd;border:1px solid #e0c46c;border-radius:6px;padding:2px 6px;font-size:.8rem;margin-top:4px;}

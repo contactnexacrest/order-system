@@ -377,6 +377,9 @@ async function show(req, res) {
       payouts,
       invoiceByPayout,
       invitations,
+      buyerLinks: await require('../services/associateStaffLinks').rows(a), // D-483
+      buyerLinksMin: require('../services/associateStaffLinks').plusDays(require('../helpers/dbDateTime').todayIst(), 1),
+      buyerLinksMax: require('../services/associateStaffLinks').plusDays(require('../helpers/dbDateTime').todayIst(), require('../services/associateStaffLinks').MAX_DAYS),
       invitationStatuses: associateInvitationRepository.STATUSES,
       banks,
       usableBank,
@@ -743,6 +746,25 @@ async function linkClient(req, res) {
     flash.set(req, 'success', 'Client linked to the associate.');
   }
   back(res, a.id, 'clients');
+}
+
+/** D-483 (owner 4 Dec 2026): staff change a buyer registration link's expiry (tomorrow to 90 days), with a reason. */
+async function changeLinkExpiry(req, res) {
+  const a = await found(req, res);
+  if (!a) return;
+  const body = req.body || {};
+  const [ok, msg] = await require('../services/associateStaffLinks').changeExpiry(a, req.params.invId, body.expires_on, body.reason, req.user.id);
+  flash.set(req, ok ? 'success' : 'error', msg);
+  back(res, a.id, 'buyer-links');
+}
+
+/** D-483: staff end a buyer registration link now, with a reason; he is told. */
+async function endLink(req, res) {
+  const a = await found(req, res);
+  if (!a) return;
+  const [ok, msg] = await require('../services/associateStaffLinks').end(a, req.params.invId, (req.body || {}).reason, req.user.id);
+  flash.set(req, ok ? 'success' : 'error', msg);
+  back(res, a.id, 'buyer-links');
 }
 
 /** Guarantee 3: only the MD removes or moves a client's associate, with a written reason; the associate is told at once. */
@@ -1781,7 +1803,8 @@ async function saveClientRates(req, res) {
   res.redirect(`/associates/${Number(a.id)}#client-rates`);
 }
 
-module.exports = { correctDocumentReference,
+module.exports = {
+  changeLinkExpiry, endLink, correctDocumentReference,
   saveRateCardSettings, saveNextAgreement, saveClientRates, // D-450 / D-454
   generateAgreement, isMdOrEd, // D-445 / D-451
   makeAgreementAvailable, downloadAgreementDocument, uploadAgreementSignedByBoth, // D-475

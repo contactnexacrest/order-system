@@ -812,6 +812,8 @@ $router->post('/associates/{id}/agreement-signed-by-both', [$associateAdmin, 'up
 $router->post('/associates/{id}/agreement-signed-by-both/replace', [$associateAdmin, 'replaceAgreementSignedByBoth'], [SessionAuth::required(), PermissionCheck::requires('manage_associates'), CsrfCheck::verify()]); // D-476
 $router->get('/associates/{id}/agreement-finals/{finalId}/download', [$associateAdmin, 'downloadAgreementFinal'], [SessionAuth::required(), PermissionCheck::requires('manage_associates')]); // D-476
 $router->post('/associates/{id}/clients', [$associateAdmin, 'linkClient'], [SessionAuth::required(), PermissionCheck::requires('manage_associates'), CsrfCheck::verify()]);
+$router->post('/associates/{id}/invitations/{invId}/expiry', [$associateAdmin, 'changeLinkExpiry'], [SessionAuth::required(), PermissionCheck::requires('manage_associates'), CsrfCheck::verify()]); // D-483
+$router->post('/associates/{id}/invitations/{invId}/end', [$associateAdmin, 'endLink'], [SessionAuth::required(), PermissionCheck::requires('manage_associates'), CsrfCheck::verify()]); // D-483
 $router->post('/associates/{id}/clients/{clientId}/unlink', [$associateAdmin, 'unlinkClient'], [SessionAuth::required(), PermissionCheck::requires('manage_associates'), CsrfCheck::verify()]);
 $router->post('/associates/{id}/bank', [$associateAdmin, 'addBank'], [SessionAuth::required(), PermissionCheck::requires('manage_associate_bank'), CsrfCheck::verify()]);
 $router->post('/associates/{id}/bank/{bankId}/check', [$associateAdmin, 'firstCheck'], [SessionAuth::required(), PermissionCheck::requires('manage_associate_bank'), CsrfCheck::verify()]);

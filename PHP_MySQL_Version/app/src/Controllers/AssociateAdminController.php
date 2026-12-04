@@ -339,6 +339,7 @@ final class AssociateAdminController
                 'orders' => $canManage ? AssociatePortalRepository::orders($id) : [],
                 'payouts' => $canManage ? AssociatePortalRepository::payouts($id) : [],
                 'invitations' => AssociateInvitationRepository::forAssociate($id),
+                'buyerLinks' => \App\Services\AssociateStaffLinks::rows($a), // D-483
                 'banks' => AssociateBankRepository::forAssociate($id),
                 'usableBank' => AssociateBankRepository::usable($id),
                 'documents' => ($__docs = AssociateDocumentRepository::forAssociate($id)),
@@ -1035,6 +1036,30 @@ final class AssociateAdminController
             Flash::set('success', 'Client linked to the associate.');
         }
         self::back((int) $a['id'], 'clients');
+    }
+
+    /** D-483 (owner 4 Dec 2026): staff change a buyer registration link's expiry (tomorrow to 90 days), with a reason. */
+    public function changeLinkExpiry(array $params): void
+    {
+        $a = self::found($params);
+        if ($a === null) {
+            return;
+        }
+        [$ok, $msg] = \App\Services\AssociateStaffLinks::changeExpiry($a, (int) ($params['invId'] ?? 0), trim((string) ($_POST['expires_on'] ?? '')), (string) ($_POST['reason'] ?? ''), (int) self::user()['id']);
+        Flash::set($ok ? 'success' : 'error', $msg);
+        self::back((int) $a['id'], 'buyer-links');
+    }
+
+    /** D-483: staff end a buyer registration link now, with a reason; he is told. */
+    public function endLink(array $params): void
+    {
+        $a = self::found($params);
+        if ($a === null) {
+            return;
+        }
+        [$ok, $msg] = \App\Services\AssociateStaffLinks::end($a, (int) ($params['invId'] ?? 0), (string) ($_POST['reason'] ?? ''), (int) self::user()['id']);
+        Flash::set($ok ? 'success' : 'error', $msg);
+        self::back((int) $a['id'], 'buyer-links');
     }
 
     /** Guarantee 3: only the MD removes or moves a client's associate, with a written reason; the associate is told at once. */

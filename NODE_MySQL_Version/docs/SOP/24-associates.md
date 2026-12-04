@@ -247,6 +247,12 @@ details. Two ways, in any mix:
   link was made for, staff see "The associate made this link for …, but the
   buyer registered as …" on Quotation Intake. The associate can cancel an
   unused link.
+- **Staff: his buyer links** (D-483, 4 Dec 2026): on his page, **Clients &
+  links** starts with every link he made — the status he sees, his question to
+  NexaCrest (⚠), **Copy link** (the same link), **Change expiry…** (tomorrow to
+  90 days from today; reopens an expired, unused link) and **End this link
+  now…**, each with a reason; he gets a portal notice. When he asks for help,
+  his note should carry the buyer's e-mail, WhatsApp or phone.
 - **Example with numbers** (D-482, 4 Dec 2026): on My profile → How commission
   works and on My commission the associate can open **See an example with
   numbers** — one made-up order from Proforma Invoice to payment, with his own %
