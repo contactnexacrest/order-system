@@ -366,7 +366,7 @@ test.describe.serial('Deep per-role pipeline workflows', () => {
 
     await logout(page);
 
-    await test.step('Accounts Executive — Stage 3 advance payment record + clear (manage_payments)', async () => {
+    await test.step('Accounts Executive — Stage 3 advance payment recorded (manage_payments)', async () => {
       await login(page, 'accountsExecutive');
       await page.goto(`/orders/${orderId}`);
       await openStage(page, 3);
@@ -376,7 +376,14 @@ test.describe.serial('Deep per-role pipeline workflows', () => {
       await recordForm.locator('input[name="advance_bank_reference"]').fill('E2E-UTR-ADVANCE-0001');
       await recordForm.getByRole('button', { name: 'Record Advance Remittance' }).click();
       await expect(page.locator('.alert')).toBeVisible();
+    });
 
+    await logout(page);
+
+    // D-497 (owner 4 Dec 2026): the one who recorded a buyer payment does not also clear it — the ED clears it.
+    await test.step('Executive Director — Stage 3 advance cleared (a second person, D-497)', async () => {
+      await login(page, 'executiveDirector');
+      await page.goto(`/orders/${orderId}`);
       await openStage(page, 3);
       const clearForm = page.locator(`form[action="/orders/${orderId}/payment/advance/clear"]`);
       await clearForm.getByRole('button', { name: 'Mark Advance Cleared' }).click();
@@ -477,12 +484,19 @@ test.describe.serial('Deep per-role pipeline workflows', () => {
 
     await logout(page);
 
-    await test.step('Export Executive — Debit Note and freight remittance (generate_documents, manage_payments)', async () => {
+    await test.step('Export Executive — Debit Note (generate_documents)', async () => {
       await login(page, 'exportExecutive');
       await page.goto(`/orders/${orderId}`);
       await generateDocument(page, orderId, 'FDN', 'generated');
       await approveAsAdmin(page, orderId, 'FDN', 'exportExecutive');
+    });
 
+    await logout(page);
+
+    // D-497: buyer payments are Finance only — Accounts records the freight remittance.
+    await test.step('Accounts Executive — freight remittance recorded (manage_payments)', async () => {
+      await login(page, 'accountsExecutive');
+      await page.goto(`/orders/${orderId}`);
       await openStage(page, 6);
       const recordForm = page.locator(`form[action="/orders/${orderId}/payment/freight"]`);
       await recordForm.locator('input[name="freight_amount"]').fill('1070.00');
@@ -494,8 +508,8 @@ test.describe.serial('Deep per-role pipeline workflows', () => {
 
     await logout(page);
 
-    await test.step('Accounts Executive — freight cleared (clear_payments)', async () => {
-      await login(page, 'accountsExecutive');
+    await test.step('Executive Director — freight cleared (a second person, D-497)', async () => {
+      await login(page, 'executiveDirector');
       await page.goto(`/orders/${orderId}`);
       await openStage(page, 6);
       const clearForm = page.locator(`form[action="/orders/${orderId}/payment/freight/clear"]`);
@@ -522,6 +536,12 @@ test.describe.serial('Deep per-role pipeline workflows', () => {
       await earlyRecord.locator('input[name="balance_bank_reference"]').fill('E2E-UTR-BALANCE-0001');
       await Promise.all([page.waitForEvent('load'), earlyRecord.getByRole('button', { name: 'Record Balance Remittance' }).click()]);
       await expect(page.locator('.alert')).toBeVisible();
+    });
+
+    await logout(page);
+
+    await test.step('Executive Director — the buyer’s balance cleared before shipment (a second person, D-497)', async () => {
+      await login(page, 'executiveDirector');
       await page.goto(`/orders/${orderId}?open=balance-clear#step-balance-clear`);
       await Promise.all([page.waitForEvent('load'), page.locator(`form[action="/orders/${orderId}/payment/balance/clear"]`).getByRole('button', { name: 'Mark Balance Cleared (before shipment)' }).click()]);
       await expect(page.locator('.alert')).toContainText('Balance payment cleared before shipment');
@@ -584,8 +604,8 @@ test.describe.serial('Deep per-role pipeline workflows', () => {
 
     await logout(page);
 
-    await test.step('Accounts Executive — Stage 8 complete Step 11: the balance was cleared before shipment (manage_payments)', async () => {
-      await login(page, 'accountsExecutive');
+    await test.step('Executive Director — Stage 8 complete Step 11: the balance was cleared before shipment (a second person, D-497)', async () => {
+      await login(page, 'executiveDirector');
       await page.goto(`/orders/${orderId}`);
       // Gap list G-1: the balance was cleared before shipment — Step 11 completes now the CI is approved.
       await page.goto(`/orders/${orderId}?open=balance-clear#step-balance-clear`);
