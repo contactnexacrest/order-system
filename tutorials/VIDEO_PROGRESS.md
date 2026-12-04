@@ -230,6 +230,7 @@ No video or script was changed. Videos stay on hold until the owner lifts the ho
 | C-series (inviting buyers) | D-480 (4 Dec 2026): Invite a client now has rows (up to 10), "+ Add a row", a CSV option and "Create links" (was one form, "Create buyer registration link"); after several links a table with Copy and Copy all. ON HOLD — ask the owner before re-recording. |
 | C-series (commission explained in the portal) | D-482 (4 Dec 2026): a closed fold "See an example with numbers" under How it works and under the "How we set your commission" box. Nothing else on those pages changed. ON HOLD — ask the owner before re-recording. |
 | Staff associate page (Clients & links) and C-series (Ask NexaCrest) | D-483 (4 Dec 2026): the staff tab starts with "Buyer registration links" (status, his question, Copy link, Change expiry, End this link now); the old bottom table is gone. The associate's "Ask NexaCrest" note placeholder asks for the buyer's e-mail, WhatsApp or phone. ON HOLD — ask the owner before re-recording. |
+| C-series (associate Home and My commission) | D-484 (4 Dec 2026): money reads ₹ first with the order currency in brackets (was USD only). ON HOLD — ask the owner before re-recording. |
 
 D-352 (12 Nov 2026: the "Fields marked * are mandatory …" note and the red stars removed from generated
 documents) — checked against every script: no recorded video opens a generated QT, PI or CI (they show the

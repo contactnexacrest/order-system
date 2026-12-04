@@ -15,11 +15,11 @@
   {% if me.status != 'active' %}<div class="alert alert-warning">{% if me.status == 'invited' %}Your account becomes active once NexaCrest has accepted your documents and your signed agreement (we send it to you once your documents are accepted). You can invite clients from then on; your bank details are needed only before your first payment.{% else %}Your account is {{ (statuses[me.status] or me.status) | lower }}. Contact your relationship manager.{% endif %}</div>{% endif %}
 
   {% if access.commission %}{# D-261 #}
-  {# D-264: the order currency (USD) is the figure an associate sees; rupees only on a fixed line, for an associate in India. #}
+  {# D-484 (owner 4 Dec 2026): ₹ first — what he is paid — and the order currency in brackets. #}
   <div class="portal-grid3" data-money-tiles>
-    <div class="portal-box portal-tile"><span class="k">Earned in the last {{ totals.months }} months</span><span class="v">{{ totalsText.earned }}</span><span class="s">commission on orders the buyer has paid in full</span></div>
-    <div class="portal-box portal-tile"><span class="k">Waiting to be paid</span><span class="v">{{ totalsText.waiting }}</span><span class="s">paid in our monthly payment — <a href="/associate/commission">see when</a></span></div>
-    <div class="portal-box portal-tile"><span class="k">Paid in the last {{ totals.months }} months</span><span class="v">{{ totalsText.paid }}</span><span class="s">into your bank account{% if totals.held > 0 %} · on hold: {{ totalsText.held }}{% endif %}</span></div>
+    <div class="portal-box portal-tile"><span class="k">Earned in the last {{ totals.months }} months</span><span class="v">{{ totalsText.inr.earned.inr }} <small class="fc-bracket">{{ totalsText.inr.earned.fc }}</small></span><span class="s">commission on orders the buyer has paid in full</span></div>
+    <div class="portal-box portal-tile"><span class="k">Waiting to be paid</span><span class="v">{{ totalsText.inr.waiting.inr }} <small class="fc-bracket">{{ totalsText.inr.waiting.fc }}</small></span><span class="s">paid in our monthly payment — <a href="/associate/commission">see when</a></span></div>
+    <div class="portal-box portal-tile"><span class="k">Paid in the last {{ totals.months }} months</span><span class="v">{{ totalsText.inr.paid.inr }} <small class="fc-bracket">{{ totalsText.inr.paid.fc }}</small></span><span class="s">into your bank account, after any tax (TDS){% if totals.held > 0 %} · on hold: {{ totalsText.inr.held.inr }} <small class="fc-bracket">{{ totalsText.inr.held.fc }}</small>{% endif %}</span></div>
   </div>
   {% endif %}
 

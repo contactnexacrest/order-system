@@ -130,4 +130,21 @@ describe('D-467 associate portal redesign', () => {
     expect(html).toContain('A clear photo or scan of the front of your PAN card.');
     expect(html).toContain('>My profile</a>');
   });
+
+  test('D-484: money shows rupees first with the order currency in brackets, on his screens', async () => {
+    // Owner 4 Dec 2026: "can we show INR and USD in bracket"; "A, go ahead". The printable statement is unchanged.
+    const a = await associate();
+    const agent = await portal(a);
+    expect((await agent.get('/associate')).text.split('₹0.00 <small class="fc-bracket">(USD 0.00)</small>').length - 1).toBe(3);
+    const { createTestClient, createTestOrder } = require('../support/fixtures');
+    const order = await createTestOrder(await createTestClient());
+    const month = new Date(Date.now() + 5.5 * 3600000).toISOString().slice(0, 7);
+    await db.execute(`INSERT INTO incentive_payouts (order_id, payee_kind, associate_id, role, amount_inr, amount_fc, currency_code, incentive_month, status, fixed_rate, fixed_on)
+      VALUES (:o, 'associate', :a, 'associate', 100800, 1200, 'USD', :m, 'due', 84, CURDATE())`, { o: order, a: a.id, m: month });
+    expect((await agent.get('/associate')).text).toContain('₹1,00,800.00 <small class="fc-bracket">(USD 1,200.00)</small>');
+    const list = (await agent.get('/associate/commission')).text;
+    expect(list).toContain('<span data-inr-first>₹1,00,800.00 <small class="fc-bracket">(USD 1,200.00)</small></span>');
+    expect(list).toContain('Waiting to be paid: <b>₹1,00,800.00 <small class="fc-bracket">(USD 1,200.00)</small></b>');
+    expect((await agent.get('/associate/commission?print=1')).text).not.toContain('fc-bracket');
+  });
 });

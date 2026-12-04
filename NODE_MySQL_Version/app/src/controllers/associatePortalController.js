@@ -108,8 +108,11 @@ async function visibleOrders(a, orders) {
 
 /** D-264: the portal totals as text in the order currency ("USD 1,250.00"). */
 function totalsText(totals) {
-  const { fcText } = associatePortalRepository;
-  return { earned: fcText(totals.fc.earned), waiting: fcText(totals.fc.waiting), paid: fcText(totals.fc.paid), held: fcText(totals.fc.held) };
+  const { fcText, inrFcParts } = associatePortalRepository;
+  // D-484: on screen ₹ first, the order currency in brackets (totalsText.inr); the printable statement keeps the order currency.
+  const inr = {};
+  for (const k of ['earned', 'waiting', 'paid', 'held']) inr[k] = inrFcParts(totals[k], totals.fc[k]);
+  return { earned: fcText(totals.fc.earned), waiting: fcText(totals.fc.waiting), paid: fcText(totals.fc.paid), held: fcText(totals.fc.held), inr };
 }
 
 async function render(req, res, view, data = {}) {

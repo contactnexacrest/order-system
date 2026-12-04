@@ -21,12 +21,12 @@ $__moreNotices = ($_GET['notices'] ?? '') !== 'all' && count(AssociatePortalView
   <?php if ($me['status'] !== 'active'): ?><div class="alert alert-warning"><?= $me['status'] === 'invited' ? 'Your account becomes active once NexaCrest has accepted your documents and your signed agreement (we send it to you once your documents are accepted). You can invite clients from then on; your bank details are needed only before your first payment.' : 'Your account is ' . htmlspecialchars(strtolower(\App\Repositories\AssociateRepository::STATUSES[$me['status']] ?? $me['status'])) . '. Contact your relationship manager.' ?></div><?php endif; ?>
 
   <?php if (!empty($access['commission'])): // D-261 ?>
-  <?php // D-264: the order currency (USD) is the figure an associate sees; rupees only on a fixed line, for an associate in India. ?>
-  <?php $__fc = static fn (string $k): string => htmlspecialchars(\App\Repositories\AssociatePortalRepository::fcText($totals['fc'][$k] ?? [])); ?>
+    <?php // D-484 (owner 4 Dec 2026): ₹ first — what he is paid — and the order currency in brackets. ?>
+  <?php $__fc = static function (string $k) use ($totals): string { $p = \App\Repositories\AssociatePortalRepository::inrFcParts((float) ($totals[$k] ?? 0), $totals['fc'][$k] ?? []); return htmlspecialchars($p['inr']) . ' <small class="fc-bracket">' . htmlspecialchars($p['fc']) . '</small>'; }; ?>
   <div class="portal-grid3" data-money-tiles>
     <div class="portal-box portal-tile"><span class="k">Earned in the last <?= (int) $totals['months'] ?> months</span><span class="v"><?= $__fc('earned') ?></span><span class="s">commission on orders the buyer has paid in full</span></div>
     <div class="portal-box portal-tile"><span class="k">Waiting to be paid</span><span class="v"><?= $__fc('waiting') ?></span><span class="s">paid in our monthly payment — <a href="/associate/commission">see when</a></span></div>
-    <div class="portal-box portal-tile"><span class="k">Paid in the last <?= (int) $totals['months'] ?> months</span><span class="v"><?= $__fc('paid') ?></span><span class="s">into your bank account<?= $totals['held'] > 0 ? ' · on hold: ' . $__fc('held') : '' ?></span></div>
+    <div class="portal-box portal-tile"><span class="k">Paid in the last <?= (int) $totals['months'] ?> months</span><span class="v"><?= $__fc('paid') ?></span><span class="s">into your bank account, after any tax (TDS)<?= $totals['held'] > 0 ? ' · on hold: ' . $__fc('held') : '' ?></span></div>
   </div>
   <?php endif; ?>
 

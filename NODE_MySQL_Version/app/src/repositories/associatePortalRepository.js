@@ -228,6 +228,15 @@ function orderRateText(row) {
 }
 
 /** D-264: "USD 1,250.00" (several currencies joined with " + "; "USD 0.00" when there is nothing). */
+/**
+ * D-484 (owner 4 Dec 2026: "can we show INR and USD in bracket"; "A, go ahead"): on his screens the rupee amount
+ * (what he is paid, D-469) comes first, the order currency in brackets — "₹1,00,800.00 (USD 1,200.00)"; nothing yet:
+ * "₹0.00 (USD 0.00)". Changes D-264 (A) for the screens; the printable statement and the CSV are unchanged.
+ */
+function inrFcParts(inr, byCurrency) {
+  return { inr: `₹${require('../helpers/moneyFormat').indian(Number(inr) || 0)}`, fc: `(${fcText(byCurrency || {})})` };
+}
+
 function fcText(byCurrency, def = 'USD') {
   const parts = [];
   for (const [cur, v] of Object.entries(byCurrency || {})) {
@@ -289,4 +298,4 @@ async function totals(associateId, months = null, today = null) {
 }
 
 module.exports = {
-  cameVia, stageLabel, clients, orders, commission, payouts, portalFromMonth, portalPayouts, totals, payoutLabel, fcText, orderRateText, WAITING_LABEL, WAITING_PAYMENT_LABEL, ELIGIBLE_LABEL, EARNED_PREFIX, stageBeforeFullPayment, CLAIM_LABEL, belowMinLabel, badge };
+  cameVia, stageLabel, clients, orders, commission, payouts, portalFromMonth, portalPayouts, totals, payoutLabel, fcText, inrFcParts, orderRateText, WAITING_LABEL, WAITING_PAYMENT_LABEL, ELIGIBLE_LABEL, EARNED_PREFIX, stageBeforeFullPayment, CLAIM_LABEL, belowMinLabel, badge };
