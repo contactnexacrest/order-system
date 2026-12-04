@@ -1461,3 +1461,21 @@ td.nowrap{white-space:nowrap;}
   .portal-tabs .tabs-nav{flex-wrap:nowrap;overflow-x:auto;}
   .portal-tabs .tab-btn{white-space:nowrap;}
 }
+
+/* D-468 (owner 4 Dec 2026, mockups 2026-12-04-associate-page): staff associate page — next step, key facts, tabs. */
+.staff-next{border-left:4px solid var(--gold);background:#fdf5e4;border-radius:8px;padding:.6rem .9rem;font-size:.88rem;margin:.6rem 0 .8rem;}
+.staff-next b{color:#7a5410;margin-right:.4rem;}
+.staff-next-item{display:inline-block;margin-right:1rem;}
+.staff-next .ok{color:#1f7a44;font-weight:700;}.staff-next .no{color:var(--danger);font-weight:700;}
+.staff-facts{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:.8rem;margin:.6rem 0 1rem;}
+.staff-fact{display:block;border:1px solid var(--line);border-radius:10px;padding:.65rem .8rem;background:#fff;color:var(--ink);text-decoration:none;}
+.staff-fact:hover{border-color:var(--navy);}
+.staff-fact.is-alert{border-color:var(--gold);background:#fffaf0;}
+.staff-fact .k{display:block;color:var(--ink-soft);font-size:.72rem;text-transform:uppercase;letter-spacing:.03em;}
+.staff-fact .v{display:block;font-weight:700;font-size:.92rem;overflow-wrap:anywhere;}
+.staff-fact .s{display:block;font-size:.74rem;color:var(--ink-soft);}
+.staff-overview{display:grid;grid-template-columns:1.4fr 1fr;gap:1.2rem;align-items:start;}
+.staff-overview>*{min-width:0;}
+.staff-tabs .tab-panel>.section:first-child,.staff-tabs .tab-panel>.staff-overview>.section:first-child{margin-top:0;}
+@media (max-width:1000px){.staff-facts{grid-template-columns:repeat(3,minmax(0,1fr));}.staff-overview{grid-template-columns:1fr;}}
+@media (max-width:640px){.staff-facts{grid-template-columns:repeat(2,minmax(0,1fr));}.staff-tabs .tabs-nav{flex-wrap:nowrap;overflow-x:auto;}.staff-tabs .tab-btn{white-space:nowrap;}}

@@ -22,11 +22,39 @@ $__sourceLabel = ['link' => 'buyer registration link', 'code' => 'personal code'
     </div>
     <div class="btn-row" style="margin-top:0">
       <a class="btn-sm btn-secondary" href="/associates">All associates</a>
-      <?php if ($canManage): ?><a class="btn-sm btn-secondary" href="/associates/<?= $id ?>/edit" data-edit-associate>Edit details</a> <a class="btn-sm btn-secondary" href="/associates/<?= $id ?>/view-as">View their portal (read-only)</a><?php endif; ?><?php /* D-255 */ $__pu = \App\Services\AuthService::currentUser(); if ($__pu !== null && \App\Services\PermissionService::can((int) $__pu['id'], $__pu['role_id'] !== null ? (int) $__pu['role_id'] : null, 'manage_pricing')): ?> <a class="btn-sm btn-secondary" href="/associates/<?= $id ?>/price-access">Price access</a><?php endif; ?>
+      <?php if ($canManage): ?><a class="btn-sm btn-secondary" href="/associates/<?= $id ?>/edit" data-edit-associate>Edit details</a> <a class="btn-sm btn-secondary" href="/associates/<?= $id ?>/view-as">View their portal (read-only)</a><?php endif; ?><?php if ($canManage): ?> <a class="btn-sm btn-secondary" href="#change-status">Change status</a><?php endif; ?><?php /* D-255 */ $__pu = \App\Services\AuthService::currentUser(); if ($__pu !== null && \App\Services\PermissionService::can((int) $__pu['id'], $__pu['role_id'] !== null ? (int) $__pu['role_id'] : null, 'manage_pricing')): ?> <a class="btn-sm btn-secondary" href="/associates/<?= $id ?>/price-access">Price access</a><?php endif; ?>
     </div>
   </div>
 
+  <?php // D-468 (owner 4 Dec 2026, mockups 2026-12-04-associate-page): next step, five key facts, "Waiting for you", tabs.
+    $__sv = $full ? \App\Services\AssociateStaffView::summary($a, $kyc, $documents, $banks, $usableBank ?? null, $clients, $orders, $messages) : null; ?>
+  <?php if ($__sv !== null && $canManage && $__sv['next'] !== []): ?>
+  <div class="staff-next" data-next-step><b>Next step to make him Active:</b>
+    <?php foreach ($__sv['next'] as $__n): ?><span class="staff-next-item"><?= $__n['ok'] ? '<span class="ok">&#10003;</span>' : '<span class="no">&#10007;</span>' ?> <?= htmlspecialchars($__n['label']) ?><?php if ($__n['action'] !== null): ?> — <?php if (in_array($__n['action'], \App\Services\AssociateStaffView::STAFF_ACTIONS, true)): ?><a href="#<?= htmlspecialchars($__n['tab']) ?>"><?= htmlspecialchars($__n['action']) ?></a><?php else: ?><span class="muted"><?= htmlspecialchars($__n['action']) ?></span><?php endif; ?><?php endif; ?></span><?php endforeach; ?>
+  </div>
+  <?php endif; ?>
+  <?php if ($__sv !== null): ?>
+  <div class="staff-facts" data-key-facts>
+    <?php foreach ($__sv['facts'] as $__f): ?><a class="staff-fact<?= !empty($__f['alert']) ? ' is-alert' : '' ?>" href="#<?= htmlspecialchars($__f['tab']) ?>"><span class="k"><?= htmlspecialchars($__f['k']) ?></span><span class="v"><?= htmlspecialchars($__f['v']) ?></span><span class="s"><?= htmlspecialchars($__f['s']) ?></span></a><?php endforeach; ?>
+  </div>
+  <?php endif; ?>
+
+  <div class="portal-tabs staff-tabs" data-page-tabs>
+    <div class="tabs-nav" role="tablist">
+      <?php if ($canManage): ?><button type="button" class="tab-btn" data-tab-target="tab-overview" aria-selected="true">Overview</button><?php endif; ?>
+      <?php if ($full): ?><button type="button" class="tab-btn" data-tab-target="tab-kyc" aria-selected="false">KYC &amp; documents<?= $__sv !== null && $__sv['counts']['kyc'] > 0 ? ' <span class="portal-count">' . (int) $__sv['counts']['kyc'] . '</span>' : '' ?></button><?php endif; ?>
+      <button type="button" class="tab-btn" data-tab-target="tab-commission" aria-selected="false">Commission &amp; agreement</button>
+      <button type="button" class="tab-btn" data-tab-target="tab-clients" aria-selected="false">Clients &amp; links</button>
+      <?php if ($full && $canManage): ?><button type="button" class="tab-btn" data-tab-target="tab-orders" aria-selected="false">Orders &amp; payouts</button><?php endif; ?>
+      <?php if ($full): ?><button type="button" class="tab-btn" data-tab-target="tab-bank" aria-selected="false">Bank<?= $__sv !== null && $__sv['counts']['bank'] > 0 ? ' <span class="portal-count">' . (int) $__sv['counts']['bank'] . '</span>' : '' ?></button><?php endif; ?>
+      <?php if ($canManage): ?><button type="button" class="tab-btn" data-tab-target="tab-portal" aria-selected="false">Portal &amp; access</button><?php endif; ?>
+      <?php if ($full && $canManage): ?><button type="button" class="tab-btn" data-tab-target="tab-history" aria-selected="false">Messages &amp; history<?= $__sv !== null && $__sv['counts']['history'] > 0 ? ' <span class="portal-count">' . (int) $__sv['counts']['history'] . '</span>' : '' ?></button><?php endif; ?>
+    </div>
+    <div class="portal-tabs-body">
+
   <?php if ($canManage): ?>
+  <div class="tab-panel" id="tab-overview" data-page-tab-panel>
+  <div class="staff-overview">
   <div class="section" id="profile">
     <h2>Profile and agreement</h2>
     <table class="kv">
@@ -60,7 +88,7 @@ $__sourceLabel = ['link' => 'buyer registration link', 'code' => 'personal code'
         <?php endif; ?></td></tr>
       <?php // D-291 / D-292 (11 Nov 2026): the rule, level and progress are in the Commission section below. ?>
     </table>
-    <form method="post" action="/associates/<?= $id ?>/status" class="inline-form">
+    <form method="post" action="/associates/<?= $id ?>/status" class="inline-form" id="change-status">
       <?= Csrf::field() ?>
       <label>Change status <select name="status" required><option value="">Choose…</option>
         <?php foreach (AssociateRepository::STATUSES as $k => $l): if ($k === 'inactive' || $k === $a['status']) { continue; } ?><option value="<?= $k ?>"><?= htmlspecialchars($l) ?></option><?php endforeach; ?>
@@ -69,173 +97,17 @@ $__sourceLabel = ['link' => 'buyer registration link', 'code' => 'personal code'
       <button type="submit" class="btn-sm">Change status</button>
     </form>
   </div>
-
-  <div class="section" id="portal">
-    <?php // Owner decision D-282 (11 Nov 2026, points 2 + 5, mockup access.png): three blocks — Portal login · Quotation link · Personal code. ?>
-    <div class="portal-block" data-testid="associate-portal-login">
-      <h3>Portal login</h3>
-      <p>Portal: <span class="badge <?= (int) $a['portal_enabled'] === 1 ? 'badge-active' : 'badge-optional' ?>"><?= (int) $a['portal_enabled'] === 1 ? 'On' : 'Off' ?></span>
-        <span class="muted small"><?= !empty($a['password_hash']) ? 'Password set' : 'Password not set yet' ?> · <?= !empty($a['last_login_at']) ? 'last login ' . htmlspecialchars(Dates::human((string) $a['last_login_at'])) : 'never logged in' ?></span></p>
-      <p class="small"><b>Login page — send this to the associate any time</b></p>
-      <?php $__copyLink = \App\Services\AssociateService::loginUrl($a); $__copyNote = null; require dirname(__DIR__) . '/partials/copy_link.php'; ?>
-      <p class="muted small">On this page they log in, or click "Forgot password?" to get a new link by e-mail themselves.</p>
-      <div class="btn-row">
-        <form method="post" action="/associates/<?= $id ?>/portal/invite" style="display:inline"><?= Csrf::field() ?><button type="submit" class="btn-sm">Send set-password link</button></form>
-        <?php if ((int) $a['portal_enabled'] === 1): ?><form method="post" action="/associates/<?= $id ?>/portal/disable" style="display:inline" data-confirm="Switch off this associate's portal?"><?= Csrf::field() ?><button type="submit" class="btn-sm btn-secondary">Switch portal off</button></form><?php endif; ?>
-      </div>
-    </div>
-
-    <?php if ($codeLink): ?>
-    <div class="portal-block" data-testid="associate-quotation-link">
-      <h3>Quotation link (with Associate code)</h3>
-      <?php $__copyLink = $codeLink; $__copyNote = null; require dirname(__DIR__) . '/partials/copy_link.php'; ?>
-      <p class="muted small">Buyers who ask for a quotation through this link are registered as this associate's clients.</p>
-    </div>
-    <?php endif; ?>
-
-    <div class="portal-block" data-testid="associate-personal-code">
-      <h3>Personal code</h3>
-      <p>Current code: <b><?= !empty($a['personal_code']) ? htmlspecialchars((string) $a['personal_code']) : '— none yet' ?></b></p>
-      <?php // Owner decision D-254: old codes keep bringing buyers to the associate unless blocked here (e.g. after a leak). ?>
-      <form method="post" action="/associates/<?= $id ?>/code" data-confirm="Set a new personal code for this associate?">
-        <?= Csrf::field() ?>
-        <div class="portal-block-code-form">
-          <label>New code — readable part *<input type="text" name="readable" required minlength="3" maxlength="12" pattern="[A-Za-z0-9 ]{3,12}" placeholder="e.g. DEMO"></label>
-          <label class="checkbox-label"><input type="checkbox" name="block_old" value="1"> Block the old code (e.g. it leaked)</label>
-          <input type="text" name="block_reason" maxlength="300" minlength="10" placeholder="Why it is blocked (needed when blocking)" aria-label="Why the old code is blocked" data-required-when="block_old=1" data-required-when-message="Say why the old code is blocked (at least 10 characters).">
-        </div>
-        <p style="margin-top:14px"><button type="submit" class="btn-sm">Set code</button></p>
-      </form>
-    <?php if (!empty($codes)): ?>
-      <div class="table-scroll"><table class="list"><tr><th>Code</th><th>From</th><th>To</th><th>Status</th></tr>
-        <?php foreach ($codes as $__c): ?><tr><td style="font-family:monospace"><?= htmlspecialchars((string) $__c['code']) ?></td><td><?= $__d($__c['issued_at']) ?></td><td><?= $__d($__c['retired_at']) ?></td>
-          <td><?= !empty($__c['blocked_at']) ? 'Blocked — ' . htmlspecialchars((string) $__c['blocked_reason']) : ($__c['code'] === ($a['personal_code'] ?? '') ? 'Current' : 'Still accepted (old links)') ?></td></tr><?php endforeach; ?>
-      </table></div>
-    <?php endif; ?>
+    <div class="portal-box" data-waiting-for-you>
+      <h2>Waiting for you</h2>
+      <?php if ($__sv !== null && $__sv['waiting'] !== []): ?>
+        <table class="list"><?php foreach ($__sv['waiting'] as $__w): ?><tr><td><?= htmlspecialchars($__w['text']) ?></td><td class="num"><a class="btn-sm btn-secondary" href="#<?= htmlspecialchars($__w['tab']) ?>"><?= htmlspecialchars($__w['button']) ?></a></td></tr><?php endforeach; ?></table>
+      <?php else: ?><p class="muted small">Nothing is waiting for you on this associate.</p><?php endif; ?>
     </div>
   </div>
-  <?php if (isset($portalAccess)) { require __DIR__ . '/_portal_access.php'; } // D-261 ?>
+  </div>
   <?php endif; ?>
-
-  <?php require __DIR__ . '/_commission_rule.php'; // D-291 / D-292 ?>
-  <?php if (!empty($canPricing) && $canManage): require __DIR__ . '/_generate_agreement.php'; endif; // D-451 ?>
-
-  <div class="section" id="clients">
-    <h2>Clients introduced (<?= count($clients) ?>)</h2>
-    <div class="table-scroll"><table class="list">
-      <tr><th>Client</th><th>Country</th><th>Registered</th><th>Came via</th><th>Protected until</th><th>Orders</th><?php if ($canChangeLink): ?><th>Change</th><?php endif; ?></tr>
-      <?php foreach ($clients as $c): ?>
-        <tr>
-          <td><a href="/clients/<?= (int) $c['id'] ?>"><?= htmlspecialchars((string) $c['company_legal_name']) ?></a> <small class="muted"><?= htmlspecialchars((string) $c['client_unique_number']) ?></small></td>
-          <td><?= htmlspecialchars((string) ($c['country_of_destination'] ?? '')) ?></td>
-          <td><?= $__d($c['associate_registered_on']) ?></td>
-          <td><?= htmlspecialchars((string) ($c['came_via'] ?? ($__sourceLabel[$c['associate_source'] ?? ''] ?? 'linked earlier'))) ?></td>
-          <td><?= $__d($c['associate_locked_until']) ?></td>
-          <td><?= $c['order_refs'] !== [] ? htmlspecialchars(implode(', ', $c['order_refs'])) : '<span class="muted">none yet</span>' ?></td>
-          <?php if ($canChangeLink): ?><td>
-            <form method="post" action="/associates/<?= $id ?>/clients/<?= (int) $c['id'] ?>/unlink" class="inline-form" data-confirm="Change this client's associate? The associate is told at once.">
-              <?= Csrf::field() ?>
-              <select name="move_to" aria-label="Move to another associate"><option value="">Remove the link</option>
-                <?php foreach (AssociateRepository::all() as $o): if ((int) $o['id'] === $id) { continue; } ?><option value="<?= (int) $o['id'] ?>">Move to <?= htmlspecialchars((string) $o['name']) ?></option><?php endforeach; ?>
-              </select>
-              <input type="text" name="reason" required minlength="10" maxlength="300" placeholder="Reason (shown to the associate)" aria-label="Reason">
-              <button type="submit" class="btn-sm btn-secondary">Change</button>
-            </form></td><?php endif; ?>
-        </tr>
-      <?php endforeach; ?>
-      <?php if ($clients === []): ?><tr><td colspan="7" class="muted">No clients yet.</td></tr><?php endif; ?>
-    </table></div>
-    <?php if ($canManage): ?>
-      <form method="post" action="/associates/<?= $id ?>/clients" class="inline-form">
-        <?= Csrf::field() ?>
-        <select name="client_id" required aria-label="Client introduced by <?= htmlspecialchars((string) $a['name']) ?>">
-          <option value="">Link a client already on file…</option>
-          <?php foreach ($unlinkedClients as $c): ?><option value="<?= (int) $c['id'] ?>"><?= htmlspecialchars($c['company_legal_name'] . ' (' . $c['client_unique_number'] . ')') ?></option><?php endforeach; ?>
-        </select>
-        <input type="date" name="registered_on" required max="<?= date('Y-m-d') ?>" value="<?= date('Y-m-d') ?>" aria-label="Introduced on">
-        <input type="text" name="reason" required minlength="10" maxlength="300" placeholder="How they introduced the client" aria-label="How they introduced the client">
-        <button type="submit" class="btn-sm">Link</button>
-      </form>
-      <p class="muted small">Normally the buyer registers through the associate's buyer registration link or quotation link (personal code) and confirms the introduction themselves; this is for clients already on file. Once linked, only the MD, the ED and people with "Manage associate rules" can change it.</p>
-    <?php endif; ?>
-  </div>
-
   <?php if ($full): ?>
-  <?php if ($canManage): ?>
-  <div class="section" id="invitations">
-    <h2>Buyer registration links and codes used</h2>
-    <div class="table-scroll"><table class="list">
-      <tr><th>Created</th><th>For</th><th>Kind</th><th>Status</th><th>Expires</th></tr>
-      <?php foreach ($invitations as $i): ?>
-        <tr><td><?= $__d($i['created_at']) ?></td><td><?= htmlspecialchars(trim($i['company_name'] . ' ' . ($i['country'] ? '(' . $i['country'] . ')' : ''))) ?></td>
-          <td><?= $i['kind'] === 'personal_code' ? 'Personal code' . (!empty($i['code_used']) ? ' ' . htmlspecialchars((string) $i['code_used']) : '') : 'Buyer registration link (one buyer)' ?></td><td><?= htmlspecialchars(\App\Repositories\AssociateInvitationRepository::STATUSES[$i['status']] ?? $i['status']) ?></td><td><?= $__d($i['expires_at']) ?></td></tr>
-      <?php endforeach; ?>
-      <?php if ($invitations === []): ?><tr><td colspan="5" class="muted">None yet.</td></tr><?php endif; ?>
-    </table></div>
-  </div>
-
-  <?php if (!empty($advices)): // D-410 (8): this associate's Commission Payment Advices (one per bank transfer) ?>
-  <div class="section" id="payment-advices">
-    <h2>Payment advices</h2>
-    <div class="table-scroll"><table class="list" data-payment-advices>
-      <tr><th>Advice</th><th>Paid on</th><th>Bank reference</th><th class="num">Paid</th><th>Download</th><?php if ($canPricing): ?><th>Correct</th><?php endif; ?></tr>
-      <?php foreach ($advices as $__v): ?>
-        <tr><td><?= htmlspecialchars((string) $__v['advice_no']) ?><?= (int) $__v['revision'] > 0 ? ' Rev ' . (int) $__v['revision'] . '<br><small class="muted">' . htmlspecialchars((string) $__v['revision_reason']) . '</small>' : '' ?><?= !empty($__v['superseded_at']) ? ' <small class="muted">(superseded)</small>' : '' ?></td>
-          <td><?= $__d($__v['paid_on']) ?></td><td><?= htmlspecialchars((string) ($__v['paid_reference'] ?? '—')) ?></td>
-          <td class="num"><?= htmlspecialchars(($__v['currency_code'] === 'INR' ? '₹' . \App\Helpers\MoneyFormat::indian((float) $__v['total_paid']) : $__v['currency_code'] . ' ' . number_format((float) $__v['total_paid'], 2))) ?></td>
-          <td><a href="/associates/<?= $id ?>/payment-advices/<?= (int) $__v['id'] ?>/pdf">PDF</a> · <a href="/associates/<?= $id ?>/payment-advices/<?= (int) $__v['id'] ?>/docx">Word</a></td>
-          <?php if ($canPricing): ?><td><?php if (empty($__v['superseded_at'])): ?>
-            <form method="post" action="/associates/<?= $id ?>/payment-advices/<?= (int) $__v['id'] ?>/revise" class="inline-form"><?= \App\Helpers\Csrf::field() ?>
-              <input type="text" name="reason" required minlength="10" maxlength="300" placeholder="e.g. Bank reference typed wrong" aria-label="Reason for the correction">
-              <button type="submit" class="btn-sm btn-secondary">Make Rev</button></form><?php else: ?>—<?php endif; ?></td><?php endif; ?></tr>
-      <?php endforeach; ?>
-    </table></div>
-    <p class="muted small">Made once when the payment is marked paid. A correction makes "Rev 1" with your reason; the earlier advice is kept and marked superseded.</p>
-  </div>
-  <?php endif; ?>
-
-  <div class="section" id="commission">
-    <h2>Orders and commission</h2>
-    <div class="table-scroll"><table class="list">
-      <tr><th>Order</th><th>Client</th><th>Stage</th><th>FOB value</th><th>Buyer paid in full</th><?php $__ladderCol = $rule !== null && $rule['mode'] !== 'rate_card'; // D-450: Option 2 has no ladder steps ?><?php if ($rule !== null): ?><th>Level</th><?php endif; ?><?php if ($__ladderCol): ?><th>Ladder step <span class="help" title="Which ladder step this order is (D-410). Orders of the same client within the group days share one step; orders below the minimum do not count.">ℹ</span></th><?php endif; ?><th>Associate commission</th></tr>
-      <?php foreach ($orders as $o): $cm = $o['commission']; ?>
-        <tr><td><a href="/orders/<?= (int) $o['id'] ?>"><?= htmlspecialchars((string) $o['order_reference']) ?></a></td><td><?= htmlspecialchars((string) $o['company_legal_name']) ?></td><td><?= htmlspecialchars((string) $o['stage']) ?></td>
-          <td><?= htmlspecialchars((string) $o['currency_code']) ?> <?= $__money($o['fob_value']) ?></td><td><?= $o['buyer_paid_in_full'] ? 'Yes' : 'No' ?></td>
-          <?php if ($rule !== null): // D-292: levels only with "See associate commission rules" ?><td><?= htmlspecialchars((string) ($cm['level'] ?? '—')) ?></td><?php endif; ?><?php if ($__ladderCol): ?><td data-ladder-step><?= htmlspecialchars((string) ($cm['detail']['ladder_text'] ?? $cm['ladder_text'] ?? '—')) ?></td><?php endif; ?>
-          <td><?= $cm['amount'] !== null ? htmlspecialchars((string) $o['currency_code']) . ' ' . $__money($cm['amount']) . '<br>' : '' ?><small data-stage="<?= htmlspecialchars((string) \App\Repositories\AssociatePortalRepository::badge($cm)) ?>"><?= htmlspecialchars($cm['label']) ?></small></td></tr>
-      <?php endforeach; ?>
-      <?php if ($orders === []): ?><tr><td colspan="8" class="muted">No orders yet.</td></tr><?php endif; ?>
-    </table></div>
-    <h3>Payouts</h3>
-    <div class="table-scroll"><table class="list">
-      <tr><th>Due / payout run</th><th>Order</th><th>Amount INR</th><th>Status</th><th>Paid</th><th>Invoice</th><th>Action</th></tr>
-      <?php foreach ($payouts as $p): $inv = AssociateDocumentRepository::invoiceForPayout((int) $p['id']); ?>
-        <tr><td><?= !empty($p['due_on']) ? 'due ' . $__d($p['due_on']) . '<br><small class="muted">run ' . $__d($p['payout_run_on']) . '</small>' : htmlspecialchars((string) $p['incentive_month']) ?></td><td><?= htmlspecialchars((string) $p['order_reference']) ?><?= $p['note'] ? '<br><small class="muted">' . htmlspecialchars((string) $p['note']) . '</small>' : '' ?></td>
-          <td><?= \App\Helpers\MoneyFormat::indian((float) ($p['amount_inr']), 2) ?><?= (float) ($p['gst_inr'] ?? 0) > 0 ? '<br><small class="muted">+ GST ₹' . \App\Helpers\MoneyFormat::indian((float) ($p['gst_inr']), 2) . '</small>' : '' ?></td><td><?= htmlspecialchars(ucfirst((string) $p['status'])) ?><?= $p['status'] === 'due' && ($__blk = \App\Services\AssociateCommission::payBlockReason($p, date('Y-m-d'))) !== null ? '<br><small class="muted">' . htmlspecialchars($__blk) . '</small>' : '' ?><?= $p['hold_reason'] ? '<br><small>' . htmlspecialchars((string) $p['hold_reason']) . '</small>' : '' ?></td>
-          <td><?= $p['status'] === 'paid' ? $__d($p['paid_on']) . ' · ₹' . \App\Helpers\MoneyFormat::indian((float) ($p['paid_inr']), 2) . ((float) $p['tds_inr'] > 0 ? ' (TDS ₹' . \App\Helpers\MoneyFormat::indian((float) ($p['tds_inr']), 2) . ')' : '') . ($p['paid_reference'] ? '<br><small>' . htmlspecialchars((string) $p['paid_reference']) . '</small>' : '') : '—' ?></td>
-          <td><?= $inv ? '<a href="/associates/' . $id . '/documents/' . (int) $inv['id'] . '">' . htmlspecialchars((string) ($inv['reference'] ?? 'Invoice')) . '</a>' : '—' ?></td>
-          <td>
-            <?php if ($p['status'] === 'due' && (float) $p['amount_inr'] > 0): ?>
-              <form method="post" action="/associates/payouts/<?= (int) $p['id'] ?>/hold" class="inline-form"><?= Csrf::field() ?><input type="text" name="reason" required minlength="10" maxlength="300" placeholder="Reason" aria-label="Reason for the hold"><button type="submit" class="btn-sm btn-secondary">Hold</button></form>
-            <?php elseif ($p['status'] === 'held'): ?>
-              <form method="post" action="/associates/payouts/<?= (int) $p['id'] ?>/release" style="display:inline"><?= Csrf::field() ?><button type="submit" class="btn-sm">Release</button></form>
-            <?php elseif ($p['status'] === 'paid' && (float) $p['amount_inr'] > 0): ?>
-              <?php // Owner decision D-245 P3: taken back only for the associate's fraud or breach, with a reason — never for a later buyer claim or refund. ?>
-              <form method="post" action="/associates/payouts/<?= (int) $p['id'] ?>/clawback" class="inline-form" data-confirm="Take this amount back from the associate's next payout?"><?= Csrf::field() ?>
-                <select name="takeback_kind" required aria-label="Why it is taken back"><option value="">Choose…</option><option value="fraud">Fraud</option><option value="breach">Breach of the agreement</option></select>
-                <input type="number" name="amount_inr" required min="0.01" step="0.01" max="<?= htmlspecialchars((string) $p['paid_inr']) ?>" placeholder="₹" aria-label="Amount to take back">
-                <input type="text" name="reason" required minlength="10" maxlength="300" placeholder="What happened" aria-label="What the fraud or breach was"><button type="submit" class="btn-sm btn-secondary">Take back</button></form>
-            <?php endif; ?>
-          </td></tr>
-      <?php endforeach; ?>
-      <?php if ($payouts === []): ?><tr><td colspan="7" class="muted">No payouts yet. Commission is earned once the buyer has paid an order in full.</td></tr><?php endif; ?>
-    </table></div>
-    <p class="muted small">Accounts pay due payouts on <a href="/incentives/payouts">Incentive payouts</a>, only into a verified bank account. TDS (India, section 194H): <?= $__pct($tdsPct) ?> unless the CA advises otherwise; abroad: Form 15CA/15CB.</p>
-  </div>
-  <?php endif; ?>
-
-  <?php require __DIR__ . '/_bank_section.php'; // D-293 ?>
-
+  <div class="tab-panel" id="tab-kyc" data-page-tab-panel>
   <div class="section" id="documents">
     <h2>KYC and documents</h2>
     <?php // Owner decision D-252 (A3): the KYC checklist; commission cannot be marked paid until every item is accepted. ?>
@@ -297,8 +169,183 @@ $__sourceLabel = ['link' => 'buyer registration link', 'code' => 'personal code'
       <button type="submit" class="btn-sm">Upload</button>
     </form>
   </div>
-
+  </div>
+  <?php endif; ?>
+  <div class="tab-panel" id="tab-commission" data-page-tab-panel>
+  <?php require __DIR__ . '/_commission_rule.php'; // D-291 / D-292 ?>
+  <?php if (!empty($canPricing) && $canManage): require __DIR__ . '/_generate_agreement.php'; endif; // D-451 ?>
+  </div>
+  <div class="tab-panel" id="tab-clients" data-page-tab-panel>
+  <div class="section" id="clients">
+    <h2>Clients introduced (<?= count($clients) ?>)</h2>
+    <div class="table-scroll"><table class="list">
+      <tr><th>Client</th><th>Country</th><th>Registered</th><th>Came via</th><th>Protected until</th><th>Orders</th><?php if ($canChangeLink): ?><th>Change</th><?php endif; ?></tr>
+      <?php foreach ($clients as $c): ?>
+        <tr>
+          <td><a href="/clients/<?= (int) $c['id'] ?>"><?= htmlspecialchars((string) $c['company_legal_name']) ?></a> <small class="muted"><?= htmlspecialchars((string) $c['client_unique_number']) ?></small></td>
+          <td><?= htmlspecialchars((string) ($c['country_of_destination'] ?? '')) ?></td>
+          <td><?= $__d($c['associate_registered_on']) ?></td>
+          <td><?= htmlspecialchars((string) ($c['came_via'] ?? ($__sourceLabel[$c['associate_source'] ?? ''] ?? 'linked earlier'))) ?></td>
+          <td><?= $__d($c['associate_locked_until']) ?></td>
+          <td><?= $c['order_refs'] !== [] ? htmlspecialchars(implode(', ', $c['order_refs'])) : '<span class="muted">none yet</span>' ?></td>
+          <?php if ($canChangeLink): ?><td>
+            <form method="post" action="/associates/<?= $id ?>/clients/<?= (int) $c['id'] ?>/unlink" class="inline-form" data-confirm="Change this client's associate? The associate is told at once.">
+              <?= Csrf::field() ?>
+              <select name="move_to" aria-label="Move to another associate"><option value="">Remove the link</option>
+                <?php foreach (AssociateRepository::all() as $o): if ((int) $o['id'] === $id) { continue; } ?><option value="<?= (int) $o['id'] ?>">Move to <?= htmlspecialchars((string) $o['name']) ?></option><?php endforeach; ?>
+              </select>
+              <input type="text" name="reason" required minlength="10" maxlength="300" placeholder="Reason (shown to the associate)" aria-label="Reason">
+              <button type="submit" class="btn-sm btn-secondary">Change</button>
+            </form></td><?php endif; ?>
+        </tr>
+      <?php endforeach; ?>
+      <?php if ($clients === []): ?><tr><td colspan="7" class="muted">No clients yet.</td></tr><?php endif; ?>
+    </table></div>
+    <?php if ($canManage): ?>
+      <form method="post" action="/associates/<?= $id ?>/clients" class="inline-form">
+        <?= Csrf::field() ?>
+        <select name="client_id" required aria-label="Client introduced by <?= htmlspecialchars((string) $a['name']) ?>">
+          <option value="">Link a client already on file…</option>
+          <?php foreach ($unlinkedClients as $c): ?><option value="<?= (int) $c['id'] ?>"><?= htmlspecialchars($c['company_legal_name'] . ' (' . $c['client_unique_number'] . ')') ?></option><?php endforeach; ?>
+        </select>
+        <input type="date" name="registered_on" required max="<?= date('Y-m-d') ?>" value="<?= date('Y-m-d') ?>" aria-label="Introduced on">
+        <input type="text" name="reason" required minlength="10" maxlength="300" placeholder="How they introduced the client" aria-label="How they introduced the client">
+        <button type="submit" class="btn-sm">Link</button>
+      </form>
+      <p class="muted small">Normally the buyer registers through the associate's buyer registration link or quotation link (personal code) and confirms the introduction themselves; this is for clients already on file. Once linked, only the MD, the ED and people with "Manage associate rules" can change it.</p>
+    <?php endif; ?>
+  </div>
+  <?php if ($full && $canManage): ?>
+  <div class="section" id="invitations">
+    <h2>Buyer registration links and codes used</h2>
+    <div class="table-scroll"><table class="list">
+      <tr><th>Created</th><th>For</th><th>Kind</th><th>Status</th><th>Expires</th></tr>
+      <?php foreach ($invitations as $i): ?>
+        <tr><td><?= $__d($i['created_at']) ?></td><td><?= htmlspecialchars(trim($i['company_name'] . ' ' . ($i['country'] ? '(' . $i['country'] . ')' : ''))) ?></td>
+          <td><?= $i['kind'] === 'personal_code' ? 'Personal code' . (!empty($i['code_used']) ? ' ' . htmlspecialchars((string) $i['code_used']) : '') : 'Buyer registration link (one buyer)' ?></td><td><?= htmlspecialchars(\App\Repositories\AssociateInvitationRepository::STATUSES[$i['status']] ?? $i['status']) ?></td><td><?= $__d($i['expires_at']) ?></td></tr>
+      <?php endforeach; ?>
+      <?php if ($invitations === []): ?><tr><td colspan="5" class="muted">None yet.</td></tr><?php endif; ?>
+    </table></div>
+  </div>
+  <?php endif; ?>
+  </div>
+  <?php if ($full && $canManage): ?>
+  <div class="tab-panel" id="tab-orders" data-page-tab-panel>
+  <?php if (!empty($advices)): // D-410 (8): this associate's Commission Payment Advices (one per bank transfer) ?>
+  <div class="section" id="payment-advices">
+    <h2>Payment advices</h2>
+    <div class="table-scroll"><table class="list" data-payment-advices>
+      <tr><th>Advice</th><th>Paid on</th><th>Bank reference</th><th class="num">Paid</th><th>Download</th><?php if ($canPricing): ?><th>Correct</th><?php endif; ?></tr>
+      <?php foreach ($advices as $__v): ?>
+        <tr><td><?= htmlspecialchars((string) $__v['advice_no']) ?><?= (int) $__v['revision'] > 0 ? ' Rev ' . (int) $__v['revision'] . '<br><small class="muted">' . htmlspecialchars((string) $__v['revision_reason']) . '</small>' : '' ?><?= !empty($__v['superseded_at']) ? ' <small class="muted">(superseded)</small>' : '' ?></td>
+          <td><?= $__d($__v['paid_on']) ?></td><td><?= htmlspecialchars((string) ($__v['paid_reference'] ?? '—')) ?></td>
+          <td class="num"><?= htmlspecialchars(($__v['currency_code'] === 'INR' ? '₹' . \App\Helpers\MoneyFormat::indian((float) $__v['total_paid']) : $__v['currency_code'] . ' ' . number_format((float) $__v['total_paid'], 2))) ?></td>
+          <td><a href="/associates/<?= $id ?>/payment-advices/<?= (int) $__v['id'] ?>/pdf">PDF</a> · <a href="/associates/<?= $id ?>/payment-advices/<?= (int) $__v['id'] ?>/docx">Word</a></td>
+          <?php if ($canPricing): ?><td><?php if (empty($__v['superseded_at'])): ?>
+            <form method="post" action="/associates/<?= $id ?>/payment-advices/<?= (int) $__v['id'] ?>/revise" class="inline-form"><?= \App\Helpers\Csrf::field() ?>
+              <input type="text" name="reason" required minlength="10" maxlength="300" placeholder="e.g. Bank reference typed wrong" aria-label="Reason for the correction">
+              <button type="submit" class="btn-sm btn-secondary">Make Rev</button></form><?php else: ?>—<?php endif; ?></td><?php endif; ?></tr>
+      <?php endforeach; ?>
+    </table></div>
+    <p class="muted small">Made once when the payment is marked paid. A correction makes "Rev 1" with your reason; the earlier advice is kept and marked superseded.</p>
+  </div>
+  <?php endif; ?>
+  <div class="section" id="commission">
+    <h2>Orders and commission</h2>
+    <div class="table-scroll"><table class="list">
+      <tr><th>Order</th><th>Client</th><th>Stage</th><th>FOB value</th><th>Buyer paid in full</th><?php $__ladderCol = $rule !== null && $rule['mode'] !== 'rate_card'; // D-450: Option 2 has no ladder steps ?><?php if ($rule !== null): ?><th>Level</th><?php endif; ?><?php if ($__ladderCol): ?><th>Ladder step <span class="help" title="Which ladder step this order is (D-410). Orders of the same client within the group days share one step; orders below the minimum do not count.">ℹ</span></th><?php endif; ?><th>Associate commission</th></tr>
+      <?php foreach ($orders as $o): $cm = $o['commission']; ?>
+        <tr><td><a href="/orders/<?= (int) $o['id'] ?>"><?= htmlspecialchars((string) $o['order_reference']) ?></a></td><td><?= htmlspecialchars((string) $o['company_legal_name']) ?></td><td><?= htmlspecialchars((string) $o['stage']) ?></td>
+          <td><?= htmlspecialchars((string) $o['currency_code']) ?> <?= $__money($o['fob_value']) ?></td><td><?= $o['buyer_paid_in_full'] ? 'Yes' : 'No' ?></td>
+          <?php if ($rule !== null): // D-292: levels only with "See associate commission rules" ?><td><?= htmlspecialchars((string) ($cm['level'] ?? '—')) ?></td><?php endif; ?><?php if ($__ladderCol): ?><td data-ladder-step><?= htmlspecialchars((string) ($cm['detail']['ladder_text'] ?? $cm['ladder_text'] ?? '—')) ?></td><?php endif; ?>
+          <td><?= $cm['amount'] !== null ? htmlspecialchars((string) $o['currency_code']) . ' ' . $__money($cm['amount']) . '<br>' : '' ?><small data-stage="<?= htmlspecialchars((string) \App\Repositories\AssociatePortalRepository::badge($cm)) ?>"><?= htmlspecialchars($cm['label']) ?></small></td></tr>
+      <?php endforeach; ?>
+      <?php if ($orders === []): ?><tr><td colspan="8" class="muted">No orders yet.</td></tr><?php endif; ?>
+    </table></div>
+    <h3>Payouts</h3>
+    <div class="table-scroll"><table class="list">
+      <tr><th>Due / payout run</th><th>Order</th><th>Amount INR</th><th>Status</th><th>Paid</th><th>Invoice</th><th>Action</th></tr>
+      <?php foreach ($payouts as $p): $inv = AssociateDocumentRepository::invoiceForPayout((int) $p['id']); ?>
+        <tr><td><?= !empty($p['due_on']) ? 'due ' . $__d($p['due_on']) . '<br><small class="muted">run ' . $__d($p['payout_run_on']) . '</small>' : htmlspecialchars((string) $p['incentive_month']) ?></td><td><?= htmlspecialchars((string) $p['order_reference']) ?><?= $p['note'] ? '<br><small class="muted">' . htmlspecialchars((string) $p['note']) . '</small>' : '' ?></td>
+          <td><?= \App\Helpers\MoneyFormat::indian((float) ($p['amount_inr']), 2) ?><?= (float) ($p['gst_inr'] ?? 0) > 0 ? '<br><small class="muted">+ GST ₹' . \App\Helpers\MoneyFormat::indian((float) ($p['gst_inr']), 2) . '</small>' : '' ?></td><td><?= htmlspecialchars(ucfirst((string) $p['status'])) ?><?= $p['status'] === 'due' && ($__blk = \App\Services\AssociateCommission::payBlockReason($p, date('Y-m-d'))) !== null ? '<br><small class="muted">' . htmlspecialchars($__blk) . '</small>' : '' ?><?= $p['hold_reason'] ? '<br><small>' . htmlspecialchars((string) $p['hold_reason']) . '</small>' : '' ?></td>
+          <td><?= $p['status'] === 'paid' ? $__d($p['paid_on']) . ' · ₹' . \App\Helpers\MoneyFormat::indian((float) ($p['paid_inr']), 2) . ((float) $p['tds_inr'] > 0 ? ' (TDS ₹' . \App\Helpers\MoneyFormat::indian((float) ($p['tds_inr']), 2) . ')' : '') . ($p['paid_reference'] ? '<br><small>' . htmlspecialchars((string) $p['paid_reference']) . '</small>' : '') : '—' ?></td>
+          <td><?= $inv ? '<a href="/associates/' . $id . '/documents/' . (int) $inv['id'] . '">' . htmlspecialchars((string) ($inv['reference'] ?? 'Invoice')) . '</a>' : '—' ?></td>
+          <td>
+            <?php if ($p['status'] === 'due' && (float) $p['amount_inr'] > 0): ?>
+              <form method="post" action="/associates/payouts/<?= (int) $p['id'] ?>/hold" class="inline-form"><?= Csrf::field() ?><input type="text" name="reason" required minlength="10" maxlength="300" placeholder="Reason" aria-label="Reason for the hold"><button type="submit" class="btn-sm btn-secondary">Hold</button></form>
+            <?php elseif ($p['status'] === 'held'): ?>
+              <form method="post" action="/associates/payouts/<?= (int) $p['id'] ?>/release" style="display:inline"><?= Csrf::field() ?><button type="submit" class="btn-sm">Release</button></form>
+            <?php elseif ($p['status'] === 'paid' && (float) $p['amount_inr'] > 0): ?>
+              <?php // Owner decision D-245 P3: taken back only for the associate's fraud or breach, with a reason — never for a later buyer claim or refund. ?>
+              <form method="post" action="/associates/payouts/<?= (int) $p['id'] ?>/clawback" class="inline-form" data-confirm="Take this amount back from the associate's next payout?"><?= Csrf::field() ?>
+                <select name="takeback_kind" required aria-label="Why it is taken back"><option value="">Choose…</option><option value="fraud">Fraud</option><option value="breach">Breach of the agreement</option></select>
+                <input type="number" name="amount_inr" required min="0.01" step="0.01" max="<?= htmlspecialchars((string) $p['paid_inr']) ?>" placeholder="₹" aria-label="Amount to take back">
+                <input type="text" name="reason" required minlength="10" maxlength="300" placeholder="What happened" aria-label="What the fraud or breach was"><button type="submit" class="btn-sm btn-secondary">Take back</button></form>
+            <?php endif; ?>
+          </td></tr>
+      <?php endforeach; ?>
+      <?php if ($payouts === []): ?><tr><td colspan="7" class="muted">No payouts yet. Commission is earned once the buyer has paid an order in full.</td></tr><?php endif; ?>
+    </table></div>
+    <p class="muted small">Accounts pay due payouts on <a href="/incentives/payouts">Incentive payouts</a>, only into a verified bank account. TDS (India, section 194H): <?= $__pct($tdsPct) ?> unless the CA advises otherwise; abroad: Form 15CA/15CB.</p>
+  </div>
+  </div>
+  <?php endif; ?>
+  <?php if ($full): ?>
+  <div class="tab-panel" id="tab-bank" data-page-tab-panel>
+  <?php require __DIR__ . '/_bank_section.php'; // D-293 ?>
+  </div>
+  <?php endif; ?>
   <?php if ($canManage): ?>
+  <div class="tab-panel" id="tab-portal" data-page-tab-panel>
+  <div class="section" id="portal">
+    <?php // Owner decision D-282 (11 Nov 2026, points 2 + 5, mockup access.png): three blocks — Portal login · Quotation link · Personal code. ?>
+    <div class="portal-block" data-testid="associate-portal-login">
+      <h3>Portal login</h3>
+      <p>Portal: <span class="badge <?= (int) $a['portal_enabled'] === 1 ? 'badge-active' : 'badge-optional' ?>"><?= (int) $a['portal_enabled'] === 1 ? 'On' : 'Off' ?></span>
+        <span class="muted small"><?= !empty($a['password_hash']) ? 'Password set' : 'Password not set yet' ?> · <?= !empty($a['last_login_at']) ? 'last login ' . htmlspecialchars(Dates::human((string) $a['last_login_at'])) : 'never logged in' ?></span></p>
+      <p class="small"><b>Login page — send this to the associate any time</b></p>
+      <?php $__copyLink = \App\Services\AssociateService::loginUrl($a); $__copyNote = null; require dirname(__DIR__) . '/partials/copy_link.php'; ?>
+      <p class="muted small">On this page they log in, or click "Forgot password?" to get a new link by e-mail themselves.</p>
+      <div class="btn-row">
+        <form method="post" action="/associates/<?= $id ?>/portal/invite" style="display:inline"><?= Csrf::field() ?><button type="submit" class="btn-sm">Send set-password link</button></form>
+        <?php if ((int) $a['portal_enabled'] === 1): ?><form method="post" action="/associates/<?= $id ?>/portal/disable" style="display:inline" data-confirm="Switch off this associate's portal?"><?= Csrf::field() ?><button type="submit" class="btn-sm btn-secondary">Switch portal off</button></form><?php endif; ?>
+      </div>
+    </div>
+
+    <?php if ($codeLink): ?>
+    <div class="portal-block" data-testid="associate-quotation-link">
+      <h3>Quotation link (with Associate code)</h3>
+      <?php $__copyLink = $codeLink; $__copyNote = null; require dirname(__DIR__) . '/partials/copy_link.php'; ?>
+      <p class="muted small">Buyers who ask for a quotation through this link are registered as this associate's clients.</p>
+    </div>
+    <?php endif; ?>
+
+    <div class="portal-block" data-testid="associate-personal-code">
+      <h3>Personal code</h3>
+      <p>Current code: <b><?= !empty($a['personal_code']) ? htmlspecialchars((string) $a['personal_code']) : '— none yet' ?></b></p>
+      <?php // Owner decision D-254: old codes keep bringing buyers to the associate unless blocked here (e.g. after a leak). ?>
+      <form method="post" action="/associates/<?= $id ?>/code" data-confirm="Set a new personal code for this associate?">
+        <?= Csrf::field() ?>
+        <div class="portal-block-code-form">
+          <label>New code — readable part *<input type="text" name="readable" required minlength="3" maxlength="12" pattern="[A-Za-z0-9 ]{3,12}" placeholder="e.g. DEMO"></label>
+          <label class="checkbox-label"><input type="checkbox" name="block_old" value="1"> Block the old code (e.g. it leaked)</label>
+          <input type="text" name="block_reason" maxlength="300" minlength="10" placeholder="Why it is blocked (needed when blocking)" aria-label="Why the old code is blocked" data-required-when="block_old=1" data-required-when-message="Say why the old code is blocked (at least 10 characters).">
+        </div>
+        <p style="margin-top:14px"><button type="submit" class="btn-sm">Set code</button></p>
+      </form>
+    <?php if (!empty($codes)): ?>
+      <div class="table-scroll"><table class="list"><tr><th>Code</th><th>From</th><th>To</th><th>Status</th></tr>
+        <?php foreach ($codes as $__c): ?><tr><td style="font-family:monospace"><?= htmlspecialchars((string) $__c['code']) ?></td><td><?= $__d($__c['issued_at']) ?></td><td><?= $__d($__c['retired_at']) ?></td>
+          <td><?= !empty($__c['blocked_at']) ? 'Blocked — ' . htmlspecialchars((string) $__c['blocked_reason']) : ($__c['code'] === ($a['personal_code'] ?? '') ? 'Current' : 'Still accepted (old links)') ?></td></tr><?php endforeach; ?>
+      </table></div>
+    <?php endif; ?>
+    </div>
+  </div>
+  <?php if (isset($portalAccess)) { require __DIR__ . '/_portal_access.php'; } // D-261 ?>
+  </div>
+  <?php endif; ?>
+  <?php if ($full && $canManage): ?>
+  <div class="tab-panel" id="tab-history" data-page-tab-panel>
   <div class="section" id="messages">
     <h2>Messages</h2>
     <?php foreach ($messages as $m): ?>
@@ -310,15 +357,16 @@ $__sourceLabel = ['link' => 'buyer registration link', 'code' => 'personal code'
       <button type="submit" class="btn-sm">Send</button>
     </form>
   </div>
-
   <div class="section" id="history">
     <h2>History <small class="muted">(nobody can edit it)</small></h2>
     <div class="table-scroll"><table class="list">
       <?php foreach ($events as $e): ?><tr><td><?= htmlspecialchars((string) $e['created_at']) ?></td><td><?= htmlspecialchars((string) $e['message']) ?></td></tr><?php endforeach; ?>
     </table></div>
   </div>
+  </div>
   <?php endif; ?>
-  <?php endif; ?>
+    </div>
+  </div>
 </div>
 
 <?php $__partyType = "associate"; $__partyId = (int) $a["id"]; require __DIR__ . "/../agreements/_party_card.php"; ?>
