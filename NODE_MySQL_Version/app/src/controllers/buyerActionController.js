@@ -41,7 +41,7 @@ const documentGenerationService = require('../services/documentGenerationService
 async function orderOrExpired(req, res, token) {
   const tokenRow = await orderRepository.findByValidBuyerActionToken(token || '');
   if (!tokenRow) {
-    res.renderView('buyer_action/link_expired', {}, 'layout/bare');
+    res.renderView('buyer_action/link_expired', { wrapClass: 'intake-wrap' }, 'layout/bare');
     return null;
   }
   return orderRepository.find(tokenRow.id);

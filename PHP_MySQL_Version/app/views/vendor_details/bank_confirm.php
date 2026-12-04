@@ -11,7 +11,7 @@ use App\Repositories\VendorDetailsRepository;
 
 $__v = static fn (?string $x): string => htmlspecialchars($x !== null && $x !== '' ? $x : '—');
 ?>
-<div class="card card-narrow">
+<div class="card card-message">
   <h1>Please confirm your new bank details</h1>
   <p><?= htmlspecialchars((string) $vendor[$meta['name']]) ?> — new bank details were recorded on <b><?= htmlspecialchars(Dates::short(substr((string) $c['entered_at'], 0, 10))) ?></b>
     <?= $c['entered_source'] === 'vendor' ? 'through your details link' : 'by NexaCrest' ?>.</p>

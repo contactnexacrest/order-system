@@ -15,7 +15,7 @@ const vendorBankChangeService = require('../services/vendorBankChangeService');
 async function changeOrExpired(req, res, token) {
   const c = await vendorBankChangeRepository.findByToken(token);
   if (!c) {
-    res.renderView('vendor_details/link_expired', {}, 'layout/bare');
+    res.renderView('vendor_details/link_expired', { wrapClass: 'intake-wrap' }, 'layout/bare');
     return null;
   }
   return c;
@@ -43,7 +43,7 @@ async function confirm(req, res) {
     res.redirect(`/vendor-bank-confirm/${token}`);
     return;
   }
-  res.renderView('vendor_details/bank_confirm_done', { confirmed: true }, 'layout/bare');
+  res.renderView('vendor_details/bank_confirm_done', { confirmed: true, wrapClass: 'intake-wrap' }, 'layout/bare');
 }
 
 async function notUs(req, res) {
@@ -51,7 +51,7 @@ async function notUs(req, res) {
   const c = await changeOrExpired(req, res, token);
   if (!c) return;
   await vendorBankChangeService.notUs(c);
-  res.renderView('vendor_details/bank_confirm_done', { confirmed: false }, 'layout/bare');
+  res.renderView('vendor_details/bank_confirm_done', { confirmed: false, wrapClass: 'intake-wrap' }, 'layout/bare');
 }
 
 const MESSAGES = {

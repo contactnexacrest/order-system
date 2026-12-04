@@ -22,7 +22,7 @@ final class PaymentActionController
     {
         $tokenRow = OrderRepository::findByValidPaymentActionToken($token);
         if (!$tokenRow) {
-            View::render('payment_action/link_expired', [], 'layout/bare');
+            View::render('payment_action/link_expired', ['wrapClass' => 'intake-wrap'], 'layout/bare');
             return null;
         }
         return OrderRepository::find((int) $tokenRow['id']);

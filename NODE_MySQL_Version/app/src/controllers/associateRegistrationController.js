@@ -153,7 +153,7 @@ async function linkBrand(link) {
 async function show(req, res) {
   const link = await associateRegistrationRepository.usableLink(String(req.params.token || ''));
   if (!link) {
-    res.renderView('associate_register/unavailable', {}, 'layout/bare');
+    res.renderView('associate_register/unavailable', { wrapClass: 'intake-wrap' }, 'layout/bare');
     return;
   }
   res.renderView('associate_register/form', { wrapClass: 'intake-wrap', token: String(req.params.token), old: {}, errors: {}, brand: await linkBrand(link) }, 'layout/bare');
@@ -179,7 +179,7 @@ async function submit(req, res) {
   const token = String(req.params.token || '');
   const link = await associateRegistrationRepository.usableLink(token);
   if (!link) {
-    res.renderView('associate_register/unavailable', {}, 'layout/bare');
+    res.renderView('associate_register/unavailable', { wrapClass: 'intake-wrap' }, 'layout/bare');
     return;
   }
   if (await rateLimiter.tooManyRequests('associate_registration_submit', req.ip || '', 5, 15)) {
@@ -197,7 +197,7 @@ async function submit(req, res) {
     return;
   }
   if (!await associateRegistrationRepository.claimLink(Number(link.id))) {
-    res.renderView('associate_register/unavailable', {}, 'layout/bare');
+    res.renderView('associate_register/unavailable', { wrapClass: 'intake-wrap' }, 'layout/bare');
     return;
   }
   const id = await associateRegistrationRepository.create(Number(link.id), d, req.ip || null);
@@ -205,7 +205,7 @@ async function submit(req, res) {
   // D-281: in-app for everyone who manages associates; e-mailed to the associate team (not MD / ED / Coordinator).
   await notificationRepository.notifyRouted(await permissionRepository.usersWithPermission('manage_associates'), await require('../services/staffRouting').forAssociate(null),
     'associate_registration', null, [...`New associate registration from ${d.name} (${d.city}, ${d.country}) — review it under Associates › Registrations.`].slice(0, 500).join(''));
-  res.renderView('associate_register/done', { name: d.name }, 'layout/bare');
+  res.renderView('associate_register/done', { name: d.name, wrapClass: 'intake-wrap' }, 'layout/bare');
 }
 
 module.exports = { linkUrl, index, createLink, cancelLink, saveSettings, accept, reject, show, validate, submit };

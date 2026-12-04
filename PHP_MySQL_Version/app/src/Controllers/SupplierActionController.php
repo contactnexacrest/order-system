@@ -31,7 +31,7 @@ final class SupplierActionController
     {
         $supplierPo = OrderSupplierPoRepository::findByValidActionToken($token);
         if (!$supplierPo) {
-            View::render('supplier_action/link_expired', [], 'layout/bare');
+            View::render('supplier_action/link_expired', ['wrapClass' => 'intake-wrap'], 'layout/bare');
             return null;
         }
         return $supplierPo;

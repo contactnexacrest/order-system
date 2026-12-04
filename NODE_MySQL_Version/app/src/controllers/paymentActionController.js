@@ -16,7 +16,7 @@ const { sendStoredFile } = require('../helpers/sendStoredFile');
 async function orderOrExpired(req, res, token) {
   const tokenRow = await orderRepository.findByValidPaymentActionToken(token || '');
   if (!tokenRow) {
-    res.renderView('payment_action/link_expired', {}, 'layout/bare');
+    res.renderView('payment_action/link_expired', { wrapClass: 'intake-wrap' }, 'layout/bare');
     return null;
   }
   return orderRepository.find(tokenRow.id);

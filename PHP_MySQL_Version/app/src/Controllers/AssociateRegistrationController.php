@@ -171,7 +171,7 @@ final class AssociateRegistrationController
     {
         $link = AssociateRegistrationRepository::usableLink((string) $params['token']);
         if ($link === null) {
-            View::render('associate_register/unavailable', [], 'layout/bare');
+            View::render('associate_register/unavailable', ['wrapClass' => 'intake-wrap'], 'layout/bare');
             return;
         }
         View::render('associate_register/form', ['token' => (string) $params['token'], 'old' => [], 'errors' => [], 'brand' => self::linkBrand($link), 'wrapClass' => 'intake-wrap'], 'layout/bare');
@@ -217,7 +217,7 @@ final class AssociateRegistrationController
         $token = (string) $params['token'];
         $link = AssociateRegistrationRepository::usableLink($token);
         if ($link === null) {
-            View::render('associate_register/unavailable', [], 'layout/bare');
+            View::render('associate_register/unavailable', ['wrapClass' => 'intake-wrap'], 'layout/bare');
             return;
         }
         if (RateLimiter::tooManyRequests('associate_registration_submit', (string) ($_SERVER['REMOTE_ADDR'] ?? ''), 5, 15)) {
@@ -235,7 +235,7 @@ final class AssociateRegistrationController
             return;
         }
         if (!AssociateRegistrationRepository::claimLink((int) $link['id'])) {
-            View::render('associate_register/unavailable', [], 'layout/bare');
+            View::render('associate_register/unavailable', ['wrapClass' => 'intake-wrap'], 'layout/bare');
             return;
         }
         $id = AssociateRegistrationRepository::create((int) $link['id'], $d, $_SERVER['REMOTE_ADDR'] ?? null);
@@ -243,6 +243,6 @@ final class AssociateRegistrationController
         // D-281: in-app for everyone who manages associates; e-mailed to the associate team (not MD / ED / Coordinator).
         NotificationRepository::notifyRouted(PermissionRepository::usersWithPermission('manage_associates'), \App\Services\StaffRouting::forAssociate(null),
             'associate_registration', null, mb_substr("New associate registration from {$d['name']} ({$d['city']}, {$d['country']}) — review it under Associates › Registrations.", 0, 500));
-        View::render('associate_register/done', ['name' => $d['name']], 'layout/bare');
+        View::render('associate_register/done', ['name' => $d['name'], 'wrapClass' => 'intake-wrap'], 'layout/bare');
     }
 }

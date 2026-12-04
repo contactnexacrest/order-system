@@ -1,4 +1,4 @@
-<div class="card card-narrow">
+<div class="card card-message">
   <h1>&#10003; Thank you</h1>
   <p>We have your details, <?= htmlspecialchars((string) $vendor[$meta['name']]) ?>. Before the first payment, our accounts team checks the account. They may ask you for a cancelled cheque or a letter from your bank.</p>
   <?php if (!empty($bankChanged)): // D-294 ?>
