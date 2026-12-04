@@ -165,7 +165,7 @@ describe('Associate agreement on file and the buyer PO received date', () => {
 
     const html = (await agent.get('/associates/new')).text;
     expect(html).toContain('enctype="multipart/form-data"');
-    expect(html).toContain('<input type="file" name="agreement_file" accept=".pdf,application/pdf" data-required-if="agreement_signed_on"');
+    expect(html).toContain('<input type="file" name="agreement_file" accept=".pdf,.jpg,.jpeg,.png,.doc,.docx" data-required-if="agreement_signed_on"');
     expect((await agent.get(`/associates/${saved.id}`)).text).toContain(`<a href="/associates/${saved.id}/agreement" class="small">Signed copy</a>`);
 
     const download = await agent.get(`/associates/${saved.id}/agreement`);

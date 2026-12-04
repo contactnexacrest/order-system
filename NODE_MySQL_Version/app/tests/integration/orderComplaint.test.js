@@ -436,7 +436,8 @@ describe('Order Complaint / Process Issue (Section BX)', () => {
 
       // D-320: Complaints is in the Orders section's menu bar (shown on the order pages), not the short left menu.
       const ordersRes = await staffAgent.get('/orders');
-      expect(ordersRes.text).toContain('<a href="/complaints">Complaints</a>');
+      // D-487: the link carries the open-complaints count when other tests have left complaints open.
+      expect(ordersRes.text).toMatch(/<a href="\/complaints">Complaints(?: <span class="nav-badge">\d+<\/span>)?<\/a>/);
 
       const complaintsRes = await staffAgent.get('/complaints');
       expect(complaintsRes.status).toBe(200);

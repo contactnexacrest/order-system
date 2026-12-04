@@ -173,7 +173,7 @@ final class AssociateAgreementAndPoDateTest extends DbTestCase
         (new AssociateAdminController())->create([]);
         $html = (string) ob_get_clean();
         self::assertStringContainsString('enctype="multipart/form-data"', $html);
-        self::assertStringContainsString('<input type="file" name="agreement_file" accept=".pdf,application/pdf" data-required-if="agreement_signed_on"', $html);
+        self::assertStringContainsString('<input type="file" name="agreement_file" accept=".pdf,.jpg,.jpeg,.png,.doc,.docx" data-required-if="agreement_signed_on"', $html);
     }
 
     public function testOnlyThoseWhoManageIncentivesCanDownloadTheSignedAgreement(): void

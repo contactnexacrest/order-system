@@ -72,6 +72,7 @@ final class OrderBalanceDueTest extends DbTestCase
     {
         $this->recordAdvance(['advance_amount' => '3500', 'difference_reason_choice' => (string) \App\Services\RemittanceDifference::reasonIdFor('excess')]);
         $this->createTestDocument($this->orderId, 'PI', 'sent'); // issued (D-280: Testing mode is off when installed, so a buyer document counts once sent)
+        $_SESSION['_auth_user_id'] = $this->createTestUser('Finance Manager'); // D-497: a second person clears what was recorded
         $_POST = ['advance_cleared_at' => '2026-10-27'];
         ob_start();
         (new OrderController())->clearAdvancePayment(['id' => (string) $this->orderId]);

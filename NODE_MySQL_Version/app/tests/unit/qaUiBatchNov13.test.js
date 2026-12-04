@@ -130,7 +130,7 @@ describe('UI-012: Settings placeholders', () => {
 
   it('uses role addresses and placeholder numbers only', () => {
     for (const [key, text] of Object.entries(settingLabels.PLACEHOLDERS)) {
-      for (const email of text.match(/[\w.+-]+@[\w.-]+/g) || []) expect([key, email]).toEqual([key, expect.stringMatching(/^(?:info|md|ed|admin)@email\.com$/)]);
+      for (const email of text.match(/[\w.+-]+@[\w.-]+/g) || []) expect([key, email]).toEqual([key, expect.stringMatching(/^(?:info|md|ed|admin|sales|accounts|purchase|logistics)@email\.com$/)]); // D-496: department mailboxes
       for (const phone of text.match(/\+\d[\d-]{7,}/g) || []) expect([key, phone]).toEqual([key, '+91-0000000000']);
     }
   });
