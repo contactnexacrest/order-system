@@ -3106,6 +3106,13 @@ Quotation's printed validity. Tests: `ProspectD394Test` /
   category label under each name, "Waiting for approval" / "Not approved" badge, tick boxes + "Move to category" (active and inactive products alike; products already in that category are named in the message as "Already in …, so not moved" — D-490)
   (`POST /products/move-category`, same brand only, Audit Log `PRODUCT_CATEGORY_MOVED`). Pick from Products on an
   order line is grouped "Brand › Main › Sub".
+- **Associate commission — Option 1 and Option 2 (D-494).** `/pricing/commission-levels` (menu "Commission — Option 1
+  and 2") has two tabs (`[data-page-tabs]`): **Option 1 — ladder levels** (the levels and the ladder, as before) and
+  **Option 2 — rate cards** (`pricing/_commission_option2`): the five levels (company → brand → associate → each agreement
+  → each client), the company card (Change → Associates › Commission settings #rate-card), each brand's card (own value
+  in bold, else "(company)"; Open → Admin › Brands), and each associate on Option 2 with the current agreement, the
+  clients earning at each rate and the next agreement ("+ Next agreement" / "Change next" → the associate's
+  #agreements). Read-only there; `AssociateRateCard::overview` / `overview`. Internal only (D-452).
 - **Margins and Option 2 on the product page (D-493).** Prices by destination market: "Minimum margin — the floor"
   (the market's margin, D-441) plus "Margin at staff quote" and "Margin at staff lowest" ((price − cost) ÷ price,
   `DestinationMarkets::marginAt` / `marginAt`). The approval box "If you approve this price" adds the margin at both

@@ -115,6 +115,9 @@ final class AssociateRateCardD450Test extends DbTestCase
         $p = AssociateRateCard::ensurePeriods($a, '2027-03-01');
         self::assertCount(1, $p);
         self::assertSame(['2027-01-01', '2027-12-31', 3.0, 2.0, 36], [$p[0]['starts_on'], $p[0]['ends_on'], (float) $p[0]['first_pct'], (float) $p[0]['repeat_pct'], (int) $p[0]['earning_months']]);
+        // D-494: the "Option 2 — rate cards" tab lists him with his current agreement and no next one yet.
+        $row = array_values(array_filter(AssociateRateCard::overview('2027-03-01')['associates'], static fn (array $r): bool => $r['id'] === (int) $a['id']))[0];
+        self::assertSame(['3% / 2%', '2027-01-01', null, []], [$row['current']['rates'], $row['current']['starts_on'], $row['next'], $row['clients']]);
     }
 
     public function testAnEndedAgreementRenewsOnTheSameRates(): void

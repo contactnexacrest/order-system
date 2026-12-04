@@ -10,8 +10,15 @@ for ($i = 0; $i < 2; $i++) {
 }
 ?>
 <div class="card page-wide">
-  <h1>Associate Commission Levels</h1>
+  <h1>Associate commission — Option 1 and Option 2</h1>
   <?php if (!$canManage): // D-411 ?><p class="alert alert-info" data-rules-read-only><?= View::e(\App\Services\AssociateRules::WHO_CHANGES) ?></p><?php endif; ?>
+  <?php // D-494 (owner 4 Dec 2026): one page, two tabs — Option 1 (the ladder, as before) and Option 2 (every level of the rate card). ?>
+  <div class="staff-tabs" data-page-tabs>
+    <div class="tabs-nav" role="tablist">
+      <button type="button" class="tab-btn" data-tab-target="commission-option1" aria-selected="true">Option 1 — ladder levels</button>
+      <button type="button" class="tab-btn" data-tab-target="commission-option2" aria-selected="false">Option 2 — rate cards</button>
+    </div>
+    <div id="commission-option1" data-page-tab-panel>
   <p class="muted">With "A fixed %" or "Starting rate" (Pricing settings) the client's price includes that % and every associate has <strong>the same lowest price at every level</strong> (D-440); a level above it is paid from our margin, below it we keep the difference. With "Ladder rate" each level has its own price. A level used by an associate or the ladder can only be deactivated, not deleted. A change applies to new quotes only — orders with an issued Proforma Invoice keep their commission. Every change is in the audit log.</p>
   <p class="muted" data-max-pct>A level above <b><?= htmlspecialchars(rtrim(rtrim(number_format(\App\Services\AssociateTopRate::maxPct(), 2, '.', ''), '0'), '.')) ?>%</b> cannot be saved — the highest commission % allowed (Associates › Commission settings, MD only, D-442).</p>
   <?php if ($sample !== null): ?>
@@ -104,4 +111,9 @@ for ($i = 0; $i < 2; $i++) {
     <?php if ($canManage): ?><button type="submit" class="btn-sm">Save ladder</button><?php endif; ?>
   </form>
   <p><a class="btn-sm" href="/pricing/settings">Global pricing settings</a></p>
+    </div>
+    <div id="commission-option2" data-page-tab-panel>
+      <?php require __DIR__ . '/_commission_option2.php'; ?>
+    </div>
+  </div>
 </div>

@@ -69,6 +69,9 @@ describe('Associate commission Option 2 — per-client rate card (D-450 / D-454)
     const p = await rc.ensurePeriods(a, '2027-03-01');
     expect(p).toHaveLength(1);
     expect([p[0].starts_on, p[0].ends_on, Number(p[0].first_pct), Number(p[0].repeat_pct), Number(p[0].earning_months)]).toEqual(['2027-01-01', '2027-12-31', 3, 2, 36]);
+    // D-494: the "Option 2 — rate cards" tab lists him with his current agreement and no next one yet.
+    const row = (await rc.overview('2027-03-01')).associates.find((r) => r.id === Number(a.id));
+    expect([row.current.rates, row.current.starts_on, row.next, row.clients]).toEqual(['3% / 2%', '2027-01-01', null, {}]);
   });
 
   test('an ended agreement renews on the same rates', async () => {

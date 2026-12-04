@@ -125,6 +125,63 @@ final class AssociateRateCard
         return $out;
     }
 
+    /**
+     * D-494 (owner 4 Dec 2026, mockups 2026-12-04-d494-commission-options-page): every level of Option 2 in one place for
+     * the "Option 2 — rate cards" tab — the company card, each brand's card (own value or the company's), and the
+     * associates on Option 2 with their current and next agreement and how many clients earn at each rate.
+     * Internal only (D-452). Same rows as associateRateCard.overview() on Node.
+     *
+     * @return array{company: array<string,mixed>, brands: list<array<string,mixed>>, associates: list<array<string,mixed>>}
+     */
+    public static function overview(?string $today = null): array
+    {
+        $today = substr($today ?? date('Y-m-d'), 0, 10);
+        $co = self::company();
+        $keys = ['rc_first_pct' => 'first', 'rc_repeat_pct' => 'repeat', 'rc_earning_months' => 'earning', 'rc_agreement_months' => 'agreement'];
+        $company = ['first' => (float) $co['rc_first_pct'], 'repeat' => (float) $co['rc_repeat_pct'], 'earning' => (int) $co['rc_earning_months'],
+            'agreement' => (int) $co['rc_agreement_months'], 'min_order_inr' => (float) $co['rc_min_order_inr'], 'default_mode' => (string) $co['associate_default_mode']];
+        $brands = [];
+        foreach (\App\Repositories\AssociateBrandRepository::allUnscoped() as $b) {
+            $s = AssociateBrands::settings((int) $b['id']);
+            $row = ['id' => (int) $b['id'], 'name' => (string) $b['name']];
+            foreach ($keys as $k => $short) {
+                $own = ($s[$k] ?? null) !== null && (string) $s[$k] !== '';
+                $row[$short] = $own ? (str_ends_with($k, '_pct') ? (float) $s[$k] : (int) $s[$k]) : $company[$short];
+                $row[$short . '_own'] = $own;
+            }
+            $brands[] = $row;
+        }
+        $associates = [];
+        foreach (AssociateRepository::all() as $a) {
+            if (!self::isRateCard($a)) {
+                continue;
+            }
+            $clients = self::clientsOf($a); // also brings the agreement periods up to date (as the associate's page does)
+            $current = null;
+            $next = null;
+            foreach (self::periods((int) $a['id']) as $p) {
+                if ((string) $p['starts_on'] <= $today && $today <= (string) $p['ends_on']) {
+                    $current = $p;
+                } elseif ((string) $p['starts_on'] > $today && $next === null) {
+                    $next = $p;
+                }
+            }
+            $groups = [];
+            foreach ($clients as $c) {
+                $label = self::pct((float) $c['first_pct']) . ' / ' . self::pct((float) $c['repeat_pct']);
+                $groups[$label] = ($groups[$label] ?? 0) + 1;
+            }
+            $brand = AssociateBrands::forAssociate($a);
+            $card = static fn (?array $p): ?array => $p === null ? null : ['first' => (float) $p['first_pct'], 'repeat' => (float) $p['repeat_pct'],
+                'starts_on' => (string) $p['starts_on'], 'ends_on' => (string) $p['ends_on'], 'auto' => (string) ($p['source'] ?? '') === 'auto',
+                'rates' => self::pct((float) $p['first_pct']) . ' / ' . self::pct((float) $p['repeat_pct']),
+                'period' => \App\Helpers\Dates::short(substr((string) $p['starts_on'], 0, 10)) . ' – ' . \App\Helpers\Dates::short(substr((string) $p['ends_on'], 0, 10))];
+            $associates[] = ['id' => (int) $a['id'], 'name' => (string) $a['name'], 'brand' => (string) ($brand['name'] ?? ''), 'status' => (string) ($a['status'] ?? ''),
+                'current' => $card($current), 'next' => $card($next), 'clients' => $groups];
+        }
+        return ['company' => $company, 'brands' => $brands, 'associates' => $associates];
+    }
+
     /** Checks a rate card typed on a form; returns the error or null. */
     public static function validateCard(string $first, string $repeat, string $earning, string $agreement): ?string
     {

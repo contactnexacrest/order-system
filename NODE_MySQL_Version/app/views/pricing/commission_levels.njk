@@ -1,7 +1,14 @@
 {# Owner decision D-245 (4 Nov 2026), P1: associate commission levels (CRUD) and the ladder. Port of views/pricing/commission_levels.php. #}
 <div class="card page-wide">
-  <h1>Associate Commission Levels</h1>
+  <h1>Associate commission — Option 1 and Option 2</h1>
   {% if not canManage %}<p class="alert alert-info" data-rules-read-only>Only the MD, the ED and people with &quot;Manage associate rules&quot; can change this.</p>{% endif %}{# D-411 #}
+  {# D-494 (owner 4 Dec 2026): one page, two tabs — Option 1 (the ladder, as before) and Option 2 (every level of the rate card). #}
+  <div class="staff-tabs" data-page-tabs>
+    <div class="tabs-nav" role="tablist">
+      <button type="button" class="tab-btn" data-tab-target="commission-option1" aria-selected="true">Option 1 — ladder levels</button>
+      <button type="button" class="tab-btn" data-tab-target="commission-option2" aria-selected="false">Option 2 — rate cards</button>
+    </div>
+    <div id="commission-option1" data-page-tab-panel>
   <p class="muted">With "A fixed %" or "Starting rate" (Pricing settings) the client's price includes that % and every associate has <strong>the same lowest price at every level</strong> (D-440); a level above it is paid from our margin, below it we keep the difference. With "Ladder rate" each level has its own price. A level used by an associate or the ladder can only be deactivated, not deleted. A change applies to new quotes only — orders with an issued Proforma Invoice keep their commission. Every change is in the audit log.</p>
   <p class="muted" data-max-pct>A level above <b>{{ maxCommissionPct }}%</b> cannot be saved — the highest commission % allowed (Associates › Commission settings, MD only, D-442).</p>
   {% if sample %}
@@ -97,4 +104,9 @@
     {% if canManage %}<button type="submit" class="btn-sm">Save ladder</button>{% endif %}
   </form>
   <p><a class="btn-sm" href="/pricing/settings">Global pricing settings</a></p>
+    </div>
+    <div id="commission-option2" data-page-tab-panel>
+      {% include "pricing/_commission_option2.njk" %}
+    </div>
+  </div>
 </div>

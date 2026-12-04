@@ -168,7 +168,14 @@ async function levels(req, res) {
   for (const s of ladder) stepsPerLevel[Number(s.level_id)] = (stepsPerLevel[Number(s.level_id)] || 0) + 1;
   const rows = ladder.map((s) => ({ ...s }));
   for (let i = 0; i < 2; i += 1) rows.push({ from_order: '', to_order: '', level_id: '' });
+  // D-494: the Option 2 tab — every level of the rate card (texts worked out here, as the PHP view does).
+  const rcSvc = require('../services/associateRateCard');
+  const rateCards = await rcSvc.overview();
+  rateCards.company.first_txt = rcSvc.pct(rateCards.company.first); rateCards.company.repeat_txt = rcSvc.pct(rateCards.company.repeat);
+  for (const b of rateCards.brands) { b.first_txt = rcSvc.pct(b.first); b.repeat_txt = rcSvc.pct(b.repeat); }
+  for (const a of rateCards.associates) a.clients_txt = Object.entries(a.clients).map(([r, n]) => `${n} at ${r}`).join(' · ');
   res.renderView('pricing/commission_levels', {
+    rateCards, rateCardMaxTxt: rcSvc.pct(await rcSvc.maxPct()),
     levels: all.map((l) => ({ ...l, label: pricingService.levelLabel(l), value_trim: String(l.value).replace(/\.?0+$/, '') })),
     use: await pricingRepository.associatesPerLevel(),
     stepsPerLevel,

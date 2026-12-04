@@ -166,6 +166,7 @@ final class PricingController
         }
         $ladder = PricingRepository::ladder();
         View::render('pricing/commission_levels', [
+            'rateCards' => \App\Services\AssociateRateCard::overview(), // D-494: the Option 2 tab
             'levels' => $levels,
             'use' => $use,
             'stepsPerLevel' => array_count_values(array_map(static fn (array $s): int => (int) $s['level_id'], $ladder)),

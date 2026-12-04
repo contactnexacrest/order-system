@@ -264,8 +264,14 @@ describe('Pricing setup (D-245, P1)', () => {
     expect(settings).toContain('Global pricing settings');
     expect(settings).toContain('name="margin_pct"');
     const levels = (await md.get('/pricing/commission-levels')).text;
-    expect(levels).toContain('Associate Commission Levels');
+    expect(levels).toContain('Associate commission — Option 1 and Option 2');
     expect(levels).toContain('Level 4');
     expect(levels).toContain('id="ladder"');
+    // D-494 (owner 4 Dec 2026): two tabs; the Option 2 tab shows every level of the rate card.
+    for (const s of ['data-tab-target="commission-option1"', 'data-tab-target="commission-option2"', 'data-option2-levels', 'data-option2-company', 'href="/associates/ladder#rate-card"']) expect(levels).toContain(s);
+    const rc = require('../../src/services/associateRateCard');
+    const o = await rc.overview();
+    expect(Object.keys(o.company)).toEqual(['first', 'repeat', 'earning', 'agreement', 'min_order_inr', 'default_mode']);
+    expect(levels).toContain(`<b>${rc.pct(o.company.first)}</b>`);
   });
 });
