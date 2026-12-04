@@ -18,9 +18,9 @@ const path = require('path');
 const { PASSWORD, loginAs } = require('./support/auth');
 const { runSql, dbName, bcryptHash } = require('./support/db');
 
-const CLASSES = ['selling', 'buyer_payments', 'purchase', 'logistics', 'financials', 'incentives'];
+const CLASSES = ['selling', 'buyer_payments', 'buyer_invoices', 'purchase', 'logistics', 'financials', 'incentives']; // D-496: + buyer invoices
 const CLASS_LABEL = {
-  selling: 'Selling prices', buyer_payments: 'Buyer payments', purchase: 'Purchase / supplier',
+  selling: 'Selling prices', buyer_payments: 'Buyer payments', buyer_invoices: 'Buyer invoices (CI, FDN)', purchase: 'Purchase / supplier',
   logistics: 'Logistics / CHA', financials: 'Costs, expenses, profit', incentives: 'Incentives / commission', cafin: 'CAFIN',
 };
 
@@ -36,6 +36,7 @@ function allowed(perms, cls) {
   switch (cls) {
     case 'selling': return perms.has('view_selling_prices');
     case 'buyer_payments': return perms.has('view_buyer_payments');
+    case 'buyer_invoices': return perms.has('view_buyer_invoices'); // D-496
     case 'purchase': return perms.has('view_purchase_prices');
     case 'logistics': return perms.has('view_logistics_costs');
     case 'financials': return perms.has('manage_order_financials') || perms.has('ca_module_view');

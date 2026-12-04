@@ -1833,9 +1833,10 @@ SELECT u.id, dd.id, CURDATE(), 1
 -- (Same rows as docs/migrations/2026-11-01b-money-separation.sql.)
 
 INSERT IGNORE INTO permissions (permission_key, name, description, category) VALUES
-  ('view_selling_prices', 'See selling prices', 'Unit prices, FOB and order values, and the sales documents that carry them (QT, PI, OC, CI, AMD, Debit Note). D-214: Sales, Finance, management, auditors, CA.', 'money'),
+  ('view_selling_prices', 'See selling prices', 'Unit prices, FOB and order values, and the sales documents that carry them (QT, PI, OC, AMD; the CI and Debit Note need See buyer invoices, D-496). D-214: Sales, Finance, management, auditors, CA.', 'money'),
   ('view_buyer_payments', 'See buyer payments', 'What the buyer has paid and still owes: the payment snapshot, the remittances and their screenshots. D-214: Sales, Finance, management, auditors, CA.', 'money'),
   ('view_purchase_prices', 'See purchase prices', 'Supplier PO values, factory and supplier costs in the catalogue, supplier bills and their scans, and the Supplier PO document. D-214: Procurement, Finance, management, auditors, CA.', 'money'),
+  ('view_buyer_invoices', 'See buyer invoices', 'The Commercial Invoice and the Final Debit Note (and their files). D-496: Finance, management, auditors, CA, Logistics, Export Compliance, Merchant Trade — not Sales.', 'money'),
   ('view_logistics_costs', 'See logistics costs', 'CHA, transport and packing costs in the catalogue, freight rates, and logistics bills and their scans. D-214: Logistics, Finance, management, auditors, CA.', 'money'),
   ('manage_supplier_po', 'Supplier PO and production', 'Create and confirm the Supplier PO and record production status (steps 7a-7d). D-214: Procurement, not Sales.', 'orders'),
   ('settle_orders', 'Mark an order fully settled', 'Mark an order fully settled once every rupee is in and out. D-214: Finance.', 'orders');
@@ -1861,6 +1862,14 @@ INSERT IGNORE INTO role_permissions (role_id, permission_id, is_enabled)
 SELECT r.id, p.id, 1 FROM roles r CROSS JOIN permissions p
 WHERE p.permission_key = 'view_logistics_costs'
   AND r.name IN ('Logistics Executive', 'Logistics Manager', 'Logistics Director');
+
+-- D-496 (4 Dec 2026): buyer invoices (CI, FDN) — not Sales (all editable in Admin afterwards).
+INSERT IGNORE INTO role_permissions (role_id, permission_id, is_enabled)
+SELECT r.id, p.id, 1 FROM roles r CROSS JOIN permissions p
+WHERE p.permission_key = 'view_buyer_invoices'
+  AND r.name IN ('Admin', 'Managing Director', 'Executive Director', 'Accounts Executive', 'Finance Manager', 'Finance Director',
+                 'Viewer / Auditor', 'CA / Chartered Accountant', 'Logistics Executive', 'Logistics Manager', 'Logistics Director',
+                 'Export Compliance Executive', 'Export Compliance Manager', 'Export Compliance Director', 'Merchant Trade Executive');
 
 INSERT IGNORE INTO role_permissions (role_id, permission_id, is_enabled)
 SELECT r.id, p.id, 1 FROM roles r CROSS JOIN permissions p

@@ -79,8 +79,11 @@ final class MoneySeparationTest extends DbTestCase
 
     public function testDocumentsCarryTheirMoneyClass(): void
     {
-        foreach (['QT', 'PI', 'OC', 'CI', 'AMD', 'FDN', 'BUYERPO', 'COOPREP'] as $code) {
+        foreach (['QT', 'PI', 'OC', 'AMD', 'BUYERPO', 'COOPREP'] as $code) {
             self::assertSame(MoneyVisibility::SELLING, MoneyVisibility::documentClass($code), $code);
+        }
+        foreach (['CI', 'FDN'] as $code) { // D-496: buyer invoices, not Sales'
+            self::assertSame(MoneyVisibility::BUYER_INVOICES, MoneyVisibility::documentClass($code), $code);
         }
         self::assertSame(MoneyVisibility::PURCHASE, MoneyVisibility::documentClass('SUPPO'));
         self::assertSame(MoneyVisibility::LOGISTICS, MoneyVisibility::documentClass('BLI'));
@@ -100,8 +103,8 @@ final class MoneySeparationTest extends DbTestCase
     public function testDownloadsFollowTheMoneyAndTheOrder(): void
     {
         $cases = [
-            ['Export Executive', 'CI', 200], ['Export Executive', 'SUPPO', 403], ['Export Executive', 'BLI', 403],
-            ['Logistics Executive', 'CI', 403], ['Logistics Executive', 'SUPPO', 403], ['Logistics Executive', 'BLI', 200], ['Logistics Executive', 'PL', 200],
+            ['Export Executive', 'CI', 403], ['Export Executive', 'FDN', 403], ['Export Executive', 'PI', 200], ['Export Executive', 'SUPPO', 403], ['Export Executive', 'BLI', 403], // D-496
+            ['Logistics Executive', 'CI', 200], ['Logistics Executive', 'SUPPO', 403], ['Logistics Executive', 'BLI', 200], ['Logistics Executive', 'PL', 200],
             ['Accounts Executive', 'SUPPO', 200], ['Accounts Executive', 'CI', 200],
         ];
         foreach ($cases as [$role, $code, $expected]) {

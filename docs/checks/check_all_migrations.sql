@@ -193,6 +193,10 @@ FROM (
          IF((SELECT COUNT(*) FROM information_schema.tables WHERE table_schema = DATABASE() AND table_name = 'role_report_access') = 1,
             'RUN IT (safe to run again; confirm with check_data_after_migrations.sql)', 'NEEDED')
   UNION ALL
+  SELECT '2026-12-04k',
+         'Buyer invoices (CI, FDN) get their own permission view_buyer_invoices — not Sales (D-496)',
+         IF((SELECT COUNT(*) FROM permissions WHERE permission_key = 'view_buyer_invoices') = 1, 'already done', 'NEEDED')
+  UNION ALL
   SELECT '2026-12-04j',
          'E-mails by department: the four mailbox settings mailbox_sales / _accounts / _purchase / _logistics (D-496)',
          IF((SELECT COUNT(*) FROM company_settings WHERE setting_key IN ('mailbox_sales','mailbox_accounts','mailbox_purchase','mailbox_logistics')) = 4,

@@ -1176,7 +1176,7 @@ can change any role's ticks in **Users & roles › Roles and permissions**
 | `view_buyer_payments` | What the buyer has paid and still owes: the payment snapshot, the remittances and their screenshots. | Admin, MD, ED, ExpEx, AccEx, Viewer, CA, SalesMgr, SalesDir, FinMgr, FinDir |
 | `view_logistics_costs` | CHA, transport and packing costs in the catalogue, freight rates, and logistics bills and their scans. | Admin, MD, ED, AccEx, LogEx, Viewer, CA, LogMgr, LogDir, FinMgr, FinDir |
 | `view_purchase_prices` | Supplier PO values, factory and supplier costs in the catalogue, supplier bills and their scans, and the Supplier PO document. | Admin, MD, ED, AccEx, Viewer, CA, ProcEx, ProcMgr, ProcDir, FinMgr, FinDir |
-| `view_selling_prices` | Unit prices, FOB and order values, and the sales documents that carry them (QT, PI, OC, CI, AMD, Debit Note). | Admin, MD, ED, ExpEx, AccEx, Viewer, CA, SalesMgr, SalesDir, FinMgr, FinDir, ECEx, ECMgr, ECDir |
+| `view_selling_prices` | Unit prices, FOB and order values, and the sales documents that carry them (QT, PI, OC, AMD; the CI and Debit Note need `view_buyer_invoices`, D-496). | Admin, MD, ED, ExpEx, AccEx, Viewer, CA, SalesMgr, SalesDir, FinMgr, FinDir, ECEx, ECMgr, ECDir |
 
 **Category: orders**
 
@@ -1402,7 +1402,8 @@ download, file download and dossier ZIP asks it.
 
 | Money class | Permission | Default holders | Documents carrying it |
 |---|---|---|---|
-| Selling prices (unit prices, FOB, order values) | `view_selling_prices` | Sales, Finance, MD/ED, Admin, auditors, CA, Export Compliance | QT, BUYERPO, PI, OC, FDN (Debit Note), CI, AMD, COOPREP, ESI |
+| Selling prices (unit prices, FOB, order values) | `view_selling_prices` | Sales, Finance, MD/ED, Admin, auditors, CA, Export Compliance | QT, BUYERPO, PI, OC, AMD, COOPREP, ESI |
+| Buyer invoices (D-496) | `view_buyer_invoices` | Finance, MD/ED, Admin, auditors, CA, Logistics, Export Compliance, Merchant Trade — not Sales | CI, FDN (Debit Note) |
 | Buyer payments (paid / owed, remittances, screenshots) | `view_buyer_payments` | Sales, Finance, MD/ED, Admin, auditors, CA | CHECKLIST_2_FINANCE |
 | Purchase prices (Supplier PO values, supplier bills, factory cost) | `view_purchase_prices` | Procurement, Finance, MD/ED, Admin, auditors, CA | SUPPO |
 | Logistics costs (CHA, transport, packing, freight, logistics bills) | `view_logistics_costs` | Logistics, Finance, MD/ED, Admin, auditors, CA | BLI |
