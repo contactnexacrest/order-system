@@ -327,8 +327,15 @@ final class BrandCatalogueD435Test extends DbTestCase
         self::assertStringContainsString(', so not moved: Movable', (string) $r['flash']);
         $this->call('POST', '/products/move-category', ['product_ids' => [(string) $pid], 'category_id' => (string) $sub, 'return_to' => '/products']);
         self::assertSame($sub, (int) ProductRepository::find($pid)['category_id']);
+        // D-495 (owner 4 Dec 2026, "A"): staff who see all brands may move a product to another brand, with a reason.
         $r = $this->call('POST', '/products/move-category', ['product_ids' => [(string) $pid], 'category_id' => (string) $other, 'return_to' => '/products']);
-        self::assertStringContainsString('Not moved (another brand', (string) $r['flash']);
+        self::assertStringStartsWith('Give a reason for moving products to another brand', (string) $r['flash']);
+        self::assertSame($sub, (int) ProductRepository::find($pid)['category_id']);
+        $r = $this->call('POST', '/products/move-category', ['product_ids' => [(string) $pid], 'category_id' => (string) $other, 'move_reason' => 'Created under the wrong brand', 'return_to' => '/products']);
+        self::assertStringContainsString('Now in the brand ' . $textile['name'] . ': Movable', (string) $r['flash']);
+        self::assertSame($other, (int) ProductRepository::find($pid)['category_id']);
+        self::assertSame('Created under the wrong brand', (string) \App\Config\Database::connection()->query("SELECT reason FROM audit_log WHERE action_type = 'PRODUCT_CATEGORY_MOVED' AND entity_id = " . (int) $pid . ' ORDER BY id DESC LIMIT 1')->fetchColumn());
+        $this->call('POST', '/products/move-category', ['product_ids' => [(string) $pid], 'category_id' => (string) $sub, 'move_reason' => 'Back to StoneCrest after the test', 'return_to' => '/products']);
         self::assertSame($sub, (int) ProductRepository::find($pid)['category_id']);
 
         // D-491 (owner 4 Dec 2026): category drop-downs grouped by brand, sub-categories indented, a read-only brand line.
@@ -349,11 +356,15 @@ final class BrandCatalogueD435Test extends DbTestCase
         self::assertStringContainsString('data-category-brand>Brand: ' . $stone['name'] . ' (from the category)</span>', $edit);
         $p = ProductRepository::find($pid);
         $form = ['name' => (string) $p['name'], 'specifications' => (string) $p['specifications'], 'hs_code' => (string) $p['hs_code'], 'origin' => 'India', 'is_active' => '1'];
-        $r = $this->call('POST', '/products/' . $pid . '/update', $form + ['category_id' => (string) $main, 'category_reason' => '']);
-        self::assertSame('Give a reason for changing the category (at least 10 characters).', $r['flash']);
+        // D-495: within the same brand a change is free; to another brand it needs a reason.
+        $r = $this->call('POST', '/products/' . $pid . '/update', $form + ['category_id' => (string) $other, 'category_reason' => '']);
+        self::assertSame('Give a reason for moving this product to another brand (at least 10 characters).', $r['flash']);
         self::assertSame($sub, (int) ProductRepository::find($pid)['category_id']);
-        $r = $this->call('POST', '/products/' . $pid . '/update', $form + ['category_id' => (string) $main, 'category_reason' => 'Back to the main category']);
-        self::assertSame('Product updated.', $r['flash']);
+        $r = $this->call('POST', '/products/' . $pid . '/update', $form + ['category_id' => (string) $main, 'category_reason' => '']);
+        self::assertSame('Product updated.', $r['flash'], 'same brand: no reason needed');
+        $r = $this->call('POST', '/products/' . $pid . '/specifications/settings', ['category_id' => (string) $other, 'cbm_from_mm' => '', 'weight_t_per_cbm' => '']);
+        self::assertStringContainsString('Give a reason for moving this product to another brand', (string) $r['flash'], 'Specifications: the same rule');
+        self::assertSame($main, (int) ProductRepository::find($pid)['category_id']);
         self::assertSame($main, (int) ProductRepository::find($pid)['category_id']);
         $r = $this->call('POST', '/products/' . $pid . '/update', $form + ['category_id' => (string) $main, 'category_reason' => '']);
         self::assertSame('Product updated.', $r['flash'], 'no reason needed when the category is unchanged');

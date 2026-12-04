@@ -6,8 +6,8 @@
   <div class="field-grid">
     <label>Name *<input type="text" name="name" value="{{ product.name or '' }}" placeholder="e.g., Granite Tiles (Polished)" required></label>
     {% if isEdit and categoryGroups and categoryGroups.length %}{# D-492: the category, grouped by brand (D-491); the brand follows it #}
-    <label>Category *<select name="category_id" required data-category-select data-was="{{ categoryId or 0 }}">{% set catGroups = categoryGroups %}{% set catSelected = categoryId %}{% set catHint = true %}{% include "products/_category_options.njk" %}</select>{% include "products/_category_brand.njk" %}</label>
-    <label>Reason for changing the category <small class="muted">(only when you change it · Audit Log)</small><input type="text" name="category_reason" maxlength="300" minlength="10" data-required-if-changed="category_id" data-required-if-changed-message="Give a reason for changing the category (at least 10 characters)." placeholder="e.g. Moved from Natural Stone to Granite after the catalogue split"></label>
+    <label>Category *<select name="category_id" required data-category-select data-was="{{ categoryId or 0 }}" data-was-brand="{{ categoryWasBrand }}">{% set catGroups = categoryGroups %}{% set catSelected = categoryId %}{% set catHint = true %}{% include "products/_category_options.njk" %}</select>{% include "products/_category_brand.njk" %}</label>
+    <label>Reason for moving it to another brand <small class="muted">(only when the brand changes · Audit Log)</small><input type="text" name="category_reason" maxlength="300" minlength="10" data-required-if-brand-changed="category_id" data-required-if-brand-changed-message="Give a reason for moving this product to another brand (at least 10 characters)." placeholder="e.g. Created under the wrong brand; it is a TextileCrest product"></label>
     {% endif %}
     <label class="full">Specifications *<textarea name="specifications" rows="4" placeholder="e.g., Material, size, finish, and packing details" required>{{ product.specifications or '' }}</textarea></label>
     {# D-302 (point 11): picked from the HS Code Master List, pre-filled with the category's default. #}

@@ -7,4 +7,4 @@
  */
 use App\Helpers\View;
 
-?><span class="category-brand" data-category-brand><?= View::e(\App\Repositories\ProductCategoryRepository::brandLine($__catGroups, $__catSelected)) ?></span><?php if (!empty($__catHint)): ?><small class="muted category-brand-hint">To change the brand, choose a category of the other brand.</small><?php endif;
+?><span class="category-brand" data-category-brand><?= View::e(\App\Repositories\ProductCategoryRepository::brandLine($__catGroups, $__catSelected)) ?></span><?php if (!empty($__catHint)): ?><small class="muted category-brand-hint">To change the brand, choose a category of the other brand.</small><?php endif; ?><p class="notice notice-warning" data-brand-warning hidden></p><?php // D-495: filled by app.js when the brand changes

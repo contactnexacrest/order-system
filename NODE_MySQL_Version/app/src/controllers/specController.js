@@ -331,7 +331,8 @@ async function product(req, res) {
     product: p, tree,
     soldAsSpecs, soldAsTicked,
     soldAsGroupsText: require('./productFormController').groupsText(soldAsSpecs.filter((s) => soldAsTicked.includes(Number(s.id)))),
-    oldFormsLabel: productSpecs.formsLabel(p.forms ?? null), oldForms: productSpecs.splitForms(p.forms ?? null), categoryGroups: productCategoryRepository.optionGroups(await categoryChoices(req, await productSpecs.categoryIdFor(p)), 'name'), // D-435 / D-491: grouped by brand
+    oldFormsLabel: productSpecs.formsLabel(p.forms ?? null), oldForms: productSpecs.splitForms(p.forms ?? null), categoryWasBrand: (await productCategoryRepository.brandOf(await productSpecs.categoryIdFor(p))).name, // D-495
+    categoryGroups: productCategoryRepository.optionGroups(await categoryChoices(req, await productSpecs.categoryIdFor(p)), 'name'), // D-435 / D-491: grouped by brand
     categoryId: await productSpecs.categoryIdFor(p), canEdit: can(req, 'manage_product_specifications'),
     // D-306 (point 20): "From category X — edit for all products in X".
     categoryName: String(((await productCategoryRepository.find(await productSpecs.categoryIdFor(p))) || {}).name || ''),
@@ -360,6 +361,12 @@ async function saveProductFields(req, res) {
   if (categoryId <= 0 || !(await productCategoryRepository.find(categoryId))) errors.push('Choose a category.');
   else if (!(await productCategoryRepository.pickable(require('../services/associateBrands').userBrandId(req.user))).map((c) => Number(c.id)).includes(categoryId)
     && Number(p.category_id || 0) !== categoryId) errors.push("Choose one of your brand's categories."); // D-435
+  // D-495: a move to another brand's category needs a reason (Audit Log); within the same brand it is free.
+  const catReason = String((req.body || {}).category_reason || '').trim();
+  const curCat = await productSpecs.categoryIdFor(p);
+  const crossesBrand = categoryId > 0 && Number(curCat) !== categoryId
+    && (await productCategoryRepository.brandOf(curCat)).id !== (await productCategoryRepository.brandOf(categoryId)).id;
+  if (crossesBrand && [...catReason].length < 10) errors.push('Give a reason for moving this product to another brand (at least 10 characters).');
   // D-384 (18 Nov 2026): the old "Forms" ticks are replaced by "Sold as" (its own form, /products/{id}/sold-as);
   // the product's old forms value is kept as it is (read-only) — it still applies while nothing is ticked.
   const forms = productSpecs.splitForms(p.forms ?? null);
@@ -381,7 +388,7 @@ async function saveProductFields(req, res) {
   const before = `${p.category_id ?? '—'} / ${p.forms ?? 'all'} / ${p.cbm_from_mm ?? 'global'} / ${p.weight_t_per_cbm ?? 'category'}`;
   await specRepository.setProductFields(pid, categoryId, forms.length ? forms.join(',') : null, cbmVal, weight);
   await auditLogRepository.log(uid(req), 'PRODUCT_SPEC_FIELDS_CHANGED', 'catalog_products', pid, 'category / forms / cbm_from_mm / weight_t_per_cbm', before,
-    `${categoryId} / ${forms.length ? forms.join(',') : 'all'} / ${cbmVal ?? 'global'} / ${weight ?? 'category'}`);
+    `${categoryId} / ${forms.length ? forms.join(',') : 'all'} / ${cbmVal ?? 'global'} / ${weight ?? 'category'}`, crossesBrand ? catReason : null);
   flash.set(req, 'success', 'Saved.');
   await go(res, `/products/${pid}/specifications`);
 }

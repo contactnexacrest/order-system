@@ -819,7 +819,7 @@ Nobody approves a product they added. Settings › Products and brands › "New 
 
 **Brand managers.** They see their brand's categories and products and the company-wide ones; they change only their brand's. Another brand's pages answer "Not found." They put products only into their brand's categories.
 
-**Move products to another category.** On the Products list, tick the products, choose the category under the table and click **Move to category**. Only within the same brand.
+**Move products to another category.** On the Products list, tick the products, choose the category under the table and click **Move to category**. Within the same brand it is free. **To another brand** (D-495): only staff who see all brands (a brand manager never moves a product out of their brand); a warning says what changes (prices from the new brand's margin, other costs and buffer; which associates may quote it; quotes already sent keep their prices) and a **reason** is needed (Audit Log). The same rule applies on the product's **Edit details** and **Specifications** pages.
 
 **Associates** see only approved products of their brand and the company-wide ones in Catalogue and Get price.
 

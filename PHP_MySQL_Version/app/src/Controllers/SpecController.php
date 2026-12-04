@@ -404,6 +404,13 @@ final class SpecController
             && (int) ($product['category_id'] ?? 0) !== $categoryId) {
             $errors[] = 'Choose one of your brand\'s categories.'; // D-435
         }
+        // D-495: a move to another brand's category needs a reason (Audit Log); within the same brand it is free.
+        $catReason = trim((string) ($_POST['category_reason'] ?? ''));
+        $crossesBrand = $categoryId > 0 && (int) ProductSpecs::categoryIdFor($product) !== $categoryId
+            && ProductCategoryRepository::brandOf(ProductSpecs::categoryIdFor($product))['id'] !== ProductCategoryRepository::brandOf($categoryId)['id'];
+        if ($crossesBrand && mb_strlen($catReason) < 10) {
+            $errors[] = 'Give a reason for moving this product to another brand (at least 10 characters).';
+        }
         // D-384 (18 Nov 2026): the old "Forms" ticks are replaced by "Sold as" (its own form, /products/{id}/sold-as);
         // the product's old forms value is kept as it is (read-only) — it still applies while nothing is ticked.
         $forms = ProductSpecs::splitForms($product['forms'] ?? null);
@@ -430,7 +437,7 @@ final class SpecController
         $before = ($product['category_id'] ?? '—') . ' / ' . ($product['forms'] ?? 'all') . ' / ' . ($product['cbm_from_mm'] ?? 'global') . ' / ' . ($product['weight_t_per_cbm'] ?? 'category');
         SpecRepository::setProductFields($id, $categoryId, $forms === [] ? null : implode(',', $forms), $cbmVal, $weight);
         AuditLogRepository::log((int) self::user()['id'], 'PRODUCT_SPEC_FIELDS_CHANGED', 'catalog_products', $id, 'category / forms / cbm_from_mm / weight_t_per_cbm', $before,
-            $categoryId . ' / ' . ($forms === [] ? 'all' : implode(',', $forms)) . ' / ' . ($cbmVal ?? 'global') . ' / ' . ($weight ?? 'category'));
+            $categoryId . ' / ' . ($forms === [] ? 'all' : implode(',', $forms)) . ' / ' . ($cbmVal ?? 'global') . ' / ' . ($weight ?? 'category'), $crossesBrand ? $catReason : null);
         Flash::set('success', 'Saved.');
         self::back("/products/{$id}/specifications");
     }
