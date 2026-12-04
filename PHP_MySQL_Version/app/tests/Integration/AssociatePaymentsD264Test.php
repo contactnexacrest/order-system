@@ -138,19 +138,20 @@ final class AssociatePaymentsD264Test extends DbTestCase
         self::assertSame('How we set your commission — it does not change later', AssociatePayoutService::howFixedBox(['based_in' => 'india'])['title']);
         self::assertSame('Your commission is a percentage of the value of the goods (FOB), in the order\'s currency. On the day the buyer finishes paying, we turn it into rupees at the rate the bank used for the buyer\'s payment. We pay you that rupee amount. If the exchange rate changes later, your amount stays the same. We pay all bank charges.',
             AssociatePayoutService::howFixedBox(['based_in' => 'india'])['text']);
-        self::assertSame('Your commission is a percentage of the value of the goods (FOB). On the day the buyer finishes paying, we set the amount in US dollars. We pay you exactly that amount in US dollars into your checked bank account. We pay our bank\'s charges and the charges of any bank in between. If you need it in your local currency, your own bank changes it.',
+        // D-469 (owner 4 Dec 2026, confirmed twice; Agreement 7.4): abroad too, fixed in rupees and sent; his bank converts it.
+        self::assertSame('Your commission is a percentage of the value of the goods (FOB), in the order\'s currency. When the buyer has paid in full, we fix it in Indian rupees at the exchange rate of the buyer\'s payment — it does not change after that. We send you that rupee amount; your bank turns it into your currency at its own rate, and its charges are yours. We pay our own bank\'s charges and those of any bank in between.',
             AssociatePayoutService::howFixedBox(['based_in' => 'abroad', 'currency_code' => 'USD'])['text']);
         IncentiveRepository::setSetting('associate_abroad_charges', 'SHA', $this->admin);
-        self::assertStringContainsString('We pay our own bank\'s charges; your own bank may charge you when the money arrives.', AssociatePayoutService::howFixedBox(['based_in' => 'abroad', 'currency_code' => 'USD'])['text']);
+        self::assertStringEndsWith('its charges are yours. We pay our own bank\'s charges.', AssociatePayoutService::howFixedBox(['based_in' => 'abroad', 'currency_code' => 'USD'])['text']);
         IncentiveRepository::setSetting('associate_abroad_charges', 'OUR', $this->admin);
 
-        // Abroad: fixed in USD, no rupees anywhere in the message.
+        // Abroad (D-469): the notice gives the fixed rupees, the order-currency amount and the rate; paid by SWIFT, his bank converts it.
         [$a, $client] = $this->associate('abroad', 'USD');
         $orderId = $this->order($client);
         self::assertTrue(AssociatePayoutService::autoFix($orderId));
         $msg = $this->lastNotice($a);
-        self::assertStringContainsString('Your commission is USD 1,250.00 (7% of the invoice value of the goods). This amount will not change. It is due on 12 Dec 2026. We will pay it on 05 Jan 2027 into your checked bank account, in US dollars.', $msg);
-        self::assertStringNotContainsString('₹', $msg);
+        self::assertStringContainsString('Your commission is ₹104,312.50 (USD 1,250.00: 7% of the invoice value of the goods, at ₹', $msg);
+        self::assertStringContainsString('the exchange rate of the buyer\'s payment). This amount will not change, even if the exchange rate changes. It is due on 12 Dec 2026. We will pay it on 05 Jan 2027 into your checked bank account by SWIFT, after deducting any tax (TDS) the law requires; your bank turns it into your currency at its own rate.', $msg);
 
         // Portal totals: the order currency.
         $t = AssociatePortalRepository::totals($a, 24, '2027-01-01');
@@ -162,27 +163,23 @@ final class AssociatePaymentsD264Test extends DbTestCase
         self::assertSame('Earned — to be paid on 05 Jan 2027', AssociatePortalRepository::payoutLabel($p, false, '', '2026-12-20'));
     }
 
-    public function testPaidInCurrencyIndiaAlwaysInrAbroadAnActiveCurrency(): void
+    public function testEveryAssociateIsPaidInRupees(): void
     {
-        self::assertNotContains('INR', AssociateAdminController::abroadCurrencies());
-        self::assertContains('USD', AssociateAdminController::abroadCurrencies());
-        foreach ([['india', 'USD', 'INR'], ['abroad', 'EUR', 'EUR']] as [$basedIn, $posted, $saved]) {
+        // D-469 (owner 4 Dec 2026, confirmed twice; Agreement 7.3 / 7.4): India and abroad are both saved as INR, whatever is posted.
+        foreach ([['india', 'USD'], ['abroad', 'EUR']] as [$basedIn, $posted]) {
             $_POST = ['name' => 'D264 Paid In ' . $basedIn, 'based_in' => $basedIn, 'country' => 'India', 'phone' => '+91-0000000000', 'address' => 'Demo residence, 2 Demo Street, Pune 411001, India', 'currency_code' => $posted, 'commission_mode' => 'ladder', 'email' => 'd264-' . $basedIn . '-' . bin2hex(random_bytes(3)) . '@email.com'];
             $_SESSION['_csrf_token'] = 't';
             (new AssociateAdminController())->save([]);
             $stmt = Database::connection()->prepare('SELECT currency_code FROM associates WHERE email = :e');
             $stmt->execute(['e' => $_POST['email']]);
-            self::assertSame($saved, $stmt->fetchColumn(), $basedIn);
+            self::assertSame('INR', $stmt->fetchColumn(), $basedIn);
         }
-        $_POST = ['name' => 'D264 Abroad INR', 'based_in' => 'abroad', 'country' => 'India', 'phone' => '+91-0000000000', 'address' => 'Demo residence, 2 Demo Street, Pune 411001, India', 'currency_code' => 'INR', 'commission_mode' => 'ladder', 'email' => 'd264-bad-' . bin2hex(random_bytes(3)) . '@email.com'];
-        (new AssociateAdminController())->save([]);
-        $stmt = Database::connection()->prepare('SELECT COUNT(*) FROM associates WHERE email = :e');
-        $stmt->execute(['e' => $_POST['email']]);
-        self::assertSame(0, (int) $stmt->fetchColumn(), 'an associate abroad is never paid in rupees');
+        self::assertSame('INR', AssociatePayoutService::payCurrency(['based_in' => 'abroad', 'currency_code' => 'USD']));
     }
 
-    public function testPayoutDifferenceAbroadIsACompanyCostWithItsDescription(): void
+    public function testAbroadThePaymentIsTheFixedRupeesAndOnlyTheChargesAreACost(): void
     {
+        // D-469: abroad too, the fixed rupees are sent by SWIFT — no exchange difference, only the transfer charges.
         [$a, $client] = $this->associate('abroad', 'USD');
         $orderId = $this->order($client);
         AssociatePayoutService::autoFix($orderId);
@@ -190,14 +187,33 @@ final class AssociatePaymentsD264Test extends DbTestCase
         Database::connection()->prepare("UPDATE incentive_payouts SET status = 'paid', paid_on = '2026-12-05', paid_inr = 104312.50, tds_inr = 0, paid_reference = 'FT2612050001' WHERE id = :id")->execute(['id' => $p['id']]);
         AssociatePayoutService::recordPaymentCosts((int) $p['id'], 105125.00, 1850.00);
         $p = $this->payout($orderId);
-        self::assertSame(['105125.00', '1850.00', '2662.50'], [$p['bank_debited_inr'], $p['bank_charges_inr'], $p['payout_difference_inr']]);
+        self::assertSame([null, '1850.00', '1850.00'], [$p['bank_debited_inr'], $p['bank_charges_inr'], $p['payout_difference_inr']]);
         $order = \App\Repositories\OrderRepository::find($orderId);
-        self::assertSame('Associate commission payout — ' . $order['order_reference'] . ' — ' . AssociateRepository::find($a)['name'] . ' — USD 1,250.00 sent, SWIFT ref FT2612050001; exchange difference ₹812.50 and transfer charges ₹1,850.00',
+        self::assertSame('Associate commission payout — ' . $order['order_reference'] . ' — ' . AssociateRepository::find($a)['name'] . ' — ₹104,312.50 paid, SWIFT ref FT2612050001; transfer charges ₹1,850.00',
             AssociatePayoutService::payoutCostDescription($p));
         self::assertSame(104312.50, round((float) IncentiveRepository::costEntries($orderId)['associate']['amount_inr'], 2), 'the order keeps the fixed commission');
 
         // India: the bank charges only, never deducted.
         self::assertSame(15.00, AssociatePayoutService::payoutDifference(['amount_inr' => 104312.50, 'tds_inr' => 2086.25], null, 15.00, true));
+    }
+
+    public function testThePaymentAdviceAbroadIsInRupeesAndSaysTheBankConvertsIt(): void
+    {
+        // D-469 (owner 4 Dec 2026, confirmed twice): the Commission Payment Advice of an associate abroad shows the rupees sent.
+        [$a, $client] = $this->associate('abroad', 'USD');
+        $orderId = $this->order($client);
+        AssociatePayoutService::autoFix($orderId);
+        $p = $this->payout($orderId);
+        Database::connection()->prepare("UPDATE incentive_payouts SET status = 'paid', paid_on = '2027-01-05', paid_inr = 104312.50, tds_inr = 0, paid_reference = 'FT2701050001' WHERE id = :id")->execute(['id' => $p['id']]);
+        $adviceId = \App\Services\AssociatePaymentAdvice::afterPaid([(int) $p['id']], $this->admin)[0];
+        $ctx = json_decode((string) Database::connection()->query('SELECT context_json FROM associate_payment_advices WHERE id = ' . (int) $adviceId)->fetchColumn(), true);
+        self::assertSame(['INR', '₹1,04,312.50', '₹1,04,312.50', 'Bank transfer (SWIFT)'], [$ctx['currency'], $ctx['total_gross'], $ctx['total_paid'], $ctx['paid_via']]);
+        self::assertSame('PAID: ₹1,04,312.50 was transferred to your bank account on 05 Jan 2027 (bank ref FT2701050001). Your bank converts it into your currency.', $ctx['headline']);
+
+        // A payment sent abroad in USD before D-469 (rupees debited recorded) keeps its currency.
+        $ctx2 = \App\Services\AssociatePaymentAdvice::context([array_merge($this->payout($orderId), ['bank_debited_inr' => '105125.00', 'order_reference' => 'X', 'client_id' => $client, 'order_currency' => 'USD', 'associate_rate_pct' => null])], 'N', 0, null);
+        self::assertSame('USD', $ctx2['currency']);
+        self::assertStringNotContainsString('Your bank converts it', $ctx2['headline']);
     }
 
     public function testClaimHoldsAndReleasesAndASettlementRecomputesAtTheSameFixedRate(): void

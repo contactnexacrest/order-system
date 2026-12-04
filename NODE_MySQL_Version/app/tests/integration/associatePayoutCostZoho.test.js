@@ -111,21 +111,22 @@ describe('Associate payout costs to Zoho Books (D-264)', () => {
     // Live Zoho check 7 Nov 2026: in Books the order goes by its buyer inquiry ref, as on the commission bill.
     const ref = (await orderRepository.find(orderId)).buyer_inquiry_ref;
     const name = (await associateRepository.find(a)).name;
-    const description = `Associate commission payout — ${ref} — ${name} — USD 1,250.00 sent, SWIFT ref FT2612050001; exchange difference ₹812.50 and transfer charges ₹1,850.00`;
+    // D-469 (owner 4 Dec 2026, confirmed twice): abroad too, the fixed rupees are sent — the cost is the transfer charges only.
+    const description = `Associate commission payout — ${ref} — ${name} — ₹104,312.50 paid, SWIFT ref FT2612050001; transfer charges ₹1,850.00`;
     expect(await zohoBooksService.payoutCostJournalPayload(p, 'AC-APC', 'SBI-1', null, true)).toEqual({
       journal_date: '2026-12-05',
       reference_number: `${ref}-APC-${p.id}`,
       notes: `TEST- ${description}`,
       line_items: [
-        { account_id: 'AC-APC', debit_or_credit: 'debit', amount: 2662.5, description },
-        { account_id: 'SBI-1', debit_or_credit: 'credit', amount: 2662.5, description: 'Associate payout costs paid from the bank' },
+        { account_id: 'AC-APC', debit_or_credit: 'debit', amount: 1850, description },
+        { account_id: 'SBI-1', debit_or_credit: 'credit', amount: 1850, description: 'Associate payout costs paid from the bank' },
       ],
     });
 
-    // The rupee came out cheaper: ₹1,02,000.00 debited + ₹1,850.00 charges against ₹1,04,312.50 → a saving of ₹462.50.
-    await associatePayoutService.recordPaymentCosts(Number(p.id), 102000.0, 1850.0);
+    // A payment sent abroad in USD before D-469 (rupees debited recorded): the rupee came out cheaper — ₹1,02,000.00 debited
+    // + ₹1,850.00 charges against ₹1,04,312.50 → a saving of ₹462.50, booked the other way round.
+    await db.execute('UPDATE incentive_payouts SET bank_debited_inr = 102000.00, payout_difference_inr = -462.50 WHERE id = :id', { id: p.id });
     p = await incentiveRepository.findPayout(Number(p.id));
-    expect(String(p.payout_difference_inr)).toBe('-462.50');
     const j = await zohoBooksService.payoutCostJournalPayload(p, 'AC-APC', 'SBI-1');
     expect(j.line_items).toEqual([
       { account_id: 'AC-APC', debit_or_credit: 'credit', amount: 462.5, description: `Associate commission payout — ${ref} — ${name} — USD 1,250.00 sent, SWIFT ref FT2612050001; exchange difference ₹-2,312.50 and transfer charges ₹1,850.00` },

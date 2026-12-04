@@ -161,9 +161,9 @@ final class ScreenshotFixesNov11Test extends DbTestCase
     {
         self::assertSame('INR', AssociatePayoutService::payCurrency(['based_in' => 'india', 'currency_code' => 'USD']));
         self::assertSame('INR', AssociatePayoutService::payCurrency(['based_in' => 'india', 'currency_code' => 'INR']));
-        self::assertSame('EUR', AssociatePayoutService::payCurrency(['based_in' => 'abroad', 'currency_code' => 'EUR']));
-        self::assertSame('USD', AssociatePayoutService::payCurrency(['based_in' => 'abroad', 'currency_code' => '']));
-        self::assertSame('USD', AssociatePayoutService::payCurrency(['based_in' => 'abroad', 'currency_code' => 'INR']));
+        // D-469 (owner 4 Dec 2026, confirmed twice; Agreement 7.3 / 7.4): every associate is paid in rupees.
+        self::assertSame('INR', AssociatePayoutService::payCurrency(['based_in' => 'abroad', 'currency_code' => 'EUR']));
+        self::assertSame('INR', AssociatePayoutService::payCurrency(['based_in' => 'abroad', 'currency_code' => '']));
     }
 
     private function associate(array $extra): array
@@ -192,12 +192,13 @@ final class ScreenshotFixesNov11Test extends DbTestCase
         self::assertStringContainsString('we turn it into rupees at the rate the bank used for the buyer\'s payment. We pay you that rupee amount.', $page);
     }
 
-    public function testAbroadAssociateReadsTheirCurrencyInBothPlaces(): void
+    public function testAbroadAssociateReadsRupeesInBothPlaces(): void
     {
+        // D-469 (owner 4 Dec 2026, confirmed twice; Agreement 7.4): abroad too, the rupee amount is fixed and sent; his bank converts it.
         $page = $this->commissionPage($this->associate(['based_in' => 'abroad', 'country' => 'Germany', 'currency_code' => 'EUR']));
-        self::assertStringContainsString('In euros, to your verified bank account.</li>', $page);
-        self::assertStringContainsString('we set the amount in euros. We pay you exactly that amount in euros into your checked bank account.', $page);
-        self::assertStringNotContainsString('rupee', $page);
+        self::assertStringContainsString('In Indian rupees, to your verified bank account.</li>', $page);
+        self::assertStringContainsString('we fix it in Indian rupees at the exchange rate of the buyer\'s payment — it does not change after that. We send you that rupee amount; your bank turns it into your currency at its own rate', $page);
+        self::assertStringNotContainsString('In euros', $page);
     }
 
     public function testApprovalsBarEmailCountMatchesTheChip(): void

@@ -661,7 +661,6 @@ final class IncentiveController
             $bankDebited = null;
             $bankCharges = null;
             if ($payout['payee_kind'] === 'associate') {
-                $india = \App\Services\AssociatePayoutService::isIndia(\App\Repositories\AssociateRepository::find((int) $payout['associate_id']));
                 $chargesRaw = isset($params['payoutId']) ? trim((string) ($_POST['bank_charges_inr'] ?? '')) : '';
                 if ($chargesRaw !== '' && (!is_numeric($chargesRaw) || (float) $chargesRaw < 0 || (float) $chargesRaw > 10000000)) {
                     Flash::set('error', 'Enter the bank charges in rupees (0 or more), or leave them empty.');
@@ -669,19 +668,8 @@ final class IncentiveController
                     return;
                 }
                 $bankCharges = $chargesRaw !== '' ? round((float) $chargesRaw, 2) : null;
-                if (!$india) {
-                    $debitedRaw = isset($params['payoutId']) ? trim((string) ($_POST['bank_debited_inr'] ?? '')) : '';
-                    if ($debitedRaw === '' || !is_numeric($debitedRaw) || (float) $debitedRaw <= 0 || (float) $debitedRaw > 1000000000) {
-                        if (isset($params['payoutId'])) {
-                            Flash::set('error', 'Enter the rupees the bank debited for this transfer abroad (from the bank advice).');
-                            header('Location: /incentives/payouts?month=' . rawurlencode($month));
-                            return;
-                        }
-                        $skippedAbroad = ($skippedAbroad ?? 0) + 1;
-                        continue;
-                    }
-                    $bankDebited = round((float) $debitedRaw, 2);
-                }
+                // D-469 (owner 4 Dec 2026, confirmed twice): abroad too, the fixed rupees are sent (SWIFT); his bank converts them —
+                // no "rupees debited" to record any more (no exchange difference).
             }
             // QA Round 6, R6-N17: a second click records and logs nothing more.
             if (!IncentiveService::markPaid($id, $paidOn, $paidInr, $tds, (int) $user['id'], $paidVia, $paidReference)) {

@@ -198,12 +198,9 @@ final class AssociateAdminController
         if (!in_array($data['based_in'], ['india', 'abroad'], true)) {
             $errors[] = 'Choose whether the associate is in India or abroad.';
         }
-        // D-264: an associate in India is always paid in rupees; one abroad in an active trading currency (USD, EUR, GBP …).
-        if ($data['based_in'] === 'india') {
-            $data['currency_code'] = 'INR';
-        } elseif (!in_array((string) $data['currency_code'], self::abroadCurrencies(), true)) {
-            $errors[] = 'Choose the currency the associate abroad is paid in (' . implode(', ', self::abroadCurrencies()) . ').';
-        }
+        // D-469 (owner 4 Dec 2026, confirmed twice; Agreement 7.3 / 7.4): every associate is paid in rupees — the
+        // commission is fixed in rupees at the exchange rate of the buyer's payment; abroad, his bank converts it.
+        $data['currency_code'] = 'INR';
         // D-461 (owner 4 Dec 2026): the details his agreement needs are required — country, e-mail, phone and address.
         foreach (['country' => 'the country', 'email' => 'the e-mail (his portal login)', 'phone' => 'the phone number', 'address' => 'the full address (house / flat no., street, city, postal code, country)'] as $__f => $__l) {
             if ($data[$__f] === null || trim((string) $data[$__f]) === '') {

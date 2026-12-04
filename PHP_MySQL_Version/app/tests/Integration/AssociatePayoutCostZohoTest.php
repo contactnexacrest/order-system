@@ -116,21 +116,22 @@ final class AssociatePayoutCostZohoTest extends DbTestCase
         [$p, $orderId, $a] = $this->paidAbroad();
         // Live Zoho check 7 Nov 2026: in Books the order goes by its buyer inquiry ref, as on the commission bill.
         $ref = OrderRepository::find($orderId)['buyer_inquiry_ref'];
-        $description = "Associate commission payout — {$ref} — " . AssociateRepository::find($a)['name'] . ' — USD 1,250.00 sent, SWIFT ref FT2612050001; exchange difference ₹812.50 and transfer charges ₹1,850.00';
+        // D-469 (owner 4 Dec 2026, confirmed twice): abroad too, the fixed rupees are sent — the cost is the transfer charges only.
+        $description = "Associate commission payout — {$ref} — " . AssociateRepository::find($a)['name'] . ' — ₹104,312.50 paid, SWIFT ref FT2612050001; transfer charges ₹1,850.00';
         self::assertSame([
             'journal_date' => '2026-12-05',
             'reference_number' => "{$ref}-APC-{$p['id']}",
             'notes' => "TEST- {$description}",
             'line_items' => [
-                ['account_id' => 'AC-APC', 'debit_or_credit' => 'debit', 'amount' => 2662.5, 'description' => $description],
-                ['account_id' => 'SBI-1', 'debit_or_credit' => 'credit', 'amount' => 2662.5, 'description' => 'Associate payout costs paid from the bank'],
+                ['account_id' => 'AC-APC', 'debit_or_credit' => 'debit', 'amount' => 1850.0, 'description' => $description],
+                ['account_id' => 'SBI-1', 'debit_or_credit' => 'credit', 'amount' => 1850.0, 'description' => 'Associate payout costs paid from the bank'],
             ],
         ], ZohoBooksService::payoutCostJournalPayload($p, 'AC-APC', 'SBI-1', null, true));
 
-        // The rupee came out cheaper: ₹1,02,000.00 debited + ₹1,850.00 charges against ₹1,04,312.50 → a saving of ₹462.50.
-        AssociatePayoutService::recordPaymentCosts((int) $p['id'], 102000.00, 1850.00);
+        // A payment sent abroad in USD before D-469 (rupees debited recorded): the rupee came out cheaper — ₹1,02,000.00 debited
+        // + ₹1,850.00 charges against ₹1,04,312.50 → a saving of ₹462.50, booked the other way round.
+        Database::connection()->prepare('UPDATE incentive_payouts SET bank_debited_inr = 102000.00, payout_difference_inr = -462.50 WHERE id = :id')->execute(['id' => $p['id']]);
         $p = $this->payout((int) $p['id']);
-        self::assertSame('-462.50', (string) $p['payout_difference_inr']);
         $j = ZohoBooksService::payoutCostJournalPayload($p, 'AC-APC', 'SBI-1');
         self::assertSame([
             ['account_id' => 'AC-APC', 'debit_or_credit' => 'credit', 'amount' => 462.5, 'description' => "Associate commission payout — {$ref} — " . AssociateRepository::find($a)['name'] . ' — USD 1,250.00 sent, SWIFT ref FT2612050001; exchange difference ₹-2,312.50 and transfer charges ₹1,850.00'],

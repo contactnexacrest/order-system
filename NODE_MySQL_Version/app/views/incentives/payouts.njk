@@ -52,9 +52,7 @@
                   {% endif %}
                 {% endif %}
                 {% if r.payee_kind == 'associate' %}{# D-264: what the payment cost — never deducted from the commission #}
-                  {% if r.based_in != 'india' %}
-                    <input type="number" name="bank_debited_inr" required min="0.01" step="0.01" placeholder="Rupees debited, e.g. 105125.00" aria-label="Rupees debited by the bank (₹)" title="Rupees the bank debited for {{ r.currency_code }} {{ r.amount_fc | money }} (from the bank advice)" style="width:11em;max-width:100%">
-                  {% endif %}
+                  {# D-469: abroad too, the fixed rupees are sent — no "rupees debited" box. #}
                   <input type="number" name="bank_charges_inr" min="0" step="0.01" placeholder="{{ 'Our + intermediary charges ₹' if r.based_in != 'india' else 'Our bank charges ₹' }}" aria-label="Bank charges (₹)" title="Paid by NexaCrest — not deducted from the commission" style="width:11em;max-width:100%">
                 {% endif %}
                 <select name="paid_via" required aria-label="Paid via" title="Paid via"><option value="">Paid via…</option>{% for k, v in paidVia %}<option value="{{ k }}">{{ v | capitalize }}</option>{% endfor %}</select>

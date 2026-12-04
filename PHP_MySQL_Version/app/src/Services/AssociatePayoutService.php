@@ -58,11 +58,8 @@ final class AssociatePayoutService
      */
     public static function payCurrency(?array $associate): string
     {
-        if (self::isIndia($associate)) {
-            return 'INR';
-        }
-        $cur = strtoupper(trim((string) ($associate['currency_code'] ?? '')));
-        return $cur === '' || $cur === 'INR' ? 'USD' : $cur;
+        // D-469 (owner 4 Dec 2026, confirmed twice; Agreement 7.3 / 7.4): every associate is paid in rupees.
+        return 'INR';
     }
 
     public static function money(float $v): string
@@ -89,11 +86,11 @@ final class AssociatePayoutService
         if (self::isIndia($associate)) {
             return ['title' => $title, 'text' => 'Your commission is a percentage of the value of the goods (FOB), in the order\'s currency. On the day the buyer finishes paying, we turn it into rupees at the rate the bank used for the buyer\'s payment. We pay you that rupee amount. If the exchange rate changes later, your amount stays the same. We pay all bank charges.'];
         }
-        $cur = self::payCurrency($associate);
+        // D-469 (owner 4 Dec 2026, confirmed twice; Agreement 7.4): abroad too, the rupee amount is fixed and sent; his bank converts it.
         $charges = AssociateCommission::settings()['abroad_charges'] === 'SHA'
-            ? 'We pay our own bank\'s charges; your own bank may charge you when the money arrives.'
-            : 'We pay our bank\'s charges and the charges of any bank in between.';
-        return ['title' => $title, 'text' => 'Your commission is a percentage of the value of the goods (FOB). On the day the buyer finishes paying, we set the amount in ' . self::currencyName($cur) . '. We pay you exactly that amount in ' . self::currencyName($cur) . ' into your checked bank account. ' . $charges . ' If you need it in your local currency, your own bank changes it.'];
+            ? 'We pay our own bank\'s charges.'
+            : 'We pay our own bank\'s charges and those of any bank in between.';
+        return ['title' => $title, 'text' => 'Your commission is a percentage of the value of the goods (FOB), in the order\'s currency. When the buyer has paid in full, we fix it in Indian rupees at the exchange rate of the buyer\'s payment — it does not change after that. We send you that rupee amount; your bank turns it into your currency at its own rate, and its charges are yours. ' . $charges];
     }
 
     private static function currencyName(string $cur): string
@@ -115,11 +112,13 @@ final class AssociatePayoutService
                 . 'This amount will not change, even if the exchange rate changes. ' . $when . ', after deducting tax (TDS) as the law requires. '
                 . 'Please upload your invoice for this commission under "My commission". We pay all bank charges.';
         }
+        // D-469 (owner 4 Dec 2026, confirmed twice; Agreement 7.4): abroad too, the commission is fixed and paid in rupees; his bank converts it.
         $charges = AssociateCommission::settings()['abroad_charges'] === 'SHA'
-            ? 'We pay our own bank\'s charges; your own bank may charge you when the money arrives.'
-            : 'We pay our bank\'s charges and the charges of any bank in between.';
-        return $head . 'Your commission is ' . $cur . ' ' . self::money((float) $a['amount_fc']) . ' (' . $level . ' of the invoice value of the goods). '
-            . 'This amount will not change. ' . $when . ', in ' . self::currencyName($cur) . '. '
+            ? 'We pay our own bank\'s charges.'
+            : 'We pay our own bank\'s charges and those of any bank in between.';
+        return $head . 'Your commission is ₹' . self::money((float) $a['amount_inr']) . ' (' . $cur . ' ' . self::money((float) $a['amount_fc'])
+            . ': ' . $level . ' of the invoice value of the goods, at ' . self::rateText((float) $a['rate_inr']) . ' per ' . $cur . ', the exchange rate of the buyer\'s payment). '
+            . 'This amount will not change, even if the exchange rate changes. ' . $when . ' by SWIFT, after deducting any tax (TDS) the law requires; your bank turns it into your currency at its own rate. '
             . 'Please upload your invoice for this commission under "My commission". ' . $charges;
     }
 
@@ -455,10 +454,10 @@ final class AssociatePayoutService
         if ($p === null || $p['payee_kind'] !== 'associate') {
             return;
         }
-        $india = self::isIndia(AssociateRepository::find((int) $p['associate_id']));
-        $diff = self::payoutDifference($p, $india ? null : $bankDebitedInr, $bankChargesInr, $india);
-        Database::connection()->prepare('UPDATE incentive_payouts SET bank_debited_inr = :d, bank_charges_inr = :c, payout_difference_inr = :x WHERE id = :id')
-            ->execute(['d' => $india ? null : $bankDebitedInr, 'c' => $bankChargesInr, 'x' => $diff, 'id' => $payoutId]);
+        // D-469: everyone is paid the fixed rupees, so the only cost is the transfer charges (no exchange difference).
+        $diff = self::payoutDifference($p, null, $bankChargesInr, true);
+        Database::connection()->prepare('UPDATE incentive_payouts SET bank_debited_inr = NULL, bank_charges_inr = :c, payout_difference_inr = :x WHERE id = :id')
+            ->execute(['c' => $bankChargesInr, 'x' => $diff, 'id' => $payoutId]);
     }
 
     /**
@@ -471,8 +470,8 @@ final class AssociatePayoutService
         $associate ??= AssociateRepository::find((int) $p['associate_id']);
         $s = 'Associate commission payout — ' . ($orderLabel ?? ($order['order_reference'] ?? $p['order_id'])) . ' — ' . ($associate['name'] ?? 'associate') . ' — ';
         $charges = (float) ($p['bank_charges_inr'] ?? 0);
-        if (self::isIndia($associate)) {
-            return $s . '₹' . self::money((float) $p['paid_inr']) . ' paid, UTR ' . ($p['paid_reference'] ?? '—') . '; transfer charges ₹' . self::money($charges);
+        if (self::isIndia($associate) || $p['bank_debited_inr'] === null) { // D-469: abroad also paid in rupees (SWIFT); older abroad payouts keep their wording
+            return $s . '₹' . self::money((float) $p['paid_inr']) . ' paid, ' . (self::isIndia($associate) ? 'UTR ' : 'SWIFT ref ') . ($p['paid_reference'] ?? '—') . '; transfer charges ₹' . self::money($charges);
         }
         $exchange = round((float) ($p['payout_difference_inr'] ?? 0) - $charges, 2);
         return $s . $p['currency_code'] . ' ' . self::money((float) $p['amount_fc']) . ' sent, SWIFT ref ' . ($p['paid_reference'] ?? '—')

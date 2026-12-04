@@ -138,9 +138,9 @@ describe('11 Nov 2026 screenshot fixes', () => {
     it('the paid-in currency: India always rupees, abroad the chosen currency (USD when none)', () => {
       expect(associatePayoutService.payCurrency({ based_in: 'india', currency_code: 'USD' })).toBe('INR');
       expect(associatePayoutService.payCurrency({ based_in: 'india', currency_code: 'INR' })).toBe('INR');
-      expect(associatePayoutService.payCurrency({ based_in: 'abroad', currency_code: 'EUR' })).toBe('EUR');
-      expect(associatePayoutService.payCurrency({ based_in: 'abroad', currency_code: '' })).toBe('USD');
-      expect(associatePayoutService.payCurrency({ based_in: 'abroad', currency_code: 'INR' })).toBe('USD');
+      // D-469 (owner 4 Dec 2026, confirmed twice; Agreement 7.3 / 7.4): every associate is paid in rupees.
+      expect(associatePayoutService.payCurrency({ based_in: 'abroad', currency_code: 'EUR' })).toBe('INR');
+      expect(associatePayoutService.payCurrency({ based_in: 'abroad', currency_code: '' })).toBe('INR');
     });
 
     it('an associate in India (even with an old USD record) reads "rupees" in both places', async () => {
@@ -151,12 +151,12 @@ describe('11 Nov 2026 screenshot fixes', () => {
       expect(page).toContain("we turn it into rupees at the rate the bank used for the buyer's payment. We pay you that rupee amount.");
     });
 
-    it('an associate abroad paid in euros reads "euros" in both places, never rupees', async () => {
+    it('an associate abroad reads rupees in both places (D-469)', async () => {
       const a = await associate({ based_in: 'abroad', country: 'Germany', currency_code: 'EUR' });
       const page = (await (await portal(a)).get('/associate/commission')).text.replace(/&#39;/g, "'");
-      expect(page).toContain('In euros, to your verified bank account.</li>');
-      expect(page).toContain('we set the amount in euros. We pay you exactly that amount in euros into your checked bank account.');
-      expect(page).not.toContain('rupee');
+      expect(page).toContain('In Indian rupees, to your verified bank account.</li>');
+      expect(page).toContain("we fix it in Indian rupees at the exchange rate of the buyer's payment — it does not change after that. We send you that rupee amount; your bank turns it into your currency at its own rate");
+      expect(page).not.toContain('In euros');
     });
   });
 

@@ -75,9 +75,7 @@ foreach ($rows as $r) {
                   <?php endif; ?>
                 <?php endif; ?>
                 <?php if ($r['payee_kind'] === 'associate'): // D-264: what the payment cost — never deducted from the commission ?>
-                  <?php if ($r['based_in'] !== 'india'): ?>
-                    <input type="number" name="bank_debited_inr" required min="0.01" step="0.01" placeholder="Rupees debited, e.g. 105125.00" aria-label="Rupees debited by the bank (₹)" title="Rupees the bank debited for <?= htmlspecialchars((string) $r['currency_code']) ?> <?= number_format((float) $r['amount_fc'], 2) ?> (from the bank advice)" style="width:11em;max-width:100%">
-                  <?php endif; ?>
+                  <?php // D-469: abroad too, the fixed rupees are sent — no "rupees debited" box. ?>
                   <input type="number" name="bank_charges_inr" min="0" step="0.01" placeholder="<?= $r['based_in'] !== 'india' ? 'Our + intermediary charges ₹' : 'Our bank charges ₹' ?>" aria-label="Bank charges (₹)" title="Paid by NexaCrest — not deducted from the commission" style="width:11em;max-width:100%">
                 <?php endif; ?>
                 <select name="paid_via" required aria-label="Paid via" title="Paid via"><option value="">Paid via…</option><?php foreach (IncentiveRepository::PAID_VIA as $__k => $__v): ?><option value="<?= $__k ?>"><?= htmlspecialchars(ucfirst($__v)) ?></option><?php endforeach; ?></select>

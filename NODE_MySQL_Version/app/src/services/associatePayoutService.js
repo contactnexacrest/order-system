@@ -52,10 +52,9 @@ function isIndia(associate) {
  * record says); abroad their chosen trading currency, USD when none (INR is refused abroad).
  * The portal's "How it works" and the "How we set your commission" box both use it.
  */
-function payCurrency(associate) {
-  if (isIndia(associate)) return 'INR';
-  const cur = String((associate && associate.currency_code) || '').trim().toUpperCase();
-  return cur === '' || cur === 'INR' ? 'USD' : cur;
+function payCurrency(associate) { // eslint-disable-line no-unused-vars
+  // D-469 (owner 4 Dec 2026, confirmed twice; Agreement 7.3 / 7.4): every associate is paid in rupees.
+  return 'INR';
 }
 
 /** "₹83.45" — the fixed rate, to the paisa. */
@@ -74,8 +73,8 @@ function currencyName(cur) {
 
 async function chargesText() {
   return (await associateCommission().settings()).abroad_charges === 'SHA'
-    ? "We pay our own bank's charges; your own bank may charge you when the money arrives."
-    : "We pay our bank's charges and the charges of any bank in between.";
+    ? "We pay our own bank's charges."
+    : "We pay our own bank's charges and those of any bank in between.";
 }
 
 /** The "How your commission is fixed" box, worded for India or abroad. */
@@ -84,8 +83,8 @@ async function howFixedBox(associate) {
   if (isIndia(associate)) {
     return { title, text: "Your commission is a percentage of the value of the goods (FOB), in the order's currency. On the day the buyer finishes paying, we turn it into rupees at the rate the bank used for the buyer's payment. We pay you that rupee amount. If the exchange rate changes later, your amount stays the same. We pay all bank charges." };
   }
-  const cur = payCurrency(associate);
-  return { title, text: `Your commission is a percentage of the value of the goods (FOB). On the day the buyer finishes paying, we set the amount in ${currencyName(cur)}. We pay you exactly that amount in ${currencyName(cur)} into your checked bank account. ${await chargesText()} If you need it in your local currency, your own bank changes it.` };
+  // D-469 (owner 4 Dec 2026, confirmed twice; Agreement 7.4): abroad too, the rupee amount is fixed and sent; his bank converts it.
+  return { title, text: `Your commission is a percentage of the value of the goods (FOB), in the order's currency. When the buyer has paid in full, we fix it in Indian rupees at the exchange rate of the buyer's payment — it does not change after that. We send you that rupee amount; your bank turns it into your currency at its own rate, and its charges are yours. ${await chargesText()}` };
 }
 
 /** The message the associate gets when the commission is fixed (portal notice and e-mail, mockup 7). */
@@ -99,8 +98,9 @@ async function fixedMessage(associate, order, a, dueOn, runOn) {
       + `This amount will not change, even if the exchange rate changes. ${when}, after deducting tax (TDS) as the law requires. `
       + 'Please upload your invoice for this commission under "My commission". We pay all bank charges.';
   }
-  return `${head}Your commission is ${cur} ${money(a.amount_fc)} (${level} of the invoice value of the goods). `
-    + `This amount will not change. ${when}, in ${currencyName(cur)}. `
+  // D-469 (owner 4 Dec 2026, confirmed twice; Agreement 7.4): abroad too, the commission is fixed and paid in rupees; his bank converts it.
+  return `${head}Your commission is ₹${money(a.amount_inr)} (${cur} ${money(a.amount_fc)}: ${level} of the invoice value of the goods, at ${rateText(a.rate_inr)} per ${cur}, the exchange rate of the buyer's payment). `
+    + `This amount will not change, even if the exchange rate changes. ${when} by SWIFT, after deducting any tax (TDS) the law requires; your bank turns it into your currency at its own rate. `
     + `Please upload your invoice for this commission under "My commission". ${await chargesText()}`;
 }
 
@@ -367,11 +367,10 @@ function payoutDifference(payout, bankDebitedInr, bankChargesInr, india) {
 async function recordPaymentCosts(payoutId, bankDebitedInr, bankChargesInr) {
   const p = await incentiveRepository.findPayout(Number(payoutId));
   if (!p || p.payee_kind !== 'associate') return;
-  const india = isIndia(await associateRepository().find(Number(p.associate_id)));
-  const debited = india ? null : bankDebitedInr;
-  const diff = payoutDifference(p, debited, bankChargesInr, india);
-  await db.execute('UPDATE incentive_payouts SET bank_debited_inr = :d, bank_charges_inr = :c, payout_difference_inr = :x WHERE id = :id',
-    { d: debited, c: bankChargesInr === undefined ? null : bankChargesInr, x: diff, id: payoutId });
+  // D-469: everyone is paid the fixed rupees, so the only cost is the transfer charges (no exchange difference).
+  const diff = payoutDifference(p, null, bankChargesInr, true);
+  await db.execute('UPDATE incentive_payouts SET bank_debited_inr = NULL, bank_charges_inr = :c, payout_difference_inr = :x WHERE id = :id',
+    { c: bankChargesInr === undefined ? null : bankChargesInr, x: diff, id: payoutId });
 }
 
 /**
@@ -383,7 +382,8 @@ async function payoutCostDescription(p, order = null, associate = null, orderLab
   associate = associate || await associateRepository().find(Number(p.associate_id));
   const s = `Associate commission payout — ${orderLabel || (order && order.order_reference) || p.order_id} — ${(associate && associate.name) || 'associate'} — `;
   const charges = Number(p.bank_charges_inr || 0);
-  if (isIndia(associate)) return `${s}₹${money(p.paid_inr)} paid, UTR ${p.paid_reference || '—'}; transfer charges ₹${money(charges)}`;
+  // D-469: abroad also paid in rupees (SWIFT); older abroad payouts (rupees debited recorded) keep their wording.
+  if (isIndia(associate) || p.bank_debited_inr === null || p.bank_debited_inr === undefined) return `${s}₹${money(p.paid_inr)} paid, ${isIndia(associate) ? 'UTR' : 'SWIFT ref'} ${p.paid_reference || '—'}; transfer charges ₹${money(charges)}`;
   const exchange = round2(Number(p.payout_difference_inr || 0) - charges);
   return `${s}${p.currency_code} ${money(p.amount_fc)} sent, SWIFT ref ${p.paid_reference || '—'}; exchange difference ₹${money(exchange)} and transfer charges ₹${money(charges)}`;
 }

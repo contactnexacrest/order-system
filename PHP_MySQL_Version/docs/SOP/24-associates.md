@@ -410,12 +410,15 @@ Owner decision D-245 P3 (4 Nov 2026) replaces the client numbering
   the associate is told.
 - **Team incentive.** Unchanged: the MD locks it on "Ready to lock" (D-245).
   Locking or unlocking the team never touches the fixed commission.
-- **What the associate sees.** The order currency (USD) everywhere. An
-  associate **in India** also sees, once fixed: "We will pay you ₹X (at
-  ₹R per USD, set on <date>; this will not change)". An associate **abroad** never
-  sees rupees. The portal explains this in a box at the top of My commission.
-- **Paid in.** India → always INR (the field is locked). Abroad → USD, EUR or
-  GBP (default USD); INR is refused.
+- **What the associate sees.** The order currency (USD) and, once fixed, the
+  rupees: "We will pay you ₹X (at ₹R per USD, set on <date>; this will not
+  change)" — in India and abroad alike (D-469). The portal explains this in a box
+  at the top of My commission.
+- **Paid in (D-469, owner 4 Dec 2026, confirmed twice; Agreement 7.3 / 7.4).**
+  Every associate is paid in **rupees** — the commission fixed at the exchange
+  rate of the buyer's payment. India by NEFT / RTGS / IMPS; abroad by SWIFT: we
+  send the fixed rupees and his bank converts them into his currency at its own
+  rate (its charges are his). The "Paid in" field shows INR for everyone.
 - **Bank charges** are never deducted. Abroad, Commission settings choose
   **OUR** (default: NexaCrest pays its own and the intermediary bank's
   charges) or **SHA**. An associate abroad is paid once the amount due in a
@@ -437,20 +440,23 @@ refused ("This associate has no verified bank account usable on …") and
 (below). The associate is e-mailed the gross, the TDS (section and rate) and
 the net paid, with the bank reference.
 
-**What the payment cost (D-264).** For an associate **in India** add our bank
-charges if any (optional — paid by NexaCrest, not deducted). For an associate
-**abroad** enter the **rupees the bank debited** (required, from the bank
-advice) and our + intermediary charges. The difference against the fixed
-commission (exchange difference + charges) is shown under **Associate payout
-costs** on Incentive Payouts and in its CSV, with its description, e.g.
-"Associate commission payout — NC-EXP-0142 — Demo Associate — USD 1,250.00
-sent, SWIFT ref FT2612050001; exchange difference ₹812.50 and transfer
-charges ₹1,850.00". It is a company cost of the month: the order keeps the
+**What the payment cost (D-264, D-469).** Add our bank charges if any (optional —
+paid by NexaCrest, not deducted); for an associate **abroad**, our + intermediary
+charges. Since D-469 the fixed rupees are what is sent, also abroad, so there is
+no "rupees debited" to enter and no exchange difference. The charges are shown
+under **Associate payout costs** on Incentive Payouts and in its CSV, with their
+description, e.g. "Associate commission payout — NC-EXP-0142 — Demo Associate —
+₹1,04,312.50 paid, SWIFT ref FT2612050001; transfer charges ₹1,850.00" (payments
+sent abroad in USD before D-469 keep their old wording with the exchange
+difference). It is a company cost of the month: the order keeps the
 fixed commission. It goes to Zoho Books at the next sync as one journal
 (*Associate payout costs* debited, the bank credited; a saving the other way
 round), once the MD has entered the Zoho account under Associates › Commission › Commission settings and ladder → *Zoho account for associate payout costs*; until then the payouts
-page and the Sync Log say it is waiting. **Mark all paid** skips
-payouts to associates abroad — record each with its rupees debited.
+page and the Sync Log say it is waiting.
+
+**Commission Payment Advice abroad (D-469).** In rupees, like India; "Paid via:
+Bank transfer (SWIFT)"; the headline ends "Your bank converts it into your
+currency." Advices made before D-469 stay as they were.
 
 ### TDS on associate commission (owner decision 2 Nov 2026, D-235)
 

@@ -658,8 +658,6 @@ async function markPaid(req, res) {
     let bankDebited = null;
     let bankCharges = null;
     if (payout.payee_kind === 'associate') {
-      const payoutService = require('../services/associatePayoutService');
-      const india = payoutService.isIndia(await require('../repositories/associateRepository').find(Number(payout.associate_id)));
       const chargesRaw = single ? String(body.bank_charges_inr ?? '').trim() : '';
       if (chargesRaw !== '' && (!Number.isFinite(Number(chargesRaw)) || Number(chargesRaw) < 0 || Number(chargesRaw) > 10000000)) {
         flash.set(req, 'error', 'Enter the bank charges in rupees (0 or more), or leave them empty.');
@@ -667,19 +665,8 @@ async function markPaid(req, res) {
         return;
       }
       bankCharges = chargesRaw !== '' ? round2(Number(chargesRaw)) : null;
-      if (!india) {
-        const debitedRaw = single ? String(body.bank_debited_inr ?? '').trim() : '';
-        if (debitedRaw === '' || !Number.isFinite(Number(debitedRaw)) || Number(debitedRaw) <= 0 || Number(debitedRaw) > 1000000000) {
-          if (single) {
-            flash.set(req, 'error', 'Enter the rupees the bank debited for this transfer abroad (from the bank advice).');
-            res.redirect(`/incentives/payouts?month=${encodeURIComponent(month)}`);
-            return;
-          }
-          skippedAbroad++;
-          continue;
-        }
-        bankDebited = round2(Number(debitedRaw));
-      }
+      // D-469 (owner 4 Dec 2026, confirmed twice): abroad too, the fixed rupees are sent (SWIFT); his bank converts them —
+      // no "rupees debited" to record any more (no exchange difference).
     }
     // QA Round 6, R6-N17: a second click records and logs nothing more.
     if (!(await incentiveService.markPaid(id, paidOn, paidInr, tds, req.user.id, paidVia, paidReference))) {
