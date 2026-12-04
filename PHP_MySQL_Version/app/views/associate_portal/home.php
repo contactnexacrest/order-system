@@ -41,7 +41,7 @@
   <?php endif; ?>
   <p><?php if (!empty($access['clients'])): ?>Clients: <b><?= count($clients) ?></b><?php endif; ?><?php if (!empty($access['registration_links'])): ?> · Buyer registration links open: <b><?= count(array_filter($invitations, static fn (array $i): bool => in_array($i['status'], ['created', 'opened', 'registered'], true))) ?></b>
     <?php if (!empty($me['personal_code'])): ?> · Your personal code: <b><?= htmlspecialchars((string) $me['personal_code']) ?></b><?php endif; ?><?php endif; ?></p>
-  <?php if (!empty($access['registration_links'])): ?><p><a class="btn-sm" href="/associate/clients">Invite a client</a></p><?php endif; ?>
+  <?php if (!empty($access['registration_links'])): ?><p><a class="btn-sm btn-secondary" href="/associate/clients" data-invite-client>Invite a client</a></p><?php endif; ?>
 
   <?php if (!empty($access['orders'])): // D-261 ?>
   <h2>Latest orders</h2>
