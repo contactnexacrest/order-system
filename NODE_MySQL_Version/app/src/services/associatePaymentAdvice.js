@@ -137,7 +137,11 @@ async function context(payouts, no, revision, reason) {
   const first = payouts[0];
   const a = (await require('../repositories/associateRepository').find(Number(first.associate_id))) || {};
   const india = require('./associatePayoutService').isIndia(a);
-  const cur = india ? 'INR' : String(first.currency_code || 'USD');
+  // D-469 (owner 4 Dec 2026, confirmed twice; Agreement 7.3 / 7.4): every associate is paid in rupees — abroad by SWIFT,
+  // his bank converts them. An advice for a payment sent abroad in foreign currency before D-469 keeps that currency.
+  const legacyAbroad = !india && first.bank_debited_inr !== null && first.bank_debited_inr !== undefined;
+  const cur = legacyAbroad ? String(first.currency_code || 'USD') : 'INR';
+  const rupees = !legacyAbroad;
   // Rupees in Indian grouping (₹1,98,914.40), as on the confirmed M14 sample; other currencies as usual.
   const inr = (v) => `₹${require('../helpers/moneyFormat').indian(Number(v))}`;
   const m = (v) => (cur === 'INR' ? inr(v) : `${cur} ${money2(v)}`);
@@ -152,8 +156,8 @@ async function context(payouts, no, revision, reason) {
     const order = (await orderRepository.find(Number(p.order_id))) || {};
     const client = await db.queryOne('SELECT company_legal_name FROM clients WHERE id = :id', { id: p.client_id });
     const lineTds = Number(p.tds_inr || 0);
-    const linePaid = india ? Number(p.paid_inr || 0) : Number(p.amount_fc || 0);
-    const lineGross = india ? linePaid + lineTds : linePaid;
+    const linePaid = rupees ? Number(p.paid_inr || 0) : Number(p.amount_fc || 0);
+    const lineGross = rupees ? linePaid + lineTds : linePaid;
     gross += lineGross;
     tds += lineTds;
     paid += linePaid;
@@ -205,7 +209,7 @@ async function context(payouts, no, revision, reason) {
     tds_text: sectionRate,
     total_paid: m(paid),
     total_paid_raw: require('../helpers/money').phpRound(paid, 2),
-    headline: `PAID: ${m(paid)} was transferred to your bank account on ${paidOn}${ref !== '' ? ` (bank ref ${ref})` : ''}.`,
+    headline: `PAID: ${m(paid)} was transferred to your bank account on ${paidOn}${ref !== '' ? ` (bank ref ${ref})` : ''}.${!india && rupees ? ' Your bank converts it into your currency.' : ''}`, // D-469
   };
 }
 

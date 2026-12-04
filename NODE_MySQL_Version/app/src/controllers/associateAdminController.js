@@ -204,15 +204,9 @@ async function save(req, res) {
   if (!['india', 'abroad'].includes(data.based_in)) {
     errors.push('Choose whether the associate is in India or abroad.');
   }
-  // D-264: an associate in India is always paid in rupees; one abroad in an active trading currency (USD, EUR, GBP …).
-  // Without the browser script both "Paid in" selects are sent: the last one (abroad) is the one meant.
-  if (Array.isArray(body.currency_code)) data.currency_code = String(body.currency_code[body.currency_code.length - 1] || '').trim() || null;
-  const abroadCurrencies = await abroadCurrencyCodes();
-  if (data.based_in === 'india') {
-    data.currency_code = 'INR';
-  } else if (!abroadCurrencies.includes(String(data.currency_code || ''))) {
-    errors.push(`Choose the currency the associate abroad is paid in (${abroadCurrencies.join(', ')}).`);
-  }
+  // D-469 (owner 4 Dec 2026, confirmed twice; Agreement 7.3 / 7.4): every associate is paid in rupees — the
+  // commission is fixed in rupees at the exchange rate of the buyer's payment; abroad, his bank converts it.
+  data.currency_code = 'INR';
   // D-461 (owner 4 Dec 2026): the details his agreement needs are required — country, e-mail, phone and address.
   for (const [f, l] of [['country', 'the country'], ['email', 'the e-mail (his portal login)'], ['phone', 'the phone number'], ['address', 'the full address (house / flat no., street, city, postal code, country)']]) {
     if (data[f] === null || String(data[f]).trim() === '') errors.push(`Enter ${l} — it is needed for his agreement.`);

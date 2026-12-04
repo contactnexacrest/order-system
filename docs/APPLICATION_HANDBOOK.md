@@ -3221,10 +3221,18 @@ Quotation's printed validity. Tests: `ProspectD394Test` /
     while Automatic is on (D-377, 14 Nov 2026). The MD may change the
     amount before payment with a reason (`POST /orders/{id}/incentive/associate-commission`;
     `associate_override_fc`). The MD's lock covers the team incentive only. The portal
-    shows the order currency; India adds one fixed-rupee line; abroad never rupees.
-    "Paid in": India always INR, abroad USD/EUR/GBP. Paying records `bank_debited_inr`
-    (abroad, required), `bank_charges_inr` and `payout_difference_inr` — "Associate
-    payout costs" of the month (Incentive Payouts), a company cost, not on the order.
+    shows the order currency plus the fixed-rupee line — India and abroad alike since
+    **D-469 (owner 4 Dec 2026, confirmed twice; Agreement 7.3 / 7.4): every associate is
+    paid in rupees**, fixed at the exchange rate of the buyer's payment; abroad by SWIFT,
+    his bank converts them (`AssociatePayoutService::payCurrency()` = INR; the staff form
+    saves INR). Paying records `bank_charges_inr` and `payout_difference_inr` (= the
+    charges; `bank_debited_inr` stays empty — only payments sent abroad in USD before
+    D-469 have it, and keep their exchange-difference wording) — "Associate payout costs"
+    of the month (Incentive Payouts), a company cost, not on the order. The Commission
+    Payment Advice abroad is in rupees, "Paid via: Bank transfer (SWIFT)", headline ending
+    "Your bank converts it into your currency." (a pre-D-469 abroad payment keeps its
+    currency). The fixed-commission notice abroad gives the rupees, the order-currency
+    amount and the rate.
     It goes to Zoho Books (owner, 7 Nov 2026) as one journal per payout
     (`CaSyncService::syncPayoutCosts` / `caSyncService.syncPayoutCosts`, full sync only):
     the account `zoho_payout_costs_account_id` (Associates › Commission settings) debited

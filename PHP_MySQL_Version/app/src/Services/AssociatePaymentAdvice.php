@@ -172,7 +172,11 @@ final class AssociatePaymentAdvice
         $first = $payouts[0];
         $a = AssociateRepository::find((int) $first['associate_id']) ?? [];
         $india = AssociatePayoutService::isIndia($a);
-        $cur = $india ? 'INR' : (string) ($first['currency_code'] ?: 'USD');
+        // D-469 (owner 4 Dec 2026, confirmed twice; Agreement 7.3 / 7.4): every associate is paid in rupees — abroad by SWIFT,
+        // his bank converts them. An advice for a payment sent abroad in foreign currency before D-469 keeps that currency.
+        $legacyAbroad = !$india && $first['bank_debited_inr'] !== null;
+        $cur = $legacyAbroad ? (string) ($first['currency_code'] ?: 'USD') : 'INR';
+        $rupees = !$legacyAbroad;
         // Rupees in Indian grouping (₹1,98,914.40), as on the confirmed M14 sample; other currencies as usual.
         $inr = static fn (float $v): string => '₹' . \App\Helpers\MoneyFormat::indian($v);
         $m = static fn (float $v): string => $cur === 'INR' ? $inr($v) : $cur . ' ' . number_format($v, 2);
@@ -184,8 +188,8 @@ final class AssociatePaymentAdvice
             $order = OrderRepository::find((int) $p['order_id']) ?? [];
             $client = Database::connection()->query('SELECT company_legal_name FROM clients WHERE id = ' . (int) $p['client_id'])->fetchColumn();
             $lineTds = (float) $p['tds_inr'];
-            $linePaid = $india ? (float) $p['paid_inr'] : (float) $p['amount_fc'];
-            $lineGross = $india ? $linePaid + $lineTds : $linePaid;
+            $linePaid = $rupees ? (float) $p['paid_inr'] : (float) $p['amount_fc'];
+            $lineGross = $rupees ? $linePaid + $lineTds : $linePaid;
             $gross += $lineGross;
             $tds += $lineTds;
             $paid += $linePaid;
@@ -236,7 +240,8 @@ final class AssociatePaymentAdvice
             'tds_text' => $sectionRate,
             'total_paid' => $m($paid),
             'total_paid_raw' => round($paid, 2),
-            'headline' => 'PAID: ' . $m($paid) . ' was transferred to your bank account on ' . $paidOn . ($ref !== '' ? ' (bank ref ' . $ref . ')' : '') . '.',
+            'headline' => 'PAID: ' . $m($paid) . ' was transferred to your bank account on ' . $paidOn . ($ref !== '' ? ' (bank ref ' . $ref . ')' : '') . '.'
+                . (!$india && $rupees ? ' Your bank converts it into your currency.' : ''), // D-469
         ];
     }
 

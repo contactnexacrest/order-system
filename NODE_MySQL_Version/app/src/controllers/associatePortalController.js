@@ -91,7 +91,7 @@ async function myCommissionData(a) {
 async function visibleOrders(a, orders) {
   const access = await associateAccess.features(a);
   const payoutService = require('../services/associatePayoutService');
-  const india = payoutService.isIndia(a);
+  const india = true; // D-469 (owner 4 Dec 2026): every associate is paid in rupees (was payoutService.isIndia(a))
   return orders.map((o) => {
     const v = associateAccess.filterOrder(access, o);
     // D-264: an associate in India sees the fixed rupee amount once it is fixed; abroad, never rupees.
@@ -479,7 +479,7 @@ async function commission(req, res) {
   const months = require('../services/associateCommission').portalMonths(await require('../repositories/incentiveRepository').settings());
   const payouts = await associatePortalRepository.portalPayouts(id, months);
   const payoutService = require('../services/associatePayoutService');
-  const india = payoutService.isIndia(a);
+  const india = true; // D-469 (owner 4 Dec 2026): every associate is paid in rupees (was payoutService.isIndia(a))
   if (req.query.format === 'csv') {
     // D-264: the order currency for every associate; rupees (fixed amount, TDS, paid) only for an associate in India.
     if (india) {

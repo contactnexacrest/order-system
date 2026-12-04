@@ -123,17 +123,18 @@ describe('Associate payments (D-264)', () => {
     expect(associatePayoutService.fixedRupeeLine(104312.5, 83.45, 'USD', '2026-11-12 10:00:00')).toBe('We will pay you ₹104,312.50 (at ₹83.45 per USD, set on 12 Nov 2026; this will not change)');
     expect((await associatePayoutService.howFixedBox({ based_in: 'india' })).title).toBe('How we set your commission — it does not change later');
     expect((await associatePayoutService.howFixedBox({ based_in: 'india' })).text).toBe("Your commission is a percentage of the value of the goods (FOB), in the order's currency. On the day the buyer finishes paying, we turn it into rupees at the rate the bank used for the buyer's payment. We pay you that rupee amount. If the exchange rate changes later, your amount stays the same. We pay all bank charges.");
-    expect((await associatePayoutService.howFixedBox({ based_in: 'abroad', currency_code: 'USD' })).text).toBe("Your commission is a percentage of the value of the goods (FOB). On the day the buyer finishes paying, we set the amount in US dollars. We pay you exactly that amount in US dollars into your checked bank account. We pay our bank's charges and the charges of any bank in between. If you need it in your local currency, your own bank changes it.");
+    // D-469 (owner 4 Dec 2026, confirmed twice; Agreement 7.4): abroad too, fixed in rupees and sent; his bank converts it.
+    expect((await associatePayoutService.howFixedBox({ based_in: 'abroad', currency_code: 'USD' })).text).toBe("Your commission is a percentage of the value of the goods (FOB), in the order's currency. When the buyer has paid in full, we fix it in Indian rupees at the exchange rate of the buyer's payment — it does not change after that. We send you that rupee amount; your bank turns it into your currency at its own rate, and its charges are yours. We pay our own bank's charges and those of any bank in between.");
     await incentiveRepository.setSetting('associate_abroad_charges', 'SHA', admin.id);
-    expect((await associatePayoutService.howFixedBox({ based_in: 'abroad', currency_code: 'USD' })).text).toContain("We pay our own bank's charges; your own bank may charge you when the money arrives.");
+    expect((await associatePayoutService.howFixedBox({ based_in: 'abroad', currency_code: 'USD' })).text.endsWith("its charges are yours. We pay our own bank's charges.")).toBe(true);
     await incentiveRepository.setSetting('associate_abroad_charges', 'OUR', admin.id);
 
     const [a, client] = await associate('abroad', 'USD');
     const orderId = await order(client);
     expect(await associatePayoutService.autoFix(orderId)).toBe(true);
     const msg = await lastNotice(a);
-    expect(msg).toContain('Your commission is USD 1,250.00 (7% of the invoice value of the goods). This amount will not change. It is due on 12 Dec 2026. We will pay it on 05 Jan 2027 into your checked bank account, in US dollars.');
-    expect(msg).not.toContain('₹');
+    expect(msg).toContain('Your commission is ₹104,312.50 (USD 1,250.00: 7% of the invoice value of the goods, at ₹');
+    expect(msg).toContain("the exchange rate of the buyer's payment). This amount will not change, even if the exchange rate changes. It is due on 12 Dec 2026. We will pay it on 05 Jan 2027 into your checked bank account by SWIFT, after deducting any tax (TDS) the law requires; your bank turns it into your currency at its own rate.");
 
     const t = await associatePortalRepository.totals(a, 24, '2027-01-01');
     expect(associatePortalRepository.fcText(t.fc.waiting)).toBe('USD 1,250.00');
@@ -144,23 +145,21 @@ describe('Associate payments (D-264)', () => {
     expect(associatePortalRepository.payoutLabel(p, false, '', '2026-12-20')).toBe('Earned — to be paid on 05 Jan 2027');
   });
 
-  it('pays an associate in India in INR always, one abroad in an active currency, never INR', async () => {
-    const codes = await require('../../src/controllers/associateAdminController').abroadCurrencyCodes();
-    expect(codes).not.toContain('INR');
-    expect(codes).toContain('USD');
+  it('pays every associate in rupees (D-469)', async () => {
     const agent = request.agent(app);
     let csrf = (await agent.get('/login')).text.match(/name="_csrf"\s+value="([^"]+)"/)[1];
     await agent.post('/login').type('form').send({ _csrf: csrf, email: admin.email, password: PASSWORD });
-    for (const [basedIn, posted, saved] of [['india', 'USD', 'INR'], ['abroad', 'EUR', 'EUR'], ['abroad', 'INR', null]]) {
+    for (const [basedIn, posted] of [['india', 'USD'], ['abroad', 'EUR']]) {
       const email = `d264-${basedIn}-${crypto.randomBytes(3).toString('hex')}@email.com`;
       csrf = (await agent.get('/associates/new')).text.match(/name="_csrf"\s+value="([^"]+)"/)[1];
       await agent.post('/associates').type('form').send({ _csrf: csrf, name: `D264 Paid In ${basedIn}`, based_in: basedIn, country: 'India', phone: '+91-0000000000', address: 'Demo residence, 2 Demo Street, Pune 411001, India', currency_code: posted, commission_mode: 'ladder', email });
       const row = await db.queryOne('SELECT currency_code FROM associates WHERE email = :e', { e: email });
-      expect(row ? row.currency_code : null).toBe(saved);
+      expect(row ? row.currency_code : null).toBe('INR');
     }
+    expect(associatePayoutService.payCurrency({ based_in: 'abroad', currency_code: 'USD' })).toBe('INR');
   });
 
-  it('books the payout difference abroad as a company cost, with its description', async () => {
+  it('pays an associate abroad the fixed rupees: only the transfer charges are a cost (D-469)', async () => {
     const [a, client] = await associate('abroad', 'USD');
     const orderId = await order(client);
     await associatePayoutService.autoFix(orderId);
@@ -168,11 +167,23 @@ describe('Associate payments (D-264)', () => {
     await db.execute("UPDATE incentive_payouts SET status = 'paid', paid_on = '2026-12-05', paid_inr = 104312.50, tds_inr = 0, paid_reference = 'FT2612050001' WHERE id = :id", { id: p.id });
     await associatePayoutService.recordPaymentCosts(Number(p.id), 105125.0, 1850.0);
     p = await payout(orderId);
-    expect([p.bank_debited_inr, p.bank_charges_inr, p.payout_difference_inr]).toEqual(['105125.00', '1850.00', '2662.50']);
+    expect([p.bank_debited_inr, p.bank_charges_inr, p.payout_difference_inr]).toEqual([null, '1850.00', '1850.00']);
     const o = await orderRepository.find(orderId);
-    expect(await associatePayoutService.payoutCostDescription(p)).toBe(`Associate commission payout — ${o.order_reference} — ${(await associateRepository.find(a)).name} — USD 1,250.00 sent, SWIFT ref FT2612050001; exchange difference ₹812.50 and transfer charges ₹1,850.00`);
+    expect(await associatePayoutService.payoutCostDescription(p)).toBe(`Associate commission payout — ${o.order_reference} — ${(await associateRepository.find(a)).name} — ₹104,312.50 paid, SWIFT ref FT2612050001; transfer charges ₹1,850.00`);
     expect(Number((await incentiveRepository.costEntries(orderId)).associate.amount_inr)).toBe(104312.5);
     expect(associatePayoutService.payoutDifference({ amount_inr: 104312.5, tds_inr: 2086.25 }, null, 15, true)).toBe(15);
+  });
+
+  it('makes the payment advice abroad in rupees, saying the bank converts it (D-469)', async () => {
+    const [, client] = await associate('abroad', 'USD');
+    const orderId = await order(client);
+    await associatePayoutService.autoFix(orderId);
+    const p = await payout(orderId);
+    await db.execute("UPDATE incentive_payouts SET status = 'paid', paid_on = '2027-01-05', paid_inr = 104312.50, tds_inr = 0, paid_reference = 'FT2701050001' WHERE id = :id", { id: p.id });
+    const adviceId = (await require('../../src/services/associatePaymentAdvice').afterPaid([Number(p.id)], admin.id))[0];
+    const ctx = JSON.parse((await db.queryOne('SELECT context_json FROM associate_payment_advices WHERE id = :id', { id: adviceId })).context_json);
+    expect([ctx.currency, ctx.total_gross, ctx.total_paid, ctx.paid_via]).toEqual(['INR', '₹1,04,312.50', '₹1,04,312.50', 'Bank transfer (SWIFT)']);
+    expect(ctx.headline).toBe('PAID: ₹1,04,312.50 was transferred to your bank account on 05 Jan 2027 (bank ref FT2701050001). Your bank converts it into your currency.');
   });
 
   it('holds and releases for a buyer claim and works a settlement out again at the same fixed rate', async () => {
