@@ -179,9 +179,13 @@ Destination markets › Why these %** (the research report).
    margin** (empty = the Standard margin, never below the **lowest margin allowed**, 5 %). A review moves a
    market by at most 5 points. Click **How price % and margin % work together** for a worked example and a
    small calculator.
-2. **Category and product.** A main category (its Rules tab) and a product (its Pricing tab) may set their
-   own % and margin per market; empty = the level above (company → category → product). A sub-category
-   follows its main category. The product page shows the product's prices in every market.
+2. **Category and product.** A main category (its **Destination markets** tab) and a product (its **Price
+   build-up & markets** tab) may set their own % and margin per market, with a reason; empty = the level above
+   (company → category → product). A sub-category follows its main category. The product's tab shows its
+   prices in every market.
+   **To see everything set differently at once:** Pricing › Destination markets › **Where the markets are set
+   differently** lists every category and product with its own %, the value it replaces, who changed it, when,
+   the reason, and an **Open** link to its tab (All / Categories / Products) (D-492).
 3. **Countries** (Pricing › Destination markets › Countries): each of the 220 countries is in one market
    (World Bank income group + the owner's lists). The MD / ED may move a country, with a reason.
 4. **Country of destination** is chosen from the list: required on the client, and each order may have its
