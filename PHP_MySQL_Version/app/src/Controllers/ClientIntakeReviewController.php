@@ -158,7 +158,16 @@ final class ClientIntakeReviewController
             return;
         }
 
-        // Owner decision 1 Nov 2026 (AS-5): an associate's buyer must have verified, and the first completed registration goes first.
+        // D-463 (owner 4 Dec 2026): staff may accept an associate's buyer who has not clicked the confirm link after their own check.
+        if (\App\Services\AssociateIntakeService::needsStaffCheck($submission) && ($_POST['staff_checked'] ?? '') === '1') {
+            if (($error = \App\Services\AssociateIntakeService::recordStaffCheck($id, (string) ($_POST['staff_check_note'] ?? ''), (int) $user['id'])) !== null) {
+                Flash::set('error', $error);
+                header('Location: /client-intake');
+                return;
+            }
+            $submission = ClientIntakeRepository::find($id);
+        }
+        // Owner decision 1 Nov 2026 (AS-5) as changed by D-463: the buyer clicked the link or staff confirmed him; the first request counts.
         if ($blocker = \App\Services\AssociateIntakeService::acceptBlocker($submission)) {
             Flash::set('error', $blocker);
             header('Location: /client-intake');
