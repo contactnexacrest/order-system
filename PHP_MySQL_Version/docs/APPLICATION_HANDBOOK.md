@@ -3103,7 +3103,7 @@ Quotation's printed validity. Tests: `ProspectD394Test` /
   sub-categories, "Empty here = …'s value. Now in use: …". Admin › Brands › **Pricing** (margin, other costs, buffer;
   Copy all / Clear all; reason; "Manage pricing" by staff who see all brands; brand managers read it;
   `POST /admin/brands/{id}/pricing`, Audit Log `BRAND_PRICING_CHANGED`). Products list: Brand and Category filters,
-  category label under each name, "Waiting for approval" / "Not approved" badge, tick boxes + "Move to category"
+  category label under each name, "Waiting for approval" / "Not approved" badge, tick boxes + "Move to category" (active and inactive products alike; products already in that category are named in the message as "Already in …, so not moved" — D-490)
   (`POST /products/move-category`, same brand only, Audit Log `PRODUCT_CATEGORY_MOVED`). Pick from Products on an
   order line is grouped "Brand › Main › Sub".
 - **Approval.** A product added by a brand manager (Add product, Duplicate, a supplier's "+ Add product") is

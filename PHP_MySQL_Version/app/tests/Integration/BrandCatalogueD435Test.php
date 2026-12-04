@@ -317,6 +317,16 @@ final class BrandCatalogueD435Test extends DbTestCase
         $r = $this->call('POST', '/products/move-category', ['product_ids' => [(string) $pid], 'category_id' => (string) $sub, 'return_to' => '/products']);
         self::assertStringStartsWith('1 product(s) moved to', (string) $r['flash']);
         self::assertSame($sub, (int) ProductRepository::find($pid)['category_id']);
+        // Owner 4 Dec 2026: an inactive product moves too, and a product already there is named, not a bare "0 moved".
+        \App\Config\Database::connection()->prepare('UPDATE catalog_products SET is_active = 0 WHERE id = :id')->execute(['id' => $pid]);
+        $r = $this->call('POST', '/products/move-category', ['product_ids' => [(string) $pid], 'category_id' => (string) $main, 'return_to' => '/products']);
+        self::assertStringStartsWith('1 product(s) moved to', (string) $r['flash']);
+        self::assertSame($main, (int) ProductRepository::find($pid)['category_id']);
+        $r = $this->call('POST', '/products/move-category', ['product_ids' => [(string) $pid], 'category_id' => (string) $main, 'return_to' => '/products']);
+        self::assertStringContainsString('0 product(s) moved to', (string) $r['flash']);
+        self::assertStringContainsString(', so not moved: Movable', (string) $r['flash']);
+        $this->call('POST', '/products/move-category', ['product_ids' => [(string) $pid], 'category_id' => (string) $sub, 'return_to' => '/products']);
+        self::assertSame($sub, (int) ProductRepository::find($pid)['category_id']);
         $r = $this->call('POST', '/products/move-category', ['product_ids' => [(string) $pid], 'category_id' => (string) $other, 'return_to' => '/products']);
         self::assertStringContainsString('Not moved (another brand', (string) $r['flash']);
         self::assertSame($sub, (int) ProductRepository::find($pid)['category_id']);

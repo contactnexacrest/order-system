@@ -1059,6 +1059,7 @@ async function moveCategory(req, res) {
   const targetBrand = target.brand_id ? Number(target.brand_id) : null;
   let moved = 0;
   const refused = [];
+  const already = []; // owner 4 Dec 2026: say which products were already in the category, instead of a bare "0 moved"
   for (const pid of ids) {
     const p = await productRepository.find(pid);
     if (!p) continue;
@@ -1068,12 +1069,19 @@ async function moveCategory(req, res) {
       refused.push(String(p.name));
       continue;
     }
-    if (Number(p.category_id || 0) === Number(target.id)) continue;
+    if (Number(p.category_id || 0) === Number(target.id)) {
+      already.push(String(p.name));
+      continue;
+    }
+    // Active or inactive makes no difference: any ticked product moves (owner 4 Dec 2026).
     await require('../config/db').execute('UPDATE catalog_products SET category_id = :c, updated_by = :u WHERE id = :id', { c: Number(target.id), u: req.user.id, id: pid });
     await auditLogRepository.log(req.user.id, 'PRODUCT_CATEGORY_MOVED', 'catalog_products', pid, 'category_id', String(p.category_id ?? ''), String(target.id));
     moved += 1;
   }
-  flash.set(req, refused.length ? 'error' : 'success', `${moved} product(s) moved to ${pcr.displayName(target)}.`
+  const name = pcr.displayName(target);
+  const list = (n) => `${n.slice(0, 10).join(', ')}${n.length > 10 ? '…' : ''}`;
+  flash.set(req, !refused.length && moved > 0 ? 'success' : 'error', `${moved} product(s) moved to ${name}.`
+    + (already.length ? ` Already in ${name}, so not moved: ${list(already)}.` : '')
     + (refused.length ? ` Not moved (another brand, or view only for you): ${refused.slice(0, 10).join(', ')}${refused.length > 10 ? '…' : ''}.` : ''));
   res.redirect(back);
 }

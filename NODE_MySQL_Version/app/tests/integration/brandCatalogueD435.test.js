@@ -245,6 +245,16 @@ describe('Brand catalogue (D-435)', () => {
     r = await post(agent, '/products/move-category', { 'product_ids[]': [String(pid)], category_id: String(sub), return_to: '/products' });
     expect(r.message).toMatch(/^1 product\(s\) moved to/);
     expect(Number((await productRepository.find(pid)).category_id)).toBe(Number(sub));
+    // Owner 4 Dec 2026: an inactive product moves too, and a product already there is named, not a bare "0 moved".
+    await require('../../src/config/db').execute('UPDATE catalog_products SET is_active = 0 WHERE id = :id', { id: pid });
+    r = await post(agent, '/products/move-category', { 'product_ids[]': [String(pid)], category_id: String(main), return_to: '/products' });
+    expect(r.message).toMatch(/^1 product\(s\) moved to/);
+    expect(Number((await productRepository.find(pid)).category_id)).toBe(Number(main));
+    r = await post(agent, '/products/move-category', { 'product_ids[]': [String(pid)], category_id: String(main), return_to: '/products' });
+    expect(r.message).toContain('0 product(s) moved to');
+    expect(r.message).toContain(', so not moved: Movable');
+    await post(agent, '/products/move-category', { 'product_ids[]': [String(pid)], category_id: String(sub), return_to: '/products' });
+    expect(Number((await productRepository.find(pid)).category_id)).toBe(Number(sub));
     r = await post(agent, '/products/move-category', { 'product_ids[]': [String(pid)], category_id: String(other), return_to: '/products' });
     expect(r.message).toContain('Not moved (another brand');
     expect(Number((await productRepository.find(pid)).category_id)).toBe(Number(sub));
