@@ -1598,7 +1598,7 @@ Tabs (`data-page-tabs`, panels `tab-overview`, `tab-kyc`, `tab-commission`, `tab
 re-upload the agreement → `#agreement`; once active and no bank account or
 open bank request, add bank details → `#bank`; every request whose buyer has
 not confirmed the e-mail → `/associate/clients#clients`), **Invite a client**
-(D-479: only "Create a link for one buyer" — no code or quotation link), the money tiles, the latest 5 orders with
+(D-479/D-480: "Invite clients" — up to 10 buyers at once; no code or quotation link), the money tiles, the latest 5 orders with
 a 9-segment stage bar, and 5 notices (`?notices=all` up to 100) — events
 `registered`, `portal_invite`, `portal_disabled`, `lock_ending_*` and
 `agreement_ending_*` are staff wording and are never listed as notices.

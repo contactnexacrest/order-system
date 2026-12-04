@@ -51,8 +51,8 @@ $__moreNotices = ($_GET['notices'] ?? '') !== 'all' && count(AssociatePortalView
       <?php if ($me['status'] !== 'active'): ?>
         <p class="portal-help">You can invite clients once your account is active.</p>
       <?php else: ?>
-        <p class="portal-help" data-invite-help>Create a link for each buyer you introduce: type the company and country, then send the link to that buyer only. It works once, for 30 days. When NexaCrest accepts the buyer, they are your client.</p>
-        <div class="btn-row"><a class="btn-sm btn-secondary" href="/associate/clients#invite">Create a link for one buyer</a></div>
+        <p class="portal-help" data-invite-help>Create a link for each buyer you introduce — up to 10 at once: type each company and country, then send each buyer their own link. Each link works once, for 30 days. When NexaCrest accepts the buyer, they are your client.</p>
+        <div class="btn-row"><a class="btn-sm btn-secondary" href="/associate/clients#invite">Invite clients</a></div>
       <?php endif; ?>
     </div>
     <?php endif; ?>
