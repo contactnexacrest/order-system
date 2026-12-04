@@ -328,12 +328,27 @@ async function clients(req, res) {
     newLinksAll: newLinks.map((l) => `${l.company} — ${l.url}`).join('\n'),
     inviteRows,
     maxLinks: MAX_LINKS_AT_ONCE,
+    inviteExamples: INVITE_EXAMPLES,
+    inviteExamplesJson: JSON.stringify(INVITE_EXAMPLES),
     protectionMonths: await associateService.protectionMonths(),
   });
 }
 
 /** D-480 (owner 4 Dec 2026): at most this many buyers at once on "Invite a client". */
 const MAX_LINKS_AT_ONCE = 10;
+/** D-480: a different example on each row (made-up companies). */
+const INVITE_EXAMPLES = [
+  ['Rotterdam Stone Trading BV', 'Netherlands'],
+  ['Granit Import GmbH', 'Germany'],
+  ['Marbres du Sud SARL', 'France'],
+  ['Emirates Stone Supply LLC', 'United Arab Emirates'],
+  ['Thames Stone Ltd', 'United Kingdom'],
+  ['Lakeside Granite LLC', 'United States'],
+  ['Maple Stone Inc.', 'Canada'],
+  ['Pacific Granite Pty Ltd', 'Australia'],
+  ['Piedras del Norte SA', 'Spain'],
+  ['Nordic Sten AB', 'Sweden'],
+];
 
 /**
  * One link per buyer (D-479). D-480 (owner 4 Dec 2026, mockups approved): up to 10 buyers at once — rows typed or

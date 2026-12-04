@@ -3107,6 +3107,8 @@
       var max = parseInt(form.getAttribute('data-max-rows') || '10', 10);
       var table = form.querySelector('table');
       var count = form.querySelector('[data-invite-count]');
+      var examples = [];
+      try { examples = JSON.parse(form.getAttribute('data-examples') || '[]'); } catch (err) { examples = []; }
       function rows() { return table.querySelectorAll('tr[data-invite-row]'); }
       function renumber() {
         rows().forEach(function (tr, i) {
@@ -3115,6 +3117,8 @@
           var ins = tr.querySelectorAll('input');
           ins[0].setAttribute('aria-label', 'Company name, row ' + n);
           ins[1].setAttribute('aria-label', 'Country, row ' + n);
+          var ex = examples.length ? examples[i % examples.length] : null; // a different example on each row
+          if (ex) { ins[0].setAttribute('placeholder', 'e.g. ' + ex[0]); ins[1].setAttribute('placeholder', 'e.g. ' + ex[1]); }
           ins.forEach(function (inp) { if (n === 1) { inp.setAttribute('required', ''); } else { inp.removeAttribute('required'); } });
           var rm = tr.querySelector('[data-invite-remove]');
           if (rm) rm.setAttribute('aria-label', 'Remove row ' + n);

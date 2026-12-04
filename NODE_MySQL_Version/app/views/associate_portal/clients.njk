@@ -83,15 +83,15 @@
         <h3>Invite more buyers</h3>
       </div>
       {% endif %}
-      <form method="post" action="/associate/invitations" data-invite-rows data-max-rows="{{ maxLinks }}">
+      <form method="post" action="/associate/invitations" data-invite-rows data-max-rows="{{ maxLinks }}" data-examples="{{ inviteExamplesJson }}">
         <input type="hidden" name="_csrf" value="{{ csrfToken }}">
         <table class="list invite-rows">
           <tr><th></th><th>Company name *</th><th>Country *</th><th></th></tr>
           {% set rows = inviteRows if inviteRows.length else [{}, {}, {}] %}
           {% for r in rows %}
           <tr data-invite-row><td class="n">{{ loop.index }}</td>
-            <td><input type="text" name="company_name[]" minlength="2" maxlength="255" value="{{ r.company or '' }}" placeholder="e.g. Rotterdam Stone Trading BV" aria-label="Company name, row {{ loop.index }}"{% if loop.first %} required{% endif %} data-row-pair data-row-pair-message="Enter the company name too."></td>
-            <td><input type="text" name="country[]" maxlength="100" value="{{ r.country or '' }}" placeholder="e.g. Netherlands" aria-label="Country, row {{ loop.index }}"{% if loop.first %} required{% endif %} data-row-pair data-row-pair-message="Enter the country too."></td>
+            <td><input type="text" name="company_name[]" minlength="2" maxlength="255" value="{{ r.company or '' }}" placeholder="e.g. {{ inviteExamples[loop.index0 % inviteExamples.length][0] }}" aria-label="Company name, row {{ loop.index }}"{% if loop.first %} required{% endif %} data-row-pair data-row-pair-message="Enter the company name too."></td>
+            <td><input type="text" name="country[]" maxlength="100" value="{{ r.country or '' }}" placeholder="e.g. {{ inviteExamples[loop.index0 % inviteExamples.length][1] }}" aria-label="Country, row {{ loop.index }}"{% if loop.first %} required{% endif %} data-row-pair data-row-pair-message="Enter the country too."></td>
             <td><button type="button" class="btn-sm btn-secondary" data-invite-remove title="Remove this row" aria-label="Remove row {{ loop.index }}">&#10005;</button></td></tr>
           {% endfor %}
         </table>

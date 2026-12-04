@@ -376,8 +376,11 @@ final class AssociatePortalRoutesTest extends DbTestCase
         $count = fn (): int => (int) $this->value("SELECT COUNT(*) FROM associate_invitations WHERE associate_id = {$id}");
         $this->asAssociate($a);
         $form = $this->call('GET', '/associate/clients')['body'];
-        self::assertStringContainsString('<form method="post" action="/associate/invitations" data-invite-rows data-max-rows="10">', $form);
+        self::assertStringContainsString('<form method="post" action="/associate/invitations" data-invite-rows data-max-rows="10" data-examples="', $form);
         self::assertSame(3, substr_count($form, '<tr data-invite-row>'), 'three rows to start');
+        foreach (['Rotterdam Stone Trading BV', 'Granit Import GmbH', 'Marbres du Sud SARL'] as $__ex) {
+            self::assertStringContainsString('placeholder="e.g. ' . $__ex . '"', $form, 'a different example on each row');
+        }
         self::assertStringContainsString('data-invite-csv', $form);
         self::assertStringContainsString('/assets/files/buyer-links-example.csv', $form);
 

@@ -351,8 +351,9 @@ describe('Associate portal and other QA Round 8 routes, through the real app', (
     };
     const rows = (list) => list.map(([c, k]) => `company_name%5B%5D=${encodeURIComponent(c)}&country%5B%5D=${encodeURIComponent(k)}`).join('&');
     const form = (await agent.get('/associate/clients')).text;
-    expect(form).toContain('<form method="post" action="/associate/invitations" data-invite-rows data-max-rows="10">');
+    expect(form).toContain('<form method="post" action="/associate/invitations" data-invite-rows data-max-rows="10" data-examples="');
     expect(form.split('<tr data-invite-row>').length - 1).toBe(3);
+    for (const ex of ['Rotterdam Stone Trading BV', 'Granit Import GmbH', 'Marbres du Sud SARL']) expect(form).toContain(`placeholder="e.g. ${ex}"`); // a different example on each row
     expect(form).toContain('data-invite-csv');
     expect(form).toContain('/files/buyer-links-example.csv');
 

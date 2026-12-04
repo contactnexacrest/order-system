@@ -97,14 +97,14 @@ $__soon = array_filter($clients, static fn (array $c): bool => empty($c['first_o
         <h3>Invite more buyers</h3>
       </div>
       <?php endif; ?>
-      <form method="post" action="/associate/invitations" data-invite-rows data-max-rows="<?= \App\Controllers\AssociatePortalController::MAX_LINKS_AT_ONCE ?>">
+      <form method="post" action="/associate/invitations" data-invite-rows data-max-rows="<?= \App\Controllers\AssociatePortalController::MAX_LINKS_AT_ONCE ?>" data-examples="<?= htmlspecialchars((string) json_encode(\App\Controllers\AssociatePortalController::INVITE_EXAMPLES, JSON_UNESCAPED_UNICODE)) ?>">
         <?= Csrf::field() ?>
         <table class="list invite-rows">
           <tr><th></th><th>Company name *</th><th>Country *</th><th></th></tr>
-          <?php $__rows = $inviteRows !== [] ? $inviteRows : [[], [], []]; foreach ($__rows as $__n => $__r): $__i = $__n + 1; ?>
+          <?php $__rows = $inviteRows !== [] ? $inviteRows : [[], [], []]; foreach ($__rows as $__n => $__r): $__i = $__n + 1; $__ex = \App\Controllers\AssociatePortalController::INVITE_EXAMPLES[$__n % count(\App\Controllers\AssociatePortalController::INVITE_EXAMPLES)]; ?>
           <tr data-invite-row><td class="n"><?= $__i ?></td>
-            <td><input type="text" name="company_name[]" minlength="2" maxlength="255" value="<?= htmlspecialchars((string) ($__r['company'] ?? '')) ?>" placeholder="e.g. Rotterdam Stone Trading BV" aria-label="Company name, row <?= $__i ?>"<?= $__i === 1 ? ' required' : '' ?> data-row-pair data-row-pair-message="Enter the company name too."></td>
-            <td><input type="text" name="country[]" maxlength="100" value="<?= htmlspecialchars((string) ($__r['country'] ?? '')) ?>" placeholder="e.g. Netherlands" aria-label="Country, row <?= $__i ?>"<?= $__i === 1 ? ' required' : '' ?> data-row-pair data-row-pair-message="Enter the country too."></td>
+            <td><input type="text" name="company_name[]" minlength="2" maxlength="255" value="<?= htmlspecialchars((string) ($__r['company'] ?? '')) ?>" placeholder="e.g. <?= htmlspecialchars($__ex[0]) ?>" aria-label="Company name, row <?= $__i ?>"<?= $__i === 1 ? ' required' : '' ?> data-row-pair data-row-pair-message="Enter the company name too."></td>
+            <td><input type="text" name="country[]" maxlength="100" value="<?= htmlspecialchars((string) ($__r['country'] ?? '')) ?>" placeholder="e.g. <?= htmlspecialchars($__ex[1]) ?>" aria-label="Country, row <?= $__i ?>"<?= $__i === 1 ? ' required' : '' ?> data-row-pair data-row-pair-message="Enter the country too."></td>
             <td><button type="button" class="btn-sm btn-secondary" data-invite-remove title="Remove this row" aria-label="Remove row <?= $__i ?>">&#10005;</button></td></tr>
           <?php endforeach; ?>
         </table>
