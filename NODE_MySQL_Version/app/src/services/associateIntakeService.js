@@ -117,7 +117,58 @@ async function attach(submissionId, associate, invitation, company, country, ema
   );
   // A one-off link was already taken for this registration (claim); a personal code gets a row of its own.
   if (!invitation) await associateInvitationRepository.setStatus(invId, 'opened', { submission_id: submissionId });
-  return sendEmailCode(submissionId, email);
+  // D-463 (owner 4 Dec 2026): no code — the request counts at once; the e-mail carries a one-click confirm link.
+  await associateInvitationRepository.setStatus(invId, 'registered');
+  await associateEventRepository.add(Number(associate.id), 'registered_client',
+    `${company} sent a quotation request through your ${invitation ? 'link' : 'personal code'}. NexaCrest is preparing the quotation.`, null, null, invId, null, true);
+  return sendConfirmLink(submissionId, email);
+}
+
+/** D-463: e-mails the buyer a one-click "Yes, this is my request" link (never expires; nothing waits for it). Returns the raw token. */
+async function sendConfirmLink(submissionId, email) {
+  const token = crypto.randomBytes(24).toString('hex');
+  await db.execute('UPDATE client_intake_submissions SET email_confirm_token_hash = :h, confirm_sent_count = confirm_sent_count + 1, confirm_sent_at = NOW() WHERE id = :id',
+    { h: sha256(token), id: submissionId });
+  const url = `${String(require('../config/env').get('APP_URL', '') || '').replace(/\/+$/, '')}/quotation-details/confirm/${token}`;
+  try {
+    await emailService.sendPlainText(email, 'NexaCrest — we received your quotation request',
+      `Hello,\n\nThank you — we have received your quotation request and are preparing your quotation.\n\nPlease confirm it is your request with one click:\n${url}\n\nNexaCrest International Private Limited`,
+      { isSecurityEmail: true, kind: 'quote_verification_code', audience: 'buyer' });
+  } catch (e) {
+    // the request is kept either way; staff can confirm the buyer themselves
+  }
+  return token;
+}
+
+/** D-463: the buyer clicked the confirm link. Returns the submission, or null for an unknown link. */
+async function confirmByLink(token) {
+  if (!/^[0-9a-f]{48}$/.test(String(token || ''))) return null;
+  const s = await db.queryOne('SELECT * FROM client_intake_submissions WHERE email_confirm_token_hash = :h LIMIT 1', { h: sha256(String(token)) });
+  if (!s) return null;
+  if (!s.email_verified_at) {
+    // An e-mail the associate changed is still checked by staff (D-463): the click is noted but does not count as verified.
+    if (Number(s.email_changed_by_associate || 0) === 1) {
+      await auditLogRepository.log(null, 'CLIENT_INTAKE_LINK_CLICKED_AFTER_ASSOCIATE_CHANGE', 'client_intake_submissions', Number(s.id));
+    } else {
+      await db.execute('UPDATE client_intake_submissions SET email_verified_at = NOW() WHERE id = :id', { id: Number(s.id) });
+      await auditLogRepository.log(null, 'CLIENT_INTAKE_EMAIL_VERIFIED', 'client_intake_submissions', Number(s.id), 'email_verified_at', null, 'link');
+    }
+  }
+  return s;
+}
+
+/** D-463: staff accept without the buyer's click after their own check (phone / e-mail reply), with a note. */
+async function recordStaffCheck(submissionId, note, userId) {
+  const n = String(note ?? '').trim();
+  if ([...n].length < 10 || [...n].length > 300) return 'Say how you confirmed the buyer (10 to 300 characters), e.g. "Called +44 20 … and spoke to the buyer".';
+  await db.execute('UPDATE client_intake_submissions SET staff_checked_by = :u, staff_checked_at = NOW(), staff_check_note = :n WHERE id = :id', { u: userId, n, id: submissionId });
+  await auditLogRepository.log(userId, 'CLIENT_INTAKE_STAFF_CHECKED', 'client_intake_submissions', submissionId, 'staff_check_note', null, n);
+  return null;
+}
+
+/** D-463: true when an associate's buyer still needs the staff check before acceptance. */
+function needsStaffCheck(s) {
+  return !!s.associate_id && (!s.email_verified_at || Number(s.email_changed_by_associate || 0) === 1) && !s.staff_checked_at;
 }
 
 async function submission(id) {
@@ -185,8 +236,12 @@ async function reviewInfo(s) {
   const a = s.associate_id ? await associateRepository.find(Number(s.associate_id)) : null;
   if (a) {
     flags = associateMatchService.contactFlags(a, s.email ?? null, s.phone ?? null, s.website ?? null);
-    if (!s.email_verified_at) {
-      flags.push('The buyer has not verified their e-mail yet.');
+    if (Number(s.email_changed_by_associate || 0) === 1 && !s.staff_checked_at) {
+      flags.push("The associate changed the buyer's e-mail — confirm the buyer yourself before accepting.");
+    } else if (!s.email_verified_at && !s.staff_checked_at) {
+      flags.push('The buyer has not clicked the confirm link yet — you can still accept after confirming the buyer yourself.');
+    } else if (s.staff_checked_at) {
+      flags.push(`Confirmed by staff: ${s.staff_check_note || ''}`);
     } else if (Number(s.introduction_confirmed) !== 1) {
       flags.push('The buyer did not confirm that this associate introduced them — accepting does not link them.');
     }
@@ -214,17 +269,18 @@ async function reviewInfo(s) {
  */
 async function acceptBlocker(s) {
   if (!s.associate_id) return null;
-  if (!s.email_verified_at) {
-    return 'The buyer has not yet verified their e-mail with the code we sent — it can be accepted once they have.';
+  if (needsStaffCheck(s)) {
+    return 'The buyer has not clicked the confirm link yet — tick "I confirmed this buyer by phone / e-mail reply" and say how, then accept.';
   }
+  // D-463: between two associates the request submitted first counts.
   const others = await db.query(
     `SELECT id, company_legal_name, vat_eori_tax_no, email, phone, associate_id FROM client_intake_submissions
-      WHERE status = 'pending' AND id <> :id AND associate_id IS NOT NULL AND email_verified_at IS NOT NULL AND email_verified_at < :v`,
-    { id: s.id, v: s.email_verified_at }
+      WHERE status = 'pending' AND id <> :id AND associate_id IS NOT NULL AND (submitted_at < :v OR (submitted_at = :v2 AND id < :id2))`,
+    { id: s.id, v: s.submitted_at, v2: s.submitted_at, id2: s.id }
   );
   for (const o of others) {
     if (Number(o.associate_id) !== Number(s.associate_id) && associateMatchService.sameCompany(s.company_legal_name, s.vat_eori_tax_no, s.email, s.phone, o.company_legal_name, o.vat_eori_tax_no, o.email, o.phone)) {
-      return `Another associate's registration of the same company was completed earlier (request no. ${o.id}) — the first completed registration counts, so decide that one first.`;
+      return `Another associate's request for the same company was sent earlier (request no. ${o.id}) — the first request counts, so decide that one first.`;
     }
   }
   return null;
@@ -273,4 +329,4 @@ async function onRejected(s, reason, userId) {
   }
 }
 
-module.exports = { SESSION_KEY, LINK_USED, introducer, recordNote, sendEmailCode, attach, submission, verify, directContactCheck, reviewInfo, acceptBlocker, onAccepted, onRejected };
+module.exports = { SESSION_KEY, LINK_USED, introducer, recordNote, sendEmailCode, sendConfirmLink, confirmByLink, recordStaffCheck, needsStaffCheck, attach, submission, verify, directContactCheck, reviewInfo, acceptBlocker, onAccepted, onRejected };

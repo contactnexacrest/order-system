@@ -281,12 +281,13 @@ describe('Associate portal and other QA Round 8 routes, through the real app', (
       billing_country: 'Netherlands', vat_eori_tax_no: `NL${crypto.randomBytes(5).toString('hex').toUpperCase()}`, contact_person: 'Purchase Head',
       email: `jan-${tag.toLowerCase()}@buyer.example`, country_of_destination: 'Netherlands', incoterm_preference: 'FOB', consignee_same_as_buyer: '1', website: '',
     });
-    expect([submitted.status, submitted.headers.location]).toEqual([302, '/quotation-details/verify']);
-    const page = await agent.get('/quotation-details/verify');
-    expect(page.status).toBe(200);
-    expect(page.text).toContain('Confirm your request');
-    expect(page.text).toContain(company);
-    expect(page.text).toContain('name="code"');
+    // D-463 (owner 4 Dec 2026): no code page — the buyer is done; the request is saved and staff are told.
+    expect(submitted.status).toBe(200);
+    expect(submitted.text).not.toContain('name="code"');
+    const saved = await db.queryOne('SELECT id, associate_id, email_confirm_token_hash FROM client_intake_submissions WHERE company_legal_name = :n', { n: company });
+    expect(saved.associate_id).not.toBeNull();
+    expect(saved.email_confirm_token_hash).toMatch(/^[0-9a-f]{64}$/);
+    expect((await agent.get('/quotation-details/confirm/abc')).text).toContain('This confirmation link is not valid');
   });
 
   // ---------------------------------------------------------------- staff: OC sent to buyer, inspection result
