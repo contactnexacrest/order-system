@@ -49,6 +49,9 @@ final class DestinationMarketController
             'standardMargin' => (float) PricingService::settings()['margin_pct'],
             'lowestMargin' => DestinationMarkets::lowestMargin(), 'quoteChoice' => DestinationMarkets::quoteChoice(),
             'canManage' => self::can('manage_pricing'),
+            // D-492: everything set differently from the company values, in one list.
+            'overrides' => DestinationMarkets::overrideList(\App\Services\AssociateBrands::userBrandId()),
+            'overrideFilter' => in_array($_GET['ov'] ?? '', ['category', 'product'], true) ? (string) $_GET['ov'] : 'all',
         ]);
     }
 

@@ -285,5 +285,18 @@ describe('Brand catalogue (D-435)', () => {
     expect(Number((await productRepository.find(pid)).category_id)).toBe(Number(main));
     r = await post(agent, `/products/${pid}/update`, { ...form, category_id: String(main), category_reason: '' });
     expect(r.message).toBe('Product updated.');
+
+    // D-492: Pricing › Destination markets lists every category and product set differently from the company.
+    await post(agent, '/pricing/markets/override', { scope: 'category', scope_id: String(main), price_pct: { premium: '15' }, reason: 'Quartz to the USA: US duties' });
+    await post(agent, '/pricing/markets/override', { scope: 'product', scope_id: String(pid), price_pct: { gulf: '-3' }, margin_pct: { gulf: '12' }, reason: 'Steady demand in the UAE' });
+    const list = (await require('../../src/services/destinationMarkets').overrideList()).filter((o) => o.name.includes(tag) || o.note.includes(tag));
+    expect(list.map((o) => o.level)).toEqual(['category', 'product']);
+    expect([list[0].price_pct, list[0].price_was_from, list[0].price_was, list[0].reason, list[0].link]).toEqual([15, 'company', 10, 'Quartz to the USA: US duties', `/products/categories/${main}?tab=markets`]);
+    expect([list[1].price_pct, list[1].margin_pct, list[1].reason, list[1].link]).toEqual([-3, 12, 'Steady demand in the UAE', `/products/${pid}?tab=pricing#destination-markets`]);
+    const page = (await agent.get('/pricing/markets')).text;
+    expect(page).toContain('data-market-overrides-list');
+    expect(page).toContain('<b>+15%</b>');
+    expect(page).toContain(`href="/products/${pid}?tab=pricing#destination-markets">Open</a>`);
+    expect((await agent.get('/pricing/markets?ov=product')).text).not.toContain(`href="/products/categories/${main}?tab=markets"`);
   });
 });

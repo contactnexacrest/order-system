@@ -5,6 +5,7 @@
  */
 use App\Helpers\Csrf;
 use App\Services\DestinationMarkets;
+use App\Helpers\View;
 $__n = static fn ($v): string => rtrim(rtrim(number_format((float) $v, 2, '.', ''), '0'), '.');
 $__dis = $canManage ? '' : ' disabled';
 ?>
@@ -41,6 +42,40 @@ $__dis = $canManage ? '' : ' disabled';
       <button type="submit">Save</button>
     <?php else: ?><p class="muted small">Only the MD ("Manage pricing") changes these.</p><?php endif; ?>
   </form>
+
+  <?php // D-492 (owner 4 Dec 2026): one list of every category and product set differently from the company.
+  $__ovAll = $overrides ?? []; $__ovF = $overrideFilter ?? 'all';
+  $__ovN = ['all' => count($__ovAll), 'category' => count(array_filter($__ovAll, static fn (array $o): bool => $o['level'] === 'category'))];
+  $__ovN['product'] = $__ovN['all'] - $__ovN['category'];
+  $__ovRows = $__ovF === 'all' ? $__ovAll : array_values(array_filter($__ovAll, static fn (array $o): bool => $o['level'] === $__ovF));
+  $__ovPct = static fn (?float $v): string => $v === null ? '—' : \App\Services\DestinationMarkets::pctLabel($v);
+  $__ovNum = static fn (?float $v): string => $v === null ? '—' : rtrim(rtrim(number_format($v, 2, '.', ''), '0'), '.'); ?>
+  <div class="card" id="market-overrides" data-market-overrides-list>
+    <h2>Where the markets are set differently <small class="muted">(categories and products with their own % — everything else follows the company values above)</small></h2>
+    <div class="tabs-nav" role="tablist">
+      <?php foreach (['all' => 'All', 'category' => 'Categories', 'product' => 'Products'] as $__k => $__l): ?><a class="tab-btn" role="tab" aria-selected="<?= $__ovF === $__k ? 'true' : 'false' ?>" href="/pricing/markets<?= $__k === 'all' ? '' : '?ov=' . $__k ?>#market-overrides"><?= $__l ?> (<?= (int) $__ovN[$__k] ?>)</a><?php endforeach; ?>
+    </div>
+    <?php if ($__ovRows === []): ?>
+    <p class="muted"><?= $__ovAll === [] ? 'Every category and product follows the company values above.' : 'None in this list.' ?></p>
+    <?php else: ?>
+    <table class="list">
+      <tr><th>Level</th><th>Category / product</th><th>Market</th><th>Price %</th><th>Margin %</th><th>Changed</th><th>Reason</th><th></th></tr>
+      <?php foreach ($__ovRows as $__o): ?>
+      <tr>
+        <td><?= $__o['level'] === 'category' ? '<span class="badge">Category</span>' : '<span class="badge badge-warning">Product</span>' ?></td>
+        <td><?= View::e($__o['name']) ?><?php if ($__o['note'] !== ''): ?><br><small class="muted"><?= View::e($__o['note']) ?></small><?php endif; ?></td>
+        <td><?= View::e($__o['market']) ?></td>
+        <td><?= $__o['price_pct'] !== null ? '<b>' . View::e($__ovPct($__o['price_pct'])) . '</b> ' : '— ' ?><small class="muted">(<?= View::e($__o['price_was_from']) ?> <?= View::e($__ovPct($__o['price_was'])) ?>)</small></td>
+        <td><?= $__o['margin_pct'] !== null ? '<b>' . View::e($__ovNum($__o['margin_pct'])) . '%</b> ' : '— ' ?><small class="muted">(<?= View::e($__o['margin_was_from']) ?> <?= View::e($__ovNum($__o['margin_was'])) ?>%)</small></td>
+        <td><?= View::e(trim($__o['by'] . ($__o['by'] !== '' && $__o['on'] !== '' ? ' · ' : '') . $__o['on'])) ?></td>
+        <td><?= View::e($__o['reason'] !== '' ? $__o['reason'] : '—') ?></td>
+        <td><a class="btn-sm" href="<?= View::e($__o['link']) ?>">Open</a></td>
+      </tr>
+      <?php endforeach; ?>
+    </table>
+    <?php endif; ?>
+    <p class="muted small">Bold = set at that level; in brackets = what it would otherwise be (the level above). Read-only here: a change is made on the category's or product's Destination markets tab, with a reason (Audit Log).</p>
+  </div>
 
   <div class="card" data-why-these>
     <h2>Why these %</h2>

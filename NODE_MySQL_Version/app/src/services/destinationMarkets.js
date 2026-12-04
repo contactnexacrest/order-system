@@ -210,6 +210,65 @@ async function report(from, to) {
   return { markets: Object.values(rows), associates: list };
 }
 
+/**
+ * D-492 (owner 4 Dec 2026, mockup 1 of 2026-12-04-d492-markets-overview-and-tabs): every category and product whose
+ * destination-market % or margin differs from the level above, in one list for Pricing › Destination markets.
+ * Port of DestinationMarkets::overrideList (same rows, same order). brandScope: a brand manager's brand.
+ */
+async function overrideList(brandScope = null) {
+  const pcr = require('../repositories/productCategoryRepository');
+  const tree = new Map((await pcr.tree()).map((c) => [Number(c.id), c]));
+  const allowed = await pcr.idsForBrand(brandScope);
+  const standardMargin = Number((await require('./pricingService').settings()).margin_pct);
+  const all = await markets();
+  const codes = Object.keys(all);
+  const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+  const day = (d) => { if (!d) return ''; const x = new Date(d); return `${x.getDate()} ${MONTHS[x.getMonth()]} ${x.getFullYear()}`; };
+  const rows = await db.query(`SELECT o.scope, o.scope_id, o.market, o.price_pct, o.margin_pct, o.updated_at, u.name AS by_name
+    FROM destination_market_overrides o LEFT JOIN users u ON u.id = o.updated_by
+    WHERE o.price_pct IS NOT NULL OR o.margin_pct IS NOT NULL`);
+  const out = [];
+  for (const r of rows) {
+    const market = String(r.market);
+    if (!all[market] || market === STANDARD) continue;
+    const scope = String(r.scope);
+    const id = Number(r.scope_id);
+    let name; let note; let was; let link; let entity;
+    if (scope === 'category') {
+      const c = tree.get(id);
+      if (!c || (allowed !== null && !allowed.includes(id))) continue;
+      const [cnt] = await db.query('SELECT COUNT(*) AS n FROM catalog_products p LEFT JOIN product_categories c ON c.id = p.category_id WHERE p.category_id = :a OR c.parent_id = :b', { a: id, b: id });
+      const n = Number(cnt.n);
+      name = (c.brand_name ? `${c.brand_name} › ` : '') + pcr.displayName(c);
+      note = `its sub-categories and ${n} product${n === 1 ? '' : 's'} follow`;
+      was = { price_pct: Number(all[market].price_pct), margin_pct: all[market].margin_pct, price_from: 'company', margin_from: 'company' };
+      link = `/products/categories/${id}?tab=markets`;
+      entity = 'product_categories';
+    } else {
+      const [p] = await db.query('SELECT id, name, category_id FROM catalog_products WHERE id = :id', { id });
+      if (!p) continue;
+      const catId = await require('./productSpecs').categoryIdFor(p);
+      if (allowed !== null && !allowed.includes(Number(catId))) continue;
+      name = String(p.name);
+      note = tree.has(Number(catId)) ? `in ${pcr.displayName(tree.get(Number(catId)))}` : '';
+      was = await rule(market, null, catId);
+      link = `/products/${id}?tab=pricing#destination-markets`;
+      entity = 'catalog_products';
+    }
+    const [why] = await db.query("SELECT reason FROM audit_log WHERE action_type = 'DESTINATION_MARKET_OVERRIDE_CHANGED' AND entity_type = :t AND entity_id = :i ORDER BY id DESC LIMIT 1", { t: entity, i: id });
+    out.push({
+      level: scope, name, note, market: String(all[market].name), sort: codes.indexOf(market),
+      price_pct: r.price_pct !== null ? Number(r.price_pct) : null, margin_pct: r.margin_pct !== null ? Number(r.margin_pct) : null,
+      price_was: Number(was.price_pct), price_was_from: String(was.price_from),
+      margin_was: was.margin_pct !== null && was.margin_pct !== undefined ? Number(was.margin_pct) : standardMargin, margin_was_from: String(was.margin_from),
+      by: String(r.by_name || ''), on: day(r.updated_at), reason: why && why.reason ? String(why.reason) : '', link,
+    });
+  }
+  const key = (o) => [o.level === 'category' ? 0 : 1, o.name.toLowerCase(), o.sort];
+  out.sort((a, b) => { const x = key(a); const y = key(b); for (let i = 0; i < 3; i += 1) { if (x[i] < y[i]) return -1; if (x[i] > y[i]) return 1; } return 0; });
+  return out;
+}
+
 /** "+10%" / "0%" / "−5%". */
 function pctLabel(pct) {
   const t = Math.abs(Number(pct)).toFixed(2).replace(/\.?0+$/, '');
@@ -238,4 +297,4 @@ async function validate(price, margin, label) {
 }
 
 module.exports = {
-  isPct, tooManyDecimals, STANDARD, assocCut, markets, name, forCountry, needsSecureTerms, secureTerms, valueHold, lowestMargin, quoteChoice, overrides, rule, apply, pctLabel, validate, productTable, report };
+  isPct, tooManyDecimals, STANDARD, assocCut, markets, name, forCountry, needsSecureTerms, secureTerms, valueHold, lowestMargin, quoteChoice, overrides, overrideList, rule, apply, pctLabel, validate, productTable, report };

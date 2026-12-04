@@ -32,7 +32,20 @@ async function index(req, res) {
     counts, standardMargin: String(Number((await pricingService.settings()).margin_pct).toFixed(2)).replace(/\.?0+$/, ''),
     lowestMargin: String((await markets.lowestMargin()).toFixed(2)).replace(/\.?0+$/, ''), quoteChoice: await markets.quoteChoice(),
     canManage: can(req, 'manage_pricing'), explainer: await explainerData(null),
+    // D-492: everything set differently from the company values, in one list.
+    ...(await overrideView(req)),
   }, 'layout/base');
+}
+
+/** D-492: the "Where the markets are set differently" list, its counts and the chosen filter (All / Categories / Products). */
+async function overrideView(req) {
+  const list = (await markets.overrideList(require('../services/associateBrands').userBrandId(req.user))).map((o) => ({
+    ...o, price_txt: o.price_pct !== null ? markets.pctLabel(o.price_pct) : '—', price_was_txt: markets.pctLabel(o.price_was),
+    margin_txt: o.margin_pct !== null ? String(o.margin_pct.toFixed(2)).replace(/\.?0+$/, '') : '—', margin_was_txt: String(o.margin_was.toFixed(2)).replace(/\.?0+$/, '') }));
+  const filter = ['category', 'product'].includes(req.query.ov) ? req.query.ov : 'all';
+  const cats = list.filter((o) => o.level === 'category').length;
+  return { overrides: list, overrideFilter: filter, overrideRows: filter === 'all' ? list : list.filter((o) => o.level === filter),
+    overrideTabs: [['all', 'All', list.length], ['category', 'Categories', cats], ['product', 'Products', list.length - cats]] };
 }
 
 /** The pop-up's starting numbers (a product's own, else the worked example) and the lowest margin allowed. */

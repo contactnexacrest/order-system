@@ -357,5 +357,19 @@ final class BrandCatalogueD435Test extends DbTestCase
         self::assertSame($main, (int) ProductRepository::find($pid)['category_id']);
         $r = $this->call('POST', '/products/' . $pid . '/update', $form + ['category_id' => (string) $main, 'category_reason' => '']);
         self::assertSame('Product updated.', $r['flash'], 'no reason needed when the category is unchanged');
+
+        // D-492: Pricing › Destination markets lists every category and product set differently from the company.
+        $this->call('POST', '/pricing/markets/override', ['scope' => 'category', 'scope_id' => (string) $main, 'price_pct' => ['premium' => '15'], 'margin_pct' => [], 'reason' => 'Quartz to the USA: US duties']);
+        $this->call('POST', '/pricing/markets/override', ['scope' => 'product', 'scope_id' => (string) $pid, 'price_pct' => ['gulf' => '-3'], 'margin_pct' => ['gulf' => '12'], 'reason' => 'Steady demand in the UAE']);
+        $list = array_values(array_filter(\App\Services\DestinationMarkets::overrideList(), fn (array $o): bool => str_contains($o['name'], $this->tag) || str_contains($o['note'], $this->tag)));
+        self::assertSame(['category', 'product'], array_column($list, 'level'));
+        self::assertSame([15.0, 'company', 10.0, 'Quartz to the USA: US duties', '/products/categories/' . $main . '?tab=markets'],
+            [$list[0]['price_pct'], $list[0]['price_was_from'], $list[0]['price_was'], $list[0]['reason'], $list[0]['link']]);
+        self::assertSame([-3.0, 12.0, 'Steady demand in the UAE', '/products/' . $pid . '?tab=pricing#destination-markets'], [$list[1]['price_pct'], $list[1]['margin_pct'], $list[1]['reason'], $list[1]['link']]);
+        $page = $this->call('GET', '/pricing/markets')['body'];
+        self::assertStringContainsString('data-market-overrides-list', $page);
+        self::assertStringContainsString('<b>+15%</b>', $page);
+        self::assertStringContainsString('href="/products/' . $pid . '?tab=pricing#destination-markets">Open</a>', $page);
+        self::assertStringNotContainsString('href="/products/categories/' . $main . '?tab=markets"', $this->call('GET', '/pricing/markets?ov=product')['body'], 'the Products tab lists products only');
     }
 }

@@ -34,6 +34,35 @@
     {% else %}<p class="muted small">Only the MD ("Manage pricing") changes these.</p>{% endif %}
   </form>
 
+  {# D-492 (owner 4 Dec 2026): one list of every category and product set differently from the company. #}
+  {% set ovF = overrideFilter or 'all' %}{% set ovRows = overrideRows %}
+  <div class="card" id="market-overrides" data-market-overrides-list>
+    <h2>Where the markets are set differently <small class="muted">(categories and products with their own % — everything else follows the company values above)</small></h2>
+    <div class="tabs-nav" role="tablist">
+      {% for k, l, n in overrideTabs %}<a class="tab-btn" role="tab" aria-selected="{{ 'true' if ovF == k else 'false' }}" href="/pricing/markets{{ '' if k == 'all' else '?ov=' ~ k }}#market-overrides">{{ l }} ({{ n }})</a>{% endfor %}
+    </div>
+    {% if not ovRows.length %}
+    <p class="muted">{{ 'Every category and product follows the company values above.' if not overrides.length else 'None in this list.' }}</p>
+    {% else %}
+    <table class="list">
+      <tr><th>Level</th><th>Category / product</th><th>Market</th><th>Price %</th><th>Margin %</th><th>Changed</th><th>Reason</th><th></th></tr>
+      {% for o in ovRows %}
+      <tr>
+        <td>{% if o.level == 'category' %}<span class="badge">Category</span>{% else %}<span class="badge badge-warning">Product</span>{% endif %}</td>
+        <td>{{ o.name }}{% if o.note %}<br><small class="muted">{{ o.note }}</small>{% endif %}</td>
+        <td>{{ o.market }}</td>
+        <td>{% if o.price_pct !== null %}<b>{{ o.price_txt }}</b> {% else %}— {% endif %}<small class="muted">({{ o.price_was_from }} {{ o.price_was_txt }})</small></td>
+        <td>{% if o.margin_pct !== null %}<b>{{ o.margin_txt }}%</b> {% else %}— {% endif %}<small class="muted">({{ o.margin_was_from }} {{ o.margin_was_txt }}%)</small></td>
+        <td>{{ (o.by ~ (' · ' if (o.by and o.on) else '') ~ o.on) | trim }}</td>
+        <td>{{ o.reason or '—' }}</td>
+        <td><a class="btn-sm" href="{{ o.link }}">Open</a></td>
+      </tr>
+      {% endfor %}
+    </table>
+    {% endif %}
+    <p class="muted small">Bold = set at that level; in brackets = what it would otherwise be (the level above). Read-only here: a change is made on the category's or product's Destination markets tab, with a reason (Audit Log).</p>
+  </div>
+
   <div class="card" data-why-these>
     <h2>Why these %</h2>
     <p>Set from the research report <b>Market price bands by country of destination</b> (27 Nov 2026), adopted by the owner as decision <b>D-441</b>:</p>

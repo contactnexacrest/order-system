@@ -305,6 +305,83 @@ final class DestinationMarkets
         return ['markets' => array_values($rows), 'associates' => array_values($assoc)];
     }
 
+    /**
+     * D-492 (owner 4 Dec 2026, mockup 1 of 2026-12-04-d492-markets-overview-and-tabs): every category and product
+     * whose destination-market % or margin differs from the level above, in one list for Pricing › Destination markets.
+     * Each row: level (category / product), name, note, market, its own price % / margin % (null = not set there),
+     * what it would otherwise be (the level above) and where that comes from, who changed it and when, the reason
+     * (last Audit Log entry) and the link to its Destination markets tab. $brandScope: a brand manager's brand.
+     *
+     * @return list<array<string,mixed>>
+     */
+    public static function overrideList(?int $brandScope = null): array
+    {
+        $pdo = Database::connection();
+        $tree = [];
+        foreach (\App\Repositories\ProductCategoryRepository::tree() as $c) {
+            $tree[(int) $c['id']] = $c;
+        }
+        $allowed = \App\Repositories\ProductCategoryRepository::idsForBrand($brandScope);
+        $standardMargin = (float) PricingService::settings()['margin_pct'];
+        $markets = self::markets();
+        $order = array_flip(array_keys($markets));
+        $rows = $pdo->query('SELECT o.scope, o.scope_id, o.market, o.price_pct, o.margin_pct, o.updated_at, u.name AS by_name
+            FROM destination_market_overrides o LEFT JOIN users u ON u.id = o.updated_by
+            WHERE o.price_pct IS NOT NULL OR o.margin_pct IS NOT NULL')->fetchAll();
+        $reason = $pdo->prepare("SELECT reason FROM audit_log WHERE action_type = 'DESTINATION_MARKET_OVERRIDE_CHANGED' AND entity_type = :t AND entity_id = :i ORDER BY id DESC LIMIT 1");
+        $product = $pdo->prepare('SELECT id, name, category_id FROM catalog_products WHERE id = :id');
+        $count = $pdo->prepare('SELECT COUNT(*) FROM catalog_products p LEFT JOIN product_categories c ON c.id = p.category_id WHERE p.category_id = :a OR c.parent_id = :b');
+        $out = [];
+        foreach ($rows as $r) {
+            $market = (string) $r['market'];
+            if (!isset($markets[$market]) || $market === self::STANDARD) {
+                continue;
+            }
+            $scope = (string) $r['scope'];
+            $id = (int) $r['scope_id'];
+            if ($scope === 'category') {
+                $c = $tree[$id] ?? null;
+                if ($c === null || ($allowed !== null && !in_array($id, $allowed, true))) {
+                    continue;
+                }
+                $count->execute(['a' => $id, 'b' => $id]);
+                $n = (int) $count->fetchColumn();
+                $name = ((string) ($c['brand_name'] ?? '') !== '' ? $c['brand_name'] . ' › ' : '') . \App\Repositories\ProductCategoryRepository::displayName($c);
+                $note = 'its sub-categories and ' . $n . ' product' . ($n === 1 ? '' : 's') . ' follow';
+                $was = ['price_pct' => (float) $markets[$market]['price_pct'], 'margin_pct' => $markets[$market]['margin_pct'], 'price_from' => 'company', 'margin_from' => 'company'];
+                $link = '/products/categories/' . $id . '?tab=markets';
+                $entity = 'product_categories';
+            } else {
+                $product->execute(['id' => $id]);
+                $p = $product->fetch();
+                if ($p === false) {
+                    continue;
+                }
+                $catId = \App\Services\ProductSpecs::categoryIdFor($p);
+                if ($allowed !== null && !in_array((int) $catId, $allowed, true)) {
+                    continue;
+                }
+                $name = (string) $p['name'];
+                $note = isset($tree[(int) $catId]) ? 'in ' . \App\Repositories\ProductCategoryRepository::displayName($tree[(int) $catId]) : '';
+                $was = self::rule($market, null, $catId);
+                $link = '/products/' . $id . '?tab=pricing#destination-markets';
+                $entity = 'catalog_products';
+            }
+            $reason->execute(['t' => $entity, 'i' => $id]);
+            $why = $reason->fetchColumn();
+            $out[] = [
+                'level' => $scope, 'name' => $name, 'note' => $note, 'market' => (string) $markets[$market]['name'], 'sort' => $order[$market] ?? 0,
+                'price_pct' => $r['price_pct'] !== null ? (float) $r['price_pct'] : null, 'margin_pct' => $r['margin_pct'] !== null ? (float) $r['margin_pct'] : null,
+                'price_was' => (float) $was['price_pct'], 'price_was_from' => (string) $was['price_from'],
+                'margin_was' => $was['margin_pct'] !== null ? (float) $was['margin_pct'] : $standardMargin, 'margin_was_from' => (string) $was['margin_from'],
+                'by' => (string) ($r['by_name'] ?? ''), 'on' => $r['updated_at'] !== null ? date('j M Y', strtotime((string) $r['updated_at'])) : '',
+                'reason' => $why !== false && $why !== null ? (string) $why : '', 'link' => $link,
+            ];
+        }
+        usort($out, static fn (array $a, array $b): int => [$a['level'] === 'category' ? 0 : 1, mb_strtolower($a['name']), $a['sort']] <=> [$b['level'] === 'category' ? 0 : 1, mb_strtolower($b['name']), $b['sort']]);
+        return $out;
+    }
+
     /** "+10%" / "0%" / "−5%". */
     public static function pctLabel(float $pct): string
     {
