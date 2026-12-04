@@ -142,6 +142,7 @@ describe('D-467 associate portal redesign', () => {
     await db.execute(`INSERT INTO incentive_payouts (order_id, payee_kind, associate_id, role, amount_inr, amount_fc, currency_code, incentive_month, status, fixed_rate, fixed_on)
       VALUES (:o, 'associate', :a, 'associate', 100800, 1200, 'USD', :m, 'due', 84, CURDATE())`, { o: order, a: a.id, m: month });
     expect((await agent.get('/associate')).text).toContain('₹1,00,800.00 <small class="fc-bracket">(USD 1,200.00)</small>');
+    expect((await agent.get('/associate')).text).toContain("data-fx-note>Each amount is fixed in ₹ at the exchange rate of that buyer's payment — see each order.</p>");
     const list = (await agent.get('/associate/commission')).text;
     expect(list).toContain('<span data-inr-first>₹1,00,800.00 <small class="fc-bracket">(USD 1,200.00)</small></span>');
     expect(list).toContain('Waiting to be paid: <b>₹1,00,800.00 <small class="fc-bracket">(USD 1,200.00)</small></b>');

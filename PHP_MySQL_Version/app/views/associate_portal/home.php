@@ -28,6 +28,7 @@ $__moreNotices = ($_GET['notices'] ?? '') !== 'all' && count(AssociatePortalView
     <div class="portal-box portal-tile"><span class="k">Waiting to be paid</span><span class="v"><?= $__fc('waiting') ?></span><span class="s">paid in our monthly payment — <a href="/associate/commission">see when</a></span></div>
     <div class="portal-box portal-tile"><span class="k">Paid in the last <?= (int) $totals['months'] ?> months</span><span class="v"><?= $__fc('paid') ?></span><span class="s">into your bank account, after any tax (TDS)<?= $totals['held'] > 0 ? ' · on hold: ' . $__fc('held') : '' ?></span></div>
   </div>
+  <p class="portal-help" data-fx-note>Each amount is fixed in ₹ at the exchange rate of that buyer's payment — see each order.</p><?php // D-484 (owner 4 Dec 2026: "yes add that line") ?>
   <?php endif; ?>
 
   <div class="portal-grid2">

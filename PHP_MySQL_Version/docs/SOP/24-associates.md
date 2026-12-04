@@ -251,7 +251,8 @@ details. Two ways, in any mix:
   screens reads **₹ first, the order currency in brackets** — e.g. ₹1,00,800.00
   (USD 1,200.00); nothing yet: ₹0.00 (USD 0.00). Each order shows the same once
   fixed; before the buyer has paid in full: "USD … — in ₹ once the buyer has paid
-  in full". The printable statement and the CSV are unchanged for now.
+  in full". A grey line under the totals says each amount is fixed at the
+  exchange rate of that buyer's payment. The printable statement and the CSV are unchanged for now.
 - **Staff: his buyer links** (D-483, 4 Dec 2026): on his page, **Clients &
   links** starts with every link he made — the status he sees, his question to
   NexaCrest (⚠), **Copy link** (the same link), **Change expiry…** (tomorrow to

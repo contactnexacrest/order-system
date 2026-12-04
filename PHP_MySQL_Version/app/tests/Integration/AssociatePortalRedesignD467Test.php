@@ -165,6 +165,7 @@ final class AssociatePortalRedesignD467Test extends DbTestCase
             VALUES (:o, 'associate', :a, 'associate', 100800, 1200, 'USD', :m, 'due', 84, CURDATE())")->execute(['o' => $order, 'a' => (int) $a['id'], 'm' => date('Y-m')]);
         $home = $this->page('/associate');
         self::assertStringContainsString('₹1,00,800.00 <small class="fc-bracket">(USD 1,200.00)</small>', $home, 'earned and waiting');
+        self::assertStringContainsString('<p class="portal-help" data-fx-note>Each amount is fixed in ₹ at the exchange rate of that buyer&#039;s payment — see each order.</p>', str_replace("'", '&#039;', $home));
         $list = $this->page('/associate/commission');
         self::assertStringContainsString('<span data-inr-first>₹1,00,800.00 <small class="fc-bracket">(USD 1,200.00)</small></span>', $list);
         self::assertStringContainsString('Waiting to be paid: <b>₹1,00,800.00 <small class="fc-bracket">(USD 1,200.00)</small></b>', $list);

@@ -21,6 +21,7 @@
     <div class="portal-box portal-tile"><span class="k">Waiting to be paid</span><span class="v">{{ totalsText.inr.waiting.inr }} <small class="fc-bracket">{{ totalsText.inr.waiting.fc }}</small></span><span class="s">paid in our monthly payment — <a href="/associate/commission">see when</a></span></div>
     <div class="portal-box portal-tile"><span class="k">Paid in the last {{ totals.months }} months</span><span class="v">{{ totalsText.inr.paid.inr }} <small class="fc-bracket">{{ totalsText.inr.paid.fc }}</small></span><span class="s">into your bank account, after any tax (TDS){% if totals.held > 0 %} · on hold: {{ totalsText.inr.held.inr }} <small class="fc-bracket">{{ totalsText.inr.held.fc }}</small>{% endif %}</span></div>
   </div>
+  <p class="portal-help" data-fx-note>Each amount is fixed in ₹ at the exchange rate of that buyer's payment — see each order.</p>{# D-484 (owner 4 Dec 2026: "yes add that line") #}
   {% endif %}
 
   <div class="portal-grid2">

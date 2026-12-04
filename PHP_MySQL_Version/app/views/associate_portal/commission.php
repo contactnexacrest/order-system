@@ -16,6 +16,7 @@ $__d = static fn ($v): string => $v ? \App\Helpers\Dates::short(substr((string) 
       $p = \App\Repositories\AssociatePortalRepository::inrFcParts((float) ($totals[$k] ?? 0), $totals['fc'][$k] ?? []); return htmlspecialchars($p['inr']) . ' <small class="fc-bracket">' . htmlspecialchars($p['fc']) . '</small>'; }; ?>
   <?php if (!$print): ?><div class="alert alert-info" data-how-fixed><b><?= htmlspecialchars($__box['title']) ?></b><br><?= htmlspecialchars($__box['text']) ?></div><?php if ((int) ($me['no_commission'] ?? 0) !== 1) { require __DIR__ . '/_commission_example.php'; } // D-482 ?><?php endif; ?>
   <p>Earned in the last <?= (int) $totals['months'] ?> months: <b><?= $__fc('earned') ?></b> · Paid in the last <?= (int) $totals['months'] ?> months: <b><?= $__fc('paid') ?></b> · Waiting to be paid: <b><?= $__fc('waiting') ?></b><?= $totals['held'] > 0 ? ' · On hold: <b>' . $__fc('held') . '</b>' : '' ?></p>
+  <?php if (!$print): ?><p class="muted small" data-fx-note>Each amount is fixed in ₹ at the exchange rate of that buyer's payment — see each order.</p><?php endif; // D-484 ?>
   <p class="muted small" data-commission-period>This shows the commission of the last <?= (int) $totals['months'] ?> months, and any commission still waiting to be paid.</p>
   <p class="muted small">We pay each commission in the month shown, after you send us your invoice. Upload your invoice for each line below. We pay only into the bank account we have checked.</p>
   <table class="list">
