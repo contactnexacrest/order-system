@@ -52,8 +52,8 @@ test.describe.serial('Associate: invite → buyer registers → accepted → por
     verifyAssociateBank(ASSOCIATE_EMAIL);
     completeAssociateKyc(ASSOCIATE_EMAIL); // D-459: Active only once KYC and the signed agreement are accepted
     await page.goto(associatePath);
-    await page.locator('#profile select[name="status"]').selectOption('active');
-    await page.locator('#profile input[name="reason"]').fill('KYC, agreement and bank checked.');
+    await page.locator('#change-status select[name="status"]').selectOption('active');
+    await page.locator('#change-status input[name="reason"]').fill('KYC, agreement and bank checked.');
     await page.getByRole('button', { name: 'Change status' }).click();
     await expect(page.locator('.alert-success')).toContainText('Status changed to Active.');
 

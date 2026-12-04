@@ -17,7 +17,6 @@ use App\Repositories\AuditLogRepository;
 use App\Repositories\IncentiveRepository;
 use App\Repositories\LookupRepository;
 use App\Repositories\UserRepository;
-use App\Services\AssociateCodeService;
 use App\Services\AssociatePortalService;
 use App\Services\AssociateService;
 use App\Services\AuthService;
@@ -344,7 +343,6 @@ final class AssociateAdminController
                 'usableBank' => AssociateBankRepository::usable($id),
                 'documents' => ($__docs = AssociateDocumentRepository::forAssociate($id)),
                 'kyc' => \App\Services\AssociateKyc::checklist($a, $__docs),
-                'codes' => AssociateCodeService::codes($id),
                 'events' => AssociateEventRepository::forAssociate($id, null, 200),
                 'messages' => AssociateEventRepository::messages($id),
                 'unlinkedClients' => AssociateRepository::unlinkedClients(),
@@ -352,7 +350,6 @@ final class AssociateAdminController
                 'commissionNow' => \App\Services\AssociateCommission::levelForAssociate($a, null),
                 'commissionSettings' => \App\Services\AssociateCommission::settings(),
                 'rm' => !empty($a['relationship_manager_id']) ? UserRepository::findById((int) $a['relationship_manager_id']) : null,
-                'codeLink' => AssociatePortalController::codeLink($a),
                 'tdsPct' => AssociateService::tdsPct(),
                 // D-261: portal access level, track record and the "Ready for Quoting?" suggestion.
                 'portalAccess' => (static function () use ($a, $id): array {
@@ -726,35 +723,7 @@ final class AssociateAdminController
         AssociateRepository::setFields((int) $a['id'], ['portal_enabled' => 0]);
         AuditLogRepository::log((int) self::user()['id'], 'ASSOCIATE_PORTAL_DISABLED', 'associates', (int) $a['id']);
         AssociateEventRepository::add((int) $a['id'], 'portal_disabled', 'Portal switched off by ' . self::user()['name'] . '.', null, null, null, (int) self::user()['id'], false);
-        Flash::set('success', 'Portal switched off. Their personal code, quotation link and clients stay as they are.');
-        self::back((int) $a['id'], 'portal');
-    }
-
-    /** A new personal code. D-254: the old code keeps working unless staff tick "block it" (e.g. after a leak). */
-    public function setCode(array $params): void
-    {
-        $a = self::found($params);
-        if ($a === null) {
-            return;
-        }
-        $part = AssociateCodeService::readablePart((string) ($_POST['readable'] ?? ''));
-        if (strlen($part) < 3) {
-            Flash::set('error', 'Use 3 to 12 letters or digits for the readable part of the code.');
-        } else {
-            // Owner rule D-254: the old code keeps working unless staff block it (e.g. after a leak), with a reason.
-            $block = ($_POST['block_old'] ?? '') === '1';
-            $reason = trim((string) ($_POST['block_reason'] ?? ''));
-            if ($block && mb_strlen($reason) < 10) {
-                Flash::set('error', 'Say why the old code is blocked (at least 10 characters).');
-                self::back((int) $a['id'], 'portal');
-                return;
-            }
-            $code = AssociateCodeService::issue((int) $a['id'], $part, $block, $block ? $reason : null);
-            AuditLogRepository::log((int) self::user()['id'], 'ASSOCIATE_CODE_SET', 'associates', (int) $a['id'], 'personal_code', $a['personal_code'] ?? null, $code . ($block ? ' (old code blocked: ' . $reason . ')' : ''));
-            AssociateService::notify($a, 'code_changed', "Your personal code is now {$code}." . (!empty($a['personal_code'])
-                ? ($block ? " Your old code {$a['personal_code']} no longer brings new clients." : " Your old code {$a['personal_code']} still brings buyers to you — links you already shared keep working.") . ' Clients already registered stay yours.' : ''), null, null, null, (int) self::user()['id']);
-            Flash::set('success', "Personal code set to {$code}." . ($block ? ' The old code is blocked.' : ' The old code keeps working.'));
-        }
+        Flash::set('success', 'Portal switched off. Their clients stay as they are.');
         self::back((int) $a['id'], 'portal');
     }
 
@@ -1567,7 +1536,7 @@ final class AssociateAdminController
             // D-293: two waits (first account / change of account) and one or two people check.
             'waitFirst' => \App\Services\BankDetailsCheck::waitDays(true), 'waitChange' => \App\Services\BankDetailsCheck::waitDays(false),
             'bankPeople' => \App\Services\BankDetailsCheck::people(),
-            'codeChanges' => AssociateCodeService::changesPerYear(), 'upgradeAfter' => \App\Services\AssociateAccess::upgradeAfter(),
+            'upgradeAfter' => \App\Services\AssociateAccess::upgradeAfter(),
             'commission' => \App\Services\AssociateCommission::settings(),
             'canPricing' => self::can('manage_associate_rules'), // D-411: may change the rule and correct advices
             'canMd' => self::can('manage_pricing'), // D-442 (a): the highest commission % allowed is the MD's
@@ -1734,7 +1703,6 @@ final class AssociateAdminController
             $rawDay = trim((string) ($run === 'weekly' ? ($_POST['associate_payout_weekday'] ?? $_POST['associate_payout_day'] ?? '') : ($_POST['associate_payout_day'] ?? '')));
             $day = $run === 'monthly' && $rawDay === 'last' ? 'last' : filter_var($rawDay, FILTER_VALIDATE_INT);
             $holidayRule = (string) ($_POST['associate_payout_holiday_rule'] ?? \App\Services\AssociateCommission::settings()['holiday_rule']);
-            $codeChanges = filter_var($_POST['associate_code_changes_per_year'] ?? AssociateCodeService::changesPerYear(), FILTER_VALIDATE_INT);
             $upgradeAfter = filter_var($_POST['associate_upgrade_after_orders'] ?? \App\Services\AssociateAccess::upgradeAfter(), FILTER_VALIDATE_INT);
             $threshold = filter_var($_POST['associate_counting_threshold_inr'] ?? '', FILTER_VALIDATE_FLOAT);
             $months = filter_var($_POST['associate_protection_months'] ?? '', FILTER_VALIDATE_INT);
@@ -1753,7 +1721,6 @@ final class AssociateAdminController
                 !in_array($holidayRule, ['before', 'after'], true) => 'Choose what happens when the payment day is a Sunday or holiday: the working day before or after.',
                 $run === 'monthly' && ($cutoff === false || $cutoff < 1 || $cutoff > 28) => 'Choose the cut-off day: the 1st to the 28th of the month.',
                 $run === 'monthly' && $day !== 'last' && $cutoff >= (int) $day => 'The cut-off day must be before the payment day (the ' . \App\Services\AssociateCommission::ordinal((int) $day) . ').',
-                $codeChanges === false || $codeChanges < 0 || $codeChanges > 12 => 'Enter the personal code changes allowed per year as 0 to 12.',
                 $upgradeAfter === false || $upgradeAfter < 1 || $upgradeAfter > 50 => 'Enter after how many paid orders "Quoting" is suggested, 1 to 50.',
                 $threshold === false || $threshold < 0 || $threshold > 1000000000 => 'Enter the counting-order threshold in rupees (0 or more).',
                 $months === false || $months < 1 || $months > 60 => 'Enter the buyer registration period as 1 to 60 months.',
@@ -1774,7 +1741,6 @@ final class AssociateAdminController
             $values['associate_payout_run'] = $run;
             $values['associate_payout_day'] = (string) $day;
             $values['associate_payout_holiday_rule'] = $holidayRule;
-            $values['associate_code_changes_per_year'] = (string) $codeChanges;
             $values['associate_upgrade_after_orders'] = (string) $upgradeAfter;
             // D-292: a change of the payment run (run, day, Sunday/holiday rule) needs a reason, kept in the Audit Log.
             $current = IncentiveRepository::settings();

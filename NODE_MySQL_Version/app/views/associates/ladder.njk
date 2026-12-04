@@ -104,10 +104,9 @@
         <label>Zoho account for associate payout costs <small class="muted">(D-264: the Zoho Books account id the exchange difference and transfer charges of each associate payout are booked to, against the bank; empty = they stay in the app only)</small><input type="text" name="zoho_payout_costs_account_id" maxlength="40" pattern="[0-9A-Za-z_\-]*" value="{{ commission.zoho_payout_costs_account_id }}" placeholder="e.g. 460000000067890"{{ __dis }}><span class="help-line">Example: USD 1,250.00 sent abroad cost ₹1,05,125.00 + ₹1,850.00 charges against the fixed ₹1,04,312.50 → one Zoho journal of ₹2,662.50, Associate payout costs debited, the bank credited.</span></label>
       </div>
     </fieldset>
-    <fieldset><legend>Personal code and portal access {% if not canPricing %}<small class="muted">(the MD, the ED and people with "Manage associate rules" change these)</small>{% endif %}</legend>
+    <fieldset><legend>Portal access {% if not canPricing %}<small class="muted">(the MD, the ED and people with "Manage associate rules" change these)</small>{% endif %}</legend>
       <div class="field-grid">
         {# Owner decision 11 Nov 2026 (P4): the two settings that were only in the database are editable here. #}
-        <label>Personal code changes allowed per year *<input type="number" name="associate_code_changes_per_year" required min="0" max="12" step="1" value="{{ codeChanges }}" placeholder="e.g. 3"{{ __dis }}><span class="help-line">Example: 3 → an associate may choose a new personal code up to 3 times in 12 months (D-254).</span></label>
         <label>Suggest "Quoting" access after this many paid orders *<input type="number" name="associate_upgrade_after_orders" required min="1" max="50" step="1" value="{{ upgradeAfter }}" placeholder="e.g. 3"{{ __dis }}><span class="help-line">Example: 3 → after a Starter associate's 3rd completed, paid order the MD is asked "Ready for Quoting?" (D-261).</span></label>
       </div>
     </fieldset>

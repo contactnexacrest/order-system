@@ -269,7 +269,7 @@ describe('Associates — owner decisions 11 Nov 2026 (D-290 … D-294)', () => {
     const md = await staff(mdId);
     const form = (await md.get('/associates/ladder')).text;
     expect(form).toContain('<option value="last" selected>Last day of the month</option>');
-    expect(form).toContain('name="associate_code_changes_per_year"');
+    expect(form).not.toContain('name="associate_code_changes_per_year"'); // D-479: codes are not changed any more
     expect(form).toContain('name="associate_upgrade_after_orders"');
     expect(form).toContain('name="bank_details_check_people"');
     const fields = { associate_tds_pct: '2', associate_commission_due_days: '30', associate_payout_run: 'monthly', associate_payout_day: '20', associate_payout_cutoff_day: '15', associate_payout_holiday_rule: 'after',
@@ -279,7 +279,7 @@ describe('Associates — owner decisions 11 Nov 2026 (D-290 … D-294)', () => {
     expect((await post(md, '/associates/ladder', '/associates/ladder', fields)).message).toBe('Give the reason for changing the payment run (10 to 300 characters) — it is kept in the Audit Log.');
     expect((await post(md, '/associates/ladder', '/associates/ladder', { ...fields, payout_reason: 'Finance pays vendors on the 20th.' })).message.startsWith('Saved.')).toBe(true);
     const s = await incentiveRepository.settings();
-    expect([s.associate_payout_day, s.associate_payout_holiday_rule, s.associate_code_changes_per_year, s.associate_upgrade_after_orders]).toEqual(['20', 'after', '4', '5']);
+    expect([s.associate_payout_day, s.associate_payout_holiday_rule, s.associate_code_changes_per_year, s.associate_upgrade_after_orders]).toEqual(['20', 'after', '3', '5']); // D-479: the code setting is no longer saved
     expect((await db.queryOne("SELECT reason FROM audit_log WHERE action_type = 'ASSOCIATE_SETTING_CHANGED' AND field_name = 'associate_payout_day' ORDER BY id DESC LIMIT 1")).reason).toBe('Finance pays vendors on the 20th.');
     expect((await post(md, '/associates/ladder', '/associates/ladder', { ...fields, associate_bank_wait_change_days: '91' })).message).toBe('Enter TDS as 0–30 % and each bank waiting time as 0–90 days.');
     for (const [k, v] of Object.entries({ associate_payout_day: 'last', associate_payout_holiday_rule: 'before', associate_code_changes_per_year: '3', associate_upgrade_after_orders: '3', associate_payout_cutoff_day: '20' })) { // + the seeded cut-off day (the save above set 15)

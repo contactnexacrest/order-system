@@ -190,21 +190,11 @@ final class AssociatePortalRoutesTest extends DbTestCase
         $this->createTestOrder($mine);
         $this->asAssociate($a);
         self::assertStringContainsString('Yours while your agreement runs', $this->call('GET', '/associate/clients')['body']);
+        // D-479: no code to show, propose or choose on My clients.
         $this->asAssociate($a);
-        self::assertStringContainsString((string) $a['personal_code'], $this->call('GET', '/associate/clients')['body']);
-
-        // D-254: a new code is proposed ("New ending"), then confirmed ("Use this code"); the old code keeps working.
+        self::assertStringNotContainsString((string) $a['personal_code'], $this->call('GET', '/associate/clients')['body']);
         $this->asAssociate($a);
-        self::assertSame('Use 3 to 12 letters or digits.', $this->call('POST', '/associate/code/propose', ['readable' => 'x!'])['flash']);
-        $this->asAssociate($a);
-        $this->call('POST', '/associate/code/propose', ['readable' => 'Mine' . $this->tag]);
-        $proposed = (string) $_SESSION['associate_code_proposal']['code'];
-        $chosen = $this->call('POST', '/associate/code', ['code' => $proposed]);
-        $now = AssociateRepository::find((int) $a['id'])['personal_code'];
-        self::assertSame([$proposed, 'success', "Your personal code is now {$now}. Your old code keeps working."], [$now, $chosen['type'], $chosen['flash']]);
-        self::assertNotSame($a['personal_code'], $now);
-        self::assertSame(1, (int) $this->value("SELECT COUNT(*) FROM audit_log WHERE action_type = 'ASSOCIATE_CODE_CHOSEN' AND entity_id = {$a['id']}"));
-        self::assertSame((int) $a['id'], (int) \App\Services\AssociateCodeService::resolve((string) $a['personal_code'])['id'], 'the old code still brings buyers');
+        self::assertSame(404, $this->call('POST', '/associate/code/propose', ['readable' => 'Mine' . $this->tag])['code']);
 
         $mineInv = AssociateInvitationRepository::createLink((int) $a['id'], "Invited {$this->tag}", 'Netherlands');
         $theirsInv = AssociateInvitationRepository::createLink((int) $b['id'], "Other {$this->tag}", 'Germany');

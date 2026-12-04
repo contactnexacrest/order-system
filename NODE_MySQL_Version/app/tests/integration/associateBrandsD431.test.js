@@ -199,13 +199,14 @@ describe('Brands for divisions (D-431)', () => {
     expect(body.endsWith(brands.legalLine(b))).toBe(true);
     expect(await associateService.loginUrlFor(a)).toBe(`${String(env.get('APP_URL', '')).replace(/\/+$/, '')}/associate/login/${b.code}`);
 
-    // The buyer's form: the code is kept for the visit, the address bar shows only /quotation-details, and no brand.
+    // The buyer's form (D-479: a link for one buyer): kept for the visit, the address bar shows only /quotation-details, and no brand.
     const buyer = request.agent(app);
-    const r = await buyer.get(`/quotation-details?code=${encodeURIComponent(a.personal_code)}`);
+    const inv = await require('../../src/repositories/associateInvitationRepository').createLink(Number(a.id), 'Brand Buyer BV', 'Netherlands');
+    const r = await buyer.get(`/quotation-details?inv=${encodeURIComponent(inv.token)}`);
     expect(r.status).toBe(303);
     expect(r.headers.location).toBe('/quotation-details');
     const form = (await buyer.get('/quotation-details')).text;
-    expect(form).toContain(`name="associate_code" value="${a.personal_code}"`);
+    expect(form).toContain(`name="associate_inv" value="${inv.token}"`);
     expect(form).not.toContain(b.name); // a buyer never sees the brand
   });
 

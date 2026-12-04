@@ -144,7 +144,7 @@ describe('Associate portal and other QA Round 8 routes, through the real app', (
 
   // ---------------------------------------------------------------- clients, code, invitations
 
-  it('GET /associate/clients, POST /associate/code and POST /associate/invitations/:id/cancel', async () => {
+  it('GET /associate/clients (no code, D-479) and POST /associate/invitations/:id/cancel', async () => {
     const a = await associate();
     const b = await associate();
     const mine = await createTestClient();
@@ -159,7 +159,7 @@ describe('Associate portal and other QA Round 8 routes, through the real app', (
     expect(page.status).toBe(200);
     expect(page.text).toContain(`Mine Buyer ${tag}`);
     expect(page.text).not.toContain(`Theirs Buyer ${tag}`); // only their own clients
-    expect(page.text).toContain(a.personal_code);
+    expect(page.text).not.toContain(a.personal_code); // D-479: no code on My clients
     // Owner 25 Nov 2026: no old "Last day for orders that earn commission" column (D-410: every order earns);
     // a sign-up without an order shows when it ends, a client with an order stays the associate's.
     expect(page.text).not.toContain('Last day for orders');
@@ -168,16 +168,8 @@ describe('Associate portal and other QA Round 8 routes, through the real app', (
     expect((await agent.get('/associate/clients')).text).toContain('Yours while your agreement runs');
 
     const clients = '/associate/clients';
-    // D-254: a new code is proposed ("New ending"), then confirmed ("Use this code"); the old code keeps working.
-    expect((await post(agent, clients, '/associate/code/propose', { readable: 'x!' })).message).toBe('Use 3 to 12 letters or digits.');
-    await post(agent, clients, '/associate/code/propose', { readable: `Mine${tag}` });
-    const proposed = (await agent.get(clients)).text.match(/Proposed code: <b[^>]*>([^<]+)<\/b>/)[1];
-    const chosen = await post(agent, clients, '/associate/code', { code: proposed });
-    const now = (await associateRepository.find(a.id)).personal_code;
-    expect([now, chosen.type, chosen.message]).toEqual([proposed, 'success', `Your personal code is now ${now}. Your old code keeps working.`]);
-    expect(now).not.toBe(a.personal_code);
-    expect(await count("SELECT COUNT(*) AS n FROM audit_log WHERE action_type = 'ASSOCIATE_CODE_CHOSEN' AND entity_id = :id", { id: a.id })).toBe(1);
-    expect(Number((await associateCodeService.resolve(a.personal_code)).id)).toBe(Number(a.id)); // the old code still brings buyers
+    // D-479: no code to propose or choose — the routes are gone.
+    expect((await post(agent, '/associate/clients', '/associate/code/propose', { readable: `Mine${tag}` })).status).toBe(404);
 
     const mineInv = await associateInvitationRepository.createLink(Number(a.id), `Invited ${tag}`, 'Netherlands');
     const theirsInv = await associateInvitationRepository.createLink(Number(b.id), `Other ${tag}`, 'Germany');

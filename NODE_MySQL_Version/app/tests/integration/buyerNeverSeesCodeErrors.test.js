@@ -30,22 +30,16 @@ describe('A buyer never sees an associate-code error (A6)', () => {
 
   it('every bad code or link is ignored silently, with a reason for staff', async () => {
     const a = await associate();
+    // D-479 (owner 4 Dec 2026): a personal code registers nobody — any code, right or wrong, is simply ignored.
+    for (const code of [String(a.personal_code), 'NXA-MISTYPED-ZZ']) {
+      expect(await associateIntakeService.introducer(code, null)).toEqual({ associate: null, invitation: null, error: null, note: null });
+    }
     const cases = {};
-    const pc = String(a.personal_code);
-    cases.mistyped = [await associateIntakeService.introducer(pc.slice(0, -1) + (pc.slice(-1) === 'A' ? 'B' : 'A'), null), 'the code is not valid (mistyped?)'];
-    cases.unknown = [await associateIntakeService.introducer(await associateCodeService.generate(`NOBODY${tag}`), null), 'no associate has this code'];
-    // D-254 (owner, 4 Nov 2026): an old code still brings the buyer to the associate…
-    await associateCodeService.issue(Number(a.id), `N${tag}`);
-    const old = await associateIntakeService.introducer(pc, null);
-    expect([Number(old.associate.id), old.note]).toEqual([Number(a.id), null]);
-    // …unless staff blocked it (e.g. after a leak).
-    const mid = (await associateRepository.find(Number(a.id))).personal_code;
-    await associateCodeService.issue(Number(a.id), `B${tag}`, true, 'The code was posted on a public forum');
-    cases['blocked old'] = [await associateIntakeService.introducer(mid, null), `it is an old code of associate ${a.name} that NexaCrest blocked`];
+    // Suspended and ended associates: their link is not applied.
     const s = await associate({ status: 'suspended' });
-    cases.suspended = [await associateIntakeService.introducer(String(s.personal_code), null), 'the associate is suspended'];
+    cases.suspended = [await associateIntakeService.introducer(null, (await associateInvitationRepository.createLink(Number(s.id), 'A6 Susp Buyer', 'Netherlands')).token), 'the associate is suspended'];
     const e = await associate({ status: 'ended' });
-    cases.ended = [await associateIntakeService.introducer(String(e.personal_code), null), 'the associate is ended'];
+    cases.ended = [await associateIntakeService.introducer(null, (await associateInvitationRepository.createLink(Number(e.id), 'A6 Ended Buyer', 'Netherlands')).token), 'the associate is ended'];
     cases['bad link'] = [await associateIntakeService.introducer(null, `not-a-real-token-${tag}`), 'the link is not valid'];
     const inv = await associateInvitationRepository.createLink(Number(a.id), 'A6 Link Buyer', 'Netherlands');
     await db.execute('UPDATE associate_invitations SET expires_at = NOW() - INTERVAL 1 DAY WHERE id = :id', { id: inv.id });
@@ -55,7 +49,8 @@ describe('A buyer never sees an associate-code error (A6)', () => {
       expect([name, r.associate, r.error]).toEqual([name, null, null]);
       expect(String(r.note)).toContain(`given but not applied: ${reason}.`);
     }
-    const ok = await associateIntakeService.introducer(String((await associateRepository.find(Number(a.id))).personal_code), null);
+    // A link of an active associate works, with no note.
+    const ok = await associateIntakeService.introducer(null, (await associateInvitationRepository.createLink(Number(a.id), 'A6 Good Buyer', 'Netherlands')).token);
     expect([Number(ok.associate.id), ok.note, ok.error]).toEqual([Number(a.id), null, null]);
   });
 

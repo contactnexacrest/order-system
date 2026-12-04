@@ -248,66 +248,31 @@ final class AssociateBatch2Test extends DbTestCase
         self::assertStringContainsString('This link is no longer open', $this->render(fn () => (new AssociateRegistrationController())->show(['token' => $t3])));
     }
 
-    public function testTheAssociateChangesTheirCodeAndOldCodesKeepWorking(): void
+    /** D-479 (owner 4 Dec 2026): no quotation link and no code changes — a code never registers a buyer; it is his reference only. */
+    public function testNoQuotationLinkAndACodeNeverRegistersABuyer(): void
     {
         $a = $this->associate();
-        $first = (string) $a['personal_code'];
+        $code = (string) $a['personal_code'];
+        self::assertNotSame('', $code, 'he still gets a code: his reference on the agreement');
+        self::assertFalse(method_exists(AssociatePortalController::class, 'chooseCode'));
+        self::assertFalse(method_exists(AssociatePortalController::class, 'codeLink'));
+        self::assertFalse(method_exists(AssociateAdminController::class, 'setCode'));
+        $intro = AssociateIntakeService::introducer($code, null);
+        self::assertNull($intro['associate'], 'a code in an address registers nobody');
+        self::assertNull($intro['note'], 'nothing to explain to staff: codes simply do not register buyers');
+
         $this->asAssociate((int) $a['id']);
-
-        $_POST = ['code' => 'NXA-WHATEVER-AA'];
-        (new AssociatePortalController())->chooseCode([]);
-        self::assertStringContainsString('Show another ending', $this->flash()['message'], 'nothing switches without a proposal');
-
-        $_POST = ['readable' => 'Demo Exim'];
-        (new AssociatePortalController())->proposeCode([]);
-        $p1 = (string) $_SESSION['associate_code_proposal']['code'];
-        self::assertMatchesRegularExpression('/^NXA-DEMOEXIM-..$/', $p1);
-        self::assertTrue(AssociateCodeService::isValid($p1));
-        $html = $this->render(fn () => (new AssociatePortalController())->clients([]));
-        self::assertStringContainsString($p1, $html);
-        self::assertStringContainsString('Use this code', $html);
-        self::assertSame($first, AssociateRepository::find((int) $a['id'])['personal_code'], 'a proposal changes nothing');
-
-        $_POST = ['code' => $p1];
-        (new AssociatePortalController())->chooseCode([]);
-        self::assertStringContainsString("Your personal code is now {$p1}", $this->flash()['message']);
-        self::assertSame($p1, AssociateRepository::find((int) $a['id'])['personal_code']);
-
-        // Both codes bring the buyer to the associate.
-        self::assertSame((int) $a['id'], (int) AssociateIntakeService::introducer($first, null)['associate']['id']);
-        self::assertSame((int) $a['id'], (int) AssociateIntakeService::introducer($p1, null)['associate']['id']);
-        $codes = AssociateCodeService::codes((int) $a['id']);
-        self::assertCount(2, $codes);
-        $html = $this->render(fn () => (new AssociatePortalController())->clients([]));
-        self::assertStringContainsString('Still accepted (old links)', $html);
-        self::assertStringContainsString('Current', $html);
-
-        // The yearly limit (setting).
-        Database::connection()->exec("UPDATE incentive_settings SET setting_value = '1' WHERE setting_key = 'associate_code_changes_per_year'");
-        $_POST = ['readable' => 'Again'];
-        (new AssociatePortalController())->proposeCode([]);
-        $_POST = ['code' => (string) $_SESSION['associate_code_proposal']['code']];
-        (new AssociatePortalController())->chooseCode([]);
-        self::assertStringContainsString('1 times a year', $this->flash()['message']);
-        Database::connection()->exec("UPDATE incentive_settings SET setting_value = '3' WHERE setting_key = 'associate_code_changes_per_year'");
-
-        // Came via: the code the buyer used is kept.
-        $intro = AssociateIntakeService::introducer($first, null);
-        self::assertSame(AssociateCodeService::normalise($first), $intro['code']);
-        $invId = \App\Repositories\AssociateInvitationRepository::createForCode((int) $a['id'], 'Came Via Buyer', 'NL', $intro['code']);
-        $clientId = $this->createTestClient();
-        \App\Services\AssociateService::linkClient($clientId, (int) $a['id'], 'code', $invId, date('Y-m-d'), $this->admin);
-        $row = array_values(array_filter(\App\Repositories\AssociatePortalRepository::clients((int) $a['id']), static fn (array $c): bool => (int) $c['id'] === $clientId))[0];
-        self::assertSame('Code ' . AssociateCodeService::normalise($first), $row['came_via']);
-
-        // Staff may block an old code (e.g. a leak), with a reason.
-        $this->actAs($this->admin);
-        $_POST = ['readable' => 'Leak', 'block_old' => '1', 'block_reason' => 'short'];
-        (new AssociateAdminController())->setCode(['id' => (string) $a['id']]);
-        self::assertStringContainsString('at least 10 characters', $this->flash()['message']);
-        $_POST = ['readable' => 'Leak', 'block_old' => '1', 'block_reason' => 'The code was posted on a public forum'];
-        (new AssociateAdminController())->setCode(['id' => (string) $a['id']]);
-        self::assertNull(AssociateIntakeService::introducer($p1, null)['associate'], 'the blocked code no longer applies');
-        self::assertSame((int) $a['id'], (int) AssociateIntakeService::introducer($first, null)['associate']['id'], 'older codes not blocked keep working');
+        $home = $this->render(fn () => (new AssociatePortalController())->home([]));
+        self::assertStringNotContainsString('quotation-details?code=', $home);
+        self::assertStringNotContainsString('Your quotation link', $home);
+        self::assertStringContainsString('Create a link for one buyer', $home);
+        $clients = $this->render(fn () => (new AssociatePortalController())->clients([]));
+        self::assertStringNotContainsString('data-tab-target="code"', $clients, 'no "My code" tab');
+        self::assertStringNotContainsString('quotation-details?code=', $clients);
+        self::assertStringContainsString('Invite a buyer: a link for that buyer only', $clients);
+        $profile = $this->render(fn () => (new AssociatePortalController())->profile([]));
+        self::assertStringContainsString('data-associate-code', $profile);
+        self::assertStringContainsString($code, $profile);
+        self::assertStringContainsString('your reference, printed on your agreement', $profile);
     }
 }

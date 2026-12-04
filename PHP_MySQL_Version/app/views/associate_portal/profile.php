@@ -31,7 +31,7 @@ $__chipFor = ['accepted' => 'chip-ok', 'pending' => 'chip-wait', 'rejected' => '
 
   <?php if (!$__steps['all']): ?>
   <div class="portal-box" data-getting-started>
-    <div style="display:flex;justify-content:space-between;flex-wrap:wrap;gap:.5rem"><b>Getting started — <?= (int) $__steps['done'] ?> of <?= (int) $__steps['total'] ?> done</b><span class="portal-help" style="margin:0">Your account becomes active when steps 1–4 are done; your personal code and links work from then on. Bank details can follow, before your first payment.</span></div>
+    <div style="display:flex;justify-content:space-between;flex-wrap:wrap;gap:.5rem"><b>Getting started — <?= (int) $__steps['done'] ?> of <?= (int) $__steps['total'] ?> done</b><span class="portal-help" style="margin:0">Your account becomes active when steps 1–4 are done; you can invite clients from then on. Bank details can follow, before your first payment.</span></div>
     <div class="portal-progress"><span style="width:<?= (int) round(100 * $__steps['done'] / max(1, $__steps['total'])) ?>%"></span></div>
     <ul class="todo-list steps-list">
       <?php $__next = true; foreach ($__steps['items'] as $__n => $__s): $__cls = $__s['done'] ? 'done' : ($__next ? '' : 'later'); if (!$__s['done']) { $__next = false; } ?>
@@ -54,6 +54,7 @@ $__chipFor = ['accepted' => 'chip-ok', 'pending' => 'chip-wait', 'rejected' => '
     <div class="tab-panel" id="contact" data-page-tab-panel>
       <table class="kv">
         <tr><th>Name</th><td><?= htmlspecialchars((string) $me['name']) ?></td></tr>
+        <?php if (!empty($me['personal_code'])): // D-479: his reference, printed on his agreement ?><tr data-associate-code><th>Associate code</th><td><code><?= htmlspecialchars((string) $me['personal_code']) ?></code> <small class="muted">— your reference, printed on your agreement. To invite a buyer, create a link for that buyer (My clients → Invite a client).</small></td></tr><?php endif; ?>
         <tr><th>Associate number</th><td>A<?= sprintf('%04d', (int) $me['id']) ?> <small class="muted">— shown on your payment advices</small></td></tr>
         <tr><th>E-mail (login)</th><td><?= htmlspecialchars((string) $me['email']) ?> <small class="muted">— ask NexaCrest to change it</small></td></tr>
         <tr><th>Agreement</th><td><?php if (empty($me['agreement_signed_on'])): ?>Not signed yet<?php else: ?>Signed <?= $__d($me['agreement_signed_on']) ?>, ends <?= $__d($me['agreement_ends_on']) ?><?php endif; ?><?php if (!empty($me['agreement_file_id'])): ?> · <a href="/associate/agreement">Download my agreement</a><?php endif; ?></td></tr>
@@ -133,7 +134,7 @@ $__chipFor = ['accepted' => 'chip-ok', 'pending' => 'chip-wait', 'rejected' => '
         <p><a class="btn btn-sm" href="/associate/agreement">Download my agreement (signed by both)</a></p>
         <p class="muted small">This is your copy to keep.</p>
       <?php endif; ?>
-      <p class="muted small">Your account becomes active — and your personal code and links start working — once we have accepted your documents and your agreement is signed by both parties. Your bank details can follow later — we need them before your first payment.</p>
+      <p class="muted small">Your account becomes active — and you can invite clients — once we have accepted your documents and your agreement is signed by both parties. Your bank details can follow later — we need them before your first payment.</p>
     </div>
 
     <div class="tab-panel" id="bank" data-page-tab-panel>

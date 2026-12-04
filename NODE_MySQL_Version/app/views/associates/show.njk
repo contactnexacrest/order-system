@@ -2,7 +2,7 @@
    Expects: a, statuses, canManage, canBank, canChangeLink, clients (with first_order_on), and when canManage or canBank:
    orders (with stage, fob_value, buyer_paid_in_full, commission{state,label,rate,source,amount}), payouts (with order_reference, note, hold_reason),
    invitations, banks (each with b.masked, first_checked_by_name, verified_by_name), usableBankMasked (string|null), documents, events, messages (with user_name),
-   unlinkedClients, commissionNow ({label, count, set, runLabel, gstText, threshold}), rm, codeLink, tdsPct, invoiceByPayout (map payoutId → {id, reference}),
+   unlinkedClients, commissionNow ({label, count, set, runLabel, gstText, threshold}), rm, tdsPct, invoiceByPayout (map payoutId → {id, reference}),
    docKinds (KINDS map), invitationStatuses (map), allAssociates (all associates, for the MD move-to select), csrfToken. #}
 {% set id = a.id %}
 {% set full = canManage or canBank %}
@@ -208,7 +208,7 @@
         <input type="text" name="reason" required minlength="10" maxlength="300" placeholder="How they introduced the client" aria-label="How they introduced the client">
         <button type="submit" class="btn-sm">Link</button>
       </form>
-      <p class="muted small">Normally the buyer registers through the associate's buyer registration link or quotation link (personal code) and confirms the introduction themselves; this is for clients already on file. Once linked, only the MD, the ED and people with "Manage associate rules" can change it.</p>
+      <p class="muted small">Normally the buyer registers through the associate's link for that buyer and confirms the introduction themselves; this is for clients already on file. Once linked, only the MD, the ED and people with "Manage associate rules" can change it.</p>
     {% endif %}
   </div>
   {% if full and canManage %}
@@ -294,7 +294,7 @@
   {% if canManage %}
   <div class="tab-panel" id="tab-portal" data-page-tab-panel>
   <div class="section" id="portal">
-    {# Owner decision D-282 (11 Nov 2026, points 2 + 5, mockup access.png): three blocks — Portal login · Quotation link · Personal code. #}
+    {# Owner decision D-282 (11 Nov 2026, mockup access.png): Portal login · Personal code (D-479: no quotation link). #}
     <div class="portal-block" data-testid="associate-portal-login">
       <h3>Portal login</h3>
       <p>Portal: <span class="badge {{ 'badge-active' if a.portal_enabled == 1 else 'badge-optional' }}">{{ 'On' if a.portal_enabled == 1 else 'Off' }}</span>
@@ -308,33 +308,11 @@
       </div>
     </div>
 
-    {% if codeLink %}
-    <div class="portal-block" data-testid="associate-quotation-link">
-      <h3>Quotation link (with Associate code)</h3>
-      {% set copyLink = codeLink %}{% set copyNote = null %}{% include "partials/copy_link.njk" %}
-      <p class="muted small">Buyers who ask for a quotation through this link are registered as this associate's clients.</p>
-    </div>
-    {% endif %}
-
+    {# D-479 (owner 4 Dec 2026): no quotation link and no code changes — his code is only his reference on the agreement. #}
     <div class="portal-block" data-testid="associate-personal-code">
       <h3>Personal code</h3>
-      <p>Current code: <b>{{ a.personal_code if a.personal_code else '— none yet' }}</b></p>
-      {# Owner decision D-254: old codes keep bringing buyers to the associate unless blocked here (e.g. after a leak). #}
-      <form method="post" action="/associates/{{ id }}/code" data-confirm="Set a new personal code for this associate?">
-        <input type="hidden" name="_csrf" value="{{ csrfToken }}">
-        <div class="portal-block-code-form">
-          <label>New code — readable part *<input type="text" name="readable" required minlength="3" maxlength="12" pattern="[A-Za-z0-9 ]{3,12}" placeholder="e.g. DEMO"></label>
-          <label class="checkbox-label"><input type="checkbox" name="block_old" value="1"> Block the old code (e.g. it leaked)</label>
-          <input type="text" name="block_reason" maxlength="300" minlength="10" placeholder="Why it is blocked (needed when blocking)" aria-label="Why the old code is blocked" data-required-when="block_old=1" data-required-when-message="Say why the old code is blocked (at least 10 characters).">
-        </div>
-        <p style="margin-top:14px"><button type="submit" class="btn-sm">Set code</button></p>
-      </form>
-    {% if codes and codes.length %}
-      <div class="table-scroll"><table class="list"><tr><th>Code</th><th>From</th><th>To</th><th>Status</th></tr>
-        {% for c in codes %}<tr><td style="font-family:monospace">{{ c.code }}</td><td>{{ (c.issued_at | shortDate) if c.issued_at else '—' }}</td><td>{{ (c.retired_at | shortDate) if c.retired_at else '—' }}</td>
-          <td>{% if c.blocked_at %}Blocked — {{ c.blocked_reason }}{% elif c.code == a.personal_code %}Current{% else %}Still accepted (old links){% endif %}</td></tr>{% endfor %}
-      </table></div>
-    {% endif %}
+      <p>Code: <b>{{ a.personal_code if a.personal_code else '— none yet' }}</b> <span class="muted small">— his reference, printed on his agreement.</span></p>
+      <p class="muted small">A code does not register buyers: he invites each buyer with a link for that buyer (his portal, My clients → Invite a client). To give him a client already on file, use "Link a client already on file" (Clients &amp; links).</p>
     </div>
   </div>
   {% if portalAccess %}{% include "associates/_portal_access.njk" %}{% endif %}{# D-261 #}

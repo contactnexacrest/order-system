@@ -227,12 +227,13 @@ final class AssociateBrandsD431Test extends DbTestCase
         self::assertStringEndsWith(AssociateBrands::legalLine($b), $body);
         self::assertSame(\App\Config\Env::get('APP_URL', '') . '/associate/login/' . $b['code'], AssociateService::loginUrl($a));
 
-        // The buyer's form: the code is kept for the visit, the address bar shows only /quotation-details, and no brand.
+        // The buyer's form (D-479: a link for one buyer): kept for the visit, the address bar shows only /quotation-details, and no brand.
         $_SESSION = [];
-        $r = $this->call('GET', '/quotation-details?code=' . $a['personal_code']);
+        $inv = \App\Repositories\AssociateInvitationRepository::createLink((int) $a['id'], 'Brand Buyer BV', 'Netherlands');
+        $r = $this->call('GET', '/quotation-details?inv=' . $inv['token']);
         self::assertSame(303, $r['code']);
         $form = $this->call('GET', '/quotation-details')['body'];
-        self::assertStringContainsString('name="associate_code" value="' . $a['personal_code'] . '"', $form);
+        self::assertStringContainsString('name="associate_inv" value="' . $inv['token'] . '"', $form);
         self::assertStringNotContainsString((string) $b['name'], $form, 'a buyer never sees the brand');
     }
 

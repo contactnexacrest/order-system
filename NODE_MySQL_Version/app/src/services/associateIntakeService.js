@@ -7,7 +7,6 @@ const associateEventRepository = require('../repositories/associateEventReposito
 const associateInvitationRepository = require('../repositories/associateInvitationRepository');
 const associateRepository = require('../repositories/associateRepository');
 const auditLogRepository = require('../repositories/auditLogRepository');
-const associateCodeService = require('./associateCodeService');
 const associateMatchService = require('./associateMatchService');
 const associateService = require('./associateService');
 const emailService = require('./emailService');
@@ -36,8 +35,7 @@ const sha256 = (v) => crypto.createHash('sha256').update(String(v)).digest('hex'
  * intake review what was given and why it was not applied. `error` is kept
  * for callers and is always null.
  */
-async function introducer(code, token) {
-  const c = String(code ?? '').trim();
+async function introducer(code, token) { // eslint-disable-line no-unused-vars -- D-479: code is ignored
   const t = String(token ?? '').trim();
   const none = (note) => ({ associate: null, invitation: null, error: null, note: [...note].slice(0, 500).join('') });
   if (t !== '') {
@@ -57,24 +55,8 @@ async function introducer(code, token) {
     }
     return { associate: a, invitation: inv, error: null, note: null };
   }
-  if (c !== '') {
-    const given = `Associate code ${associateCodeService.normalise(c).slice(0, 40)}`;
-    if (!associateCodeService.isValid(c)) {
-      return none(`${given} given but not applied: the code is not valid (mistyped?).`);
-    }
-    const a = await associateCodeService.resolve(c);
-    if (!a) {
-      const old = await associateRepository.findByRetiredCode(associateCodeService.normalise(c));
-      return none(old
-        ? `${given} given but not applied: it is an old code of associate ${old.name} that NexaCrest blocked.`
-        : `${given} given but not applied: no associate has this code.`);
-    }
-    const why = notActiveReason(a);
-    if (why !== null) {
-      return none(`${given} (associate ${a.name}) given but not applied: ${why}.`);
-    }
-    return { associate: a, invitation: null, error: null, note: null, code: associateCodeService.normalise(c) };
-  }
+  // D-479 (owner 4 Dec 2026): an associate code no longer registers a buyer — only a link for one buyer does.
+  // A ?code= in an address is ignored: the buyer carries on as a direct buyer, with no hint.
   return { associate: null, invitation: null, error: null, note: null };
 }
 

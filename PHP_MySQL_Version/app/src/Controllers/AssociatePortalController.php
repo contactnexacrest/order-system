@@ -15,7 +15,6 @@ use App\Repositories\AssociatePortalRepository;
 use App\Repositories\AssociateRepository;
 use App\Repositories\AuditLogRepository;
 use App\Repositories\IncentiveRepository;
-use App\Services\AssociateCodeService;
 use App\Services\AssociatePortalService;
 use App\Services\AssociateService;
 use App\Services\FileUploadService;
@@ -218,12 +217,8 @@ final class AssociatePortalController
             'clients' => AssociatePortalRepository::clients($id),
             'invitations' => AssociateInvitationRepository::forAssociate($id),
             'newLink' => $_SESSION['_associate_new_link'] ?? null,
-            'codeLink' => self::codeLink(self::me()),
             // D-254: the code change "like a captcha refresh" and every code the associate has had.
             'proposal' => ($p = $_SESSION['associate_code_proposal'] ?? null) && (int) ($p['associate_id'] ?? 0) === $id ? $p : null,
-            'codes' => AssociateCodeService::codes($id),
-            'codeChangesPerYear' => AssociateCodeService::changesPerYear(),
-            'codeChangesUsed' => AssociateCodeService::changesInLastYear($id),
         ]);
         unset($_SESSION['_associate_new_link']);
     }
@@ -233,11 +228,6 @@ final class AssociatePortalController
     {
         $me = self::me();
         return array_map(static fn (array $o): array => \App\Services\AssociateAccess::filterOrder($me, $o), $orders);
-    }
-
-    public static function codeLink(array $a): ?string
-    {
-        return empty($a['personal_code']) ? null : rtrim((string) Env::get('APP_URL', ''), '/') . '/quotation-details?code=' . rawurlencode((string) $a['personal_code']);
     }
 
     public function createInvitation(array $params): void
@@ -309,58 +299,6 @@ final class AssociatePortalController
             Flash::set('success', 'Invitation cancelled.');
         }
         header('Location: /associate/clients');
-    }
-
-    /** The associate may choose the readable part of their code once (part 4.4-A2). */
-    /**
-     * Owner decision D-254 (A5): the associate changes their personal code like a captcha refresh —
-     * "New ending" proposes a code (nothing saved), "Use this code" switches to it. Old codes keep
-     * bringing buyers to them. At most N changes a year (setting, default 3).
-     */
-    public function proposeCode(array $params): void
-    {
-        $a = self::me();
-        if (self::refuseWhenSuspended($a, '/associate/clients')) {
-            return;
-        }
-        $part = AssociateCodeService::readablePart((string) ($_POST['readable'] ?? ''));
-        if (strlen($part) < 3) {
-            Flash::set('error', 'Use 3 to 12 letters or digits.');
-        } else {
-            $_SESSION['associate_code_proposal'] = ['associate_id' => (int) $a['id'], 'code' => AssociateCodeService::propose($part), 'readable' => $part];
-        }
-        header('Location: /associate/clients#code');
-    }
-
-    public function chooseCode(array $params): void
-    {
-        $a = self::me();
-        if (self::refuseWhenSuspended($a, '/associate/clients')) {
-            return;
-        }
-        $proposal = $_SESSION['associate_code_proposal'] ?? null;
-        $code = is_array($proposal) && (int) ($proposal['associate_id'] ?? 0) === (int) $a['id'] ? (string) $proposal['code'] : '';
-        $limit = AssociateCodeService::changesPerYear();
-        if ($code === '' || ($_POST['code'] ?? '') !== $code) {
-            Flash::set('error', 'Press "Show another ending" to get a code first, then "Use this code".');
-        } elseif (!empty($a['personal_code']) && AssociateCodeService::changesInLastYear((int) $a['id']) >= $limit) {
-            Flash::set('error', "You can change your code {$limit} times a year — you have used them. Ask your relationship manager if it must change.");
-        } else {
-            try {
-                $code = AssociateCodeService::issue((int) $a['id'], (string) $proposal['readable'], false, null, AssociateCodeService::isValid($code) ? $code : null);
-            } catch (\PDOException $e) {
-                // Someone took this code in the meantime (unique): propose again.
-                unset($_SESSION['associate_code_proposal']);
-                Flash::set('error', 'That code was just taken — press "Show another ending" for another one.');
-                header('Location: /associate/clients#code');
-                return;
-            }
-            unset($_SESSION['associate_code_proposal']);
-            AssociateEventRepository::add((int) $a['id'], 'code_changed', "Personal code set to {$code}" . (!empty($a['personal_code']) ? " (was {$a['personal_code']}; the old code still brings buyers to you)" : '') . '.', null, null, null, null, false);
-            AuditLogRepository::log(null, 'ASSOCIATE_CODE_CHOSEN', 'associates', (int) $a['id'], 'personal_code', $a['personal_code'] ?? null, $code);
-            Flash::set('success', "Your personal code is now {$code}." . (!empty($a['personal_code']) ? ' Your old code keeps working.' : ''));
-        }
-        header('Location: /associate/clients#code');
     }
 
     public function orders(array $params): void
@@ -460,7 +398,6 @@ final class AssociatePortalController
         [$level] = \App\Services\AssociateCommission::levelForAssociate($me, null);
         $documents = self::portalDocuments($id);
         self::render('profile', ['banks' => AssociateBankRepository::forAssociate($id), 'documents' => $documents, 'kyc' => \App\Services\AssociateKyc::checklist($me, $documents),
-            'codes' => AssociateCodeService::codes($id),
             // D-263: the rate only (no level name, no ladder wording), and only with "Show commission %".
             'commissionNow' => \App\Services\AssociateAccess::allows($me, 'commission_pct')
                 ? (($me['commission_mode'] ?? 'ladder') === 'fixed' ? 'Your commission: ' : 'Your commission on your next order: ') . \App\Services\AssociateCommission::rateLabel($level)

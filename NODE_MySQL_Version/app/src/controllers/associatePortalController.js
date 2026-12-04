@@ -16,7 +16,6 @@ const notificationRepository = require('../repositories/notificationRepository')
 const permissionRepository = require('../repositories/permissionRepository');
 const userRepository = require('../repositories/userRepository');
 const csv = require('../helpers/csv');
-const associateCodeService = require('../services/associateCodeService');
 const portalView = require('../services/associatePortalView'); // D-467
 const associateKyc = require('../services/associateKyc');
 const associatePortalService = require('../services/associatePortalService');
@@ -271,7 +270,6 @@ async function home(req, res) {
         todo: await portalView.todo(a, acc, invitations),
         notices: portalView.notices(all, showAll ? 100 : 5),
         moreNotices: !showAll && portalView.notices(all, 6).length > 5,
-        homeCodeLink: codeLink(a),
       };
     })()),
     invitations,
@@ -290,10 +288,6 @@ async function home(req, res) {
     videoGrace: associateKyc.videoGraceNote(a), // D-417
   });
   await associateEventRepository.markNoticesRead(id);
-}
-
-function codeLink(a) {
-  return a && a.personal_code ? `${associateService.appUrl()}/quotation-details?code=${encodeURIComponent(a.personal_code)}` : null;
 }
 
 async function clients(req, res) {
@@ -326,13 +320,7 @@ async function clients(req, res) {
     invitationStatuses: associateInvitationRepository.STATUSES,
     askReasons: require('../services/associateClientHelp').ASK_REASONS, // D-463
     newLink,
-    codeLink: codeLink(a),
     protectionMonths: await associateService.protectionMonths(),
-    // D-254: the code change "like a captcha refresh" and every code the associate has had.
-    proposal: req.session.associate_code_proposal && Number(req.session.associate_code_proposal.associate_id) === id ? req.session.associate_code_proposal : null,
-    codes: await associateCodeService.codes(id),
-    codeChangesPerYear: await associateCodeService.changesPerYear(),
-    codeChangesUsed: await associateCodeService.changesInLastYear(id),
   });
 }
 
@@ -402,56 +390,6 @@ async function cancelInvitation(req, res) {
 }
 
 /** The associate may choose the readable part of their code once (part 4.4-A2). */
-/**
- * Owner decision D-254 (A5): the associate changes their personal code like a captcha refresh —
- * "New ending" proposes a code (nothing saved), "Use this code" switches to it. Old codes keep
- * bringing buyers to them. At most N changes a year (setting, default 3).
- */
-async function proposeCode(req, res) {
-  const a = await me(req);
-  if (refuseWhenSuspended(req, res, a, '/associate/clients')) {
-    return;
-  }
-  const part = associateCodeService.readablePart(String((req.body || {}).readable || ''));
-  if (part.length < 3) {
-    flash.set(req, 'error', 'Use 3 to 12 letters or digits.');
-  } else {
-    req.session.associate_code_proposal = { associate_id: Number(a.id), code: await associateCodeService.propose(part), readable: part };
-  }
-  res.redirect('/associate/clients#code');
-}
-
-async function chooseCode(req, res) {
-  const a = await me(req);
-  if (refuseWhenSuspended(req, res, a, '/associate/clients')) {
-    return;
-  }
-  const proposal = req.session.associate_code_proposal;
-  const proposed = proposal && Number(proposal.associate_id) === Number(a.id) ? String(proposal.code) : '';
-  const limit = await associateCodeService.changesPerYear();
-  if (proposed === '' || String((req.body || {}).code || '') !== proposed) {
-    flash.set(req, 'error', 'Press "Show another ending" to get a code first, then "Use this code".');
-  } else if (a.personal_code && await associateCodeService.changesInLastYear(Number(a.id)) >= limit) {
-    flash.set(req, 'error', `You can change your code ${limit} times a year — you have used them. Ask your relationship manager if it must change.`);
-  } else {
-    let code;
-    try {
-      code = await associateCodeService.issue(Number(a.id), proposal.readable, false, null, associateCodeService.isValid(proposed) ? proposed : null);
-    } catch (e) {
-      // Someone took this code in the meantime (unique): propose again.
-      delete req.session.associate_code_proposal;
-      flash.set(req, 'error', 'That code was just taken — press "Show another ending" for another one.');
-      res.redirect('/associate/clients#code');
-      return;
-    }
-    delete req.session.associate_code_proposal;
-    await associateEventRepository.add(Number(a.id), 'code_changed', `Personal code set to ${code}${a.personal_code ? ` (was ${a.personal_code}; the old code still brings buyers to you)` : ''}.`, null, null, null, null, false);
-    await auditLogRepository.log(null, 'ASSOCIATE_CODE_CHOSEN', 'associates', Number(a.id), 'personal_code', a.personal_code || null, code);
-    flash.set(req, 'success', `Your personal code is now ${code}.${a.personal_code ? ' Your old code keeps working.' : ''}`);
-  }
-  res.redirect('/associate/clients#code');
-}
-
 async function orders(req, res) {
   const a = await me(req);
   await render(req, res, 'orders', { orders: await visibleOrders(a, await associatePortalRepository.orders(Number(a.id))) });
@@ -991,8 +929,7 @@ async function priceRequest(req, res) {
 }
 
 module.exports = { clientHelp, downloadAgreementToSign, removeDocument,
-  proposeCode,
-  codeLink, showLogin, showBrandLogin, login, showCode, verifyCode, logout, showForgotPassword, forgotPassword, showSetPassword, setPassword, home, clients, createInvitation, cancelInvitation, chooseCode,
+  showLogin, showBrandLogin, login, showCode, verifyCode, logout, showForgotPassword, forgotPassword, showSetPassword, setPassword, home, clients, createInvitation, cancelInvitation,
   orders, order, commission, uploadInvoice, profile, saveProfile, uploadDocument, requestBank, downloadDocument, downloadAgreement, paymentAdvice,
   showBankConfirm, sendBankCode, confirmBank, bankNotMe, commissionHeadline,
   messages, sendMessage, prices, catalogue, getPriceForm, requestPrice, priceRequest,

@@ -214,7 +214,7 @@ $__sourceLabel = ['link' => 'buyer registration link', 'code' => 'personal code'
         <input type="text" name="reason" required minlength="10" maxlength="300" placeholder="How they introduced the client" aria-label="How they introduced the client">
         <button type="submit" class="btn-sm">Link</button>
       </form>
-      <p class="muted small">Normally the buyer registers through the associate's buyer registration link or quotation link (personal code) and confirms the introduction themselves; this is for clients already on file. Once linked, only the MD, the ED and people with "Manage associate rules" can change it.</p>
+      <p class="muted small">Normally the buyer registers through the associate's link for that buyer and confirms the introduction themselves; this is for clients already on file. Once linked, only the MD, the ED and people with "Manage associate rules" can change it.</p>
     <?php endif; ?>
   </div>
   <?php if ($full && $canManage): ?>
@@ -300,7 +300,7 @@ $__sourceLabel = ['link' => 'buyer registration link', 'code' => 'personal code'
   <?php if ($canManage): ?>
   <div class="tab-panel" id="tab-portal" data-page-tab-panel>
   <div class="section" id="portal">
-    <?php // Owner decision D-282 (11 Nov 2026, points 2 + 5, mockup access.png): three blocks — Portal login · Quotation link · Personal code. ?>
+    <?php // Owner decision D-282 (11 Nov 2026, mockup access.png): Portal login · Personal code (D-479: no quotation link). ?>
     <div class="portal-block" data-testid="associate-portal-login">
       <h3>Portal login</h3>
       <p>Portal: <span class="badge <?= (int) $a['portal_enabled'] === 1 ? 'badge-active' : 'badge-optional' ?>"><?= (int) $a['portal_enabled'] === 1 ? 'On' : 'Off' ?></span>
@@ -314,33 +314,11 @@ $__sourceLabel = ['link' => 'buyer registration link', 'code' => 'personal code'
       </div>
     </div>
 
-    <?php if ($codeLink): ?>
-    <div class="portal-block" data-testid="associate-quotation-link">
-      <h3>Quotation link (with Associate code)</h3>
-      <?php $__copyLink = $codeLink; $__copyNote = null; require dirname(__DIR__) . '/partials/copy_link.php'; ?>
-      <p class="muted small">Buyers who ask for a quotation through this link are registered as this associate's clients.</p>
-    </div>
-    <?php endif; ?>
-
+    <?php // D-479 (owner 4 Dec 2026): no quotation link and no code changes — his code is only his reference on the agreement. ?>
     <div class="portal-block" data-testid="associate-personal-code">
       <h3>Personal code</h3>
-      <p>Current code: <b><?= !empty($a['personal_code']) ? htmlspecialchars((string) $a['personal_code']) : '— none yet' ?></b></p>
-      <?php // Owner decision D-254: old codes keep bringing buyers to the associate unless blocked here (e.g. after a leak). ?>
-      <form method="post" action="/associates/<?= $id ?>/code" data-confirm="Set a new personal code for this associate?">
-        <?= Csrf::field() ?>
-        <div class="portal-block-code-form">
-          <label>New code — readable part *<input type="text" name="readable" required minlength="3" maxlength="12" pattern="[A-Za-z0-9 ]{3,12}" placeholder="e.g. DEMO"></label>
-          <label class="checkbox-label"><input type="checkbox" name="block_old" value="1"> Block the old code (e.g. it leaked)</label>
-          <input type="text" name="block_reason" maxlength="300" minlength="10" placeholder="Why it is blocked (needed when blocking)" aria-label="Why the old code is blocked" data-required-when="block_old=1" data-required-when-message="Say why the old code is blocked (at least 10 characters).">
-        </div>
-        <p style="margin-top:14px"><button type="submit" class="btn-sm">Set code</button></p>
-      </form>
-    <?php if (!empty($codes)): ?>
-      <div class="table-scroll"><table class="list"><tr><th>Code</th><th>From</th><th>To</th><th>Status</th></tr>
-        <?php foreach ($codes as $__c): ?><tr><td style="font-family:monospace"><?= htmlspecialchars((string) $__c['code']) ?></td><td><?= $__d($__c['issued_at']) ?></td><td><?= $__d($__c['retired_at']) ?></td>
-          <td><?= !empty($__c['blocked_at']) ? 'Blocked — ' . htmlspecialchars((string) $__c['blocked_reason']) : ($__c['code'] === ($a['personal_code'] ?? '') ? 'Current' : 'Still accepted (old links)') ?></td></tr><?php endforeach; ?>
-      </table></div>
-    <?php endif; ?>
+      <p>Code: <b><?= !empty($a['personal_code']) ? htmlspecialchars((string) $a['personal_code']) : '— none yet' ?></b> <span class="muted small">— his reference, printed on his agreement.</span></p>
+      <p class="muted small">A code does not register buyers: he invites each buyer with a link for that buyer (his portal, My clients → Invite a client). To give him a client already on file, use "Link a client already on file" (Clients &amp; links).</p>
     </div>
   </div>
   <?php if (isset($portalAccess)) { require __DIR__ . '/_portal_access.php'; } // D-261 ?>

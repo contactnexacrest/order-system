@@ -19,7 +19,6 @@ const incentiveRepository = require('../repositories/incentiveRepository');
 const lookupRepository = require('../repositories/lookupRepository');
 const orderRepository = require('../repositories/orderRepository');
 const userRepository = require('../repositories/userRepository');
-const associateCodeService = require('../services/associateCodeService');
 const associateKyc = require('../services/associateKyc');
 const associatePortalService = require('../services/associatePortalService');
 const associateService = require('../services/associateService');
@@ -394,7 +393,6 @@ async function show(req, res) {
       videoKycByName: a.video_kyc_by ? ((await require('../repositories/userRepository').findById(Number(a.video_kyc_by))) || {}).name || '' : '',
       todayIst: require('../helpers/dbDateTime').todayIst(),
       kycLabels: associateKyc.STATUS_LABELS,
-      codes: await associateCodeService.codes(id),
       docRules: associateKyc.REFERENCE_RULES, docOtherRule: associateKyc.OTHER_RULE, allDocKinds: associateDocumentRepository.uploadKinds(String(a.based_in || ''), true), videoStaffChecks: associateKyc.VIDEO_STAFF_CHECKS, idDocTypes: associateKyc.ID_DOC_TYPES,
       events: await associateEventRepository.forAssociate(id, null, 200),
       messages: await associateEventRepository.messages(id),
@@ -409,7 +407,6 @@ async function show(req, res) {
           gstText: String(set.gst_pct.toFixed(2)).replace(/0+$/, '').replace(/\.$/, ''), threshold: set.threshold_inr.toLocaleString('en-US', { maximumFractionDigits: 0 }) };
       })(),
       rm: a.relationship_manager_id ? await userRepository.findById(Number(a.relationship_manager_id)) : null,
-      codeLink: a.personal_code ? `${associateService.appUrl()}/quotation-details?code=${encodeURIComponent(a.personal_code)}` : null,
       associateLoginUrl: await associateService.loginUrlFor(a), // D-282; D-431: the brand's own login address: the permanent login page, with Copy
       tdsPct: await associateService.tdsPct(),
       tdsPctText: trimPct(await associateService.tdsPct()),
@@ -526,33 +523,7 @@ async function disablePortal(req, res) {
   await associateRepository.setFields(Number(a.id), { portal_enabled: 0 });
   await auditLogRepository.log(req.user.id, 'ASSOCIATE_PORTAL_DISABLED', 'associates', Number(a.id));
   await associateEventRepository.add(Number(a.id), 'portal_disabled', `Portal switched off by ${req.user.name}.`, null, null, null, req.user.id, false);
-  flash.set(req, 'success', 'Portal switched off. Their personal code, quotation link and clients stay as they are.');
-  back(res, a.id, 'portal');
-}
-
-/** A new personal code (e.g. after a leak). The old code no longer brings new clients; existing links stay. */
-async function setCode(req, res) {
-  const a = await found(req, res);
-  if (!a) return;
-  const part = associateCodeService.readablePart(String((req.body || {}).readable || ''));
-  if (part.length < 3) {
-    flash.set(req, 'error', 'Use 3 to 12 letters or digits for the readable part of the code.');
-  } else {
-    // Owner rule D-254: the old code keeps working unless staff block it (e.g. after a leak), with a reason.
-    const body = req.body || {};
-    const block = String(body.block_old || '') === '1';
-    const reason = String(body.block_reason || '').trim();
-    if (block && [...reason].length < 10) {
-      flash.set(req, 'error', 'Say why the old code is blocked (at least 10 characters).');
-      back(res, a.id, 'portal');
-      return;
-    }
-    const code = await associateCodeService.issue(Number(a.id), part, block, block ? reason : null);
-    await auditLogRepository.log(req.user.id, 'ASSOCIATE_CODE_SET', 'associates', Number(a.id), 'personal_code', a.personal_code || null, code + (block ? ` (old code blocked: ${reason})` : ''));
-    await associateService.notify(a, 'code_changed', `Your personal code is now ${code}.${a.personal_code
-      ? `${block ? ` Your old code ${a.personal_code} no longer brings new clients.` : ` Your old code ${a.personal_code} still brings buyers to you — links you already shared keep working.`} Clients already registered stay yours.` : ''}`, null, null, null, req.user.id);
-    flash.set(req, 'success', `Personal code set to ${code}.${block ? ' The old code is blocked.' : ' The old code keeps working.'}`);
-  }
+  flash.set(req, 'success', 'Portal switched off. Their clients stay as they are.');
   back(res, a.id, 'portal');
 }
 
@@ -1460,7 +1431,6 @@ async function ladder(req, res) {
     waitFirst: await require('../services/bankDetailsCheck').waitDays(true),
     waitChange: await require('../services/bankDetailsCheck').waitDays(false),
     bankPeople: await require('../services/bankDetailsCheck').people(),
-    codeChanges: await associateCodeService.changesPerYear(),
     upgradeAfter: await require('../services/associateAccess').upgradeAfter(),
     weekdays: associateCommission.WEEKDAYS,
     monthDays: Array.from({ length: 28 }, (_, i) => ({ value: i + 1, label: `${associateCommission.ordinal(i + 1)} of the month` })),
@@ -1534,7 +1504,6 @@ async function saveLadder(req, res) {
     const rawDay = String((run === 'weekly' ? (body.associate_payout_weekday ?? body.associate_payout_day) : body.associate_payout_day) ?? '').trim();
     const day = run === 'monthly' && rawDay === 'last' ? 'last' : int(rawDay);
     const holidayRule = String(body.associate_payout_holiday_rule ?? (await associateCommission.settings()).holiday_rule);
-    const codeChanges = int(body.associate_code_changes_per_year ?? await associateCodeService.changesPerYear());
     const upgradeAfter = int(body.associate_upgrade_after_orders ?? await require('../services/associateAccess').upgradeAfter());
     const threshold = isNum(body.associate_counting_threshold_inr) ? Number(body.associate_counting_threshold_inr) : null;
     const months = int(body.associate_protection_months);
@@ -1554,7 +1523,6 @@ async function saveLadder(req, res) {
     else if (!['before', 'after'].includes(holidayRule)) error = 'Choose what happens when the payment day is a Sunday or holiday: the working day before or after.';
     else if (run === 'monthly' && (cutoff === null || cutoff < 1 || cutoff > 28)) error = 'Choose the cut-off day: the 1st to the 28th of the month.';
     else if (run === 'monthly' && day !== 'last' && cutoff >= Number(day)) error = `The cut-off day must be before the payment day (the ${associateCommission.ordinal(Number(day))}).`;
-    else if (codeChanges === null || codeChanges < 0 || codeChanges > 12) error = 'Enter the personal code changes allowed per year as 0 to 12.';
     else if (upgradeAfter === null || upgradeAfter < 1 || upgradeAfter > 50) error = 'Enter after how many paid orders "Quoting" is suggested, 1 to 50.';
     else if (threshold === null || threshold < 0 || threshold > 1000000000) error = 'Enter the counting-order threshold in rupees (0 or more).';
     else if (months === null || months < 1 || months > 60) error = 'Enter the buyer registration period as 1 to 60 months.';
@@ -1573,7 +1541,6 @@ async function saveLadder(req, res) {
     values.associate_payout_run = run;
     values.associate_payout_day = String(day);
     values.associate_payout_holiday_rule = holidayRule;
-    values.associate_code_changes_per_year = String(codeChanges);
     values.associate_upgrade_after_orders = String(upgradeAfter);
     // D-292: a change of the payment run (run, day, Sunday/holiday rule) needs a reason, kept in the Audit Log.
     const now = await incentiveRepository.settings();
@@ -1822,7 +1789,7 @@ module.exports = { correctDocumentReference,
   abroadCurrencyCodes,
   reviewDocument,
   recordVideoKyc,
-  can, validateBank, sendFile, index, create, edit, save, show, changeStatus, invitePortal, disablePortal, setCode, viewAs, downloadAgreement,
+  can, validateBank, sendFile, index, create, edit, save, show, changeStatus, invitePortal, disablePortal, viewAs, downloadAgreement,
   linkClient, unlinkClient, addBank, firstCheck, verifyBank, rejectBank, remindBank, commissionRule, saveCommissionRule, savePriceRule, sendAdvice, paymentAdvice, revisePaymentAdvice, bankNumber, uploadDocument, downloadDocument, reply,
   holdPayout, releasePayout, clawback, ladder, saveLadder, report, changeBrand, brandFilter, brandMatches,
 };

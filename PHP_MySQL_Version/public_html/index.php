@@ -803,7 +803,6 @@ $router->post('/associates/{id}/status', [$associateAdmin, 'changeStatus'], [Ses
 $router->post('/associates/{id}/brand', [$associateAdmin, 'changeBrand'], [SessionAuth::required(), PermissionCheck::requires('manage_divisions'), CsrfCheck::verify()]); // D-431
 $router->post('/associates/{id}/portal/invite', [$associateAdmin, 'invitePortal'], [SessionAuth::required(), PermissionCheck::requires('manage_associates'), CsrfCheck::verify()]);
 $router->post('/associates/{id}/portal/disable', [$associateAdmin, 'disablePortal'], [SessionAuth::required(), PermissionCheck::requires('manage_associates'), CsrfCheck::verify()]);
-$router->post('/associates/{id}/code', [$associateAdmin, 'setCode'], [SessionAuth::required(), PermissionCheck::requires('manage_associates'), CsrfCheck::verify()]);
 $router->get('/associates/{id}/view-as', [$associateAdmin, 'viewAs'], [SessionAuth::required(), PermissionCheck::requires('manage_associates')]);
 $router->post('/associates/{id}/agreement-generate', [$associateAdmin, 'generateAgreement'], [SessionAuth::required(), PermissionCheck::requires('manage_associates'), CsrfCheck::verify()]); // D-445 / D-451
 $router->get('/associates/{id}/agreement', [$associateAdmin, 'downloadAgreement'], [SessionAuth::required(), PermissionCheck::requires('manage_associates')]);
@@ -1180,8 +1179,6 @@ $router->get('/associate/clients', [$associatePortal, 'clients'], [AssociateAuth
 $router->post('/associate/invitations', [$associatePortal, 'createInvitation'], [AssociateAuth::required(), CsrfCheck::verify()]);
 $router->post('/associate/invitations/{id}/cancel', [$associatePortal, 'cancelInvitation'], [AssociateAuth::required(), CsrfCheck::verify()]);
 $router->post('/associate/invitations/{id}/{action}', [$associatePortal, 'clientHelp'], [AssociateAuth::required(), CsrfCheck::verify()]); // D-463: resend-confirmation / buyer-email / new-link / ask
-$router->post('/associate/code/propose', [$associatePortal, 'proposeCode'], [AssociateAuth::required(), CsrfCheck::verify()]);
-$router->post('/associate/code', [$associatePortal, 'chooseCode'], [AssociateAuth::required(), CsrfCheck::verify()]);
 $router->get('/associate/orders', [$associatePortal, 'orders'], [AssociateAuth::required()]);
 $router->get('/associate/orders/{id}', [$associatePortal, 'order'], [AssociateAuth::required()]);
 $router->get('/associate/prices', [$associatePortal, 'prices'], [AssociateAuth::required()]);

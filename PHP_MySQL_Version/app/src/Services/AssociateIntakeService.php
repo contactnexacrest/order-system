@@ -57,24 +57,8 @@ final class AssociateIntakeService
             }
             return ['associate' => $a, 'invitation' => $inv, 'error' => null, 'note' => null];
         }
-        if ($code !== '') {
-            $given = 'Associate code ' . mb_substr(AssociateCodeService::normalise($code), 0, 40);
-            if (!AssociateCodeService::isValid($code)) {
-                return $none("{$given} given but not applied: the code is not valid (mistyped?).");
-            }
-            $a = AssociateCodeService::resolve($code);
-            if ($a === null) {
-                $old = AssociateRepository::findByRetiredCode(AssociateCodeService::normalise($code));
-                return $none($old !== null
-                    ? "{$given} given but not applied: it is an old code of associate {$old['name']} that NexaCrest blocked."
-                    : "{$given} given but not applied: no associate has this code.");
-            }
-            $why = self::notActiveReason($a);
-            if ($why !== null) {
-                return $none("{$given} (associate {$a['name']}) given but not applied: {$why}.");
-            }
-            return ['associate' => $a, 'invitation' => null, 'error' => null, 'note' => null, 'code' => AssociateCodeService::normalise($code)];
-        }
+        // D-479 (owner 4 Dec 2026): an associate code no longer registers a buyer — only a link for one buyer does.
+        // A ?code= in an address is ignored: the buyer carries on as a direct buyer, with no hint.
         return ['associate' => null, 'invitation' => null, 'error' => null, 'note' => null];
     }
 

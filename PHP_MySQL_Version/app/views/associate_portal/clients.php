@@ -30,9 +30,9 @@ $__soon = array_filter($clients, static fn (array $c): bool => empty($c['first_o
     <div class="portal-box portal-tile"><span class="k">Registration ends soon</span><span class="v"><?= count($__soon) ?></span><span class="s">no order within <?= (int) \App\Services\AssociateService::protectionMonths() ?> months — then you can invite them again</span></div>
   </div>
 
-  <p class="portal-help">Your buyer registers with NexaCrest using your link or your personal code, and confirms that you introduced them.</p>
+  <p class="portal-help">Your buyer registers with NexaCrest using the link you created for them, and confirms that you introduced them.</p>
   <details class="small"><summary>How it works</summary>
-    <p class="muted">Your buyer registers with NexaCrest using your buyer registration link or your quotation link (which has your personal code). They fill in their own details and confirm that you introduced them. When we accept the registration, the company is your client, however they contact us later. Once they have placed an order, they stay your client while your agreement runs; if they place no order within <?= (int) \App\Services\AssociateService::protectionMonths() ?> months, the registration ends and you can invite them again. If two people register the same company, the first one finished counts.</p>
+    <p class="muted">Your buyer registers with NexaCrest using the buyer registration link you created for them. They fill in their own details and confirm that you introduced them. When we accept the registration, the company is your client, however they contact us later. Once they have placed an order, they stay your client while your agreement runs; if they place no order within <?= (int) \App\Services\AssociateService::protectionMonths() ?> months, the registration ends and you can invite them again. If two people register the same company, the first one finished counts.</p>
   </details>
 
   <div class="portal-tabs" data-page-tabs>
@@ -41,7 +41,6 @@ $__soon = array_filter($clients, static fn (array $c): bool => empty($c['first_o
       <?php if ($__links): ?>
       <button type="button" class="tab-btn" data-tab-target="invite" aria-selected="false">Invite a client</button>
       <button type="button" class="tab-btn" data-tab-target="links" aria-selected="false">Links and requests (<?= count($invitations) ?>)</button>
-      <button type="button" class="tab-btn" data-tab-target="code" aria-selected="false">My code</button>
       <?php endif; ?>
     </div>
     <div class="portal-tabs-body">
@@ -73,25 +72,17 @@ $__soon = array_filter($clients, static fn (array $c): bool => empty($c['first_o
             <?php if ($__rc): ?><td class="num"><?= $__cr !== null ? htmlspecialchars(\App\Services\AssociateRateCard::pct((float) $__cr['first_pct'])) : '—' ?></td><td class="num"><?= $__cr !== null ? htmlspecialchars(\App\Services\AssociateRateCard::pct((float) $__cr['repeat_pct'])) : '—' ?></td><?php endif; ?>
             <?php if (!empty($access['orders'])): ?><td><?php if ($c['order_refs'] === []): ?><span class="muted">none yet</span><?php else: foreach ($c['order_refs'] as $__k => $__ref): $__oid = $c['order_ids'][$__k] ?? null; ?><?= $__k > 0 ? '<br>' : '' ?><?= $__oid !== null ? '<a href="/associate/orders/' . (int) $__oid . '">' . htmlspecialchars((string) $__ref) . '</a>' : htmlspecialchars((string) $__ref) ?><?php endforeach; endif; ?></td><?php endif; ?></tr>
         <?php endforeach; ?>
-        <?php if ($clients === []): ?><tr><td colspan="6" class="muted">No clients yet.<?= $__links && $me['status'] === 'active' ? ' Share your link to get started — see "Invite a client".' : '' ?></td></tr><?php endif; ?>
+        <?php if ($clients === []): ?><tr><td colspan="6" class="muted">No clients yet.<?= $__links && $me['status'] === 'active' ? ' Create a link for a buyer to get started — see "Invite a client".' : '' ?></td></tr><?php endif; ?>
       </table>
     </div>
 
     <?php if ($__links): // D-261 ?>
     <div class="tab-panel" id="invite" data-page-tab-panel>
-      <?php if ($me['status'] !== 'active'): ?><p class="muted" data-code-not-active>You can invite clients once your account is active<?= $me['status'] === 'invited' ? ' — after we accept your documents and signed agreement. Your personal code and links appear here then.' : '.' ?></p><?php else: ?>
-      <div class="portal-grid2" style="grid-template-columns:1fr 1fr;margin-bottom:0">
+      <?php if ($me['status'] !== 'active'): ?><p class="muted" data-code-not-active>You can invite clients once your account is active<?= $me['status'] === 'invited' ? ' — after we accept your documents and signed agreement.' : '.' ?></p><?php else: ?>
+      <?php // D-479 (owner 4 Dec 2026): no personal code or quotation link to share — a link for each buyer only. ?>
+      <div>
         <div>
-          <h3 style="margin-top:0">For any buyer: share your link</h3>
-          <?php if (!empty($me['personal_code'])): ?>
-            <p class="portal-help">Send this link by e-mail or WhatsApp. The buyer fills in their company and what they need; they become your client when NexaCrest accepts it.</p>
-            <div class="copy-row"><code style="user-select:all"><?= htmlspecialchars((string) $codeLink) ?></code><button type="button" class="btn-sm btn-secondary" data-copy="<?= htmlspecialchars((string) $codeLink) ?>">Copy</button></div>
-            <div class="copy-row"><code style="user-select:all"><?= htmlspecialchars((string) $me['personal_code']) ?></code><button type="button" class="btn-sm btn-secondary" data-copy="<?= htmlspecialchars((string) $me['personal_code']) ?>">Copy code</button></div>
-            <p class="portal-help">Give the code or the quotation link to a buyer. When they register with it and confirm your name, they become your client. The code is always yours. Its last letter is a check letter that helps us spot typing mistakes.</p>
-          <?php else: ?><p class="portal-help">Choose your personal code first — see "My code".</p><?php endif; ?>
-        </div>
-        <div>
-          <h3 style="margin-top:0">For one buyer: a buyer registration link</h3>
+          <h3 style="margin-top:0">Invite a buyer: a link for that buyer only</h3>
           <p class="portal-help">Type the company and country; we make a link only that buyer can use (valid 30 days, for one registration).</p>
           <form method="post" action="/associate/invitations">
             <?= Csrf::field() ?>
@@ -118,38 +109,6 @@ $__soon = array_filter($clients, static fn (array $c): bool => empty($c['first_o
       </table>
     </div>
 
-    <div class="tab-panel" id="code" data-page-tab-panel>
-      <?php if ($me['status'] !== 'active'): ?><p class="muted">Your personal code appears here once your account is active.</p><?php else: ?>
-      <?php if (!empty($me['personal_code'])): ?>
-        <p>Your code: <b style="font-size:1.2em;font-family:monospace"><?= htmlspecialchars((string) $me['personal_code']) ?></b> <button type="button" class="btn-sm btn-secondary" data-copy="<?= htmlspecialchars((string) $me['personal_code']) ?>">Copy</button></p>
-      <?php endif; ?>
-      <?php // Owner decision D-254 (A5): change the code like a captcha refresh; old codes keep bringing buyers to you. ?>
-      <details<?= !empty($proposal) ? ' open' : '' ?>><summary><?= empty($me['personal_code']) ? 'Choose my code' : 'Change my code' ?></summary>
-        <form method="post" action="/associate/code/propose" class="inline-form">
-          <?= Csrf::field() ?>
-          <label>Your word for the code (3 to 12 letters or numbers) *<input type="text" name="readable" required minlength="3" maxlength="12" pattern="[A-Za-z0-9 ]{3,12}" value="<?= htmlspecialchars((string) ($proposal['readable'] ?? '')) ?>" placeholder="e.g. DEMOEXIM"></label>
-          <button type="submit" class="btn-sm btn-secondary" title="Shows a different ending for your code">&#10227; Show another ending</button>
-        </form>
-        <?php if (!empty($proposal)): ?>
-          <p>Proposed code: <b style="font-size:1.2em;font-family:monospace"><?= htmlspecialchars((string) $proposal['code']) ?></b></p>
-          <form method="post" action="/associate/code" class="inline-form" data-confirm="Use <?= htmlspecialchars((string) $proposal['code']) ?> as your personal code?">
-            <?= Csrf::field() ?>
-            <input type="hidden" name="code" value="<?= htmlspecialchars((string) $proposal['code']) ?>">
-            <button type="submit" class="btn-sm">Use this code</button>
-          </form>
-        <?php endif; ?>
-        <p class="muted small">You can change it up to <?= (int) $codeChangesPerYear ?> times a year (used: <?= (int) $codeChangesUsed ?>).</p>
-        <div class="alert alert-success small">&#10003; Your clients and orders stay yours — they are linked to you, not to the code. Links you already shared keep working: your old codes still bring the buyer to you.</div>
-      </details>
-      <?php if (!empty($codes)): ?>
-        <h3>My codes</h3>
-        <table class="list"><tr><th>Code</th><th>From</th><th>To</th><th>Status</th></tr>
-          <?php foreach ($codes as $__c): ?><tr><td style="font-family:monospace"><?= htmlspecialchars((string) $__c['code']) ?></td><td><?= $__d($__c['issued_at']) ?></td><td><?= $__d($__c['retired_at']) ?></td>
-            <td><?= !empty($__c['blocked_at']) ? 'Blocked by NexaCrest' : ($__c['code'] === ($me['personal_code'] ?? '') ? 'Current' : 'Still accepted (old links)') ?></td></tr><?php endforeach; ?>
-        </table>
-      <?php endif; ?>
-      <?php endif; ?>
-    </div>
     <?php endif; ?>
 
     </div>

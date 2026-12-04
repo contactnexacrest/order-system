@@ -24,7 +24,7 @@ const FEATURES = {
   fob_value: ['Show FOB order value', 'Order value of their own orders'],
   commission: ['Show commission per order', 'Amount earned, due, paid'],
   commission_pct: ['Show commission % on screen', 'The rate behind each amount'],
-  registration_links: ['Registration links', 'Invite clients, personal code'],
+  registration_links: ['Registration links', 'Invite clients (a link for each buyer)'],
   catalogue: ['Catalogue (no prices)', 'Products in the categories opened for them'],
   get_price: ['Get price / quoting', 'Within Price access categories; 10 a day, valid 30 days (D-437)'],
   price_requests: ['Price requests ("Other")', 'Ask staff for a price not in the list'],
