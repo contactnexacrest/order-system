@@ -72,7 +72,7 @@ final class AssociateAgreementCopies
             $st = (string) $u['status'];
             $isActive = $final === null && $latestUpload !== null && (int) $u['id'] === (int) $latestUpload['id'] && $st === 'received';
             $rows[] = ['copy' => 'Signed by him', 'number' => (string) ($latestSent['agreement_no'] ?? '—'), 'added' => $d($u['created_at'] ?? null), 'by' => (string) $a['name'],
-                'status' => ['received' => "Waiting for NexaCrest's signature", 'accepted' => 'Accepted — signed by both uploaded', 'rejected' => 'Sent back: ' . (string) ($u['review_reason'] ?? ''), 'removed' => 'Removed by him'][$st] ?? $st,
+                'status' => $st === 'received' && $latestUpload !== null && (int) $u['id'] !== (int) $latestUpload['id'] ? 'Replaced by his newer upload' : ['received' => "Waiting for NexaCrest's signature", 'accepted' => 'Accepted — signed by both uploaded', 'rejected' => 'Sent back: ' . (string) ($u['review_reason'] ?? ''), 'removed' => 'Removed by him'][$st] ?? $st,
                 'active' => $isActive, 'sees' => $final === null && $latestUpload !== null && (int) $u['id'] === (int) $latestUpload['id'] ? 'yes — his upload' : 'hidden from him',
                 'download' => '/associates/' . $id . '/documents/' . (int) $u['id'], 'make_available' => null];
         }
