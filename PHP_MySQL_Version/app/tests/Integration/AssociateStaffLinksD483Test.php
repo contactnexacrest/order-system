@@ -81,7 +81,7 @@ final class AssociateStaffLinksD483Test extends DbTestCase
         $id = AssociateRepository::create(['name' => 'D483 Assoc ' . bin2hex(random_bytes(3)), 'based_in' => 'india', 'currency_code' => 'INR',
             'email' => 'd483-' . bin2hex(random_bytes(4)) . '@assoc.test', 'status' => 'active', 'portal_enabled' => 1], $this->md);
         $a = AssociateRepository::find($id);
-        $one = AssociateInvitationRepository::createLink($id, 'Rotterdam Stone Trading BV', 'Netherlands');
+        $one = AssociateInvitationRepository::createLink($id, 'Rotterdam Stone Trading BV', 'Netherlands', 'buyer@rotterdamstone.example');
         $two = AssociateInvitationRepository::createLink($id, 'Granit Import GmbH', 'Germany');
         AssociateClientHelp::ask($a, $one['id'], 'help', '');
 
@@ -92,6 +92,7 @@ final class AssociateStaffLinksD483Test extends DbTestCase
         self::assertStringContainsString('&#9888; He asked: Please help with this client — ', $page);
         self::assertStringContainsString('data-copy="' . \App\Config\Env::get('APP_URL', '') . '/invite/' . $one['token'] . '">Copy link</button>', $page, 'the same link');
         self::assertStringContainsString('Link sent — not used yet', $page, 'the status he sees');
+        self::assertStringContainsString('&#9993; <a href="mailto:buyer@rotterdamstone.example">buyer@rotterdamstone.example</a> <span class="muted">— given by the associate</span>', $page, 'D-485');
 
         // Change expiry: a date in range and a reason.
         $url = "/associates/{$id}/invitations/{$one['id']}/expiry";

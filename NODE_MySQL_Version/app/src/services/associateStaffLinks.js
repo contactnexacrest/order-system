@@ -38,7 +38,7 @@ async function rows(a) {
     const st = await clientHelp.state(inv);
     const used = !!inv.submission_id || !['created', 'opened', 'expired'].includes(inv.status);
     out.push({
-      id: Number(inv.id), created: dates.short(day(inv.created_at)), company: String(inv.company_name), country: String(inv.country || ''),
+      id: Number(inv.id), created: dates.short(day(inv.created_at)), company: String(inv.company_name), country: String(inv.country || ''), email: String(inv.buyer_email || ''),
       status: String(st.label), detail: st.detail || null,
       expires: inv.expires_at ? dates.short(day(inv.expires_at)) : '—', expires_on: inv.expires_at ? day(inv.expires_at) : '',
       url: `${appUrl.replace(/\/+$/, '')}/invite/${inv.token}`,

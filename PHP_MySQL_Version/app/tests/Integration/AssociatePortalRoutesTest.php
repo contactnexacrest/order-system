@@ -418,10 +418,26 @@ final class AssociatePortalRoutesTest extends DbTestCase
         self::assertSame(3, $count());
         self::assertSame(0, (int) $this->value("SELECT COUNT(*) FROM email_log WHERE recipient_email LIKE '%Alpha%'"), 'no e-mail to the buyers');
 
+        // D-485: an optional buyer e-mail per row — checked, stored, never e-mailed.
+        $this->asAssociate($a);
+        $r = $this->call('POST', '/associate/invitations', ['company_name' => ['Zeta Stone BV', 'Eta Granit AG'], 'country' => ['Netherlands', 'Austria'], 'buyer_email' => ['buyer@zeta.example', 'not-an-address']]);
+        self::assertSame("Row 2: the buyer's e-mail is not a valid address (or leave it empty). No link was made.", $r['flash']);
+        $this->asAssociate($a);
+        $r = $this->call('POST', '/associate/invitations', ['company_name' => ['Zeta Stone BV', 'Eta Granit AG'], 'country' => ['Netherlands', 'Austria'], 'buyer_email' => ['buyer@zeta.example', '']]);
+        self::assertSame('2 links made — one for each buyer. Each works once, for 30 days. Send each buyer their own link.', $r['flash']);
+        self::assertSame('buyer@zeta.example', $this->value("SELECT buyer_email FROM associate_invitations WHERE associate_id = {$id} AND company_name = 'Zeta Stone BV'"));
+        self::assertNull($this->value("SELECT buyer_email FROM associate_invitations WHERE associate_id = {$id} AND company_name = 'Eta Granit AG'"));
+        self::assertSame(0, (int) $this->value("SELECT COUNT(*) FROM email_log WHERE recipient_email = 'buyer@zeta.example'"), 'never e-mailed');
+        $inv = \App\Repositories\AssociateInvitationRepository::find((int) $this->value("SELECT id FROM associate_invitations WHERE associate_id = {$id} AND company_name = 'Zeta Stone BV'"));
+        $info = \App\Services\AssociateIntakeService::reviewInfo(['associate_invitation_id' => $inv['id'], 'email' => 'someone@else.example', 'company_legal_name' => 'Zeta Stone BV']);
+        self::assertContains("The associate gave the buyer's e-mail as buyer@zeta.example; the buyer registered with someone@else.example.", $info['flags']);
+        self::assertNotContains("The associate gave the buyer's e-mail as buyer@zeta.example; the buyer registered with buyer@zeta.example.", \App\Services\AssociateIntakeService::reviewInfo(['associate_invitation_id' => $inv['id'], 'email' => 'Buyer@Zeta.example', 'company_legal_name' => 'Zeta Stone BV'])['flags']);
+        self::assertSame(5, $count());
+
         // One row still works as before.
         $this->asAssociate($a);
         $r = $this->call('POST', '/associate/invitations', ['company_name' => 'Epsilon Pierre SA', 'country' => 'France']);
         self::assertSame('Buyer registration link for Epsilon Pierre SA is ready — copy it below and send it to your buyer.', $r['flash']);
-        self::assertSame(4, $count());
+        self::assertSame(6, $count());
     }
 }

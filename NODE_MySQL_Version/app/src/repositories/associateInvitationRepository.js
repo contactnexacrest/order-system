@@ -10,12 +10,14 @@ const STATUSES = {
 };
 const LINK_DAYS = 30;
 
-async function createLink(associateId, company, country) {
+/** D-485: buyerEmail — optional, the buyer's e-mail the associate gave, for NexaCrest only (never e-mailed automatically). */
+async function createLink(associateId, company, country, buyerEmail = null) {
   const token = crypto.randomBytes(16).toString('hex');
+  const e = buyerEmail !== null && buyerEmail !== undefined && String(buyerEmail).trim() !== '' ? String(buyerEmail).trim() : null;
   const r = await db.execute(
-    `INSERT INTO associate_invitations (associate_id, kind, token, company_name, country, status, expires_at)
-     VALUES (:a, 'client_link', :t, :c, :k, 'created', DATE_ADD(NOW(), INTERVAL ${LINK_DAYS} DAY))`,
-    { a: associateId, t: token, c: company, k: country }
+    `INSERT INTO associate_invitations (associate_id, kind, token, company_name, country, buyer_email, status, expires_at)
+     VALUES (:a, 'client_link', :t, :c, :k, :e, 'created', DATE_ADD(NOW(), INTERVAL ${LINK_DAYS} DAY))`,
+    { a: associateId, t: token, c: company, k: country, e }
   );
   return { id: r.insertId, token };
 }

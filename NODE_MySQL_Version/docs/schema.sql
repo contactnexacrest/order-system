@@ -4810,6 +4810,7 @@ CREATE TABLE IF NOT EXISTS associate_invitations (
   token VARCHAR(64) NULL,
   company_name VARCHAR(255) NULL,
   country VARCHAR(100) NULL,
+  buyer_email VARCHAR(255) NULL, -- D-485: optional, for NexaCrest only (migration 2026-12-04i)
   status ENUM('created','opened','registered','accepted','not_accepted','expired','cancelled') NOT NULL DEFAULT 'created',
   expires_at DATETIME NULL,
   opened_at DATETIME NULL,

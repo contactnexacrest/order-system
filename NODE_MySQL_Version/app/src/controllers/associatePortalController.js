@@ -342,16 +342,16 @@ async function clients(req, res) {
 const MAX_LINKS_AT_ONCE = 10;
 /** D-480: a different example on each row (made-up companies). */
 const INVITE_EXAMPLES = [
-  ['Rotterdam Stone Trading BV', 'Netherlands'],
-  ['Granit Import GmbH', 'Germany'],
-  ['Marbres du Sud SARL', 'France'],
-  ['Emirates Stone Supply LLC', 'United Arab Emirates'],
-  ['Thames Stone Ltd', 'United Kingdom'],
-  ['Lakeside Granite LLC', 'United States'],
-  ['Maple Stone Inc.', 'Canada'],
-  ['Pacific Granite Pty Ltd', 'Australia'],
-  ['Piedras del Norte SA', 'Spain'],
-  ['Nordic Sten AB', 'Sweden'],
+  ['Rotterdam Stone Trading BV', 'Netherlands', 'buyer@rotterdamstone.example'],
+  ['Granit Import GmbH', 'Germany', 'einkauf@granitimport.example'],
+  ['Marbres du Sud SARL', 'France', 'achats@marbresdusud.example'],
+  ['Emirates Stone Supply LLC', 'United Arab Emirates', 'purchase@emiratesstone.example'],
+  ['Thames Stone Ltd', 'United Kingdom', 'buying@thamesstone.example'],
+  ['Lakeside Granite LLC', 'United States', 'orders@lakesidegranite.example'],
+  ['Maple Stone Inc.', 'Canada', 'purchasing@maplestone.example'],
+  ['Pacific Granite Pty Ltd', 'Australia', 'buyer@pacificgranite.example'],
+  ['Piedras del Norte SA', 'Spain', 'compras@piedrasdelnorte.example'],
+  ['Nordic Sten AB', 'Sweden', 'inkop@nordicsten.example'],
 ];
 
 /**
@@ -368,13 +368,15 @@ async function createInvitation(req, res) {
   const asList = (v) => (Array.isArray(v) ? Array.from(v, (x) => (x === undefined ? '' : x)) : [v === undefined ? '' : v]);
   const companies = asList(body.company_name);
   const countries = asList(body.country);
+  const emails = asList(body.buyer_email); // D-485: optional, for NexaCrest only
   const rows = [];
   const typed = [];
   companies.forEach((c, n) => {
     const company = (typeof c === 'string' ? c : '').trim();
     const country = (typeof countries[n] === 'string' ? countries[n] : '').trim();
-    typed.push({ company: [...company].slice(0, 255).join(''), country: [...country].slice(0, 100).join('') });
-    if (company !== '' || country !== '') rows.push({ n: n + 1, company, country });
+    const email = (typeof emails[n] === 'string' ? emails[n] : '').trim();
+    typed.push({ company: [...company].slice(0, 255).join(''), country: [...country].slice(0, 100).join(''), email: [...email].slice(0, 255).join('') });
+    if (company !== '' || country !== '' || email !== '') rows.push({ n: n + 1, company, country, email });
   });
   const errors = [];
   const seen = {};
@@ -391,6 +393,8 @@ async function createInvitation(req, res) {
       const key = r.company.toLowerCase();
       if (len(r.company) < 2 || len(r.company) > 255 || r.country === '' || len(r.country) > 100) {
         errors.push(`${at}enter the company name and its country.`);
+      } else if (r.email !== '' && (len(r.email) > 255 || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(r.email))) {
+        errors.push(`${at}the buyer's e-mail is not a valid address (or leave it empty).`);
       } else if (seen[key] !== undefined) {
         errors.push(`${at}${r.company} is already in row ${seen[key]}.`);
       } else if (await associateInvitationRepository.openLinkFor(Number(a.id), r.company)) {
@@ -408,7 +412,7 @@ async function createInvitation(req, res) {
   }
   const made = [];
   for (const r of rows) {
-    const inv = await associateInvitationRepository.createLink(Number(a.id), r.company, r.country);
+    const inv = await associateInvitationRepository.createLink(Number(a.id), r.company, r.country, r.email !== '' ? r.email : null);
     await associateEventRepository.add(Number(a.id), 'link_created', `Buyer registration link created for ${r.company} (${r.country}).`, null, null, inv.id, null, false);
     made.push({ company: r.company, country: r.country, url: `${associateService.appUrl()}/invite/${inv.token}` });
   }

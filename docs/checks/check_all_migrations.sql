@@ -193,6 +193,11 @@ FROM (
          IF((SELECT COUNT(*) FROM information_schema.tables WHERE table_schema = DATABASE() AND table_name = 'role_report_access') = 1,
             'RUN IT (safe to run again; confirm with check_data_after_migrations.sql)', 'NEEDED')
   UNION ALL
+  SELECT '2026-12-04i',
+         'Optional buyer e-mail on each associate buyer link: associate_invitations.buyer_email (D-485)',
+         IF((SELECT COUNT(*) FROM information_schema.columns WHERE table_schema = DATABASE() AND table_name = 'associate_invitations' AND column_name = 'buyer_email') = 1,
+            'already done', 'NEEDED')
+  UNION ALL
   SELECT '2026-12-04h',
          'Copy of the agreement signed by both: PDF, photo or Word (D-477)',
          IF((SELECT COUNT(*) FROM file_upload_contexts WHERE context_key = 'associate_agreement' AND allowed_extensions LIKE '%docx%') = 1,
