@@ -441,8 +441,8 @@ refused ("This associate has no verified bank account usable on …") and
 the net paid, with the bank reference.
 
 **What the payment cost (D-264, D-469).** Add our bank charges if any (optional —
-paid by NexaCrest, not deducted); for an associate **abroad**, our + intermediary
-charges. Since D-469 the fixed rupees are what is sent, also abroad, so there is
+paid by NexaCrest, not deducted); for an associate **abroad**, all charges until the money
+reaches his bank (D-470; Agreement clause 7.4, D-474). Since D-469 the fixed rupees are what is sent, also abroad, so there is
 no "rupees debited" to enter and no exchange difference. The charges are shown
 under **Associate payout costs** on Incentive Payouts and in its CSV, with their
 description, e.g. "Associate commission payout — NC-EXP-0142 — Demo Associate —

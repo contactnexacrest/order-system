@@ -185,6 +185,9 @@ describe('Associate agreement generator (D-451)', () => {
     expect(t).toContain("No Commission is paid until this Agreement, signed by the Associate, has been accepted by NexaCrest and the Associate's KYC is complete");
     expect(t).toContain('bank proof and a video KYC (recorded by the Associate or on a live call), and also PAN');
     expect(t).not.toContain('a live video KYC call');
+    // D-474 (owner 4 Dec 2026, confirmed twice): Clause 7.4 in the words of D-470 — "exchange rate", no SHA option.
+    expect(t).toContain("NexaCrest sends the fixed Rupee amount by SWIFT. The Associate's bank converts it into the Associate's currency at its own exchange rate. All bank charges until the money reaches the Associate's bank are NexaCrest's; the Associate's own bank's charges for receiving and converting it are the Associate's.");
+    expect(t).not.toContain('unless it notifies otherwise');
     await db.execute('UPDATE associates SET tax_id = NULL WHERE id = :id', { id: Number(a.id) });
     r = await fill.build(await associateRepository.find(Number(a.id)), 'agreement', 'images');
     expect(await text(r.buffer)).toContain('Tax ID: None given');
