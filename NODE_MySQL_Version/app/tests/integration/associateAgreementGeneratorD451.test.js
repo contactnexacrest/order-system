@@ -168,4 +168,26 @@ describe('Associate agreement generator (D-451)', () => {
     const audit = await db.queryOne("SELECT new_value FROM audit_log WHERE action_type = 'ASSOCIATE_AGREEMENT_GENERATED' AND entity_id = :a", { a: Number(a.id) });
     expect(audit.new_value).toContain('Agreement, Option 2, wet ink, DOCX');
   });
+
+  test('an associate abroad gets Tax ID instead of PAN and GSTIN', async () => {
+    // Owner 4 Dec 2026 (confirmed twice): abroad, "Tax ID" (his tax ID or "None given"), no GSTIN line, "for GST in India".
+    let a = await associate('rate_card');
+    await db.execute("UPDATE associates SET based_in = 'abroad', country = 'Germany', pan = NULL, tax_id = 'DE123456789' WHERE id = :id", { id: Number(a.id) });
+    a = await associateRepository.find(Number(a.id));
+    let r = await fill.build(a, 'agreement', 'wet');
+    expect(r.buffer).toBeTruthy();
+    const t = await text(r.buffer);
+    expect(t).toContain('Tax ID: DE123456789');
+    expect(t).not.toContain('PAN (if resident in India)');
+    expect(t).not.toContain('GSTIN (if registered)');
+    expect(t).toContain('resident in Germany and is not registered for GST in India;');
+    await db.execute('UPDATE associates SET tax_id = NULL WHERE id = :id', { id: Number(a.id) });
+    r = await fill.build(await associateRepository.find(Number(a.id)), 'agreement', 'images');
+    expect(await text(r.buffer)).toContain('Tax ID: None given');
+    // India is unchanged.
+    const ti = await text((await fill.build(await associate('rate_card'), 'agreement', 'wet')).buffer);
+    expect(ti).toContain('PAN (if resident in India): AAAAA0000A');
+    expect(ti).toContain('GSTIN (if registered): Not registered');
+    expect(ti).toContain('is not registered for GST;');
+  });
 });

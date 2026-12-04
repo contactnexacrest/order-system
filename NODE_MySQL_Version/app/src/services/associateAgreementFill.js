@@ -180,7 +180,8 @@ async function values(a, kind, input = {}, today = null) {
     '[Full residential address]': need(a.address, "The associate's address — his Profile in the portal, or Edit associate"),
     '[India / Country]': need(country, "The associate's country — Edit associate"),
     '[Passport / National ID / Aadhaar — number]': need(await idDocument(Number(a.id)), "The associate's ID proof with its number — KYC documents on this page"),
-    '[PAN]': india ? need(a.pan, "The associate's PAN — KYC documents on this page") : 'Not applicable',
+    // Owner 4 Dec 2026 (confirmed twice): abroad, the line reads "Tax ID: <his tax ID or None given>" (cleanXml relabels it).
+    '[PAN]': india ? need(a.pan, "The associate's PAN — KYC documents on this page") : (String(a.tax_id || '').trim() !== '' ? String(a.tax_id).trim() : 'None given'),
     '[GSTIN / Not registered]': gstin !== '' ? gstin : 'Not registered',
     '[registered / not registered]': gstin !== '' ? 'registered' : 'not registered',
     '[Associate e-mail]': need(a.email, "The associate's e-mail — Edit associate"),
@@ -214,8 +215,14 @@ async function values(a, kind, input = {}, today = null) {
  * Owner 4 Dec 2026 (confirmed twice): a generated copy carries no template instructions — the "Yellow fields …"
  * sentence, the "Fields marked * …" line and the red "*" marks go; without a brand website the " · [website]" goes.
  */
-function cleanXml(xml, hasWebsite) {
-  let out = xml.split(' Yellow fields are filled in for each Associate before the Agreement is issued.').join('');
+function cleanXml(xml, hasWebsite, abroad = false) {
+  let out = xml;
+  if (abroad) { // owner 4 Dec 2026 (confirmed twice): Tax ID, no GSTIN line, "not registered for GST in India"
+    out = out.split('>PAN (if resident in India):<').join('>Tax ID:<');
+    out = out.replace(/<w:p>(?:(?!<\/w:p>)[\s\S])*?GSTIN \(if registered\):(?:(?!<\/w:p>)[\s\S])*?<\/w:p>/g, '');
+    out = out.split('<w:t xml:space="preserve"> for GST;</w:t>').join('<w:t xml:space="preserve"> for GST in India;</w:t>');
+  }
+  out = out.split(' Yellow fields are filled in for each Associate before the Agreement is issued.').join('');
   out = out.replace(/<w:p>(?:(?!<\/w:p>)[\s\S])*?Fields marked (?:(?!<\/w:p>)[\s\S])*?<\/w:p>/g, '');
   out = out.replace(/<w:r><w:rPr>(?:(?!<\/w:r>)[\s\S])*?<w:color w:val="C0392B"\/><\/w:rPr><w:t xml:space="preserve"> \*<\/w:t><\/w:r>/g, '');
   if (!hasWebsite) out = out.replace(/ · <\/w:t><\/w:r><w:r>(?:(?!<\/w:r>)[\s\S])*?\[stonecrestinternational\.com\]<\/w:t><\/w:r>/g, '</w:t></w:r>');
@@ -280,7 +287,7 @@ async function build(a, kind, signature, input = {}) {
   let left = [];
   for (const name of Object.keys(zip.files)) {
     if (name === 'word/document.xml' || /^word\/(footer|header)\d*\.xml$/.test(name)) {
-      let xml = fillXml(cleanXml(await zip.file(name).async('string'), v.texts['[stonecrestinternational.com]'] !== ''), v.texts);
+      let xml = fillXml(cleanXml(await zip.file(name).async('string'), v.texts['[stonecrestinternational.com]'] !== '', (a.based_in || 'india') !== 'india'), v.texts);
       if (name === 'word/document.xml') xml = fillSignatureBox(xml, String(a.name), String(a.personal_code || ''));
       left = left.concat(leftovers(xml));
       zip.file(name, xml);

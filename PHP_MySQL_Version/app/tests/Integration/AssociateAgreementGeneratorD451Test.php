@@ -184,4 +184,31 @@ final class AssociateAgreementGeneratorD451Test extends DbTestCase
         $b = AssociateRepository::find((int) $b['id']);
         self::assertSame($prefix . '/002', AssociateAgreementFill::build($b, 'agreement', 'wet')['number']);
     }
+
+    public function testAnAssociateAbroadGetsTaxIdInsteadOfPanAndGstin(): void
+    {
+        // Owner 4 Dec 2026 (confirmed twice): abroad, "Tax ID" (his tax ID or "None given"), no GSTIN line, "for GST in India".
+        $a = $this->associate('rate_card');
+        Database::connection()->exec("UPDATE associates SET based_in = 'abroad', country = 'Germany', pan = NULL, tax_id = 'DE123456789' WHERE id = " . (int) $a['id']);
+        $a = AssociateRepository::find((int) $a['id']);
+        $r = AssociateAgreementFill::build($a, 'agreement', 'wet');
+        self::assertArrayHasKey('path', $r, json_encode($r) ?: '');
+        $t = self::text($r['path']);
+        self::assertStringContainsString('Tax ID: DE123456789', $t);
+        self::assertStringNotContainsString('PAN (if resident in India)', $t);
+        self::assertStringNotContainsString('GSTIN (if registered)', $t);
+        self::assertStringContainsString('resident in Germany and is not registered for GST in India;', $t);
+        @unlink($r['path']);
+        Database::connection()->exec('UPDATE associates SET tax_id = NULL WHERE id = ' . (int) $a['id']);
+        $r = AssociateAgreementFill::build(AssociateRepository::find((int) $a['id']), 'agreement', 'images');
+        self::assertStringContainsString('Tax ID: None given', self::text($r['path']));
+        @unlink($r['path']);
+        // India is unchanged.
+        $in = AssociateAgreementFill::build($this->associate('rate_card'), 'agreement', 'wet');
+        $ti = self::text($in['path']);
+        self::assertStringContainsString('PAN (if resident in India): AAAAA0000A', $ti);
+        self::assertStringContainsString('GSTIN (if registered): Not registered', $ti);
+        self::assertStringContainsString('is not registered for GST;', $ti);
+        @unlink($in['path']);
+    }
 }
