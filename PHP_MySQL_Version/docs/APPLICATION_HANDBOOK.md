@@ -1482,6 +1482,20 @@ keeps their login. Before that the buyer only uses no-login links:
 quotation details form (`/quotation-details`), PI details form
 (`/pi-details/{token}`), the Buyer Action Link, the Payment Action Link.
 
+**Buyer portal layout (D-471, owner 4 Dec 2026, mockups docs/mockups/2026-12-04-buyer-portal
+approved).** `ClientPortalView` (PHP) / `clientPortalView.js` (Node) works out, from what the buyer
+can already see, the **Waiting for you** items (confirm the OC · upload the signed PO until the
+advance is received · tell us about the advance once the PI is issued · review once shipped), the
+five-step track, the "Next:" line and "Latest from us" (5 newest customer-facing documents — only
+when downloads are shown — and staff messages). My Orders: Waiting for you + Latest from us + the
+orders as tabs (Active · Shipped · … · All; "Complete" renamed **Shipped**). An order: track and
+Next line, then tabs Overview · Documents · Purchase order · Payments · Messages (`#order-updates`)
+· Help & feedback (`#order-complaints`, `#order-review`); the OC confirmation box
+(`#confirm-order`) stays above the tabs. My Account: tabs Company details (read-only) and Password
+and login (remembered computers from `outside_remembered_devices`, `POST
+/client/account/forget-devices` deletes them and clears the cookie). The top bar marks the page you
+are on. Our contact is the company e-mail and phone (no per-client contact person exists).
+
 **What a buyer sees** (SOP 12):
 
 | Screen | Content |

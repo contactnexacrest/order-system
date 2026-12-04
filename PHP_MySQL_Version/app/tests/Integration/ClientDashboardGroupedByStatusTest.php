@@ -144,8 +144,9 @@ final class ClientDashboardGroupedByStatusTest extends DbTestCase
 
         $output = $this->render($clientId);
 
-        self::assertStringContainsString('Complete (2)', $output, 'shipped_docs_sent and complete must merge into one group, not render as two separate "Complete (1)" headings');
-        self::assertSame(1, substr_count($output, '<h2>Complete'));
+        // D-471: the group is "Shipped" (was "Complete") and shows as one tab.
+        self::assertStringContainsString('Shipped (2)', $output, 'shipped_docs_sent and complete must merge into one group, not render as two separate "Shipped (1)" tabs');
+        self::assertSame(1, substr_count($output, 'data-tab-target="orders-shipped"'));
     }
 
     public function testNoOrdersShowsThePlainEmptyMessageNotAnyGroupHeading(): void

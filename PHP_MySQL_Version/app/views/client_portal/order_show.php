@@ -1,10 +1,29 @@
 <?php use App\Helpers\Csrf; use App\Helpers\Dates; ?>
-<div class="card page-wide">
-  <h1>Order <?= htmlspecialchars($order['order_reference'] ?? ('#' . $order['id'])) ?></h1>
-  <p class="muted small"><a href="/client">&larr; Back to My Orders</a> &nbsp;·&nbsp; <a href="/client/orders/<?= (int) $order['id'] ?>/reorder">Reorder This</a></p>
+<?php
+// D-471 (owner 4 Dec 2026, mockup buyer-2 approved): progress track and one "Next:" line at the top, then tabs
+// (Overview · Documents · Purchase order · Payments · Messages · Help & feedback); a red count where something waits.
+// The rules of what is shown are unchanged: D-106, D-125, D-127, D-132, D-133, D-206.
+$__track = \App\Services\ClientPortalView::track($order);
+$__stage = \App\Repositories\AssociatePortalRepository::stageLabel($order);
+$__wkeys = array_column($waiting, 'key');
+$__piIssued = $paymentReportRefusal === null;
+$__port = (string) (($order['port_of_discharge_name'] ?? '') ?: (($order['port_of_discharge_city'] ?? '') ?: (($order['port_of_discharge_text'] ?? '') ?: '')));
+$__cnt = static fn (bool $on): string => $on ? ' <span class="portal-count">1</span>' : '';
+?>
+<div class="page-wide">
+  <p class="portal-help"><a href="/client">&larr; My orders</a></p>
+  <div class="portal-hello">
+    <div><h1>Order <?= htmlspecialchars($order['order_reference'] ?? ('#' . $order['id'])) ?> <span class="chip <?= $__track === [] ? 'chip-grey' : ($__stage === 'Shipped' ? 'chip-ok' : 'chip-info') ?>" data-buyer-stage><?= htmlspecialchars($__stage) ?></span></h1>
+      <div class="portal-help">Ordered <?= htmlspecialchars(Dates::short(substr((string) $order['created_at'], 0, 10))) ?><?php $__pl = \App\Services\ClientPortalView::productLine($products); ?><?= $__pl !== '' ? ' · ' . htmlspecialchars($__pl) : '' ?><?= !empty($order['incoterm_code']) ? ' · ' . htmlspecialchars((string) $order['incoterm_code']) . ($__port !== '' ? ' ' . htmlspecialchars($__port) : '') : '' ?></div></div>
+    <div class="btn-row"><a class="btn-sm btn-secondary" href="/client/orders/<?= (int) $order['id'] ?>/reorder">Order the same again</a></div>
+  </div>
+  <div class="portal-box" data-buyer-next>
+    <?php if ($__track !== []): ?><div class="buyer-track"><?php foreach (\App\Services\ClientPortalView::STEPS as $__k => $__s): ?><div class="<?= $__track[$__k] ?>"><?= htmlspecialchars($__s) ?></div><?php endforeach; ?></div><?php endif; ?>
+    <p style="margin:.6rem 0 0"><b>Next:</b> <?= htmlspecialchars(\App\Services\ClientPortalView::nextLine($order, $waiting)) ?></p>
+  </div>
 
   <?php if (!empty($ocAcknowledgment) && $ocAcknowledgment['acknowledged_at'] === null): ?>
-  <div class="section">
+  <div class="portal-box" id="confirm-order">
     <h2>Please confirm your order</h2>
     <p>Please check your order details below. If they are correct, press the button to confirm.</p>
     <table class="list">
@@ -28,8 +47,38 @@
   </div>
   <?php endif; ?>
 
+  <div class="portal-tabs" data-page-tabs>
+    <div class="tabs-nav" role="tablist">
+      <button type="button" class="tab-btn" data-tab-target="overview" aria-selected="true">Overview</button>
+      <?php if (!$downloadsHidden): ?><button type="button" class="tab-btn" data-tab-target="documents" aria-selected="false">Documents (<?= count($documents) ?>)</button><?php endif; ?>
+      <button type="button" class="tab-btn" data-tab-target="purchase-order" aria-selected="false">Purchase order<?= $__cnt(in_array('po', $__wkeys, true)) ?></button>
+      <button type="button" class="tab-btn" data-tab-target="payments" aria-selected="false">Payments<?= $__cnt(in_array('payment', $__wkeys, true)) ?></button>
+      <button type="button" class="tab-btn" data-tab-target="messages" aria-selected="false">Messages (<?= count($comments) ?>)</button>
+      <button type="button" class="tab-btn" data-tab-target="feedback" aria-selected="false">Help &amp; feedback<?= $__cnt(in_array('review', $__wkeys, true)) ?></button>
+    </div>
+    <div class="portal-tabs-body">
+
+  <div class="tab-panel" id="overview" data-page-tab-panel>
+    <div class="portal-grid2">
+      <div class="portal-box"><h2>Your order</h2>
+        <table class="kv">
+          <tr><th>Product<?= count($products) > 1 ? 's' : '' ?></th><td><?php foreach ($products as $__p): ?><div><?= htmlspecialchars((string) $__p['description']) ?> (<?= htmlspecialchars(\App\Services\ClientPortalView::qty($__p['quantity'] ?? 0)) ?> <?= htmlspecialchars((string) ($__p['unit'] ?? '')) ?>)</div><?php endforeach; ?><?= $products === [] ? '—' : '' ?></td></tr>
+          <?php if ($__piIssued): ?><tr><th>Order value</th><td><?= htmlspecialchars((string) ($order['currency_code'] ?? '')) ?> <?= number_format((float) $totalFobValue, 2) ?> <span class="portal-help">(Proforma Invoice)</span></td></tr><?php endif; ?>
+          <tr><th>Delivery terms</th><td><?= htmlspecialchars((string) ($order['incoterm_code'] ?? '') ?: '—') ?></td></tr>
+          <tr><th>Port where the goods arrive</th><td><?= htmlspecialchars($__port !== '' ? $__port : '—') ?></td></tr>
+          <tr><th>Your PO number</th><td><?= ($__po = \App\Services\ClientPortalView::poNumber($order)) !== null ? htmlspecialchars($__po) : '<span class="portal-help">Not given yet</span>' ?></td></tr>
+        </table></div>
+      <div class="portal-box" data-buyer-order-todo><h2>Waiting for you</h2>
+        <ul class="todo-list">
+          <?php foreach ($waiting as $__n => $__t): ?><li><span class="n"><?= $__n + 1 ?></span><span class="t"><b><?= htmlspecialchars($__t['title']) ?></b><span><?= htmlspecialchars($__t['detail']) ?></span></span><a class="btn btn-sm" href="#<?= htmlspecialchars($__t['tab']) ?>"><?= htmlspecialchars($__t['button']) ?></a></li><?php endforeach; ?>
+          <?php if ($waiting === []): ?><li><span class="t"><span>Nothing to do for you on this order right now.</span></span></li><?php endif; ?>
+        </ul></div>
+    </div>
+  </div>
+
   <?php /* External QA report M-02: global + per-client document-download visibility. */ ?>
   <?php if (!$downloadsHidden): ?>
+  <div class="tab-panel" id="documents" data-page-tab-panel>
   <div class="section">
     <h2>Documents</h2>
     <p class="muted small">Every document we've finalized for your order so far — download any time.</p>
@@ -48,8 +97,10 @@
       <?php endif; ?>
     </table>
   </div>
+  </div>
   <?php endif; ?>
 
+  <div class="tab-panel" id="purchase-order" data-page-tab-panel>
   <div class="section">
     <h2>Your purchase order</h2>
     <?php if (!in_array($order['status'] ?? '', ['cancelled', 'lost'], true) && !$advanceCleared): /* D-269, D-330: no upload invitation once upload is closed (cancelled, did not go ahead, or advance received) */ ?>
@@ -81,7 +132,9 @@
       </form>
     <?php endif; ?>
   </div>
+  </div>
 
+  <div class="tab-panel" id="messages" data-page-tab-panel>
   <div class="section" id="order-updates">
     <h2>Order Updates</h2>
     <p class="muted">A running conversation with our team about this order. Post a message any time — you can attach photos or videos too.</p>
@@ -128,7 +181,9 @@
       </div>
     </form>
   </div>
+  </div>
 
+  <div class="tab-panel" id="payments" data-page-tab-panel>
   <div class="section">
     <h2>Report a Payment</h2>
     <?php if (!empty($paymentReportRefusal)): ?>
@@ -184,7 +239,9 @@
       </table>
     <?php endif; ?>
   </div>
+  </div>
 
+  <div class="tab-panel" id="feedback" data-page-tab-panel>
   <?php if ((int) $order['dispute_button_visible_to_client'] === 1): ?>
   <div class="section">
     <h2>Ask to cancel this order</h2>
@@ -224,8 +281,8 @@
     </form>
   </div>
 
-  <div class="section">
-    <h2>Order Feedback</h2>
+  <div class="section" id="order-review">
+    <h2>Your review of this order</h2>
     <?php // External QA report N-12: step 14 is a post-shipment step — rating work that isn't finished yet doesn't make sense. ?>
     <?php if (in_array($order['status'], ['shipped_docs_sent', 'complete'], true)): ?>
       <p class="muted">Let us know how we did on this order — your rating and comments are visible to our team.</p>
@@ -249,5 +306,8 @@
     <?php else: ?>
       <p class="muted">You can leave a review after we send you the shipping documents for this order.</p>
     <?php endif; ?>
+  </div>
+  </div>
+    </div>
   </div>
 </div>

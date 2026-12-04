@@ -237,6 +237,7 @@ test.describe.serial('Disputes and Amendments — order lifecycle side-flows', (
     await test.step('The real client raises a dispute from their own portal', async () => {
       await loginClient(page, clientEmail, CLIENT_PASSWORD);
       await page.goto(`/client/orders/${orderId}`);
+      await page.locator('button.tab-btn[data-tab-target="feedback"]').click(); // D-471: the buyer's order page has tabs
       const disputeForm = page.locator('form[action$="/disputes"]');
       await disputeForm.locator('textarea[name="description"]').fill('The crates arrived with visible damage to two units.');
       await disputeForm.getByRole('button', { name: 'Ask to cancel this order' }).click();

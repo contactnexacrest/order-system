@@ -28,8 +28,10 @@
     NexaCrest <span>International</span>
   </div>
   <nav class="topbar-nav">
-    <a href="/client">My Orders</a>
-    <a href="/client/account">My Account</a>
+    {# D-471: the page you are on is marked (an order counts as My orders). #}
+    {% set __onAccount = (currentPath or '').indexOf('/client/account') == 0 %}
+    <a href="/client"{% if not __onAccount %} class="is-current" aria-current="page"{% endif %}>My orders</a>
+    <a href="/client/account"{% if __onAccount %} class="is-current" aria-current="page"{% endif %}>My account</a>
     <form method="post" action="/client/logout" style="margin-left:auto"><input type="hidden" name="_csrf" value="{{ csrfToken }}"><button type="submit" class="topbar-nav-logout">Log out</button></form>
   </nav>
 </header>

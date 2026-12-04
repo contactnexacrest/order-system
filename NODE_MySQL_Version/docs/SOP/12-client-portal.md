@@ -170,33 +170,38 @@ else changes.
 
 ### My Orders (the dashboard)
 
-The landing page after login — every order this client has, its current
-stage name, status, and a link into each (or, when their order history is
-not visible to them, their active/disputed orders only — see
-[Order history visibility](#order-history-visibility) above).
+**Since D-471 (owner 4 Dec 2026, mockups approved)** the landing page after login has:
 
-**Orders are grouped by status** rather than shown as one flat list — a
-lighter alternative to a full Kanban board, useful once a client has more
-than a couple of orders on file and wants a quick visual split without the
-drag-and-drop machinery staff get (see [Admin &
-Settings](./15-admin-settings.md#ui-template-preference--standard-vs-kanban)
-for that). The grouping uses the **label the client actually sees**, not
-the system's raw internal status — so an order in **"Documents Sent"**
-status (`shipped_docs_sent` — see [Stage 9's two-phase
-closure](./09-stage9-despatch-closure.md#closing-the-order--two-phases))
-and one already marked **complete** both land in the same **Complete**
-group, since the buyer was never meant to see that internal distinction as
-two separate buckets in the first place. Groups appear in a fixed,
-most-relevant-first order (Active, Complete, Disputed, Did not go ahead, Cancelled — a lost order is
-shown to the buyer as "Did not go ahead", never "lost", D-330),
-and only a group with at least one order in it is shown — each rendered
-group carries its own short, factual one-line description (e.g.
-"Disputed — Being reviewed by our team"), so a client never has to guess
-what landed an order in a given bucket:
+- **Waiting for you** — one list across all the buyer's orders of what they must do, each with a
+  button that opens the right tab of that order: *Confirm your order* (Order Confirmation not yet
+  acknowledged), *Upload your signed purchase order* (none uploaded and the advance not yet
+  received — D-127), *Tell us about your advance payment* (only once the Proforma Invoice is issued
+  — D-206 — and not yet told or received), *Tell us how we did* (shipped and no review yet — D-133).
+  Items leave the list as soon as they are done.
+- **Latest from us** — the 5 newest customer-facing documents (only when document downloads are
+  shown to this client) and our messages, with Download / Read.
+- **The orders as tabs** — Active · Shipped · Disputed · Did not go ahead · Cancelled (only groups
+  that have an order) and **All**. Each order shows its number, date, first product ("and 2 more"),
+  a chip saying what waits for the buyer, a five-step progress bar (Quotation → Order confirmed →
+  In production → Shipping → Shipped) and **Open**. "Documents Sent" and complete orders are both
+  **Shipped** (was "Complete"); a lost order is "Did not go ahead" (D-330). When order history is
+  hidden, only active/disputed orders are listed (see
+  [Order history visibility](#order-history-visibility)).
+- Our e-mail and phone (Company Settings) under the welcome line.
 
 ![Client dashboard — My Orders, grouped by status](./images/portal_dashboard.png)
 
 ### Inside an order
+
+**Since D-471** the order page shows the stage chip, a **progress bar** and one **Next:** line
+(e.g. "Upload your signed purchase order and pay the advance. Production starts when your advance
+reaches us."), then **tabs**: Overview (product, order value once the Proforma Invoice is issued,
+delivery terms, port, the buyer's PO number, and *Waiting for you*) · Documents · Purchase order ·
+Payments · Messages · Help & feedback (ask to cancel where switched on — D-132, tell us what we
+could do better, your review of this order). A red count on a tab shows where something waits.
+"Please confirm your order" stays above the tabs while it is open (D-125). "Reorder This" is now
+**Order the same again**. Nothing new is shown to the buyer — the same rules decide every section.
+
 
 The list shows **Order number · Where it is now · Ordered on**; "Where it is now" is the stage in
 buyer words — Quotation · Order confirmed · In production · Shipping · Shipped (the associate portal's
@@ -294,11 +299,15 @@ ticked, D-338):
 
 ### My Account
 
-The only self-service screen outside a specific order — the buyer can
-change their own password, nothing else. Company/contact details are staff-
-managed and explicitly not editable here:
+**Since D-471** two tabs:
 
-![My Account — password change only](./images/portal_account.png)
+- **Company details** — company, login e-mail, contact person, phone, billing address, consignee,
+  VAT / EORI / tax no. and country of destination, **read-only** (staff keep them up to date);
+  "If something is wrong, write to us at <company e-mail>"; and **Contact NexaCrest** (company
+  e-mail and phone).
+- **Password and login** — change password; the login code explained; how many computers are
+  remembered (D-463) and **Forget all remembered computers**, after which the e-mailed code is
+  asked again on every computer.
 
 ## What happens next
 

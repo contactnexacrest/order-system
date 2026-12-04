@@ -1,20 +1,57 @@
-<div class="card card-narrow">
-  <h1>My Account</h1>
-  <p><strong>{{ client.company_legal_name }}</strong><br>{{ client.email or '' }}</p>
-  <p class="muted small">We keep your company details up to date for you. Here you can change only your password.</p>
+{# D-471 (owner 4 Dec 2026, mockup buyer-3 approved): company details (read-only — we keep them up to date),
+   how to reach us, and a "Password and login" tab with the remembered computers (D-463). #}
+{% macro val(v) %}{% if v and (v | string | trim) %}{{ v }}{% else %}<span class="portal-help">—</span>{% endif %}{% endmacro %}
+<div class="page-wide">
+  <div class="portal-hello"><div><h1>My account</h1>
+    <div class="portal-help">We keep your company details up to date for you. If something is wrong, write to us{% if company.email %} at <a href="mailto:{{ company.email }}">{{ company.email }}</a>{% endif %} and we will correct it.</div></div></div>
 
-  <h2>Change Password</h2>
-  <form method="post" action="/client/account/password">
-    <input type="hidden" name="_csrf" value="{{ csrfToken }}">
-    <label>Current Password
-      <input type="password" name="current_password" required placeholder="Your current password">
-    </label>
-    <label>New Password
-      <input type="password" name="new_password" required placeholder="At least 10 characters">
-    </label>
-    <label>Confirm New Password
-      <input type="password" name="confirm_password" required placeholder="Type the new password again">
-    </label>
-    <button type="submit">Update Password</button>
-  </form>
+  <div class="portal-tabs" data-page-tabs>
+    <div class="tabs-nav" role="tablist">
+      <button type="button" class="tab-btn" data-tab-target="company" aria-selected="true">Company details</button>
+      <button type="button" class="tab-btn" data-tab-target="login" aria-selected="false">Password and login</button>
+    </div>
+    <div class="portal-tabs-body">
+    <div class="tab-panel" id="company" data-page-tab-panel>
+      <div class="portal-grid2">
+        <div class="portal-box" data-buyer-company><h2>Your company</h2>
+          <table class="kv">
+            <tr><th>Company</th><td>{{ val(client.company_legal_name) }}</td></tr>
+            <tr><th>Login e-mail</th><td>{{ val(client.email) }}</td></tr>
+            <tr><th>Contact person</th><td>{{ val(client.contact_person) }}</td></tr>
+            <tr><th>Phone</th><td>{{ val(client.phone) }}</td></tr>
+            <tr><th>Billing address</th><td>{% if client.billing_address and (client.billing_address | trim) %}{{ client.billing_address | nl2br }}{% else %}<span class="portal-help">—</span>{% endif %}</td></tr>
+            <tr><th>Consignee</th><td>{{ val(((client.consignee_name or '') ~ ((', ' ~ client.consignee_address) if client.consignee_address else '')) | replace(r/^[,\s]+|[,\s]+$/g, '')) }}</td></tr>
+            <tr><th>VAT / EORI / tax no.</th><td>{{ val(client.vat_eori_tax_no) }}</td></tr>
+            <tr><th>Country of destination</th><td>{{ val(client.country_of_destination) }}</td></tr>
+          </table></div>
+        <div class="portal-box" data-buyer-contact><h2>Contact NexaCrest</h2>
+          <table class="kv">
+            <tr><th>E-mail</th><td>{% if company.email %}<a href="mailto:{{ company.email }}">{{ company.email }}</a>{% else %}—{% endif %}</td></tr>
+            <tr><th>Phone</th><td>{{ val(company.phone) }}</td></tr>
+          </table>
+          <p class="portal-help">About an order? Send us a message on that order — the team working on it reads it.</p></div>
+      </div>
+    </div>
+    <div class="tab-panel" id="login" data-page-tab-panel>
+      <div class="portal-grid2">
+        <div class="portal-box"><h2>Change password</h2>
+          <form method="post" action="/client/account/password">
+            <input type="hidden" name="_csrf" value="{{ csrfToken }}">
+            <label>Current password *<input type="password" name="current_password" required placeholder="Your current password"></label>
+            <label>New password *<input type="password" name="new_password" required minlength="10" placeholder="At least 10 characters"></label>
+            <label>Re-enter the new password *<input type="password" name="confirm_password" required placeholder="Type the new password again"></label>
+            <button type="submit">Update Password</button>
+          </form></div>
+        <div class="portal-box" data-buyer-devices><h2>Login code</h2>
+          <p class="portal-help">At each login we e-mail you a 6-digit code.{% if rememberDays > 0 %} On a computer you tick as your own, we do not ask for it again for {{ rememberDays }} days.{% endif %}</p>
+          {% if devices.n > 0 %}
+            <p>Remembered computers: <b>{{ devices.n }}</b>{% if devices.last_used %} · last used {{ devices.last_used | shortDate }}{% endif %}</p>
+            <form method="post" action="/client/account/forget-devices"><input type="hidden" name="_csrf" value="{{ csrfToken }}"><button type="submit" class="btn-sm btn-secondary">Forget all remembered computers</button></form>
+          {% else %}
+            <p class="portal-help">No computer is remembered: we ask for the code at every login.</p>
+          {% endif %}</div>
+      </div>
+    </div>
+    </div>
+  </div>
 </div>

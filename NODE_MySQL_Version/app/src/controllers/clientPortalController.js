@@ -31,6 +31,10 @@ const orderPaymentStatusRepository = require('../repositories/orderPaymentStatus
 const orderProductRepository = require('../repositories/orderProductRepository');
 const orderRepository = require('../repositories/orderRepository');
 const associatePortalRepository = require('../repositories/associatePortalRepository');
+const clientPortalView = require('../services/clientPortalView');
+const documentDataAssembler = require('../services/documentDataAssembler');
+const outsideDeviceService = require('../services/outsideDeviceService');
+const db = require('../config/db');
 const orderReorderRequestRepository = require('../repositories/orderReorderRequestRepository');
 const auditLogRepository = require('../repositories/auditLogRepository');
 const permissionRepository = require('../repositories/permissionRepository');
@@ -274,11 +278,63 @@ async function dashboard(req, res) {
   const clientId = clientPortalService.currentClientId(req);
   const client = await clientPortalService.currentClient(req);
   const historyHidden = !(await clientRepository.orderHistoryVisible(client));
+  const orders = await orderRepository.forClient(clientId, historyHidden);
+  const downloadsHidden = !(await clientRepository.documentDownloadsVisible(client));
+  // D-471: per order — product, progress track and what waits for the buyer; "Latest from us" across orders.
+  const todo = [];
+  const perOrder = [];
+  for (const o of orders) {
+    const w = await waitingFor(o);
+    o.waiting = w;
+    o.product_line = clientPortalView.productLine(await orderProductRepository.forOrder(o.id));
+    o.track = clientPortalView.track(o);
+    o.waiting_chip = clientPortalView.waitingChip(w);
+    for (const item of w) todo.push({ ...item, order_id: o.id, order_reference: String(o.order_reference || '') });
+    if (!['cancelled', 'lost'].includes(o.status)) {
+      perOrder.push({ order: o, documents: await documentRepository.customerFacingForOrder(o.id), comments: await orderCommentRepository.forOrder(o.id) });
+    }
+  }
   res.renderView('client_portal/dashboard', {
     client,
-    orderGroups: groupOrdersByClientFacingStatus(await orderRepository.forClient(clientId, historyHidden)),
+    orderGroups: groupOrdersByClientFacingStatus(orders),
+    orderCount: orders.length,
     historyHidden,
+    todo,
+    latest: clientPortalView.latest(perOrder, downloadsHidden),
+    steps: clientPortalView.STEPS,
+    company: await documentDataAssembler.companyBlock(),
   }, 'layout/client');
+}
+
+/** D-471: what waits for the buyer on one order (see clientPortalView.waiting). */
+async function waitingFor(order) {
+  const id = order.id;
+  const ps = await orderPaymentStatusRepository.find(id);
+  return clientPortalView.waiting(
+    order,
+    await ocAcknowledgmentFor(id),
+    (await orderBuyerPoDocumentRepository.forOrder(id)).length,
+    !!ps && ps.advance_cleared_at !== null,
+    await clientPortalService.paymentReportRefusal(order),
+    await clientPaymentReportRepository.forOrder(id),
+    (await orderFeedbackRepository.find(id)) || null,
+  );
+}
+
+/**
+ * User-reported batch item 10 — the acknowledgement row is made lazily once the OC counts as issued
+ * (approved while e-mail is off, sent while it is on), the same rule the Stage 4 gate applies.
+ */
+async function ocAcknowledgmentFor(orderId) {
+  let ack = await orderOcAcknowledgmentRepository.find(orderId);
+  if (!ack) {
+    const ocDoc = await documentRepository.findLatestForOrderAndTypeCode(orderId, 'OC');
+    if (ocDoc && !(await documentGenerationService.stageDocumentBlockedBy(orderId, 4)).length) {
+      await orderOcAcknowledgmentRepository.ensureRowExists(orderId, ocDoc.id);
+      ack = await orderOcAcknowledgmentRepository.find(orderId);
+    }
+  }
+  return ack || null;
 }
 
 /**
@@ -296,8 +352,9 @@ async function dashboard(req, res) {
  */
 function groupOrdersByClientFacingStatus(orders) {
   // D-330: the buyer never sees the word "lost" — such an order "did not go ahead".
-  const clientStatusLabels = { shipped_docs_sent: 'Complete', lost: 'Did not go ahead' };
-  const labelOrder = ['Active', 'Complete', 'Disputed', 'Did not go ahead', 'Cancelled'];
+  // D-471: shipped orders are "Shipped" (the buyer's own step name), was "Complete".
+  const clientStatusLabels = { shipped_docs_sent: 'Shipped', complete: 'Shipped', lost: 'Did not go ahead' };
+  const labelOrder = ['Active', 'Shipped', 'Disputed', 'Did not go ahead', 'Cancelled'];
 
   const grouped = {};
   for (const o of orders) {
@@ -336,22 +393,8 @@ async function showOrder(req, res) {
 
   const paymentStatus = await orderPaymentStatusRepository.find(orderId);
 
-  // User-reported batch item 10 — same lazy fallback as
-  // buyerActionController's show(): the acknowledgement section only ever
-  // rendered when an order_oc_acknowledgments row already existed, which
-  // only emailDispatchService.dispatch() (a sent OC email) ever created. A
-  // client logging into the portal before that email went out saw no
-  // acknowledgement option at all.
-  let ocAcknowledgment = await orderOcAcknowledgmentRepository.find(orderId);
-  if (!ocAcknowledgment) {
-    // Only once the OC counts as issued (approved while email is off, sent
-    // while it is on) — the same rule the Stage 4 gate itself applies.
-    const ocDoc = await documentRepository.findLatestForOrderAndTypeCode(orderId, 'OC');
-    if (ocDoc && !(await documentGenerationService.stageDocumentBlockedBy(orderId, 4)).length) {
-      await orderOcAcknowledgmentRepository.ensureRowExists(orderId, ocDoc.id);
-      ocAcknowledgment = await orderOcAcknowledgmentRepository.find(orderId);
-    }
-  }
+  const ocAcknowledgment = await ocAcknowledgmentFor(orderId);
+  const waiting = await waitingFor(order); // D-471
 
   const client = await clientPortalService.currentClient(req);
 
@@ -377,6 +420,16 @@ async function showOrder(req, res) {
     orderFeedback: await orderFeedbackRepository.find(orderId),
     testimonialSuggestion: await testimonialSuggestionService.forOrder(orderId),
     orderComplaints: await complaintsWithReplies(orderId),
+    // D-471: what waits for the buyer, the track and the "Next:" line.
+    waiting,
+    nextLine: clientPortalView.nextLine(order, waiting),
+    steps: clientPortalView.STEPS,
+    track: clientPortalView.track(order),
+    stageLabel: associatePortalRepository.stageLabel(order),
+    productLine: clientPortalView.productLine(await orderProductRepository.forOrder(orderId)),
+    poNumber: clientPortalView.poNumber(order),
+    qty: clientPortalView.qty,
+    company: await documentDataAssembler.companyBlock(),
   }, 'layout/client');
 }
 
@@ -912,7 +965,21 @@ async function downloadDocument(req, res) {
 }
 
 async function showAccount(req, res) {
-  res.renderView('client_portal/account', { client: await clientPortalService.currentClient(req) }, 'layout/client');
+  const client = await clientPortalService.currentClient(req);
+  // D-471: company details (read-only), our contact, password and the remembered computers.
+  const devices = (await db.queryOne("SELECT COUNT(*) AS n, MAX(COALESCE(last_used_at, created_at)) AS last_used FROM outside_remembered_devices WHERE party = 'client' AND party_id = :id AND expires_at > NOW()", { id: client.id })) || { n: 0, last_used: null };
+  res.renderView('client_portal/account', {
+    client, company: await documentDataAssembler.companyBlock(), devices: { n: Number(devices.n), last_used: devices.last_used }, rememberDays: await outsideDeviceService.days(),
+  }, 'layout/client');
+}
+
+/** D-471: "Forget all remembered computers" — the e-mailed login code is asked again on every computer. */
+async function forgetDevices(req, res) {
+  const clientId = clientPortalService.currentClientId(req);
+  await db.execute("DELETE FROM outside_remembered_devices WHERE party = 'client' AND party_id = :id", { id: clientId });
+  res.clearCookie(outsideDeviceService.cookieName('client'), { path: '/' });
+  flash.set(req, 'success', 'Done. We will ask for the e-mailed login code again on every computer.');
+  res.redirect('/client/account#login');
 }
 
 async function changePassword(req, res) {
@@ -947,7 +1014,7 @@ async function changePassword(req, res) {
 module.exports = {
   showLogin, login, showLoginCode, verifyLoginCode, resendLoginCode, logout, endImpersonation, showForgotPassword, forgotPassword, showSetPassword, setPassword, dashboard, showOrder,
   showReorderForm, submitReorder,
-  downloadDocument, showAccount, changePassword, reportPayment, acknowledgeOc, raiseDispute,
+  downloadDocument, showAccount, forgetDevices, changePassword, reportPayment, acknowledgeOc, raiseDispute,
   raiseComplaint, postComplaintReply,
   postComment, downloadCommentAttachment, downloadPaymentScreenshot, uploadBuyerPo, submitFeedback,
 };

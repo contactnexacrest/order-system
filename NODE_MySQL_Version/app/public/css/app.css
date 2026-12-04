@@ -1479,3 +1479,31 @@ td.nowrap{white-space:nowrap;}
 .staff-tabs .tab-panel>.section:first-child,.staff-tabs .tab-panel>.staff-overview>.section:first-child{margin-top:0;}
 @media (max-width:1000px){.staff-facts{grid-template-columns:repeat(3,minmax(0,1fr));}.staff-overview{grid-template-columns:1fr;}}
 @media (max-width:640px){.staff-facts{grid-template-columns:repeat(2,minmax(0,1fr));}.staff-tabs .tabs-nav{flex-wrap:nowrap;overflow-x:auto;}.staff-tabs .tab-btn{white-space:nowrap;}}
+
+/* D-471 (4 Dec 2026): buyer portal — order rows and the five-step progress track. */
+.buyer-order{display:grid;grid-template-columns:1.4fr .9fr 1.3fr auto;gap:1rem;align-items:center;padding:.85rem 0;border-bottom:1px solid var(--line);}
+.buyer-order:last-of-type{border-bottom:0;}
+.buyer-order b a{color:var(--navy);text-decoration:none;}
+.buyer-track{display:flex;margin:.3rem 0 .2rem;}
+.buyer-track div{flex:1;text-align:center;font-size:.72rem;color:var(--ink-soft);position:relative;padding-top:22px;line-height:1.25;}
+.buyer-track div:before{content:"";position:absolute;top:6px;left:50%;width:14px;height:14px;margin-left:-7px;border-radius:50%;background:#e6e0d2;z-index:2;}
+.buyer-track div:after{content:"";position:absolute;top:12px;left:-50%;width:100%;height:3px;background:#e6e0d2;z-index:1;}
+.buyer-track div:first-child:after{display:none;}
+.buyer-track div.d:before,.buyer-track div.d:after,.buyer-track div.c:after{background:#1f7a44;}
+.buyer-track div.c:before{background:var(--gold);box-shadow:0 0 0 4px #fdf1dc;}
+.buyer-track div.c{color:var(--navy);font-weight:700;}
+@media (max-width:760px){.buyer-order{grid-template-columns:1fr;gap:.4rem;}.buyer-order .btn-sm{justify-self:start;}.buyer-track div{font-size:.62rem;}}
+
+/* D-472 (owner 4 Dec 2026: "this seems to be buried in the complete page … can we put the background so it can be noticeable"):
+   every tab bar sits on a tinted band; the open tab is a filled navy pill. Sitewide (staff pages and both portals). */
+.tabs-nav{background:#e9eef8;border:1px solid #d3dcef;border-radius:12px;padding:.35rem;gap:.3rem;margin-bottom:1rem;}
+.tab-btn{border-bottom:0;margin-bottom:0;border-radius:9px;padding:.5rem .95rem;color:var(--navy);font-weight:600;}
+.tab-btn:hover{background:#fff;color:var(--navy);}
+.tab-btn[aria-selected="true"]{background:var(--navy);color:#fff;box-shadow:0 1px 3px rgba(15,42,107,.25);}
+.tab-btn[aria-selected="true"] .portal-count{background:#fff;color:var(--danger);}
+.portal-tabs .tabs-nav,.staff-tabs .tabs-nav{margin-bottom:.6rem;}
+.portal-tabs-body{border-top:1px solid var(--line);border-radius:14px;}
+
+.tab-btn{flex-shrink:0;}
+.portal-hello h1{overflow-wrap:anywhere;}
+@media (max-width:760px){.portal-tabs-body table.kv th{white-space:normal;width:40%;}.portal-tabs-body table.kv td{overflow-wrap:anywhere;}}

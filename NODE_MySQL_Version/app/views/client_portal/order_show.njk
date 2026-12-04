@@ -1,9 +1,23 @@
-<div class="card page-wide">
-  <h1>Order {{ order.order_reference or ('#' ~ order.id) }}</h1>
-  <p class="muted small"><a href="/client">&larr; Back to My Orders</a> &nbsp;&middot;&nbsp; <a href="/client/orders/{{ order.id }}/reorder">Reorder This</a></p>
+{# D-471 (owner 4 Dec 2026, mockup buyer-2 approved): progress track and one "Next:" line at the top, then tabs
+   (Overview · Documents · Purchase order · Payments · Messages · Help & feedback); a red count where something waits.
+   The rules of what is shown are unchanged: D-106, D-125, D-127, D-132, D-133, D-206. #}
+{% set wkeys = [] %}{% for w in waiting %}{% set wkeys = (wkeys.push(w.key), wkeys) %}{% endfor %}
+{% set piIssued = not paymentReportRefusal %}
+{% set port = order.port_of_discharge_name or order.port_of_discharge_city or order.port_of_discharge_text or '' %}
+<div class="page-wide">
+  <p class="portal-help"><a href="/client">&larr; My orders</a></p>
+  <div class="portal-hello">
+    <div><h1>Order {{ order.order_reference or ('#' ~ order.id) }} <span class="chip {{ 'chip-grey' if not track.length else ('chip-ok' if stageLabel == 'Shipped' else 'chip-info') }}" data-buyer-stage>{{ stageLabel }}</span></h1>
+      <div class="portal-help">Ordered {{ order.created_at | shortDate }}{% if productLine %} · {{ productLine }}{% endif %}{% if order.incoterm_code %} · {{ order.incoterm_code }}{% if port %} {{ port }}{% endif %}{% endif %}</div></div>
+    <div class="btn-row"><a class="btn-sm btn-secondary" href="/client/orders/{{ order.id }}/reorder">Order the same again</a></div>
+  </div>
+  <div class="portal-box" data-buyer-next>
+    {% if track.length %}<div class="buyer-track">{% for s in steps %}<div class="{{ track[loop.index0] }}">{{ s }}</div>{% endfor %}</div>{% endif %}
+    <p style="margin:.6rem 0 0"><b>Next:</b> {{ nextLine }}</p>
+  </div>
 
   {% if ocAcknowledgment and ocAcknowledgment.acknowledged_at == null %}
-  <div class="section">
+  <div class="portal-box" id="confirm-order">
     <h2>Please confirm your order</h2>
     <p>Please check your order details below. If they are correct, press the button to confirm.</p>
     <table class="list">
@@ -23,8 +37,38 @@
   </div>
   {% endif %}
 
+  <div class="portal-tabs" data-page-tabs>
+    <div class="tabs-nav" role="tablist">
+      <button type="button" class="tab-btn" data-tab-target="overview" aria-selected="true">Overview</button>
+      {% if not downloadsHidden %}<button type="button" class="tab-btn" data-tab-target="documents" aria-selected="false">Documents ({{ documents.length }})</button>{% endif %}
+      <button type="button" class="tab-btn" data-tab-target="purchase-order" aria-selected="false">Purchase order{% if 'po' in wkeys %} <span class="portal-count">1</span>{% endif %}</button>
+      <button type="button" class="tab-btn" data-tab-target="payments" aria-selected="false">Payments{% if 'payment' in wkeys %} <span class="portal-count">1</span>{% endif %}</button>
+      <button type="button" class="tab-btn" data-tab-target="messages" aria-selected="false">Messages ({{ comments.length }})</button>
+      <button type="button" class="tab-btn" data-tab-target="feedback" aria-selected="false">Help &amp; feedback{% if 'review' in wkeys %} <span class="portal-count">1</span>{% endif %}</button>
+    </div>
+    <div class="portal-tabs-body">
+
+  <div class="tab-panel" id="overview" data-page-tab-panel>
+    <div class="portal-grid2">
+      <div class="portal-box"><h2>Your order</h2>
+        <table class="kv">
+          <tr><th>Product{{ 's' if products.length > 1 else '' }}</th><td>{% for p in products %}<div>{{ p.description }} ({{ qty(p.quantity) }} {{ p.unit or '' }})</div>{% else %}—{% endfor %}</td></tr>
+          {% if piIssued %}<tr><th>Order value</th><td>{{ order.currency_code or '' }} {{ totalFobValue | money }} <span class="portal-help">(Proforma Invoice)</span></td></tr>{% endif %}
+          <tr><th>Delivery terms</th><td>{{ order.incoterm_code or '—' }}</td></tr>
+          <tr><th>Port where the goods arrive</th><td>{{ port or '—' }}</td></tr>
+          <tr><th>Your PO number</th><td>{% if poNumber %}{{ poNumber }}{% else %}<span class="portal-help">Not given yet</span>{% endif %}</td></tr>
+        </table></div>
+      <div class="portal-box" data-buyer-order-todo><h2>Waiting for you</h2>
+        <ul class="todo-list">
+          {% for t in waiting %}<li><span class="n">{{ loop.index }}</span><span class="t"><b>{{ t.title }}</b><span>{{ t.detail }}</span></span><a class="btn btn-sm" href="#{{ t.tab }}">{{ t.button }}</a></li>{% endfor %}
+          {% if not waiting.length %}<li><span class="t"><span>Nothing to do for you on this order right now.</span></span></li>{% endif %}
+        </ul></div>
+    </div>
+  </div>
+
   {# External QA report M-02: global + per-client document-download visibility. #}
   {% if not downloadsHidden %}
+  <div class="tab-panel" id="documents" data-page-tab-panel>
   <div class="section">
     <h2>Documents</h2>
     <p class="muted small">Every document we've finalized for your order so far — download any time.</p>
@@ -42,8 +86,10 @@
       {% endfor %}
     </table>
   </div>
+  </div>
   {% endif %}
 
+  <div class="tab-panel" id="purchase-order" data-page-tab-panel>
   <div class="section">
     <h2>Your purchase order</h2>
     {% if order.status != 'cancelled' and order.status != 'lost' and not advanceCleared %}{# D-269, D-330: no upload invitation once upload is closed (cancelled, did not go ahead, or advance received) #}
@@ -75,7 +121,9 @@
       </form>
     {% endif %}
   </div>
+  </div>
 
+  <div class="tab-panel" id="messages" data-page-tab-panel>
   <div class="section" id="order-updates">
     <h2>Order Updates</h2>
     <p class="muted">A running conversation with our team about this order. Post a message any time — you can attach photos or videos too.</p>
@@ -119,7 +167,9 @@
       </div>
     </form>
   </div>
+  </div>
 
+  <div class="tab-panel" id="payments" data-page-tab-panel>
   <div class="section">
     <h2>Report a Payment</h2>
     {% if paymentReportRefusal %}
@@ -175,7 +225,9 @@
       </table>
     {% endif %}
   </div>
+  </div>
 
+  <div class="tab-panel" id="feedback" data-page-tab-panel>
   {% if order.dispute_button_visible_to_client == 1 %}
   <div class="section">
     <h2>Ask to cancel this order</h2>
@@ -215,8 +267,8 @@
     </form>
   </div>
 
-  <div class="section">
-    <h2>Order Feedback</h2>
+  <div class="section" id="order-review">
+    <h2>Your review of this order</h2>
     {# External QA report N-12: step 14 is a post-shipment step — rating work that isn't finished yet doesn't make sense. #}
     {% if order.status == 'shipped_docs_sent' or order.status == 'complete' %}
       <p class="muted">Let us know how we did on this order — your rating and comments are visible to our team.</p>
@@ -240,5 +292,8 @@
     {% else %}
       <p class="muted">You can leave a review after we send you the shipping documents for this order.</p>
     {% endif %}
+  </div>
+  </div>
+    </div>
   </div>
 </div>

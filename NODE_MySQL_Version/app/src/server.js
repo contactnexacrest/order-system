@@ -1855,6 +1855,7 @@ app.post('/client/keep-alive', requireClientAuth, verifyCsrf, asyncHandler(requi
 app.get('/client', requireClientAuth, asyncHandler(clientPortalController.dashboard));
 app.get('/client/account', requireClientAuth, asyncHandler(clientPortalController.showAccount));
 app.post('/client/account/password', requireClientAuth, verifyCsrf, asyncHandler(clientPortalController.changePassword));
+app.post('/client/account/forget-devices', requireClientAuth, verifyCsrf, asyncHandler(clientPortalController.forgetDevices)); // D-471
 app.get('/client/orders/:id', requireClientAuth, asyncHandler(clientPortalController.showOrder));
 app.get('/client/orders/:id/reorder', requireClientAuth, asyncHandler(clientPortalController.showReorderForm));
 app.post('/client/orders/:id/reorder', requireClientAuth, verifyCsrf, asyncHandler(clientPortalController.submitReorder));

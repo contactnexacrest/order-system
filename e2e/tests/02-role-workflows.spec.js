@@ -719,6 +719,7 @@ test.describe.serial('Deep per-role pipeline workflows', () => {
     expect(res.status()).toBe(200);
     await expect(page.locator('h1')).toContainText('Order');
 
+    await page.locator('button.tab-btn[data-tab-target="messages"]').click(); // D-471: the buyer's order page has tabs
     const commentForm = page.locator('.chat-post-form');
     await commentForm.locator('textarea[name="body"]').fill('Thanks for the update — looking forward to delivery.');
     await commentForm.getByRole('button', { name: 'Send' }).click();

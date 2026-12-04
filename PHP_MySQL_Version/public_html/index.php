@@ -1210,6 +1210,7 @@ $router->post('/associate/messages', [$associatePortal, 'sendMessage'], [Associa
 $router->get('/client', [$clientPortal, 'dashboard'], [ClientAuth::required()]);
 $router->get('/client/account', [$clientPortal, 'showAccount'], [ClientAuth::required()]);
 $router->post('/client/account/password', [$clientPortal, 'changePassword'], [ClientAuth::required(), CsrfCheck::verify()]);
+$router->post('/client/account/forget-devices', [$clientPortal, 'forgetDevices'], [ClientAuth::required(), CsrfCheck::verify()]); // D-471
 $router->get('/client/orders/{id}', [$clientPortal, 'showOrder'], [ClientAuth::required()]);
 $router->get('/client/orders/{id}/reorder', [$clientPortal, 'showReorderForm'], [ClientAuth::required()]);
 $router->post('/client/orders/{id}/reorder', [$clientPortal, 'submitReorder'], [ClientAuth::required(), CsrfCheck::verify()]);

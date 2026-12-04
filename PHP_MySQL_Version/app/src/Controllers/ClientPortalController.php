@@ -269,11 +269,70 @@ final class ClientPortalController
         $clientId = (int) ClientPortalService::currentClientId();
         $client = ClientPortalService::currentClient();
         $historyHidden = !ClientRepository::orderHistoryVisible($client);
+        $orders = OrderRepository::forClient($clientId, $historyHidden);
+        $downloadsHidden = !ClientRepository::documentDownloadsVisible($client);
+        // D-471: per order — product, progress track and what waits for the buyer; "Latest from us" across orders.
+        $todo = [];
+        $perOrder = [];
+        foreach ($orders as &$o) {
+            $id = (int) $o['id'];
+            $w = self::waitingFor($o);
+            $o['waiting'] = $w;
+            $o['product_line'] = \App\Services\ClientPortalView::productLine(OrderProductRepository::forOrder($id));
+            foreach ($w as $item) {
+                $todo[] = $item + ['order_id' => $id, 'order_reference' => (string) ($o['order_reference'] ?? '')];
+            }
+            if (!in_array($o['status'], ['cancelled', 'lost'], true)) {
+                $perOrder[] = ['order' => $o, 'documents' => DocumentRepository::customerFacingForOrder($id), 'comments' => OrderCommentRepository::forOrder($id)];
+            }
+        }
+        unset($o);
         View::render('client_portal/dashboard', [
             'client' => $client,
-            'orderGroups' => self::groupOrdersByClientFacingStatus(OrderRepository::forClient($clientId, $historyHidden)),
+            'orderGroups' => self::groupOrdersByClientFacingStatus($orders),
+            'orderCount' => count($orders),
             'historyHidden' => $historyHidden,
+            'todo' => $todo,
+            'latest' => \App\Services\ClientPortalView::latest($perOrder, $downloadsHidden),
+            'company' => \App\Services\DocumentDataAssembler::companyBlock(),
         ], 'layout/client');
+    }
+
+    /**
+     * D-471: what waits for the buyer on one order (see ClientPortalView::waiting).
+     * @return list<array<string,mixed>>
+     */
+    private static function waitingFor(array $order): array
+    {
+        $id = (int) $order['id'];
+        $ps = OrderPaymentStatusRepository::find($id);
+        return \App\Services\ClientPortalView::waiting(
+            $order,
+            self::ocAcknowledgmentFor($id),
+            count(OrderBuyerPoDocumentRepository::forOrder($id)),
+            $ps !== null && $ps['advance_cleared_at'] !== null,
+            ClientPortalService::paymentReportRefusal($order),
+            ClientPaymentReportRepository::forOrder($id),
+            \App\Repositories\OrderFeedbackRepository::find($id) ?: null,
+        );
+    }
+
+    /**
+     * User-reported batch item 10 — the acknowledgement row is made lazily once the OC counts as
+     * issued (approved while e-mail is off, sent while it is on), the same rule the Stage 4 gate applies.
+     * @return array<string,mixed>|null
+     */
+    private static function ocAcknowledgmentFor(int $orderId): ?array
+    {
+        $ack = OrderOcAcknowledgmentRepository::find($orderId);
+        if (!$ack) {
+            $ocDoc = DocumentRepository::findLatestForOrderAndTypeCode($orderId, 'OC');
+            if ($ocDoc && DocumentGenerationService::stageDocumentBlockedBy($orderId, 4) === []) {
+                OrderOcAcknowledgmentRepository::ensureRowExists($orderId, (int) $ocDoc['id']);
+                $ack = OrderOcAcknowledgmentRepository::find($orderId);
+            }
+        }
+        return $ack ?: null;
     }
 
     /**
@@ -295,8 +354,9 @@ final class ClientPortalController
     private static function groupOrdersByClientFacingStatus(array $orders): array
     {
         // D-330: the buyer never sees the word "lost" — such an order "did not go ahead".
-        $clientStatusLabels = ['shipped_docs_sent' => 'Complete', 'lost' => 'Did not go ahead'];
-        $labelOrder = ['Active', 'Complete', 'Disputed', 'Did not go ahead', 'Cancelled'];
+        // D-471: shipped orders are "Shipped" (the buyer's own step name), was "Complete".
+        $clientStatusLabels = ['shipped_docs_sent' => 'Shipped', 'complete' => 'Shipped', 'lost' => 'Did not go ahead'];
+        $labelOrder = ['Active', 'Shipped', 'Disputed', 'Did not go ahead', 'Cancelled'];
 
         $grouped = [];
         foreach ($orders as $o) {
@@ -333,22 +393,7 @@ final class ClientPortalController
 
         $paymentStatus = OrderPaymentStatusRepository::find($orderId);
 
-        // User-reported batch item 10 — same lazy fallback as
-        // BuyerActionController::show(): the acknowledgement section only
-        // ever rendered when an order_oc_acknowledgments row already
-        // existed, which only EmailDispatchService::dispatch() (a sent OC
-        // email) ever created. A client logging into the portal before
-        // that email went out saw no acknowledgement option at all.
-        $ocAcknowledgment = OrderOcAcknowledgmentRepository::find($orderId);
-        if (!$ocAcknowledgment) {
-            $ocDoc = DocumentRepository::findLatestForOrderAndTypeCode($orderId, 'OC');
-            // Only once the OC counts as issued (approved while email is
-            // off, sent while it is on) — the same rule the Stage 4 gate applies.
-            if ($ocDoc && DocumentGenerationService::stageDocumentBlockedBy($orderId, 4) === []) {
-                OrderOcAcknowledgmentRepository::ensureRowExists($orderId, (int) $ocDoc['id']);
-                $ocAcknowledgment = OrderOcAcknowledgmentRepository::find($orderId);
-            }
-        }
+        $ocAcknowledgment = self::ocAcknowledgmentFor($orderId);
 
         $client = ClientPortalService::currentClient();
 
@@ -374,6 +419,8 @@ final class ClientPortalController
             'orderFeedback' => \App\Repositories\OrderFeedbackRepository::find($orderId),
             'testimonialSuggestion' => \App\Services\TestimonialSuggestionService::forOrder($orderId),
             'orderComplaints' => self::complaintsWithReplies($orderId),
+            'waiting' => self::waitingFor($order), // D-471
+            'company' => \App\Services\DocumentDataAssembler::companyBlock(),
         ], 'layout/client');
     }
 
@@ -947,7 +994,12 @@ final class ClientPortalController
 
     public function showAccount(array $params): void
     {
-        View::render('client_portal/account', ['client' => ClientPortalService::currentClient()], 'layout/client');
+        $client = ClientPortalService::currentClient();
+        // D-471: company details (read-only), our contact, password and the remembered computers.
+        $stmt = \App\Config\Database::connection()->prepare("SELECT COUNT(*) AS n, MAX(COALESCE(last_used_at, created_at)) AS last_used FROM outside_remembered_devices WHERE party = 'client' AND party_id = :id AND expires_at > NOW()");
+        $stmt->execute(['id' => (int) $client['id']]);
+        View::render('client_portal/account', ['client' => $client, 'company' => \App\Services\DocumentDataAssembler::companyBlock(),
+            'devices' => $stmt->fetch() ?: ['n' => 0, 'last_used' => null], 'rememberDays' => \App\Services\OutsideDeviceService::days()], 'layout/client');
     }
 
     public function changePassword(array $params): void
@@ -978,5 +1030,15 @@ final class ClientPortalController
         ClientPortalService::changePassword($clientId, $new);
         Flash::set('success', 'Password updated.');
         header('Location: /client/account');
+    }
+
+    /** D-471: "Forget all remembered computers" — the e-mailed login code is asked again on every computer. */
+    public function forgetDevices(array $params): void
+    {
+        $clientId = (int) ClientPortalService::currentClientId();
+        \App\Config\Database::connection()->prepare("DELETE FROM outside_remembered_devices WHERE party = 'client' AND party_id = :id")->execute(['id' => $clientId]);
+        setcookie(\App\Services\OutsideDeviceService::cookieName('client'), '', ['expires' => time() - 3600, 'path' => '/']);
+        Flash::set('success', 'Done. We will ask for the e-mailed login code again on every computer.');
+        header('Location: /client/account#login');
     }
 }
