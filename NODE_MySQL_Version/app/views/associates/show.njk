@@ -44,7 +44,7 @@
       <tr><th>Address</th><td>{{ (a.address or '—') | nl2br }}</td></tr>
       <tr><th>Reports to</th><td>{{ rm.name if rm else '—' }}</td></tr>
       <tr><th>GST on commission</th><td>{% if a.gstin %}GST-registered — GST {{ commissionNow.gstText }}% is added on top of each commission once their tax invoice is on file{% else %}Not GST-registered — no GST on commission{% endif %}</td></tr>
-      <tr><th>Agreement</th><td>signed {{ (a.agreement_signed_on | shortDate) if a.agreement_signed_on else '—' }}, ends {{ (a.agreement_ends_on | shortDate) if a.agreement_ends_on else '—' }}{% if a.agreement_file_id %} · <a href="/associates/{{ id }}/agreement" class="small">Signed copy</a>{% endif %}
+      <tr><th>Agreement</th><td>{% if not a.agreement_signed_on %}Not signed yet{% else %}Signed {{ a.agreement_signed_on | shortDate }}, ends {{ (a.agreement_ends_on | shortDate) if a.agreement_ends_on else '—' }}{% endif %}{% if a.agreement_file_id %} · <a href="/associates/{{ id }}/agreement" class="small">Signed copy</a>{% endif %}
         {% if canPricing and canManage %}{# QA R11-N07: the page needs both; D-445: the Agreement / Addendum filled with this associate's details and commission terms #}
           <br><a class="btn-sm btn-secondary" href="#generate-agreement" data-agreement-filled>Generate agreement</a>
         {% endif %}</td></tr>
