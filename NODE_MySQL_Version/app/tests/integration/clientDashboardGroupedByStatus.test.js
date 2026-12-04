@@ -136,7 +136,7 @@ describe('Client dashboard grouped by status', () => {
     expect(labels).not.toContain('Disputed');
   });
 
-  it('shipped_docs_sent and true complete share one Complete group, not two', async () => {
+  it('shipped_docs_sent and true complete share one Shipped group, not two (D-471: was "Complete")', async () => {
     const clientId = await createTestClient();
     const shippedId = await createTestOrder(clientId);
     await db.execute("UPDATE orders SET status = 'shipped_docs_sent' WHERE id = :id", { id: shippedId });
@@ -144,7 +144,7 @@ describe('Client dashboard grouped by status', () => {
     await db.execute("UPDATE orders SET status = 'complete' WHERE id = :id", { id: completeId });
 
     const res = await render(clientId);
-    const completeGroups = res.locals.orderGroups.filter((g) => g.label === 'Complete');
+    const completeGroups = res.locals.orderGroups.filter((g) => g.label === 'Shipped');
 
     expect(completeGroups.length).toBe(1);
     expect(completeGroups[0].orders.length).toBe(2);

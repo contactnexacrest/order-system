@@ -284,6 +284,7 @@ test.describe('Mobile viewport (390x844 — iPhone 12/13 sized)', () => {
       await page.goto(`/client/orders/${orderId}`);
       await assertNoHorizontalOverflow(page);
 
+      await page.locator('button.tab-btn[data-tab-target="messages"]').click(); // D-471: the buyer's order page has tabs
       const commentForm = page.locator('.chat-post-form');
       await expect(commentForm).toBeVisible();
       await commentForm.locator('textarea[name="body"]').fill('Checking in from my phone — looks good so far.');

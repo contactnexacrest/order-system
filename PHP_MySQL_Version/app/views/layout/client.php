@@ -32,8 +32,11 @@
     NexaCrest <span>International</span>
   </div>
   <nav class="topbar-nav">
-    <a href="/client">My Orders</a>
-    <a href="/client/account">My Account</a>
+    <?php // D-471: the page you are on is marked (an order counts as My orders).
+      $__path = rtrim((string) parse_url((string) ($_SERVER['REQUEST_URI'] ?? ''), PHP_URL_PATH), '/');
+      $__onAccount = str_starts_with($__path, '/client/account'); ?>
+    <a href="/client"<?= $__onAccount ? '' : ' class="is-current" aria-current="page"' ?>>My orders</a>
+    <a href="/client/account"<?= $__onAccount ? ' class="is-current" aria-current="page"' : '' ?>>My account</a>
     <form method="post" action="/client/logout" style="margin-left:auto"><?= \App\Helpers\Csrf::field() ?><button type="submit" class="topbar-nav-logout">Log out</button></form>
   </nav>
 </header>

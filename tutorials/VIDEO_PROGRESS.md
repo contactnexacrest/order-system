@@ -221,6 +221,8 @@ No video or script was changed. Videos stay on hold until the owner lifts the ho
 | B02 | Price check: the floor note in the line's unit (D-339) and the "Prices worked out at ₹… per USD" line (D-340). | Owner to decide when videos restart |
 | C04 | Get price shows "Your prices in other units" (D-339). | Owner to decide when videos restart |
 | D04 | Reorder This form has "As per annexure" on each line (D-338). | Owner to decide when videos restart |
+| D02, D03, D04, D05 (buyer) | Buyer portal redesigned (D-471, 4 Dec 2026): My Orders has Waiting for you, Latest from us and tabs (Active / Shipped / All; "Complete" is now "Shipped"); an order has a progress bar, a Next: line and tabs (Overview · Documents · Purchase order · Payments · Messages · Help & feedback); "Reorder This" is "Order the same again"; "Order Feedback" is "Your review of this order"; My Account has Company details and Password and login. Tabs everywhere now on a tinted band (D-472). | Owner to decide when videos restart (asked 4 Dec) |
+| A-, B-, C- series showing tabbed pages (staff associate page, associate portal) | Tab bars now on a tinted band with the open tab a filled navy button (D-472) — look only, no step changes. | Owner to decide when videos restart (asked 4 Dec) |
 
 D-352 (12 Nov 2026: the "Fields marked * are mandatory …" note and the red stars removed from generated
 documents) — checked against every script: no recorded video opens a generated QT, PI or CI (they show the
