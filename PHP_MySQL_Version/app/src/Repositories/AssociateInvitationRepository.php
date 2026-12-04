@@ -23,6 +23,15 @@ final class AssociateInvitationRepository
         return ['id' => (int) $pdo->lastInsertId(), 'token' => $token];
     }
 
+    /** D-480: an open link (not used, not cancelled, not expired) this associate already made for this company, if any. */
+    public static function openLinkFor(int $associateId, string $company): ?array
+    {
+        $stmt = Database::connection()->prepare("SELECT * FROM associate_invitations WHERE associate_id = :a AND kind = 'client_link'
+            AND status IN ('created', 'opened') AND expires_at > NOW() AND LOWER(TRIM(company_name)) = LOWER(TRIM(:c)) ORDER BY id DESC LIMIT 1");
+        $stmt->execute(['a' => $associateId, 'c' => $company]);
+        return $stmt->fetch() ?: null;
+    }
+
     /** A buyer who registered through the personal code gets a row of their own, so it shows like any invitation. */
     public static function createForCode(int $associateId, string $company, string $country, ?string $code = null): int
     {

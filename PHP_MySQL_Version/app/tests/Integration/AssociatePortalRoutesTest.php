@@ -367,4 +367,58 @@ final class AssociatePortalRoutesTest extends DbTestCase
         $this->asStaff();
         self::assertSame('The inspection can be recorded only on an active order.', $this->call('POST', "/orders/{$other}/inspection-result", ['inspection_result' => 'passed', 'inspected_on' => '2026-10-30', 'agency_name' => 'SGS India'])['flash']);
     }
+
+    /** D-480 (owner 4 Dec 2026, mockups approved): up to 10 buyers at once; nothing made unless every row is right; no e-mail to the buyers. */
+    public function testSeveralBuyerLinksAtOnce(): void
+    {
+        $a = $this->associate();
+        $id = (int) $a['id'];
+        $count = fn (): int => (int) $this->value("SELECT COUNT(*) FROM associate_invitations WHERE associate_id = {$id}");
+        $this->asAssociate($a);
+        $form = $this->call('GET', '/associate/clients')['body'];
+        self::assertStringContainsString('<form method="post" action="/associate/invitations" data-invite-rows data-max-rows="10">', $form);
+        self::assertSame(3, substr_count($form, '<tr data-invite-row>'), 'three rows to start');
+        self::assertStringContainsString('data-invite-csv', $form);
+        self::assertStringContainsString('/assets/files/buyer-links-example.csv', $form);
+
+        // A row with a company but no country, a name twice, more than 10: refused, nothing made, the rows come back.
+        $this->asAssociate($a);
+        $r = $this->call('POST', '/associate/invitations', ['company_name' => ['Alpha Stone BV', 'Beta Granit GmbH', ''], 'country' => ['Netherlands', '', '']]);
+        self::assertSame(['error', 'Row 2: enter the company name and its country. No link was made.'], [$r['type'], $r['flash']]);
+        self::assertSame(0, $count());
+        self::assertStringContainsString('value="Alpha Stone BV"', $this->call('GET', '/associate/clients')['body'], 'the rows are shown again to correct');
+        $this->asAssociate($a);
+        $r = $this->call('POST', '/associate/invitations', ['company_name' => ['Alpha Stone BV', 'alpha stone bv'], 'country' => ['Netherlands', 'Netherlands']]);
+        self::assertSame('Row 2: alpha stone bv is already in row 1. No link was made.', $r['flash']);
+        $this->asAssociate($a);
+        $r = $this->call('POST', '/associate/invitations', ['company_name' => array_map(static fn (int $i): string => "Buyer {$i} Ltd", range(1, 11)), 'country' => array_fill(0, 11, 'UK')]);
+        self::assertSame('At most 10 buyers at once. No link was made.', $r['flash']);
+        self::assertSame(0, $count());
+
+        // Three good rows (an empty row is skipped): three links, each with Copy, and Copy all.
+        $this->asAssociate($a);
+        $r = $this->call('POST', '/associate/invitations', ['company_name' => ['Alpha Stone BV', '', 'Beta Granit GmbH', 'Gamma Marbre SARL'], 'country' => ['Netherlands', '', 'Germany', 'France']]);
+        self::assertSame(['success', '3 links made — one for each buyer. Each works once, for 30 days. Send each buyer their own link.'], [$r['type'], $r['flash']]);
+        self::assertSame(3, $count());
+        $page = $this->call('GET', '/associate/clients')['body'];
+        self::assertStringContainsString('data-new-links', $page);
+        self::assertSame(3, preg_match_all('#<td><button type="button" class="btn-sm btn-secondary" data-copy="[^"]*/invite/[0-9a-f]{32}">Copy</button></td>#', $page), 'each link with its Copy');
+        self::assertStringContainsString('>Copy all</button>', $page);
+        self::assertStringContainsString('Alpha Stone BV — ', $page);
+        $this->asAssociate($a);
+        self::assertStringNotContainsString('data-new-links', $this->call('GET', '/associate/clients')['body'], 'shown once');
+
+        // A company he already has an open link for.
+        $this->asAssociate($a);
+        $r = $this->call('POST', '/associate/invitations', ['company_name' => ['Delta Stone NV', 'Beta Granit GmbH'], 'country' => ['Belgium', 'Germany']]);
+        self::assertSame('Row 2: you already have a link for Beta Granit GmbH — see Links and requests. No link was made.', $r['flash']);
+        self::assertSame(3, $count());
+        self::assertSame(0, (int) $this->value("SELECT COUNT(*) FROM email_log WHERE recipient_email LIKE '%Alpha%'"), 'no e-mail to the buyers');
+
+        // One row still works as before.
+        $this->asAssociate($a);
+        $r = $this->call('POST', '/associate/invitations', ['company_name' => 'Epsilon Pierre SA', 'country' => 'France']);
+        self::assertSame('Buyer registration link for Epsilon Pierre SA is ready — copy it below and send it to your buyer.', $r['flash']);
+        self::assertSame(4, $count());
+    }
 }

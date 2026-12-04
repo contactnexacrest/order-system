@@ -217,10 +217,10 @@ final class AssociatePortalController
             'clients' => AssociatePortalRepository::clients($id),
             'invitations' => AssociateInvitationRepository::forAssociate($id),
             'newLink' => $_SESSION['_associate_new_link'] ?? null,
-            // D-254: the code change "like a captcha refresh" and every code the associate has had.
-            'proposal' => ($p = $_SESSION['associate_code_proposal'] ?? null) && (int) ($p['associate_id'] ?? 0) === $id ? $p : null,
+            'newLinks' => $_SESSION['_associate_new_links'] ?? [], // D-480
+            'inviteRows' => $_SESSION['_associate_invite_rows'] ?? [], // D-480: rows sent back with an error
         ]);
-        unset($_SESSION['_associate_new_link']);
+        unset($_SESSION['_associate_new_link'], $_SESSION['_associate_new_links'], $_SESSION['_associate_invite_rows']);
     }
 
     /** D-261: orders with what the associate's access level does not show taken out on the server (FOB value, commission %). */
@@ -230,25 +230,81 @@ final class AssociatePortalController
         return array_map(static fn (array $o): array => \App\Services\AssociateAccess::filterOrder($me, $o), $orders);
     }
 
+    /** D-480 (owner 4 Dec 2026): at most this many buyers at once on "Invite a client". */
+    public const MAX_LINKS_AT_ONCE = 10;
+
+    /**
+     * One link per buyer (D-479). D-480 (owner 4 Dec 2026, mockups approved): up to 10 buyers at once — rows typed
+     * or filled from a CSV in the browser. Nothing is created unless every row is right; no e-mail is sent to the
+     * buyers (owner choice A): the associate copies each link and sends it himself.
+     */
     public function createInvitation(array $params): void
     {
         $a = self::me();
         if (self::refuseWhenSuspended($a, '/associate/clients')) {
             return;
         }
-        $company = trim((string) ($_POST['company_name'] ?? ''));
-        $country = trim((string) ($_POST['country'] ?? ''));
-        if ($a['status'] !== 'active') {
-            Flash::set('error', 'You can invite clients once your account is active.');
-        } elseif (mb_strlen($company) < 2 || mb_strlen($company) > 255 || $country === '' || mb_strlen($country) > 100) {
-            Flash::set('error', 'Enter the company name and its country.');
-        } else {
-            $inv = AssociateInvitationRepository::createLink((int) $a['id'], $company, $country);
-            $_SESSION['_associate_new_link'] = rtrim((string) Env::get('APP_URL', ''), '/') . '/invite/' . $inv['token'];
-            AssociateEventRepository::add((int) $a['id'], 'link_created', "Buyer registration link created for {$company} ({$country}).", null, null, $inv['id'], null, false);
-            Flash::set('success', "Buyer registration link for {$company} is ready — copy it below and send it to your buyer.");
+        $companies = $_POST['company_name'] ?? '';
+        $countries = $_POST['country'] ?? '';
+        $companies = is_array($companies) ? array_values($companies) : [$companies];
+        $countries = is_array($countries) ? array_values($countries) : [$countries];
+        $rows = [];
+        $typed = [];
+        foreach ($companies as $n => $c) {
+            $company = trim(is_string($c) ? $c : '');
+            $country = trim(is_string($countries[$n] ?? null) ? $countries[$n] : '');
+            $typed[] = ['company' => mb_substr($company, 0, 255), 'country' => mb_substr($country, 0, 100)];
+            if ($company !== '' || $country !== '') {
+                $rows[] = ['n' => $n + 1, 'company' => $company, 'country' => $country];
+            }
         }
-        header('Location: /associate/clients');
+        $errors = [];
+        $seen = [];
+        if ($a['status'] !== 'active') {
+            $errors[] = 'You can invite clients once your account is active.';
+        } elseif ($rows === []) {
+            $errors[] = 'Enter the company name and its country.';
+        } elseif (count($rows) > self::MAX_LINKS_AT_ONCE) {
+            $errors[] = 'At most ' . self::MAX_LINKS_AT_ONCE . ' buyers at once.';
+        } else {
+            $one = count($rows) === 1;
+            foreach ($rows as $r) {
+                $at = $one ? '' : "Row {$r['n']}: ";
+                $key = mb_strtolower($r['company']);
+                if (mb_strlen($r['company']) < 2 || mb_strlen($r['company']) > 255 || $r['country'] === '' || mb_strlen($r['country']) > 100) {
+                    $errors[] = $at . 'enter the company name and its country.';
+                } elseif (isset($seen[$key])) {
+                    $errors[] = $at . "{$r['company']} is already in row {$seen[$key]}.";
+                } elseif (AssociateInvitationRepository::openLinkFor((int) $a['id'], $r['company']) !== null) {
+                    $errors[] = $at . "you already have a link for {$r['company']} — see Links and requests.";
+                }
+                $seen[$key] = $seen[$key] ?? $r['n'];
+            }
+        }
+        if ($errors !== []) {
+            if (count($errors) === 1 && !str_starts_with($errors[0], 'Row ')) {
+                $errors[0] = ucfirst($errors[0]);
+            }
+            $_SESSION['_associate_invite_rows'] = array_slice($typed, 0, self::MAX_LINKS_AT_ONCE); // shown again to correct
+            Flash::set('error', implode(' ', $errors) . (count($rows) > 1 ? ' No link was made.' : ''));
+            header('Location: /associate/clients#invite');
+            return;
+        }
+        $made = [];
+        foreach ($rows as $r) {
+            $inv = AssociateInvitationRepository::createLink((int) $a['id'], $r['company'], $r['country']);
+            AssociateEventRepository::add((int) $a['id'], 'link_created', "Buyer registration link created for {$r['company']} ({$r['country']}).", null, null, $inv['id'], null, false);
+            $made[] = ['company' => $r['company'], 'country' => $r['country'], 'url' => rtrim((string) Env::get('APP_URL', ''), '/') . '/invite/' . $inv['token']];
+        }
+        if (count($made) === 1) {
+            $_SESSION['_associate_new_link'] = $made[0]['url'];
+            Flash::set('success', "Buyer registration link for {$made[0]['company']} is ready — copy it below and send it to your buyer.");
+            header('Location: /associate/clients');
+            return;
+        }
+        $_SESSION['_associate_new_links'] = $made;
+        Flash::set('success', count($made) . ' links made — one for each buyer. Each works once, for 30 days. Send each buyer their own link.');
+        header('Location: /associate/clients#invite');
     }
 
     /**

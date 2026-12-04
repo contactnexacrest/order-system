@@ -247,6 +247,13 @@ details. Two ways, in any mix:
   link was made for, staff see "The associate made this link for …, but the
   buyer registered as …" on Quotation Intake. The associate can cancel an
   unused link.
+- **Several buyers at once** (D-480, 4 Dec 2026): on **My clients → Invite a
+  client** the associate types up to 10 buyers (company and country, "+ Add a
+  row"), or chooses **Or upload a list (CSV)** — two columns *company, country*,
+  at most 10 rows — which fills the rows to check. **Create links** makes one
+  link per buyer (nothing is made if any row is wrong; the rows come back with
+  the reason). He gets each link with **Copy** and **Copy all**, and sends each
+  buyer their own link himself — NexaCrest e-mails nothing to the buyers.
 - **Personal code** (D-479, 4 Dec 2026): every associate has one code, e.g.
   `NXA-ASSOCIATE-7K`. It is **his reference only** (printed on his agreement,
   shown on My profile). It does **not** register a buyer: there is no

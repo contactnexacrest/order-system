@@ -84,9 +84,10 @@ test.describe.serial('Associate: invite → buyer registers → accepted → por
     await page.getByRole('link', { name: 'My clients' }).click();
     // D-467: My clients has tabs; the buyer registration link form is on "Invite a client".
     await page.locator('button.tab-btn[data-tab-target="invite"]').click();
-    await page.getByLabel('Company name *').fill(BUYER);
-    await page.getByLabel('Country *').fill('Netherlands');
-    await page.getByRole('button', { name: 'Create buyer registration link' }).click();
+    // D-480: rows of buyers; one row still gives the single link as before.
+    await page.getByLabel('Company name, row 1').fill(BUYER);
+    await page.getByLabel('Country, row 1').fill('Netherlands');
+    await page.getByRole('button', { name: 'Create links' }).click();
     inviteLink = (await page.locator('.alert-success code').innerText()).trim();
     expect(inviteLink).toMatch(/\/invite\/[0-9a-f]{32}$/);
     await expect(page.locator('body')).toContainText('is ready — copy it below and send it to your buyer.');
@@ -148,5 +149,44 @@ test.describe.serial('Associate: invite → buyer registers → accepted → por
     await expect(sales.locator('body')).toContainText(ASSOCIATE_NAME);
     await expect(sales.locator('body')).not.toContainText('Commission terms');
     await sales.close();
+  });
+
+  test('D-480: several buyers at once — add a row, the row check, a CSV fills the rows, Copy all', async ({ page }) => {
+    await page.goto('/associate/login');
+    await page.getByLabel('E-mail').fill(ASSOCIATE_EMAIL);
+    await page.getByLabel('Password').fill(PASSWORD);
+    await page.getByRole('button', { name: 'Continue' }).click();
+    const code = (await page.locator('.alert-info').innerText()).match(/(\d{6})/)[1];
+    await page.getByLabel('Code').fill(code);
+    await page.getByRole('button', { name: 'Log in' }).click();
+    await page.goto('/associate/clients');
+    await page.locator('button.tab-btn[data-tab-target="invite"]').click();
+    const rows = page.locator('form[data-invite-rows] tr[data-invite-row]');
+    await expect(rows).toHaveCount(3);
+    await page.getByRole('button', { name: '+ Add a row' }).click();
+    await expect(rows).toHaveCount(4);
+    await expect(page.locator('[data-invite-count]')).toHaveText('4 of 10 rows');
+    // The browser check: a company without its country is refused beside the field.
+    await page.getByLabel('Company name, row 1').fill(`Row One ${UNIQUE} BV`);
+    await page.getByLabel('Country, row 1').fill('Netherlands');
+    await page.getByLabel('Company name, row 2').fill(`Row Two ${UNIQUE} GmbH`);
+    await page.getByRole('button', { name: 'Create links' }).click();
+    await expect(page.locator('tr[data-invite-row]').nth(1).locator('.form-field-error')).toHaveText('Enter the country too.');
+    // A CSV of 11 rows is refused; a CSV of 2 rows fills the rows.
+    const csv = page.locator('[data-invite-csv]');
+    await page.locator('form[data-invite-rows] details summary').click();
+    await csv.setInputFiles({ name: 'too-many.csv', mimeType: 'text/csv', buffer: Buffer.from('company,country\n' + Array.from({ length: 11 }, (_, i) => `Buyer ${i} Ltd,UK`).join('\n')) });
+    await expect(page.locator('form[data-invite-rows] details .form-field-error')).toContainText('at most 10 buyers at once');
+    await csv.setInputFiles({ name: 'buyers.csv', mimeType: 'text/csv', buffer: Buffer.from(`company,country\r\nCsv Alpha ${UNIQUE} BV,Netherlands\r\n"Csv Beta ${UNIQUE}, GmbH",Germany\r\n`) });
+    await expect(page.getByLabel('Company name, row 1')).toHaveValue(`Csv Alpha ${UNIQUE} BV`);
+    await expect(page.getByLabel('Company name, row 2')).toHaveValue(`Csv Beta ${UNIQUE}, GmbH`);
+    await expect(page.getByLabel('Country, row 2')).toHaveValue('Germany');
+    await expect(page.getByLabel('Company name, row 3')).toHaveValue('');
+    await page.getByRole('button', { name: 'Create links' }).click();
+    await expect(page.locator('.alert-success')).toContainText('2 links made — one for each buyer.');
+    await expect(page.locator('[data-new-links] code')).toHaveCount(2);
+    const all = await page.getByRole('button', { name: 'Copy all' }).getAttribute('data-copy');
+    expect(all).toMatch(new RegExp(`^Csv Alpha ${UNIQUE} BV — https?://\\S+/invite/[0-9a-f]{32}\\nCsv Beta ${UNIQUE}, GmbH — `));
+    await page.locator('#invite').screenshot({ path: `test-results/d480-${process.env.E2E_STACK || 'php'}.png` });
   });
 });

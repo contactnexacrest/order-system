@@ -110,7 +110,7 @@ describe('D-467 associate portal redesign', () => {
     expect(html).toContain(`<a href="/associate/orders/${order}">`);
     expect(html).toContain('class="is-current" aria-current="page">My clients</a>');
     // D-479: only the link for one buyer; his code is shown on My profile as his reference.
-    expect(html).toContain('Invite a buyer: a link for that buyer only');
+    expect(html).toContain('Invite buyers: a link for each buyer'); // D-480 heading
     expect(html).not.toContain('quotation-details?code=');
     const profile = (await (await portal(a)).get('/associate/profile')).text;
     expect(profile).toContain('<tr data-associate-code><th>Associate code</th>');

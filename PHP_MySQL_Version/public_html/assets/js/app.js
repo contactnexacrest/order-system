@@ -1322,6 +1322,12 @@
     var value = el.value.trim();
     var name = (el.name || '').replace(/\[.*$/, '');
     var type = (el.type || '').toLowerCase();
+    // D-480: data-row-pair — in a row of a table form, when one box of the row is filled the other must be too.
+    if (el.hasAttribute && el.hasAttribute('data-row-pair') && value === '' && el.closest) {
+      var pairRow = el.closest('tr');
+      var filled = pairRow ? Array.prototype.some.call(pairRow.querySelectorAll('[data-row-pair]'), function (o) { return o !== el && o.value.trim() !== ''; }) : false;
+      if (filled) return el.getAttribute('data-row-pair-message') || 'Fill this in too.';
+    }
     // data-refuse-when="<name>=<value>": the form is not sent while that field
     // of the same form (enabled) has that value — e.g. D-244's "I typed
     // something wrong" keeps a remittance from saving until the figures agree.
@@ -3090,4 +3096,96 @@
     if (a) { a.removeAttribute('data-auto-download'); a.click(); }
   }
   if (document.readyState === 'loading') { document.addEventListener('DOMContentLoaded', autoDownload); } else { autoDownload(); }
+})();
+
+// D-480 (owner 4 Dec 2026): "Invite a client" — up to 10 buyers at once: "+ Add a row", ✕ on a row, and a CSV
+// (company, country) that fills the rows in the browser (nothing is uploaded). The server checks every row again.
+(function () {
+  function init() {
+    document.querySelectorAll('form[data-invite-rows]').forEach(function (form) {
+      var max = parseInt(form.getAttribute('data-max-rows') || '10', 10);
+      var table = form.querySelector('table');
+      var count = form.querySelector('[data-invite-count]');
+      function rows() { return table.querySelectorAll('tr[data-invite-row]'); }
+      function renumber() {
+        rows().forEach(function (tr, i) {
+          var n = i + 1;
+          tr.querySelector('td').textContent = String(n);
+          var ins = tr.querySelectorAll('input');
+          ins[0].setAttribute('aria-label', 'Company name, row ' + n);
+          ins[1].setAttribute('aria-label', 'Country, row ' + n);
+          ins.forEach(function (inp) { if (n === 1) { inp.setAttribute('required', ''); } else { inp.removeAttribute('required'); } });
+          var rm = tr.querySelector('[data-invite-remove]');
+          if (rm) rm.setAttribute('aria-label', 'Remove row ' + n);
+        });
+        if (count) count.textContent = rows().length + ' of ' + max + ' rows';
+        var add = form.querySelector('[data-invite-add]');
+        if (add) add.disabled = rows().length >= max;
+      }
+      function addRow() {
+        var list = rows();
+        if (list.length >= max) return null;
+        var copy = list[list.length - 1].cloneNode(true);
+        copy.querySelectorAll('input').forEach(function (inp) { inp.value = ''; inp.classList.remove('field-invalid'); });
+        copy.querySelectorAll('.form-field-error').forEach(function (e) { e.remove(); });
+        list[list.length - 1].parentNode.appendChild(copy);
+        renumber();
+        return copy;
+      }
+      form.addEventListener('click', function (e) {
+        var t = e.target;
+        if (t.closest('[data-invite-add]')) { e.preventDefault(); var r = addRow(); if (r) r.querySelector('input').focus(); }
+        var rm = t.closest('[data-invite-remove]');
+        if (rm) {
+          e.preventDefault();
+          var tr = rm.closest('tr');
+          if (rows().length > 1) { tr.remove(); } else { tr.querySelectorAll('input').forEach(function (inp) { inp.value = ''; }); }
+          renumber();
+        }
+      });
+      var csv = form.querySelector('[data-invite-csv]');
+      if (csv) {
+        csv.addEventListener('change', function () {
+          var old = csv.parentElement.querySelector('.form-field-error');
+          if (old) old.remove();
+          csv.classList.remove('field-invalid');
+          var file = csv.files && csv.files[0];
+          if (!file) return;
+          var say = function (msg) {
+            var s = document.createElement('small'); s.className = 'reason-error form-field-error'; s.textContent = msg;
+            csv.classList.add('field-invalid'); csv.insertAdjacentElement('afterend', s);
+          };
+          var reader = new FileReader();
+          reader.onload = function () {
+            var lines = String(reader.result || '').replace(/^﻿/, '').split(/\r?\n/).map(function (l) { return l.trim(); }).filter(function (l) { return l !== ''; });
+            var parsed = lines.map(function (l) {
+              var cells = []; var cur = ''; var q = false;
+              for (var i = 0; i < l.length; i++) {
+                var ch = l[i];
+                if (q) { if (ch === '"' && l[i + 1] === '"') { cur += '"'; i++; } else if (ch === '"') { q = false; } else { cur += ch; } }
+                else if (ch === '"') { q = true; } else if (ch === ',' || ch === ';') { cells.push(cur); cur = ''; } else { cur += ch; }
+              }
+              cells.push(cur);
+              return cells.map(function (c) { return c.trim(); });
+            });
+            if (parsed.length && /^company/i.test(parsed[0][0] || '')) parsed.shift();
+            if (parsed.length === 0) { say('The file has no rows. Use two columns: company, country.'); return; }
+            if (parsed.length > max) { say('The file has ' + parsed.length + ' rows — at most ' + max + ' buyers at once. Nothing was filled in.'); return; }
+            if (parsed.some(function (r) { return r.length < 2; })) { say('Each row needs two columns: company, country. Nothing was filled in.'); return; }
+            while (rows().length < parsed.length) addRow();
+            var list = rows();
+            list.forEach(function (tr, i) {
+              var ins = tr.querySelectorAll('input');
+              ins[0].value = parsed[i] ? parsed[i][0] : '';
+              ins[1].value = parsed[i] ? parsed[i][1] : '';
+            });
+            renumber();
+          };
+          reader.readAsText(file);
+        });
+      }
+      renumber();
+    });
+  }
+  if (document.readyState === 'loading') { document.addEventListener('DOMContentLoaded', init); } else { init(); }
 })();
