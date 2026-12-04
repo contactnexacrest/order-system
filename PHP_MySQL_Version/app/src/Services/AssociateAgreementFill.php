@@ -383,6 +383,11 @@ final class AssociateAgreementFill
             }
         }
         $zip->close();
+        // D-501: the Final watermark on every page — added after the fill is saved (a ZipArchive cannot read back a part changed in the same session).
+        if ($zip->open($tmp) === true) {
+            AssociateDocWatermark::addToDocx($zip, DocumentGenerationService::finalWatermark());
+            $zip->close();
+        }
         if ($left !== []) {
             @unlink($tmp);
             return ['error' => 'The template still has fields the app does not know: ' . implode(', ', array_unique($left)) . '.'];

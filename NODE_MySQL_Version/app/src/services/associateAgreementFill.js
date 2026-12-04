@@ -316,6 +316,7 @@ async function build(a, kind, signature, input = {}) {
     }
   }
   if (left.length) return { error: `The template still has fields the app does not know: ${[...new Set(left)].join(', ')}.` };
+  await require('./associateDocWatermark').addToDocx(zip, await require('./documentGenerationService').finalWatermark()); // D-501: the Final watermark on every page
   return { buffer: await zip.generateAsync({ type: 'nodebuffer', compression: 'DEFLATE' }), number: v.number, effective_on: v.effective_on };
 }
 

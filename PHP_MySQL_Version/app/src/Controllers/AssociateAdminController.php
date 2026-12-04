@@ -834,8 +834,9 @@ final class AssociateAdminController
             . ' - ' . preg_replace('/[^\p{L}\p{N} .-]/u', '', (string) $a['name']);
         $path = (string) $r['path'];
         if ($format === 'pdf') {
-            $pdf = \App\Services\DocumentGenerationService::renderStandalonePdf(\App\Services\AssociateAgreementPdf::htmlFromDocx($path),
-                \App\Services\AssociateAgreementFill::pdfReference($kind, (string) $r['number']));
+            $wm = \App\Services\DocumentGenerationService::finalWatermark(); // D-501
+            $pdf = \App\Services\DocumentGenerationService::renderStandalonePdf(\App\Services\AssociateAgreementPdf::htmlFromDocx($path, $wm),
+                \App\Services\AssociateAgreementFill::pdfReference($kind, (string) $r['number']), $wm);
             @unlink($path);
             $path = tempnam(sys_get_temp_dir(), 'agr') . '.pdf';
             file_put_contents($path, $pdf);

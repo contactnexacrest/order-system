@@ -781,6 +781,21 @@ final class DocxComponents
         $header->addWatermark($path, ['width' => $w, 'height' => $h, 'marginTop' => 300, 'marginLeft' => 80]);
     }
 
+    /**
+     * D-501: the same diagonal watermark picture addWatermark() uses, for a Word file built from a template (the associate
+     * agreement), which adds it to its page header itself (AssociateDocWatermark).
+     *
+     * @param array<string,mixed> $watermark
+     */
+    public static function watermarkPng(array $watermark): ?string
+    {
+        if (empty($watermark['enabled']) || empty($watermark['text'])) {
+            return null;
+        }
+        return self::renderWatermarkPng((string) $watermark['text'], (float) ($watermark['font_size'] ?? 60), (string) ($watermark['color'] ?? '#C0392B'),
+            (float) ($watermark['opacity'] ?? 0.15), (float) ($watermark['angle'] ?? 45));
+    }
+
     private static function renderWatermarkPng(string $text, float $fontSizePx, string $hexColor, float $opacity, float $angleDeg): ?string
     {
         if (!function_exists('imagecreatetruecolor')) {

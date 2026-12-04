@@ -17,7 +17,9 @@ const decodeXml = (s) => String(s).replace(/&lt;/g, '<').replace(/&gt;/g, '>').r
 const twipsToPt = (v) => `${(parseInt(v, 10) / 20).toFixed(2).replace(/\.?0+$/, '')}pt`;
 const round = (v, d) => require('../helpers/money').phpRound(v, d); // the same as PHP round() (HNT-L01)
 
-async function htmlFromDocx(buffer) {
+/** watermark — D-501: the Final watermark (documentGenerationService.finalWatermark()) on every page. */
+async function htmlFromDocx(buffer, watermark = null) {
+  const wm = require('./documentGenerationService').watermarkHtml(watermark);
   const zip = await JSZip.loadAsync(buffer);
   const xml = await zip.file('word/document.xml').async('string');
   const relsFile = zip.file('word/_rels/document.xml.rels');
@@ -66,7 +68,7 @@ async function htmlFromDocx(buffer) {
     + 'table { border-collapse: collapse; width: 100%; page-break-inside: auto; } tr { page-break-inside: avoid; }'
     + 'td { vertical-align: top; } p { margin: 0; line-height: 1.25; } .pb { page-break-before: always; height: 0; }'
     + '.keep { page-break-inside: avoid; break-inside: avoid; } thead { display: table-header-group; }'
-    + `</style></head><body>${html}</body></html>`;
+    + wm.style + `</style></head><body>${wm.html}${html}</body></html>`;
 }
 
 /** A table as a block: a one-column "section" (heading row + clauses) becomes flowing boxes; a heading bar is marked. */

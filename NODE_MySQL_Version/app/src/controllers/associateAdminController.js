@@ -615,7 +615,8 @@ async function generateAgreement(req, res) {
   const title = `${kind === 'addendum' ? 'Associate Agreement Addendum' : 'Associate Agreement'} ${String(r.number).replace(/\//g, '-')} - ${String(a.name).replace(/[^\p{L}\p{N} .-]/gu, '')}`;
   let buf = r.buffer;
   if (format === 'pdf') {
-    buf = await require('../services/pdfRenderService').renderPdfFromHtml(await require('../services/associateAgreementPdf').htmlFromDocx(buf), fill.pdfReference(kind, r.number));
+    const wm = await require('../services/documentGenerationService').finalWatermark(); // D-501
+    buf = await require('../services/pdfRenderService').renderPdfFromHtml(await require('../services/associateAgreementPdf').htmlFromDocx(buf, wm), fill.pdfReference(kind, r.number));
   }
   // D-475 (owner 4 Dec 2026): every generated copy is kept on his page (staff only) until "Make available to him".
   const fsm = require('fs');

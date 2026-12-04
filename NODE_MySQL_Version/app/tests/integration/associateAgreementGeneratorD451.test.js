@@ -208,4 +208,32 @@ describe('Associate agreement generator (D-451)', () => {
     expect(ti).toContain('GSTIN (if registered): Not registered');
     expect(ti).toContain('is not registered for GST;');
   });
+
+  // D-501 (owner 5 Dec 2026, confirmed twice): the Final watermark of Settings › Watermarks on every page, Word and PDF.
+  test('the agreement carries the Final watermark in Word and PDF', async () => {
+    const dgs = require('../../src/services/documentGenerationService');
+    const wm = await dgs.finalWatermark();
+    expect(wm.enabled).toBe(true);
+    for (const signature of ['images', 'wet']) {
+      const r = await fill.build(await associate('rate_card'), 'agreement', signature);
+      expect(r.buffer).toBeDefined();
+      const z = await JSZip.loadAsync(r.buffer);
+      const hdr = await z.file('word/header_nx_watermark.xml').async('string');
+      expect(hdr).toContain(`string="${wm.text}"`);
+      expect(hdr).toContain('mso-position-horizontal:center');
+      expect(await z.file('word/_rels/document.xml.rels').async('string')).toContain('Target="header_nx_watermark.xml"');
+      expect(await z.file('[Content_Types].xml').async('string')).toContain('/word/header_nx_watermark.xml');
+      expect((await z.file('word/document.xml').async('string')).split('<w:headerReference w:type="default" r:id="rIdNxWatermark"/>').length - 1).toBe(1);
+      const html = await pdf.htmlFromDocx(r.buffer, wm);
+      expect(html).toContain(`<div class="watermark-text">${wm.text}</div>`);
+      if (wm.show_image) expect(html).toContain('<img class="watermark-image" src="data:'); // the logo, when its file is there
+      if (process.env.D501_OUT) {
+        require('fs').writeFileSync(`${process.env.D501_OUT}/agreement-${signature}.docx`, r.buffer);
+        require('fs').writeFileSync(`${process.env.D501_OUT}/agreement-${signature}.html`, html);
+      }
+    }
+    // Switched off in Settings › Watermarks: nothing is added.
+    const html = await pdf.htmlFromDocx((await fill.build(await associate('rate_card'), 'agreement', 'wet')).buffer, { enabled: false });
+    expect(html).not.toContain('watermark-text');
+  });
 });

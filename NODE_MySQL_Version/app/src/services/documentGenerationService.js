@@ -701,6 +701,29 @@ async function finalWatermark() {
   return watermarkFromRow(row);
 }
 
+/**
+ * D-501 (owner 5 Dec 2026, confirmed twice): the watermark layers for a document whose HTML is not built on _layout.njk
+ * (the associate agreement PDF) — the same CSS and markup as the layout (logo and text, fixed, so Chromium prints them on
+ * every page). PHP twin: DocumentGenerationService::watermarkTextHtml (dompdf draws the logo per page there).
+ */
+function watermarkHtml(wm) {
+  if (!wm || !wm.enabled) return { style: '', html: '' };
+  const e = (v) => String(v).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+  const pos = { 'top-left': 'top: 20pt; left: 20pt; width: 25%;', 'top-right': 'top: 20pt; right: 20pt; width: 25%;', 'bottom-left': 'bottom: 20pt; left: 20pt; width: 25%;',
+    'bottom-right': 'bottom: 20pt; right: 20pt; width: 25%;' }[wm.image_position] || 'top: 35%; left: 25%; width: 50%;';
+  let style = '';
+  let html = '';
+  if (wm.show_image && wm.image_data_uri) {
+    style += `.watermark-image { position: fixed; ${pos} opacity: ${Number(wm.image_opacity)}; z-index: 0; }`;
+    html += `<img class="watermark-image" src="${e(wm.image_data_uri)}">`;
+  }
+  if (wm.show_text) {
+    style += `.watermark-text { position: fixed; top: 300px; left: 40px; font-size: ${Number(wm.font_size)}px; color: ${e(wm.color)}; opacity: ${Number(wm.opacity)}; transform: rotate(-${Number(wm.angle)}deg); z-index: 0; }`;
+    html += `<div class="watermark-text">${e(wm.text)}</div>`;
+  }
+  return { style, html };
+}
+
 /** QA batch 3 DOC-2: a revision's stored render context with a new watermark (and the fonts), or null for rows older than the snapshot. */
 async function fromStoredContext(documentId, watermark) {
   const stored = await documentRepository.renderContext(documentId);
@@ -1695,6 +1718,8 @@ module.exports = {
   // idiomatic equivalent for exercising the mode/show_image logic
   // directly instead of only through a full generate() pipeline.
   watermarkFromRow,
+  finalWatermark, // D-501: also the associate agreement and payment advice
+  watermarkHtml,
   // Exported for tests only — Puppeteer is stubbed out under Jest, so
   // Node tests can't exercise generate()'s real PDF path the way PHP's
   // PHPUnit tests do (dompdf runs cheaply in-process there). Rendering

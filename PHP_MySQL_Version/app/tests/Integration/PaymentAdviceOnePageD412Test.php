@@ -35,4 +35,31 @@ final class PaymentAdviceOnePageD412Test extends DbTestCase
         }
         self::assertStringContainsString('table.kv td { padding: 2.5pt 7pt; }', $html, 'D-412: the spacing is the advice\'s own');
     }
+
+    /** D-501 (owner 5 Dec 2026, confirmed twice): the Final watermark of Settings › Watermarks, PDF and Word; still one page. */
+    public function testTheAdviceCarriesTheFinalWatermark(): void
+    {
+        $wm = \App\Services\DocumentGenerationService::finalWatermark();
+        self::assertStringContainsString('<div class="watermark-text">' . htmlspecialchars((string) $wm['text']) . '</div>', AssociatePaymentAdvice::html(self::advice()));
+        $pdf = AssociatePaymentAdvice::pdf(self::advice());
+        self::assertSame(1, preg_match_all('#/Type\s*/Page(?![a-z])#', $pdf), 'still one page');
+        $docx = AssociatePaymentAdvice::docx(self::advice());
+        $tmp = tempnam(sys_get_temp_dir(), 'cpa') . '.docx';
+        file_put_contents($tmp, $docx);
+        $z = new \ZipArchive();
+        $z->open($tmp);
+        $headers = '';
+        for ($i = 0; $i < $z->numFiles; $i++) {
+            if (preg_match('#^word/header\d*\.xml$#', (string) $z->getNameIndex($i))) {
+                $headers .= (string) $z->getFromIndex($i);
+            }
+        }
+        $z->close();
+        self::assertStringContainsString('v:imagedata', $headers, 'the watermark picture in the page header');
+        if (($out = getenv('D501_OUT')) !== false && $out !== '') {
+            file_put_contents($out . '/advice.pdf', $pdf);
+            copy($tmp, $out . '/advice.docx');
+        }
+        @unlink($tmp);
+    }
 }
