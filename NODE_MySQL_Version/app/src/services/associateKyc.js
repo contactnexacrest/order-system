@@ -162,7 +162,7 @@ async function missingForPayout(a, on = null) {
   const videoDue = a.video_kyc_due_on ? dayOf(a.video_kyc_due_on) : null; // D-417
   const videoGrace = videoDue !== null && day <= videoDue;
   const out = (await checklist(a)).filter((i) => i.status !== 'accepted' && !(grace && i.key === 'address') && !(videoGrace && i.key === 'video')).map((i) => i.label);
-  if ((await agreementStatus(a)).status !== 'accepted') out.push(AGREEMENT_LABEL); // D-459: still needed before any payout, now outside KYC
+  if (!(await hasSignedAgreement(a))) out.push(AGREEMENT_LABEL); // D-459: still needed before any payout, now outside KYC; D-476: an open later round does not stop payouts
   if (!(await bankProofAccepted(a))) out.push(BANK_PROOF_LABEL); // D-462: bank details may come later, but before the first payout
   return out;
 }
@@ -183,13 +183,50 @@ const AGREEMENT_LABEL = 'Signed agreement';
  * to_sign (sent to his portal) / not_sent. Port of AssociateKyc::agreementStatus.
  */
 async function agreementStatus(a, documents = null) {
-  const docs = (documents || await associateDocumentRepository.forAssociate(Number(a.id))).filter((d) => d.kind === 'agreement');
-  const accepted = docs.filter((d) => d.status === 'accepted');
+  const all = documents || await associateDocumentRepository.forAssociate(Number(a.id));
+  const docs = all.filter((d) => d.kind === 'agreement');
   const sent = await agreementSent(Number(a.id));
-  if (accepted.length || a.agreement_file_id) return { status: 'accepted', doc: accepted[0] || null, sent };
+  const signed = await hasSignedAgreement(a, all);
+  // D-476: a copy made available after his current copy signed by both opens a new round (an Addendum or a renewal);
+  // he stays Active and keeps his earlier copy until both have signed the new one.
+  if (sent && (!signed || await laterRoundOpen(a, sent))) {
+    const round = docs.filter((d) => d.status !== 'accepted' && String(d.created_at || '') >= String(sent.sent_to_portal_at));
+    const latest = round[0] || null;
+    if (!latest) return { status: 'to_sign', doc: null, sent, signed };
+    if (latest.status !== 'accepted') return { status: latest.status === 'rejected' ? 'rejected' : 'pending', doc: latest, sent, signed };
+  }
+  if (signed) {
+    const accepted = docs.filter((d) => d.status === 'accepted');
+    return { status: 'accepted', doc: accepted[0] || null, sent, signed: true };
+  }
   const latest = docs[0] || null;
-  if (latest) return { status: latest.status === 'rejected' ? 'rejected' : 'pending', doc: latest, sent };
-  return { status: sent ? 'to_sign' : 'not_sent', doc: null, sent };
+  if (latest) return { status: latest.status === 'rejected' ? 'rejected' : 'pending', doc: latest, sent, signed: false };
+  return { status: sent ? 'to_sign' : 'not_sent', doc: null, sent, signed: false };
+}
+
+/** D-476: true once an agreement has ever been signed by both parties (or a signed copy was accepted before D-475). */
+async function hasSignedAgreement(a, documents = null) {
+  if (a.agreement_file_id) return true;
+  return (documents || await associateDocumentRepository.forAssociate(Number(a.id))).some((d) => d.kind === 'agreement' && d.status === 'accepted');
+}
+
+/**
+ * D-476: true when the copy made available now is a later agreement than the one he and NexaCrest last signed: each copy
+ * signed by both remembers the copy it closes; a copy from before D-476 is compared by time.
+ */
+async function laterRoundOpen(a, sent) {
+  const row = await db.queryOne('SELECT agreement_document_id FROM associate_agreement_finals WHERE associate_id = :a AND agreement_document_id IS NOT NULL ORDER BY id DESC LIMIT 1', { a: Number(a.id) });
+  if (row) return Number(sent.id) > Number(row.agreement_document_id);
+  const finalAt = await finalUploadedAt(a);
+  return finalAt !== '' && String(sent.sent_to_portal_at) > finalAt;
+}
+
+/** D-476: when the current copy signed by both was uploaded ('' when unknown). */
+async function finalUploadedAt(a) {
+  if (!a.agreement_file_id) return '';
+  let row = await db.queryOne('SELECT uploaded_at FROM associate_agreement_finals WHERE associate_id = :a AND file_id = :f ORDER BY id DESC LIMIT 1', { a: Number(a.id), f: Number(a.agreement_file_id) });
+  if (!row) row = await db.queryOne('SELECT uploaded_at FROM file_store WHERE id = :f', { f: Number(a.agreement_file_id) });
+  return row ? String(row.uploaded_at) : '';
 }
 
 /** D-459: the latest agreement NexaCrest sent to his portal, or null. */
@@ -210,7 +247,7 @@ async function complete(a) {
 /** D-459: what still stands between an Invited associate and Active (KYC, verified bank, accepted signed agreement). */
 async function missingForActive(a) {
   const out = await missing(a); // D-462: bank details are not needed to become Active
-  if ((await agreementStatus(a)).status !== 'accepted') out.push(AGREEMENT_LABEL);
+  if (!(await hasSignedAgreement(a))) out.push(AGREEMENT_LABEL); // D-476: an Active associate in a later round stays Active
   return out;
 }
 
@@ -392,6 +429,29 @@ async function notifyStaffOfUpload(a, kind) {
 }
 
 /**
+ * D-476 (owner 4 Dec 2026: "yes 1"): the MD / ED replace a wrong copy signed by both, with a reason. The old copy keeps
+ * its row (who, when, why); he sees only the new one and is told. Port of AssociateKyc::replaceFinal.
+ */
+async function replaceFinal(a, fileId, reason, userId) {
+  const why = String(reason || '').trim();
+  if (!a.agreement_file_id) return 'There is no copy signed by both to replace.';
+  if (len(why) < 10 || len(why) > 300) return 'Say why the copy is replaced (10 to 300 characters).';
+  const old = await db.queryOne('SELECT * FROM associate_agreement_finals WHERE associate_id = :a AND file_id = :f AND replaced_at IS NULL ORDER BY id DESC LIMIT 1', { a: Number(a.id), f: Number(a.agreement_file_id) });
+  if (old) {
+    await db.execute('UPDATE associate_agreement_finals SET replaced_at = NOW(), replaced_by = :u, replaced_reason = :r WHERE id = :id', { u: userId, r: why, id: Number(old.id) });
+  } else { // a copy from before D-476: keep it in the list as replaced
+    await db.execute('INSERT INTO associate_agreement_finals (associate_id, file_id, agreement_no, uploaded_by, uploaded_at, replaced_at, replaced_by, replaced_reason) VALUES (:a, :f, NULL, NULL, NOW(), NOW(), :u, :r)',
+      { a: Number(a.id), f: Number(a.agreement_file_id), u: userId, r: why });
+  }
+  await db.execute('INSERT INTO associate_agreement_finals (associate_id, file_id, agreement_no, agreement_document_id, uploaded_by, uploaded_at) VALUES (:a, :f, :n, :d, :u, NOW())',
+    { a: Number(a.id), f: Number(fileId), n: old ? old.agreement_no : null, d: old ? old.agreement_document_id : null, u: userId });
+  await require('../repositories/associateRepository').setFields(Number(a.id), { agreement_file_id: Number(fileId) });
+  await require('../repositories/auditLogRepository').log(userId, 'ASSOCIATE_AGREEMENT_FINAL_REPLACED', 'associates', Number(a.id), 'agreement_file_id', String(a.agreement_file_id), String(fileId), why);
+  await require('./associateService').notify(a, 'agreement_signed_both', `We replaced your copy of the agreement signed by both parties: ${why} The new copy is in your portal (My profile → Agreement).`, null, null, null, userId);
+  return null;
+}
+
+/**
  * D-475 (owner 4 Dec 2026: "active after both sign"): NexaCrest signs the agreement he signed and uploads the copy signed
  * by both. That accepts his signed copy, keeps the final copy on his record (he sees only that one from now on), tells
  * him, and makes him Active when everything else is in place (D-459, D-462). Port of AssociateKyc::countersign.
@@ -404,6 +464,8 @@ async function countersign(a, fileId, userId) {
   if (!a.agreement_signed_on) fields.agreement_signed_on = require('../helpers/dbDateTime').todayIst();
   await require('../repositories/associateRepository').setFields(Number(a.id), fields);
   const no = String((st.sent && st.sent.agreement_no) || '');
+  await db.execute('INSERT INTO associate_agreement_finals (associate_id, file_id, agreement_no, agreement_document_id, uploaded_by, uploaded_at) VALUES (:a, :f, :n, :d, :u, NOW())',
+    { a: Number(a.id), f: Number(fileId), n: no !== '' ? no : null, d: st.sent ? Number(st.sent.id) : null, u: userId }); // D-476
   await require('../repositories/auditLogRepository').log(userId, 'ASSOCIATE_AGREEMENT_COUNTERSIGNED', 'associates', Number(a.id), 'agreement_file_id',
     a.agreement_file_id ? String(a.agreement_file_id) : '', String(fileId), no !== '' ? `Agreement ${no}` : null);
   await require('./associateService').notify(a, 'agreement_signed_both', `NexaCrest has signed your agreement${no !== '' ? ` ${no}` : ''}. Your copy signed by both parties is in your portal (My profile → Agreement) — download it and keep it.`, null, null, null, userId);
@@ -413,7 +475,7 @@ async function countersign(a, fileId, userId) {
 
 module.exports = {
   REFERENCE_RULES, OTHER_RULE, STATUS_LABELS, ID_DOC_TYPES, ID_KINDS, ADDRESS_PROOF_GRACE_DAYS,
-  normaliseReference, requiredItems, checklist, missing, missingForPayout, addressGraceNote, appFileName, idDocType, checkUpload, review, notifyStaffOfUpload, countersign,
+  normaliseReference, requiredItems, checklist, missing, missingForPayout, addressGraceNote, appFileName, idDocType, checkUpload, review, notifyStaffOfUpload, countersign, replaceFinal, hasSignedAgreement, finalUploadedAt, laterRoundOpen,
   VIDEO_LABEL, videoGraceNote, recordVideo, videoInputError,
   REFERENCE_LOCKED_KINDS, correctReference,
   BANK_PROOF_LABEL, bankProofAccepted,

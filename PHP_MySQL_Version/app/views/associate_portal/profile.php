@@ -124,7 +124,11 @@ $__chipFor = ['accepted' => 'chip-ok', 'pending' => 'chip-wait', 'rejected' => '
       <?php elseif ($__ag['status'] === 'pending'): ?>
         <p data-agreement-waiting>You uploaded your signed agreement<?= !empty($__ag['doc']['created_at']) ? ' on ' . htmlspecialchars(\App\Helpers\Dates::short(substr((string) $__ag['doc']['created_at'], 0, 10))) : '' ?>. NexaCrest will sign it too and put the copy signed by both here. We will e-mail you.</p>
         <p class="small">Your signed copy: <a href="/associate/documents/<?= (int) $__ag['doc']['id'] ?>">Download</a><?php if (in_array('agreement', $__docKinds, true)): ?> · <a href="#upload-document" data-fill="kind=agreement">Upload a corrected copy</a><?php endif; ?></p>
-      <?php elseif ($__ag['status'] === 'accepted' && !empty($me['agreement_file_id'])): ?>
+      <?php endif; ?>
+      <?php if ($__ag['status'] !== 'accepted' && !empty($me['agreement_file_id'])): // D-476: a later agreement is being signed ?>
+        <p class="small" data-agreement-current>Your current agreement (signed by both parties) stays valid until the new one is signed by both: <a href="/associate/agreement">Download it</a>.</p>
+      <?php endif; ?>
+      <?php if ($__ag['status'] === 'accepted' && !empty($me['agreement_file_id'])): ?>
         <p data-agreement-final>Your agreement<?= $__ag['sent'] !== null ? ' ' . htmlspecialchars((string) $__ag['sent']['agreement_no']) : '' ?> is signed by both parties<?= !empty($me['agreement_ends_on']) ? ' · ends ' . htmlspecialchars(\App\Helpers\Dates::short((string) $me['agreement_ends_on'])) : '' ?>.</p>
         <p><a class="btn btn-sm" href="/associate/agreement">Download my agreement (signed by both)</a></p>
         <p class="muted small">This is your copy to keep.</p>

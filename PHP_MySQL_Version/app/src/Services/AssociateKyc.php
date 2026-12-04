@@ -243,7 +243,7 @@ final class AssociateKyc
         $videoGrace = !empty($a['video_kyc_due_on']) && $on <= substr((string) $a['video_kyc_due_on'], 0, 10); // D-417
         $out = array_values(array_map(static fn (array $i): string => $i['label'], array_filter(self::checklist($a),
             static fn (array $i): bool => $i['status'] !== 'accepted' && !($grace && $i['key'] === 'address') && !($videoGrace && $i['key'] === 'video'))));
-        if (self::agreementStatus($a)['status'] !== 'accepted') { // D-459: still needed before any payout, now outside KYC
+        if (!self::hasSignedAgreement($a)) { // D-459: still needed before any payout, now outside KYC; D-476: an open later round does not stop payouts
             $out[] = self::AGREEMENT_LABEL;
         }
         if (!self::bankProofAccepted($a)) { // D-462: bank details may come later, but before the first payout
@@ -276,16 +276,72 @@ final class AssociateKyc
     {
         $documents ??= AssociateDocumentRepository::forAssociate((int) $a['id']);
         $docs = array_values(array_filter($documents, static fn (array $d): bool => $d['kind'] === 'agreement'));
-        $accepted = array_values(array_filter($docs, static fn (array $d): bool => $d['status'] === 'accepted'));
         $sent = self::agreementSent((int) $a['id']);
-        if ($accepted !== [] || !empty($a['agreement_file_id'])) {
-            return ['status' => 'accepted', 'doc' => $accepted[0] ?? null, 'sent' => $sent];
+        $signed = self::hasSignedAgreement($a, $documents);
+        // D-476: a copy made available after his current copy signed by both opens a new round (an Addendum or a renewal);
+        // he stays Active and keeps his earlier copy until both have signed the new one.
+        if ($sent !== null && (!$signed || self::laterRoundOpen($a, $sent))) {
+            $round = array_values(array_filter($docs, static fn (array $d): bool => $d['status'] !== 'accepted' && (string) ($d['created_at'] ?? '') >= (string) $sent['sent_to_portal_at']));
+            $latest = $round[0] ?? null;
+            if ($latest === null) {
+                return ['status' => 'to_sign', 'doc' => null, 'sent' => $sent, 'signed' => $signed];
+            }
+            if ($latest['status'] !== 'accepted') {
+                return ['status' => $latest['status'] === 'rejected' ? 'rejected' : 'pending', 'doc' => $latest, 'sent' => $sent, 'signed' => $signed];
+            }
+        }
+        if ($signed) {
+            $accepted = array_values(array_filter($docs, static fn (array $d): bool => $d['status'] === 'accepted'));
+            return ['status' => 'accepted', 'doc' => $accepted[0] ?? null, 'sent' => $sent, 'signed' => true];
         }
         $latest = $docs[0] ?? null;
         if ($latest !== null) {
-            return ['status' => $latest['status'] === 'rejected' ? 'rejected' : 'pending', 'doc' => $latest, 'sent' => $sent];
+            return ['status' => $latest['status'] === 'rejected' ? 'rejected' : 'pending', 'doc' => $latest, 'sent' => $sent, 'signed' => false];
         }
-        return ['status' => $sent !== null ? 'to_sign' : 'not_sent', 'doc' => null, 'sent' => $sent];
+        return ['status' => $sent !== null ? 'to_sign' : 'not_sent', 'doc' => null, 'sent' => $sent, 'signed' => false];
+    }
+
+    /** D-476: true once an agreement has ever been signed by both parties (or a signed copy was accepted before D-475). */
+    public static function hasSignedAgreement(array $a, ?array $documents = null): bool
+    {
+        if (!empty($a['agreement_file_id'])) {
+            return true;
+        }
+        $documents ??= AssociateDocumentRepository::forAssociate((int) $a['id']);
+        return array_filter($documents, static fn (array $d): bool => $d['kind'] === 'agreement' && $d['status'] === 'accepted') !== [];
+    }
+
+    /**
+     * D-476: true when the copy made available now is a later agreement than the one he and NexaCrest last signed: each copy
+     * signed by both remembers the copy it closes; a copy from before D-476 is compared by time.
+     */
+    public static function laterRoundOpen(array $a, array $sent): bool
+    {
+        $stmt = Database::connection()->prepare('SELECT agreement_document_id FROM associate_agreement_finals WHERE associate_id = :a AND agreement_document_id IS NOT NULL ORDER BY id DESC LIMIT 1');
+        $stmt->execute(['a' => (int) $a['id']]);
+        $closed = $stmt->fetchColumn();
+        if ($closed !== false) {
+            return (int) $sent['id'] > (int) $closed;
+        }
+        $finalAt = self::finalUploadedAt($a);
+        return $finalAt !== '' && (string) $sent['sent_to_portal_at'] > $finalAt;
+    }
+
+    /** D-476: when the current copy signed by both was uploaded ('' when unknown, e.g. an old accepted copy without a file). */
+    public static function finalUploadedAt(array $a): string
+    {
+        if (empty($a['agreement_file_id'])) {
+            return '';
+        }
+        $stmt = Database::connection()->prepare('SELECT uploaded_at FROM associate_agreement_finals WHERE associate_id = :a AND file_id = :f ORDER BY id DESC LIMIT 1');
+        $stmt->execute(['a' => (int) $a['id'], 'f' => (int) $a['agreement_file_id']]);
+        $at = $stmt->fetchColumn();
+        if ($at === false) {
+            $stmt = Database::connection()->prepare('SELECT uploaded_at FROM file_store WHERE id = :f');
+            $stmt->execute(['f' => (int) $a['agreement_file_id']]);
+            $at = $stmt->fetchColumn();
+        }
+        return $at === false ? '' : (string) $at;
     }
 
     /** D-459: the latest agreement NexaCrest sent to his portal (associate_agreement_documents with a file), or null. */
@@ -315,7 +371,7 @@ final class AssociateKyc
     public static function missingForActive(array $a): array
     {
         $out = self::missing($a); // D-462: bank details are not needed to become Active
-        if (self::agreementStatus($a)['status'] !== 'accepted') {
+        if (!self::hasSignedAgreement($a)) { // D-476: an Active associate in a later round stays Active
             $out[] = self::AGREEMENT_LABEL;
         }
         return $out;
@@ -509,6 +565,38 @@ final class AssociateKyc
     }
 
     /**
+     * D-476 (owner 4 Dec 2026: "yes 1"): the MD / ED replace a wrong copy signed by both, with a reason. The old copy keeps
+     * its row (who, when, why); he sees only the new one and is told.
+     */
+    public static function replaceFinal(array $a, int $fileId, string $reason, int $userId): ?string
+    {
+        $reason = trim($reason);
+        if (empty($a['agreement_file_id'])) {
+            return 'There is no copy signed by both to replace.';
+        }
+        if (mb_strlen($reason) < 10 || mb_strlen($reason) > 300) {
+            return 'Say why the copy is replaced (10 to 300 characters).';
+        }
+        $pdo = Database::connection();
+        $old = $pdo->prepare('SELECT * FROM associate_agreement_finals WHERE associate_id = :a AND file_id = :f AND replaced_at IS NULL ORDER BY id DESC LIMIT 1');
+        $old->execute(['a' => (int) $a['id'], 'f' => (int) $a['agreement_file_id']]);
+        $oldRow = $old->fetch() ?: null;
+        if ($oldRow !== null) {
+            $pdo->prepare('UPDATE associate_agreement_finals SET replaced_at = NOW(), replaced_by = :u, replaced_reason = :r WHERE id = :id')->execute(['u' => $userId, 'r' => $reason, 'id' => (int) $oldRow['id']]);
+        } else { // a copy from before D-476: keep it in the list as replaced
+            $pdo->prepare('INSERT INTO associate_agreement_finals (associate_id, file_id, agreement_no, uploaded_by, uploaded_at, replaced_at, replaced_by, replaced_reason) VALUES (:a, :f, NULL, NULL, NOW(), NOW(), :u, :r)')
+                ->execute(['a' => (int) $a['id'], 'f' => (int) $a['agreement_file_id'], 'u' => $userId, 'r' => $reason]);
+        }
+        $no = $oldRow['agreement_no'] ?? null;
+        $pdo->prepare('INSERT INTO associate_agreement_finals (associate_id, file_id, agreement_no, agreement_document_id, uploaded_by, uploaded_at) VALUES (:a, :f, :n, :d, :u, NOW())')
+            ->execute(['a' => (int) $a['id'], 'f' => $fileId, 'n' => $no, 'd' => $oldRow['agreement_document_id'] ?? null, 'u' => $userId]);
+        \App\Repositories\AssociateRepository::setFields((int) $a['id'], ['agreement_file_id' => $fileId]);
+        \App\Repositories\AuditLogRepository::log($userId, 'ASSOCIATE_AGREEMENT_FINAL_REPLACED', 'associates', (int) $a['id'], 'agreement_file_id', (string) $a['agreement_file_id'], (string) $fileId, $reason);
+        AssociateService::notify($a, 'agreement_signed_both', 'We replaced your copy of the agreement signed by both parties: ' . $reason . ' The new copy is in your portal (My profile → Agreement).', null, null, null, $userId);
+        return null;
+    }
+
+    /**
      * D-475 (owner 4 Dec 2026: "active after both sign"): NexaCrest signs the agreement he signed and uploads the copy signed
      * by both. That accepts his signed copy, keeps the final copy on his record (he sees only that one from now on), tells
      * him, and makes him Active when everything else is in place (D-459, D-462).
@@ -527,6 +615,8 @@ final class AssociateKyc
         }
         \App\Repositories\AssociateRepository::setFields((int) $a['id'], $fields);
         $no = (string) ($st['sent']['agreement_no'] ?? '');
+        Database::connection()->prepare('INSERT INTO associate_agreement_finals (associate_id, file_id, agreement_no, agreement_document_id, uploaded_by, uploaded_at) VALUES (:a, :f, :n, :d, :u, NOW())')
+            ->execute(['a' => (int) $a['id'], 'f' => $fileId, 'n' => $no !== '' ? $no : null, 'd' => isset($st['sent']['id']) ? (int) $st['sent']['id'] : null, 'u' => $userId]); // D-476
         \App\Repositories\AuditLogRepository::log($userId, 'ASSOCIATE_AGREEMENT_COUNTERSIGNED', 'associates', (int) $a['id'], 'agreement_file_id', (string) ($a['agreement_file_id'] ?? ''), (string) $fileId, $no !== '' ? 'Agreement ' . $no : null);
         AssociateService::notify($a, 'agreement_signed_both', 'NexaCrest has signed your agreement' . ($no !== '' ? ' ' . $no : '') . '. Your copy signed by both parties is in your portal (My profile → Agreement) — download it and keep it.', null, null, null, $userId);
         self::activateIfReady((int) $a['id'], $userId);

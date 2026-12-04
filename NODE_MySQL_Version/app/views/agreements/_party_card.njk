@@ -4,11 +4,14 @@
 {% set canManage = agreementCard.canManage %}{% set canClientFile = agreementCard.canClientFile %}{% set canAssociateFile = agreementCard.canAssociateFile %}{% set agreementStatuses = agreementCard.agreementStatuses %}
 <div class="card" id="agreements">
   <div class="page-header-row">
-    <h2 style="margin:0">Agreements</h2>
+    <h2 style="margin:0">{{ 'Other agreements (e.g. NDA)' if agreementCard.partyType == 'associate' else 'Agreements' }}</h2>
     {% if agreementCard.canManage %}<a class="btn-sm" href="/agreements/new?party_type={{ agreementCard.partyType }}&amp;party_id={{ agreementCard.partyId }}">Add agreement</a>{% endif %}
   </div>
+  {% if agreementCard.partyType == 'associate' %}{# D-476 (owner 4 Dec 2026: "rename it … put some info text") #}
+  <p class="muted small" data-other-agreements-help>For any other agreement with this associate — for example an NDA — kept in the company agreements register (Operations › Agreements), with a reminder before it expires. His associate agreement (commission) is not added here: it is in <a href="#agreement-copies">Commission &amp; agreement › Agreement</a>.</p>
+  {% endif %}
   {% if agreementCard.rows.length == 0 %}
-    <p class="muted">No agreement on record yet.</p>
+    <p class="muted">{{ 'No other agreement on record.' if agreementCard.partyType == 'associate' else 'No agreement on record yet.' }}</p>
   {% else %}
     <table class="list">
       <tr><th>Agreement</th><th>Signed</th><th>Expires</th><th>Status</th><th></th></tr>

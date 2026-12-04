@@ -20,6 +20,18 @@
     </form>
   </div>
   {% endif %}
+  {% if ac.round %}<p class="small" data-agreement-round><b>A later agreement is being signed</b> (an Addendum or a renewal). He stays Active and keeps his current copy signed by both until both have signed the new one.</p>{% endif %}
+  {% if ac.final and canReplaceFinal %}{# D-476 #}
+  <details class="open-form" data-agreement-replace><summary>Replace copy signed by both&hellip;</summary>
+    <form method="post" action="/associates/{{ a.id }}/agreement-signed-by-both/replace" enctype="multipart/form-data" class="field-grid">
+      <input type="hidden" name="_csrf" value="{{ csrfToken }}">
+      <label>New copy signed by both (PDF) *<input type="file" name="document" accept=".pdf,.jpg,.jpeg,.png" required></label>
+      <label>Why it is replaced *<input type="text" name="reason" required minlength="10" maxlength="300" placeholder="e.g. the scan missed page 7"></label>
+      <p class="muted small" style="grid-column:1/-1">MD / ED only. The old copy stays in the list as "Replaced", with your reason; he sees only the new one and is told.</p>
+      <p><button type="submit" class="btn-sm">Replace copy</button></p>
+    </form>
+  </details>
+  {% endif %}
   <h3>All copies <small class="muted">(you see every copy; he sees only the one marked "yes")</small></h3>
   <table class="list portal-stack">
     <tr><th>Copy</th><th>No.</th><th>Added</th><th>By</th><th>Status</th><th>He sees</th><th></th></tr>
@@ -28,9 +40,9 @@
       <td>{% if r.active %}<span class="active-tag">ACTIVE</span> {% endif %}{{ r.status }}</td>
       <td class="{{ '' if r.sees.indexOf('yes') == 0 else 'muted small' }}">{{ r.sees }}</td>
       <td class="nowrap">{% if r.download %}<a href="{{ r.download }}">Download</a>{% endif %}
-        {% if r.make_available %}<form method="post" action="{{ r.make_available }}" class="inline-form" style="display:inline" data-confirm="Show this copy in his portal to sign? He is told by e-mail and a portal notice."><input type="hidden" name="_csrf" value="{{ csrfToken }}"><button type="submit" class="btn-sm">Make available to him</button></form>{% endif %}</td></tr>
+        {% if r.make_available %}<form method="post" action="{{ r.make_available }}" class="inline-form" style="display:inline" data-confirm="{{ 'Start a later agreement with this copy? He stays Active and keeps his current copy until both have signed this one. He is told by e-mail and a portal notice.' if ac.final else 'Show this copy in his portal to sign? He is told by e-mail and a portal notice.' }}"><input type="hidden" name="_csrf" value="{{ csrfToken }}"><button type="submit" class="btn-sm">Make available to him</button></form>{% endif %}</td></tr>
     {% endfor %}
     {% if not ac.rows.length %}<tr><td colspan="7" class="muted">No agreement yet — generate it below.</td></tr>{% endif %}
   </table>
-  <p class="muted small">Generate keeps the copy here (he does not see it). Press "Make available to him" on the copy he should sign — only once his KYC is complete. Nothing is ever deleted.</p>
+  <p class="muted small">Generate keeps the copy here (he does not see it). Press "Make available to him" on the copy he should sign — only once his KYC is complete. For an Addendum or a renewal later, generate it and make it available the same way: he stays Active meanwhile. Nothing is ever deleted.</p>
 </div>

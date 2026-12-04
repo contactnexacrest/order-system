@@ -442,6 +442,7 @@ async function show(req, res) {
   }
   // D-468: the next step, the five key facts, "Waiting for you" and the tab counts (staff with the full page).
   data.agreementCopies = data.documents ? await require('../services/associateAgreementCopies').forStaff(a, data.documents) : null; // D-475
+  data.canReplaceFinal = await isMdOrEd(req); // D-476
   data.sv = data.documents && data.kyc ? await require('../services/associateStaffView').summary(a, data.kyc, data.documents, data.banks || [], data.usableBank || null, data.clients || [], data.orders || [], data.messages || []) : null;
   res.renderView('associates/show', data, 'layout/base');
 }
@@ -663,6 +664,39 @@ async function generateAgreement(req, res) {
   res.send(buf);
 }
 
+/** D-476 (owner 4 Dec 2026: "yes 1"): the MD / ED replace a wrong copy signed by both, with a reason; the old copy is kept. */
+async function replaceAgreementSignedByBoth(req, res) {
+  const a = await found(req, res);
+  if (!a) return;
+  const back = (type, msg) => { flash.set(req, type, msg); res.redirect(`/associates/${Number(a.id)}#agreement-copies`); };
+  if (!(await isMdOrEd(req))) return back('error', 'Only the MD or the ED can replace the copy signed by both.');
+  const reason = String((req.body || {}).reason || '').trim();
+  if (!a.agreement_file_id) return back('error', 'There is no copy signed by both to replace.');
+  if ([...reason].length < 10 || [...reason].length > 300) return back('error', 'Say why the copy is replaced (10 to 300 characters).');
+  let fileId;
+  try {
+    fileId = await fileUploadService.handleUpload(req, 'document', 'associate_agreement', 'associates/agreements', null, null, req.user.id, null, a.name, 'Associate agreement signed by both parties (replacement)');
+  } catch (e) {
+    return back('error', e.message);
+  }
+  const error = await associateKyc.replaceFinal(a, fileId, reason, req.user.id);
+  return back(error ? 'error' : 'success', error || 'Copy signed by both replaced — the old copy stays in the list; he sees the new one and was told.');
+}
+
+/** D-476: staff download an earlier or replaced copy signed by both. */
+async function downloadAgreementFinal(req, res) {
+  const a = await found(req, res);
+  if (!a) return;
+  const row = await db.queryOne('SELECT file_id FROM associate_agreement_finals WHERE id = :id AND associate_id = :a', { id: Number(req.params.finalId) || 0, a: Number(a.id) });
+  const file = row ? await fileStoreRepository.find(Number(row.file_id)) : null;
+  if (!file) {
+    res.status(404).send('That copy was not found.');
+    return;
+  }
+  await auditLogRepository.log(req.user.id, 'ASSOCIATE_AGREEMENT_DOWNLOADED', 'associates', Number(a.id), null, null, file.original_filename);
+  sendFile(res, file.server_path, file.original_filename, file.mime_type || 'application/pdf');
+}
+
 async function agreementDocument(associateId, docId) {
   return (await db.queryOne('SELECT * FROM associate_agreement_documents WHERE id = :id AND associate_id = :a', { id: Number(docId) || 0, a: Number(associateId) })) || null;
 }
@@ -677,12 +711,12 @@ async function makeAgreementAvailable(req, res) {
   if (!doc || !doc.file_id) error = 'That copy was not kept, so it cannot be made available — generate it again.';
   else if (doc.sent_to_portal_at) error = 'That copy is already available to him.';
   else if (!(await associateKyc.complete(a))) error = 'Only once his KYC is complete (D-459).';
-  else if (['pending', 'accepted'].includes((await associateKyc.agreementStatus(a)).status)) error = 'He has already signed an agreement — upload the copy signed by both, or send his copy back first.';
+  else if ((await associateKyc.agreementStatus(a)).status === 'pending') error = 'He has already signed a copy — upload the copy signed by both, or send his copy back first.';
   if (error) return back('error', error);
   await db.execute('UPDATE associate_agreement_documents SET sent_to_portal_at = NOW() WHERE id = :id', { id: Number(doc.id) });
   await auditLogRepository.log(req.user.id, 'ASSOCIATE_AGREEMENT_MADE_AVAILABLE', 'associates', Number(a.id), null, null, String(doc.agreement_no));
   await associateService.notify(a, 'agreement_to_sign', `Your agreement ${doc.agreement_no} is ready. Log in to your portal (My profile → Agreement), download it, sign every page and upload the signed copy there. Your account becomes active once NexaCrest has signed it too.`, null, null, null, req.user.id);
-  return back('success', `Agreement ${doc.agreement_no} is now in his portal to sign — he was told by e-mail and a portal notice.`);
+  return back('success', `Agreement ${doc.agreement_no} is now in his portal to sign — he was told by e-mail and a portal notice.${a.agreement_file_id ? ' This is a later agreement: he stays Active and keeps his current copy until both have signed this one.' : ''}`);
 }
 
 /** D-475: staff download any kept generated copy. */
@@ -1787,6 +1821,7 @@ module.exports = { correctDocumentReference,
   saveRateCardSettings, saveNextAgreement, saveClientRates, // D-450 / D-454
   generateAgreement, isMdOrEd, // D-445 / D-451
   makeAgreementAvailable, downloadAgreementDocument, uploadAgreementSignedByBoth, // D-475
+  replaceAgreementSignedByBoth, downloadAgreementFinal, // D-476
   abroadCurrencyCodes,
   reviewDocument,
   recordVideoKyc,
