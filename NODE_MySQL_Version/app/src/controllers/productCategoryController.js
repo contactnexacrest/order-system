@@ -180,7 +180,7 @@ async function show(req, res) {
   const can = (k) => !!(req.permissions && req.permissions[k]);
   const seesPricing = can('view_price_buildup') || can('manage_pricing');
   let tab = String(req.query.tab || 'general');
-  if (!['general', 'options', 'rules', 'products'].includes(tab) || (!seesPricing && ['options', 'rules'].includes(tab))) tab = 'general';
+  if (!['general', 'options', 'rules', 'markets', 'products'].includes(tab) || (!seesPricing && ['options', 'rules', 'markets'].includes(tab))) tab = 'general'; // D-492
   const productSpecs = require('../services/productSpecs');
   const products = [];
   for (const p of await require('../repositories/productRepository').all(false)) {
@@ -197,9 +197,10 @@ async function show(req, res) {
     main.attributePlaceholders = Array.from({ length: productCategoryRepository.MAX_ATTRIBUTES }, (_, i) => `As ${main.name}: ${main.attributes[i] || 'none'}`);
   }
   const brandName = effective.brand_id ? String((brands.find((b) => Number(b.id) === Number(effective.brand_id)) || (await associateBrandRepository.find(effective.brand_id)) || {}).name || '') : '';
-  const tabs = [['general', 'General (name, units, HS code, packing, documents)']];
-  if (seesPricing) tabs.push(['options', 'Options and their price effect'], ['rules', 'Category price rules (thickness %, container)']);
-  tabs.push(['products', `Products in this category (${products.length})`]);
+  // D-492 (owner 4 Dec 2026, mockup 2): the sitewide tab bar (D-472) and Destination markets in its own tab.
+  const tabs = [['general', 'General']];
+  if (seesPricing) tabs.push(['options', 'Options & price effect'], ['rules', 'Price rules'], ['markets', 'Destination markets']);
+  tabs.push(['products', `Products (${products.length})`]);
   const data = {
     category: own, tab, tabs, seesPricing, products,
     // D-435: a brand manager only views a company-wide category (or another brand's — the router refuses those).

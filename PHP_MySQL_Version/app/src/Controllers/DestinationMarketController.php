@@ -203,7 +203,7 @@ final class DestinationMarketController
         $u = self::user();
         $scope = (string) ($_POST['scope'] ?? '');
         $id = (int) ($_POST['scope_id'] ?? 0);
-        $back = $scope === 'category' ? '/products/categories/' . $id . '#destination-markets' : '/products/' . $id . '#destination-markets';
+        $back = $scope === 'category' ? '/products/categories/' . $id . '?tab=markets#destination-markets' : '/products/' . $id . '?tab=pricing#destination-markets';
         if (!in_array($scope, ['category', 'product'], true) || $id <= 0) {
             Flash::set('error', 'Unknown category or product.');
             header('Location: /products');

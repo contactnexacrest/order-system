@@ -1102,8 +1102,6 @@ body.line-panel-open{overflow:hidden}
    spanning the form, supplier thickness prices wide enough for 9 digits + decimals,
    sentence-length legends written as typed (the global legend style capitalises
    short titles), and the Suppliers list fitting its card. */
-.tab-pills{display:flex;flex-wrap:wrap;gap:0.5rem;margin:0.75rem 0 1.5rem;}
-.tab-pills > a{margin:0;}
 td.rule-cell{white-space:nowrap;}
 td.rule-cell input.rule-input{display:inline-block;width:6em;margin:0 0.25rem;vertical-align:middle;}
 .field-grid > fieldset.full{grid-column:1 / -1;}
@@ -1598,3 +1596,10 @@ td .fc-bracket{font-size:.85em;}
 /* D-491: the read-only brand line under a category drop-down (the brand follows the category). */
 .category-brand{display:inline-block;margin-top:0.35rem;font-size:0.85rem;color:#1d3557;background:#eef3ff;border:1px solid #c9d6f5;border-radius:6px;padding:0.2rem 0.6rem;font-weight:400;}
 .category-brand-hint{display:block;margin-top:0.2rem;font-weight:400;}
+
+/* Products list search row (owner 4 Dec 2026, "why that empty box"): the search box keeps its room next to the
+   Brand / Category filters (D-435) instead of being squeezed to nothing; on a narrow screen the row wraps. */
+.catalog-search{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:1rem;align-items:stretch;}
+.catalog-search input[name="q"]{flex:2 1 320px;min-width:240px;}
+.catalog-search select{flex:1 1 180px;width:auto;min-width:160px;}
+.catalog-search button{flex:0 0 auto;}

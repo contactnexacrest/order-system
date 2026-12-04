@@ -298,5 +298,8 @@ describe('Brand catalogue (D-435)', () => {
     expect(page).toContain('<b>+15%</b>');
     expect(page).toContain(`href="/products/${pid}?tab=pricing#destination-markets">Open</a>`);
     expect((await agent.get('/pricing/markets?ov=product')).text).not.toContain(`href="/products/categories/${main}?tab=markets"`);
+    // D-492: the category's Destination markets have their own tab (no longer at the bottom of Price rules).
+    expect((await agent.get(`/products/categories/${main}?tab=markets`)).text).toContain('data-market-overrides');
+    expect((await agent.get(`/products/categories/${main}?tab=rules`)).text).not.toContain('data-market-overrides');
   });
 });

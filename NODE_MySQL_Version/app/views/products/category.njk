@@ -10,11 +10,11 @@
   <h1>{{ 'Sub-category' if main else 'Category' }}: {{ c.name }}{% if c.is_system == 1 %} <small class="muted">(today's products)</small>{% endif %}</h1>
   {# D-435: where the category sits — brand › main category › sub-category. #}
   <p class="muted small">Brand: <strong>{{ brandName if brandName else 'Company-wide' }}</strong>{% if main %} · Main category: <a href="/products/categories/{{ main.id }}">{{ main.name }}</a> — an empty setting here uses {{ main.name }}'s value.{% endif %}</p>
-  <nav class="tab-pills" aria-label="Category sections">
+  <div class="tabs-nav" role="tablist" aria-label="Category sections">
     {% for t in tabs %}
-      <a class="btn-sm{{ ' btn-accent' if tab == t[0] else ' btn-secondary' }}" href="/products/categories/{{ c.id }}?tab={{ t[0] }}"{% if tab == t[0] %} aria-current="page"{% endif %}>{{ t[1] }}</a>
+      <a class="tab-btn" role="tab" aria-selected="{{ 'true' if tab == t[0] else 'false' }}" href="/products/categories/{{ c.id }}?tab={{ t[0] }}"{% if tab == t[0] %} aria-current="page"{% endif %}>{{ t[1] }}</a>
     {% endfor %}
-  </nav>
+  </div>
 
   {% if tab == 'general' %}
     {% set ro = '' if canManageCatalog else ' disabled' %}
@@ -109,6 +109,8 @@
 
   {% elif tab == 'rules' %}
     {% include "products/_price_rules.njk" %}
+
+  {% elif tab == 'markets' %}
     {# D-441 (mockup B3): the category's own destination-market % and margin (company → category → product). #}
     {% if c.parent_id %}
       <p class="muted small" id="destination-markets" data-market-follows>Destination markets: a sub-category follows its main category (D-435) — set them on {{ main.name if main else 'the main category' }}.</p>

@@ -10,12 +10,14 @@ use App\Helpers\View;
 
 $__c = $category;
 $__id = (int) $__c['id'];
-$__tabs = ['general' => 'General (name, units, HS code, packing, documents)'];
+// D-492 (owner 4 Dec 2026, mockup 2): the sitewide tab bar (D-472) and Destination markets in its own tab.
+$__tabs = ['general' => 'General'];
 if ($seesPricing) {
-    $__tabs['options'] = 'Options and their price effect';
-    $__tabs['rules'] = 'Category price rules (thickness %, container)';
+    $__tabs['options'] = 'Options & price effect';
+    $__tabs['rules'] = 'Price rules';
+    $__tabs['markets'] = 'Destination markets';
 }
-$__tabs['products'] = 'Products in this category (' . count($products) . ')';
+$__tabs['products'] = 'Products (' . count($products) . ')';
 $__return = "/products/categories/{$__id}?tab=general";
 ?>
 <div class="card page-wide">
@@ -23,11 +25,11 @@ $__return = "/products/categories/{$__id}?tab=general";
   <h1><?= $main !== null ? 'Sub-category' : 'Category' ?>: <?= View::e((string) $__c['name']) ?><?= (int) $__c['is_system'] === 1 ? ' <small class="muted">(today\'s products)</small>' : '' ?></h1>
   <?php // D-435: where the category sits — brand › main category › sub-category. ?>
   <p class="muted small">Brand: <strong><?= ($effective['brand_id'] ?? null) ? View::e((string) (array_column($brands, 'name', 'id')[(int) $effective['brand_id']] ?? '')) : 'Company-wide' ?></strong><?php if ($main !== null): ?> · Main category: <a href="/products/categories/<?= (int) $main['id'] ?>"><?= View::e((string) $main['name']) ?></a> — an empty setting here uses <?= View::e((string) $main['name']) ?>'s value.<?php endif; ?></p>
-  <nav class="tab-pills" aria-label="Category sections">
+  <div class="tabs-nav" role="tablist" aria-label="Category sections">
     <?php foreach ($__tabs as $__k => $__l): ?>
-      <a class="btn-sm<?= $tab === $__k ? ' btn-accent' : ' btn-secondary' ?>" href="/products/categories/<?= $__id ?>?tab=<?= $__k ?>"<?= $tab === $__k ? ' aria-current="page"' : '' ?>><?= View::e($__l) ?></a>
+      <a class="tab-btn" role="tab" aria-selected="<?= $tab === $__k ? 'true' : 'false' ?>" href="/products/categories/<?= $__id ?>?tab=<?= $__k ?>"<?= $tab === $__k ? ' aria-current="page"' : '' ?>><?= View::e($__l) ?></a>
     <?php endforeach; ?>
-  </nav>
+  </div>
 
   <?php if ($tab === 'general'): $__allowed = \App\Repositories\ProductCategoryRepository::allowedUnits($__c); $__ro = $canManageCatalog ? '' : ' disabled'; ?>
     <?php if ((int) $__c['is_system'] !== 1): ?>
@@ -119,6 +121,8 @@ $__return = "/products/categories/{$__id}?tab=general";
 
   <?php elseif ($tab === 'rules'): ?>
     <?php include __DIR__ . '/_price_rules.php'; ?>
+
+  <?php elseif ($tab === 'markets'): ?>
     <?php // D-441 (mockup B3): the category's own destination-market % and margin (company → category → product).
       if (!empty($__c['parent_id'])): ?>
       <p class="muted small" id="destination-markets" data-market-follows>Destination markets: a sub-category follows its main category (D-435) — set them on <?= View::e((string) ($main['name'] ?? 'the main category')) ?>.</p>

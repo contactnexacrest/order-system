@@ -129,7 +129,9 @@ final class ScreenshotFixesNov11Test extends DbTestCase
         self::assertStringContainsString('class="rule-input"', $rules);
         self::assertStringNotContainsString('style="width:6em"', $rules);
         $css = self::read('public_html/assets/css/app.css');
-        self::assertStringContainsString('.tab-pills{display:flex;flex-wrap:wrap;gap:0.5rem;margin:0.75rem 0 1.5rem;}', $css);
+        // D-492: the category sections are the sitewide tab bar (D-472), which wraps on its own; the pill style is gone.
+        self::assertStringNotContainsString('.tab-pills', $css);
+        self::assertStringContainsString('<div class="tabs-nav" role="tablist" aria-label="Category sections">', self::read('app/views/products/category.php'));
         self::assertStringContainsString('td.rule-cell{white-space:nowrap;}', $css);
         self::assertStringContainsString('td.rule-cell input.rule-input{display:inline-block;width:6em;', $css);
     }
