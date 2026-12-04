@@ -1,102 +1,141 @@
-{# Expects: me, commissionNow, commissionSettings, runLabel, banks (each with b.masked, b.usable_later = usable_from after today), usableBankMasked (string|null),
-   documents, docKinds (KINDS map), associateKinds (list of kinds the associate may upload), bankWaitDays, csrfToken. #}
+{# D-467 (owner 4 Dec 2026, mockup 3 approved): My profile — a getting-started checklist at the top and tabs
+   (My details · Documents · Agreement · Bank details · How commission works) instead of one long page.
+   Each document row says what it is and how to give it, beside it (D-465), with its own button.
+   Expects: me, chip, steps, commissionNow, commissionSettings, runLabel, banks, usableBankMasked, documents, docKinds, associateKinds,
+   kyc (each with help, uploadKind), agreementState, agreementLabels, agreementToDo, videoCode, videoUntil, videoSteps, kycLabels, idDocTypes, csrfToken. #}
 {% set __india = me.based_in == 'india' %}
-<div class="card page-wide">
-  <h1>My profile</h1>
+{% set __chipFor = {'accepted': 'chip-ok', 'pending': 'chip-wait', 'rejected': 'chip-no', 'missing': 'chip-no'} %}
+{% set __kycOpen = kycOpen %}
+{% set __agOpen = agreementState.status == 'to_sign' or agreementState.status == 'rejected' %}
+<div class="page-wide">
+  <div class="portal-hello">
+    <div><h1>My profile <span class="chip {{ chip[0] }}" data-status-chip>{{ chip[1] }}</span></h1>
+      <div class="portal-help"><span data-associate-no>Associate no. A{{ ('0000' + me.id).slice(-4) }}</span> · {{ me.email }} (your login — ask NexaCrest to change it)</div></div>
+  </div>
   {% if agreementToDo and agreementToDo.length %}{# owner 4 Dec 2026 #}
     <div class="review-banner bad" data-agreement-todo><b>Needed for your agreement — please add:</b><ul>{% for t in agreementToDo %}<li>{{ t }}</li>{% endfor %}</ul>NexaCrest cannot prepare your agreement until these are in.</div>
   {% endif %}
-  <table class="kv">
-    <tr><th>Name</th><td>{{ me.name }}</td></tr>
-    <tr><th>Associate number</th><td data-associate-no>A{{ ('0000' + me.id).slice(-4) }} <small class="muted">— shown on your payment advices</small></td></tr>
-    <tr><th>E-mail (login)</th><td>{{ me.email }} <small class="muted">— ask NexaCrest to change it</small></td></tr>
-    <tr><th>Agreement</th><td>{% if not me.agreement_signed_on %}Not signed yet{% else %}Signed {{ me.agreement_signed_on | shortDate }}, ends {{ (me.agreement_ends_on | shortDate) if me.agreement_ends_on else '—' }}{% endif %}{% if me.agreement_file_id %} · <a href="/associate/agreement">Download my agreement</a>{% endif %}</td></tr>
-    <tr><th>My commission</th><td>
-      {% if me.no_commission == 1 %}No commission under your agreement.{% else %}
-      {% include "associate_portal/_my_commission.njk" %}{# D-292: the current % only, and How it works #}{% endif %}</td></tr>
-  </table>
 
-  <div class="section" id="contact">
-    <h2>Contact and tax details</h2>
-    <form method="post" action="/associate/profile">
-      <input type="hidden" name="_csrf" value="{{ csrfToken }}">
-      <div class="field-grid">
-        <label>Phone *<input type="tel" name="phone" required maxlength="40" value="{{ me.phone or '' }}" placeholder="Country code and number, e.g. +[code] [number]"></label>
-        {% if __india %}<label>PAN<input type="text" name="pan" maxlength="10" pattern="[A-Za-z]{5}[0-9]{4}[A-Za-z]" title="As on the card, e.g. ABCDE1234F" value="{{ me.pan or '' }}" placeholder="e.g. ABCDE1234F"></label>{% endif %}
-        {% if __india %}<label>GSTIN (if registered)<input type="text" name="gstin" maxlength="15" pattern="[0-9]{2}[A-Za-z0-9]{13}" value="{{ me.gstin or '' }}" placeholder="e.g. 29ABCDE1234F1Z5"></label>{% endif %}{# Indian GST — only for an associate based in India #}
-        <label style="grid-column:1/-1">Address *{% if not (me.address or '') | trim %} <small class="text-danger" data-address-needed>— needed for your agreement</small>{% endif %}<textarea name="address" required minlength="10" maxlength="1000" rows="2" placeholder="House / flat no., street, city, postal code, country">{{ me.address or '' }}</textarea></label>
-      </div>
-      <button type="submit" class="btn-sm">Save</button>
-    </form>
-  </div>
-
-  <div class="section">
-    <h2>Bank details</h2>
-    <p class="muted small" data-bank-why>{# Owner decision D-418 #}<b>Why we ask:</b> so your commission goes into the right account, in your own name; so nobody can redirect your money; and because Indian tax and foreign-payment rules require it. Only our accounts team sees these details. The account number is stored encrypted and shown everywhere else only as its last 4 digits.</p>
-    <p>Payments go to: <b>{{ usableBankMasked or 'no verified account yet' }}</b></p>
-    <table class="list"><tr><th>Sent</th><th>Account</th><th>Status</th></tr>
-      {% for b in banks %}<tr><td>{{ (b.requested_at | shortDate) if b.requested_at else '—' }}</td><td>{{ b.masked }}</td>
-        <td>{{ b.status_text }}{% if b.status == 'awaiting_confirmation' %} <a class="btn-sm" href="/associate/bank/confirm">Review now</a>{% endif %}</td></tr>{% endfor %}
-      {% if banks.length == 0 %}<tr><td colspan="3" class="muted">None yet.</td></tr>{% endif %}
-    </table>
-    <details><summary>{{ 'Add my bank details' if banks.length == 0 else 'Change my bank details' }}</summary>
-      <p class="muted small">You confirm new details with a code we e-mail you (within {{ bankConfirmDays }} days). Then NexaCrest checks them. Until then, we keep paying into your current account. We start paying into a changed account {{ bankWaitDays }} days after we have checked it{{ (', a first account ' ~ bankWaitFirst ~ ' days after') if bankWaitFirst > 0 }}.</p>
-      <form method="post" action="/associate/bank" enctype="multipart/form-data">
-        <input type="hidden" name="_csrf" value="{{ csrfToken }}">
-        {% include "associate_portal/_bank_fields.njk" %}
-        <button type="submit" class="btn-sm">Send — then confirm with the e-mailed code</button>
-      </form>
-    </details>
-  </div>
-
-  {# D-459: after KYC #}
-  <div class="section" id="agreement" data-my-agreement>
-    <h2>My agreement</h2>
-    <p>Status: <span class="badge {{ {'accepted': 'badge-success', 'rejected': 'badge-danger', 'pending': 'badge-warning', 'to_sign': 'badge-warning'}[agreementState.status] or '' }}">{{ agreementLabels[agreementState.status] }}</span>
-      {% if agreementState.status == 'rejected' and agreementState.doc and agreementState.doc.review_reason %}<br><small>{{ agreementState.doc.review_reason }}</small>{% endif %}</p>
-    {% if agreementState.sent and agreementState.status != 'accepted' %}
-      <p><a class="btn btn-sm" href="/associate/agreement/to-sign" data-agreement-to-sign>Download my agreement {{ agreementState.sent.agreement_no }}</a></p>
-      <ol class="small"><li>Print it and read it.</li><li>Initial every page and sign the signature box, with the date and place.</li><li>Scan or photograph all pages into one PDF.</li><li>Upload it below: choose "Signed agreement" as the document.</li></ol>
-    {% endif %}
-    <p class="muted small">Your account becomes active — and your personal code and links start working — once we have accepted your documents and your signed agreement. Your bank details can follow later — we need them before your first payment.</p>
-  </div>
-  <div class="section" id="kyc">
-    <h2>My documents (identity and bank checks)</h2>
-    {# Owner decision D-252 (A3): the KYC checklist — NexaCrest checks each document; commission is paid once all are accepted. #}
-    <table class="list"><tr><th>Needed</th><th>Status</th><th>Document</th></tr>
-      {% for i in kyc %}
-        <tr><td>{{ i.label }}</td>
-          <td><span class="badge {{ {'accepted': 'badge-success', 'rejected': 'badge-danger', 'pending': 'badge-warning'}[i.status] or '' }}">{{ i.status_label or kycLabels[i.status] }}</span>
-            {% if i.status == 'rejected' and i.doc and i.doc.review_reason %}<br><small>{{ i.doc.review_reason }} — please upload it again.</small>{% endif %}</td>
-          <td>{% if i.key == 'video' %}{% if i.video %}Done on {{ i.video.on | shortDate }}{% elif i.status == 'pending' %}Your video was received — NexaCrest is checking it.{% else %}Record a short video and upload it below: choose "Video KYC (recorded video)" — the steps and your code are shown there.{% endif %}{% elif i.doc %}{{ docKinds[i.doc.kind] or i.doc.kind }}{% if i.doc.id_doc_type %} — {{ idDocTypes[i.doc.id_doc_type] or i.doc.id_doc_type }}{% endif %}{% if i.doc.reference %} · {{ i.doc.reference }}{% endif %}{% elif i.by_nexacrest %}On file at NexaCrest{% else %}—{% endif %}</td></tr>
+  {% if not steps.all %}
+  <div class="portal-box" data-getting-started>
+    <div style="display:flex;justify-content:space-between;flex-wrap:wrap;gap:.5rem"><b>Getting started — {{ steps.done }} of {{ steps.total }} done</b><span class="portal-help" style="margin:0">Your account becomes active when steps 1–4 are done; your personal code and links work from then on. Bank details can follow, before your first payment.</span></div>
+    <div class="portal-progress"><span style="width:{{ steps.pct }}%"></span></div>
+    <ul class="todo-list steps-list">
+      {% for s in steps.items %}
+        <li><span class="n {{ s.cls }}">{% if s.done %}&#10003;{% else %}{{ s.number }}{% endif %}</span><span class="t"><b><a href="#{{ s.tab }}">{{ s.label }}</a></b><span>{{ s.detail }}</span></span></li>
       {% endfor %}
-    </table>
-    <p class="muted small">Once we have accepted every document above, we send you your agreement to sign (see My agreement). We pay commission once your signed agreement, your bank proof and your bank details are accepted too.</p>
-    {% if addressGrace %}<p class="small" data-address-grace>{{ addressGrace }}</p>{% endif %}{# D-290 #}
-    {% if videoGrace %}<p class="small" data-video-grace>{{ videoGrace }}</p>{% endif %}{# D-417 #}
-    <h3>All documents</h3>
-    <table class="list"><tr><th>Added</th><th>Document</th><th>Number / reference</th><th>Status</th><th></th></tr>
-      {% for d in documents %}<tr><td>{{ d.created_at | shortDate }}</td><td><a href="/associate/documents/{{ d.id }}">{{ docKinds[d.kind] or d.kind }}</a></td><td>{{ d.reference or '' }}</td>
-        <td>{{ {'accepted': 'Accepted', 'rejected': 'Rejected', 'received': 'Being checked'}[d.status] or d.status }}</td>
-        <td>{% if d.uploaded_by_associate == 1 and d.status == 'received' and d.kind != 'invoice' %}{# D-458: only while NexaCrest has not checked it #}<form method="post" action="/associate/documents/{{ d.id }}/remove" class="inline-form" data-remove-document><input type="hidden" name="_csrf" value="{{ csrfToken }}"><button type="submit" class="btn-sm btn-secondary" data-confirm="Remove this {{ docKinds[d.kind] or 'document' }}? Use this only if you uploaded the wrong file — you can then upload the right one.">Remove</button></form>{% endif %}</td></tr>{% endfor %}
-      {% if documents.length == 0 %}<tr><td colspan="5" class="muted">None yet.</td></tr>{% endif %}
-    </table>
-    <form method="post" action="/associate/documents" enctype="multipart/form-data">
-      <input type="hidden" name="_csrf" value="{{ csrfToken }}">
-      <div class="field-grid">
-        {% set docUploadKinds = associateKinds %}{% include "associates/_doc_upload_fields.njk" %}
-      </div>
-      {# D-456: his one-time code #}
-      <div class="review-banner small" data-show-when="kind=video_kyc" data-video-steps>
-        <strong>Video KYC — record a short video (about 1 minute)</strong><br>
-        Your code: <strong data-video-code>{{ videoCode }}</strong> (valid until {{ videoUntil | shortDate }})
-        <ol>{% for step in videoSteps %}<li>{{ step }}</li>{% endfor %}</ol>
-        NexaCrest will check it and mark it Accepted, or tell you what to record again.
-      </div>
-      <button type="submit" class="btn-sm">Upload</button>
-    </form>
-    <p class="muted small">{{ 'India: PAN card, ID proof (Aadhaar card — we keep only its last 4 digits — or an ID document), address proof, GST certificate if registered; then your signed agreement; bank proof and bank details before your first payment.' if __india else 'Outside India: ID proof (passport, national ID card, residence permit or driving licence), address proof; bank proof and bank details before your first payment; also tax residency certificate, Form 10F, and a declaration that you have no fixed place of business in India ("no-PE declaration").' }}</p>
-    <p class="muted small">Uploaded the wrong file? Press <b>Remove</b> next to it while it is still being checked, then upload the right one. Once NexaCrest has accepted or rejected a document it stays on your record.</p>
-    <p class="muted small">ID proof and address proof are two separate uploads. If one document shows both (e.g. a passport with your current address), upload it once as "ID document" and once as "Address proof" — we check each on its own.</p>
+    </ul>
+  </div>
+  {% endif %}
+
+  <div class="portal-tabs" data-page-tabs>
+    <div class="tabs-nav" role="tablist">
+      <button type="button" class="tab-btn" data-tab-target="contact" aria-selected="true">My details</button>
+      <button type="button" class="tab-btn" data-tab-target="kyc" aria-selected="false">Documents{% if __kycOpen > 0 %} <span class="portal-count">{{ __kycOpen }}</span>{% endif %}</button>
+      <button type="button" class="tab-btn" data-tab-target="agreement" aria-selected="false">Agreement{% if __agOpen %} <span class="portal-count">1</span>{% endif %}</button>
+      <button type="button" class="tab-btn" data-tab-target="bank" aria-selected="false">Bank details</button>
+      <button type="button" class="tab-btn" data-tab-target="commission" aria-selected="false">How commission works</button>
+    </div>
+    <div class="portal-tabs-body">
+
+    <div class="tab-panel" id="contact" data-page-tab-panel>
+      <table class="kv">
+        <tr><th>Name</th><td>{{ me.name }}</td></tr>
+        <tr><th>Associate number</th><td>A{{ ('0000' + me.id).slice(-4) }} <small class="muted">— shown on your payment advices</small></td></tr>
+        <tr><th>E-mail (login)</th><td>{{ me.email }} <small class="muted">— ask NexaCrest to change it</small></td></tr>
+        <tr><th>Agreement</th><td>{% if not me.agreement_signed_on %}Not signed yet{% else %}Signed {{ me.agreement_signed_on | shortDate }}, ends {{ (me.agreement_ends_on | shortDate) if me.agreement_ends_on else '—' }}{% endif %}{% if me.agreement_file_id %} · <a href="/associate/agreement">Download my agreement</a>{% endif %}</td></tr>
+      </table>
+      <h3>Contact and tax details</h3>
+      <form method="post" action="/associate/profile">
+        <input type="hidden" name="_csrf" value="{{ csrfToken }}">
+        <div class="field-grid">
+          <label>Phone *<input type="tel" name="phone" required maxlength="40" value="{{ me.phone or '' }}" placeholder="Country code and number, e.g. +[code] [number]"></label>
+          {% if __india %}<label>PAN<input type="text" name="pan" maxlength="10" pattern="[A-Za-z]{5}[0-9]{4}[A-Za-z]" title="As on the card, e.g. ABCDE1234F" value="{{ me.pan or '' }}" placeholder="e.g. ABCDE1234F"></label>{% endif %}
+          {% if __india %}<label>GSTIN (if registered)<input type="text" name="gstin" maxlength="15" pattern="[0-9]{2}[A-Za-z0-9]{13}" value="{{ me.gstin or '' }}" placeholder="e.g. 29ABCDE1234F1Z5"></label>{% endif %}{# Indian GST — only for an associate based in India #}
+          <label style="grid-column:1/-1">Address *{% if not (me.address or '') | trim %} <small class="text-danger" data-address-needed>— needed for your agreement</small>{% endif %}<textarea name="address" required minlength="10" maxlength="1000" rows="2" placeholder="House / flat no., street, city, postal code, country">{{ me.address or '' }}</textarea></label>
+        </div>
+        <button type="submit" class="btn-sm">Save</button>
+      </form>
+    </div>
+
+    <div class="tab-panel" id="kyc" data-page-tab-panel>
+      {# Owner decision D-252 (A3): the KYC checklist — NexaCrest checks each document; commission is paid once all are accepted. #}
+      <p class="portal-help">NexaCrest checks each document and marks it Accepted, or tells you what to upload again. You can remove a file while it is still being checked; once checked, it stays on your record.</p>
+      <table class="list portal-stack" data-kyc-checklist><tr><th>Document</th><th>Status</th><th>What to do</th></tr>
+        {% for i in kyc %}
+          <tr><td><b>{{ i.label }}</b><div class="portal-help" style="margin:0">{{ i.help }}</div></td>
+            <td><span class="chip {{ __chipFor[i.status] or 'chip-grey' }}">{{ i.status_label or kycLabels[i.status] }}</span>
+              {% if i.status == 'rejected' and i.doc and i.doc.review_reason %}<br><small>{{ i.doc.review_reason }} — please upload it again.</small>{% endif %}</td>
+            <td>{% if i.key == 'video' %}{% if i.video %}Done on {{ i.video.on | shortDate }}{% elif i.status == 'pending' %}Your video was received — NexaCrest is checking it.{% else %}Record a short video and upload it below: choose "Video KYC (recorded video)" — the steps and your code are shown there.{% endif %}{% elif i.doc %}{{ docKinds[i.doc.kind] or i.doc.kind }}{% if i.doc.id_doc_type %} — {{ idDocTypes[i.doc.id_doc_type] or i.doc.id_doc_type }}{% endif %}{% if i.doc.reference %} · {{ i.doc.reference }}{% endif %}{% elif i.by_nexacrest %}On file at NexaCrest{% elif not i.uploadKind %}—{% endif %}
+              {% if i.uploadKind and (i.status == 'missing' or i.status == 'rejected') %}{% if i.doc or i.key == 'video' %}<br>{% endif %}<a class="btn btn-sm" href="#upload-document" data-fill="kind={{ i.uploadKind }}">{{ 'Record or upload video' if i.key == 'video' else 'Upload' }}</a>{% endif %}</td></tr>
+        {% endfor %}
+      </table>
+      <p class="muted small">Once we have accepted every document above, we send you your agreement to sign (see the Agreement tab). We pay commission once your signed agreement, your bank proof and your bank details are accepted too.</p>
+      {% if addressGrace %}<p class="small" data-address-grace>{{ addressGrace }}</p>{% endif %}{# D-290 #}
+      {% if videoGrace %}<p class="small" data-video-grace>{{ videoGrace }}</p>{% endif %}{# D-417 #}
+      <h3>All documents</h3>
+      <table class="list portal-stack"><tr><th>Added</th><th>Document</th><th>Number / reference</th><th>Status</th><th></th></tr>
+        {% for d in documents %}<tr><td>{{ d.created_at | shortDate }}</td><td><a href="/associate/documents/{{ d.id }}">{{ docKinds[d.kind] or d.kind }}</a></td><td>{{ d.reference or '' }}</td>
+          <td>{{ {'accepted': 'Accepted', 'rejected': 'Rejected', 'received': 'Being checked'}[d.status] or d.status }}</td>
+          <td>{% if d.uploaded_by_associate == 1 and d.status == 'received' and d.kind != 'invoice' %}{# D-458: only while NexaCrest has not checked it #}<form method="post" action="/associate/documents/{{ d.id }}/remove" class="inline-form" data-remove-document><input type="hidden" name="_csrf" value="{{ csrfToken }}"><button type="submit" class="btn-sm btn-secondary" data-confirm="Remove this {{ docKinds[d.kind] or 'document' }}? Use this only if you uploaded the wrong file — you can then upload the right one.">Remove</button></form>{% endif %}</td></tr>{% endfor %}
+        {% if documents.length == 0 %}<tr><td colspan="5" class="muted">None yet.</td></tr>{% endif %}
+      </table>
+      <h3 id="upload-document">Upload a document</h3>
+      <form method="post" action="/associate/documents" enctype="multipart/form-data">
+        <input type="hidden" name="_csrf" value="{{ csrfToken }}">
+        <div class="field-grid">
+          {% set docUploadKinds = associateKinds %}{% include "associates/_doc_upload_fields.njk" %}
+        </div>
+        {# D-456: his one-time code #}
+        <div class="review-banner small" data-show-when="kind=video_kyc" data-video-steps>
+          <strong>Video KYC — record a short video (about 1 minute)</strong><br>
+          Your code: <strong data-video-code>{{ videoCode }}</strong> (valid until {{ videoUntil | shortDate }})
+          <ol>{% for step in videoSteps %}<li>{{ step }}</li>{% endfor %}</ol>
+          NexaCrest will check it and mark it Accepted, or tell you what to record again.
+        </div>
+        <button type="submit" class="btn-sm">Upload</button>
+      </form>
+      <p class="muted small">{{ 'India: PAN card, ID proof (Aadhaar card — we keep only its last 4 digits — or an ID document), address proof, GST certificate if registered; then your signed agreement; bank proof and bank details before your first payment.' if __india else 'Outside India: ID proof (passport, national ID card, residence permit or driving licence), address proof; bank proof and bank details before your first payment; also tax residency certificate, Form 10F, and a declaration that you have no fixed place of business in India ("no-PE declaration").' }}</p>
+      <p class="muted small">Uploaded the wrong file? Press <b>Remove</b> next to it while it is still being checked, then upload the right one. Once NexaCrest has accepted or rejected a document it stays on your record.</p>
+      <p class="muted small">ID proof and address proof are two separate uploads. If one document shows both (e.g. a passport with your current address), upload it once as "ID document" and once as "Address proof" — we check each on its own.</p>
+    </div>
+
+    {# D-459: after KYC #}
+    <div class="tab-panel" id="agreement" data-page-tab-panel data-my-agreement>
+      <p>Status: <span class="badge {{ {'accepted': 'badge-success', 'rejected': 'badge-danger', 'pending': 'badge-warning', 'to_sign': 'badge-warning'}[agreementState.status] or '' }}">{{ agreementLabels[agreementState.status] }}</span>
+        {% if agreementState.status == 'rejected' and agreementState.doc and agreementState.doc.review_reason %}<br><small>{{ agreementState.doc.review_reason }}</small>{% endif %}</p>
+      {% if agreementState.sent and agreementState.status != 'accepted' %}
+        <p><a class="btn btn-sm" href="/associate/agreement/to-sign" data-agreement-to-sign>Download my agreement {{ agreementState.sent.agreement_no }}</a></p>
+        <ol class="small"><li>Print it and read it.</li><li>Initial every page and sign the signature box, with the date and place.</li><li>Scan or photograph all pages into one PDF.</li><li>Upload it in the Documents tab: choose "Signed agreement" as the document.</li></ol>
+        {% if 'agreement' in associateKinds %}<p><a class="btn-sm btn-secondary" href="#upload-document" data-fill="kind=agreement">Upload the signed agreement</a></p>{% endif %}
+      {% endif %}
+      {% if me.agreement_file_id %}<p><a href="/associate/agreement">Download my signed agreement</a></p>{% endif %}
+      <p class="muted small">Your account becomes active — and your personal code and links start working — once we have accepted your documents and your signed agreement. Your bank details can follow later — we need them before your first payment.</p>
+    </div>
+
+    <div class="tab-panel" id="bank" data-page-tab-panel>
+      <p class="muted small" data-bank-why>{# Owner decision D-418 #}<b>Why we ask:</b> so your commission goes into the right account, in your own name; so nobody can redirect your money; and because Indian tax and foreign-payment rules require it. Only our accounts team sees these details. The account number is stored encrypted and shown everywhere else only as its last 4 digits.</p>
+      <p>Payments go to: <b>{{ usableBankMasked or 'no verified account yet' }}</b></p>
+      <table class="list portal-stack"><tr><th>Sent</th><th>Account</th><th>Status</th></tr>
+        {% for b in banks %}<tr><td>{{ (b.requested_at | shortDate) if b.requested_at else '—' }}</td><td>{{ b.masked }}</td>
+          <td>{{ b.status_text }}{% if b.status == 'awaiting_confirmation' %} <a class="btn-sm" href="/associate/bank/confirm">Review now</a>{% endif %}</td></tr>{% endfor %}
+        {% if banks.length == 0 %}<tr><td colspan="3" class="muted">None yet.</td></tr>{% endif %}
+      </table>
+      <details{% if banks.length == 0 %} open{% endif %}><summary>{{ 'Add my bank details' if banks.length == 0 else 'Change my bank details' }}</summary>
+        <p class="muted small">You confirm new details with a code we e-mail you (within {{ bankConfirmDays }} days). Then NexaCrest checks them. Until then, we keep paying into your current account. We start paying into a changed account {{ bankWaitDays }} days after we have checked it{{ (', a first account ' ~ bankWaitFirst ~ ' days after') if bankWaitFirst > 0 }}.</p>
+        <form method="post" action="/associate/bank" enctype="multipart/form-data">
+          <input type="hidden" name="_csrf" value="{{ csrfToken }}">
+          {% include "associate_portal/_bank_fields.njk" %}
+          <button type="submit" class="btn-sm">Send — then confirm with the e-mailed code</button>
+        </form>
+      </details>
+    </div>
+
+    <div class="tab-panel" id="commission" data-page-tab-panel>
+      {% if me.no_commission == 1 %}<p>No commission under your agreement.</p>{% else %}
+      {% include "associate_portal/_my_commission.njk" %}{# D-292: the current % only, and How it works #}{% endif %}
+    </div>
+
+    </div>
   </div>
 </div>

@@ -1,0 +1,13 @@
+{# D-463 / D-467: the buttons on an invitation or request row — used in "Waiting for the buyer" and in "Links and requests". Expects i (with i.usable, i.help), askReasons, csrfToken. #}
+{% if i.usable and i.kind == 'client_link' %}<form method="post" action="/associate/invitations/{{ i.id }}/cancel" data-confirm="Cancel this link?" class="inline-form"><input type="hidden" name="_csrf" value="{{ csrfToken }}"><button type="submit" class="btn-sm btn-secondary">Cancel link</button></form>{% endif %}
+{% if 'resend' in i.help.actions %}<form method="post" action="/associate/invitations/{{ i.id }}/resend-confirmation" class="inline-form"><input type="hidden" name="_csrf" value="{{ csrfToken }}"><button type="submit" class="btn-sm btn-secondary">Resend confirmation e-mail</button></form>{% endif %}
+{% if 'new_link' in i.help.actions %}<form method="post" action="/associate/invitations/{{ i.id }}/new-link" class="inline-form"><input type="hidden" name="_csrf" value="{{ csrfToken }}"><button type="submit" class="btn-sm btn-secondary">Send a new link</button></form>{% endif %}
+{% if 'email' in i.help.actions %}<details><summary class="small">Correct the buyer's e-mail</summary>
+  <form method="post" action="/associate/invitations/{{ i.id }}/buyer-email" class="inline-form"><input type="hidden" name="_csrf" value="{{ csrfToken }}">
+    <input type="email" name="email" required maxlength="190" placeholder="e.g. purchase@buyer-company.com" aria-label="The buyer's correct e-mail">
+    <button type="submit" class="btn-sm btn-secondary">Save and send</button></form></details>{% endif %}
+<details><summary class="small">Ask NexaCrest about this client</summary>
+  <form method="post" action="/associate/invitations/{{ i.id }}/ask"><input type="hidden" name="_csrf" value="{{ csrfToken }}">
+    <select name="reason" required aria-label="What you need"><option value="">Choose…</option>{% for rk, rl in askReasons %}<option value="{{ rk }}">{{ rl }}</option>{% endfor %}</select>
+    <textarea name="note" maxlength="1000" rows="2" placeholder="Optional — e.g. the buyer says he did not get our e-mail" aria-label="Your note to NexaCrest (optional)"></textarea>
+    <button type="submit" class="btn-sm">Send to NexaCrest</button></form></details>

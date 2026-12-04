@@ -74,7 +74,7 @@ async function associateToDo(a) {
   if (String(a.address || '').trim() === '') out.push('Your full address (house / flat no., street, city, postal code, country) — add it under Contact and tax details on this page.');
   if (String(a.phone || '').trim() === '') out.push('Your phone number — add it under Contact and tax details on this page.');
   if ((a.based_in || 'india') === 'india' && String(a.pan || '').trim() === '') out.push('Your PAN — enter it under Contact and tax details on this page.');
-  if (!(await hasIdUpload(Number(a.id)))) out.push('Your ID proof — upload it under My documents (choose "ID document" or "Aadhaar card").'); // owner 4 Dec 2026: NexaCrest may add the number
+  if (!(await hasIdUpload(Number(a.id)))) out.push('Your ID proof — upload it in the Documents tab (choose "ID document" or "Aadhaar card").'); // owner 4 Dec 2026: NexaCrest may add the number
   return out;
 }
 

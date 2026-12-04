@@ -2,7 +2,7 @@
 
 const { test, expect } = require('@playwright/test');
 const { login } = require('./support/auth');
-const { verifyAssociateBank } = require('./support/db');
+const { verifyAssociateBank, completeAssociateKyc, runSql } = require('./support/db');
 
 /**
  * Owner decision 1 Nov 2026 ("AS all as recommended"): one associate's
@@ -34,6 +34,10 @@ test.describe.serial('Associate: invite → buyer registers → accepted → por
     await page.getByLabel('Name *').fill(ASSOCIATE_NAME);
     await page.getByLabel('E-mail (portal login)').fill(ASSOCIATE_EMAIL);
     await page.locator('select[name="based_in"]').selectOption('india'); // UI-013: "Choose…" first
+    // D-461 (4 Dec 2026): country, phone and the full address are required (the agreement needs them).
+    await page.locator('input[name="country"]').fill('India');
+    await page.locator('input[name="phone"]').fill('+91-0000000000');
+    await page.locator('textarea[name="address"]').fill('1 Demo Street, Mumbai 400001, India');
     // D-245 P3: no per-associate rung rates; the associate follows the ladder (levels in Admin → Pricing).
     await page.locator('select[name="commission_mode"]').selectOption('ladder');
     await page.getByRole('button', { name: 'Add associate' }).click();
@@ -46,6 +50,8 @@ test.describe.serial('Associate: invite → buyer registers → accepted → por
     await expect(page.locator('[data-commission-rule]')).toContainText('Level 1');
 
     verifyAssociateBank(ASSOCIATE_EMAIL);
+    completeAssociateKyc(ASSOCIATE_EMAIL); // D-459: Active only once KYC and the signed agreement are accepted
+    await page.goto(associatePath);
     await page.locator('#profile select[name="status"]').selectOption('active');
     await page.locator('#profile input[name="reason"]').fill('KYC, agreement and bank checked.');
     await page.getByRole('button', { name: 'Change status' }).click();
@@ -75,12 +81,14 @@ test.describe.serial('Associate: invite → buyer registers → accepted → por
     await expect(page.locator('h1')).toContainText(`Welcome, ${ASSOCIATE_NAME}`);
 
     await page.getByRole('link', { name: 'My clients' }).click();
+    // D-467: My clients has tabs; the buyer registration link form is on "Invite a client".
+    await page.locator('button.tab-btn[data-tab-target="invite"]').click();
     await page.getByLabel('Company name *').fill(BUYER);
     await page.getByLabel('Country *').fill('Netherlands');
     await page.getByRole('button', { name: 'Create buyer registration link' }).click();
     inviteLink = (await page.locator('.alert-success code').innerText()).trim();
     expect(inviteLink).toMatch(/\/invite\/[0-9a-f]{32}$/);
-    await expect(page.locator('body')).toContainText('Link created');
+    await expect(page.locator('body')).toContainText('is ready — copy it below and send it to your buyer.');
   });
 
   test('the buyer registers through the link and verifies the e-mail; the link is detected automatically', async ({ page }) => {
@@ -98,11 +106,10 @@ test.describe.serial('Associate: invite → buyer registers → accepted → por
     await page.locator('#country_of_destination_select').selectOption({ label: 'Netherlands' });
     await page.locator('#incoterm_select').selectOption({ label: 'CIF' });
     await page.getByRole('button', { name: 'Submit Request' }).click();
-    await expect(page.locator('h1')).toContainText('Confirm your request');
-    const code = (await page.locator('.alert-info').innerText()).match(/(\d{6})/)[1];
-    await page.getByLabel('Code from the e-mail *').fill(code);
-    await page.getByRole('button', { name: 'Confirm' }).click();
+    // D-463 (4 Dec 2026): no code to type — the request is saved at once and the buyer gets a one-click
+    // confirmation link by e-mail (that link is tested in AssociateIntakeD463 / the Jest twin); here it counts as clicked.
     await expect(page.locator('h1')).toContainText('Thank you');
+    runSql(`UPDATE client_intake_submissions SET email_verified_at = NOW() WHERE company_legal_name = '${BUYER.replace(/'/g, "''")}'`, 'buyer clicked the confirmation link');
   });
 
   test('staff accept it on Quotation Intake and the client is the associate\'s', async ({ page }) => {

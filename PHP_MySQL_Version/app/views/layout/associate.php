@@ -31,14 +31,17 @@ $__brand = !empty($me) ? \App\Services\AssociateBrands::forAssociate($me) : \App
   </div>
   <?php if (!empty($me)): ?>
   <nav class="topbar-nav">
-    <a href="/associate">Home<?= !empty($unread) ? ' (' . (int) $unread . ' new)' : '' ?></a>
+    <?php // D-467: the page you are on is marked in the menu.
+      $__path = rtrim((string) parse_url((string) ($_SERVER['REQUEST_URI'] ?? ''), PHP_URL_PATH), '/');
+      $__cur = static fn (string $href): string => ($href === '/associate' ? $__path === '/associate' : ($__path === $href || str_starts_with($__path, $href . '/'))) ? ' class="is-current" aria-current="page"' : ''; ?>
+    <a href="/associate"<?= $__cur('/associate') ?>>Home<?= !empty($unread) ? ' (' . (int) $unread . ' new)' : '' ?></a>
     <?php $__can = static fn (string $f): bool => \App\Services\AssociateAccess::allows($me, $f); // D-261: only what the access level shows ?>
-    <?php if ($__can('clients')): ?><a href="/associate/clients">My clients</a><?php endif; ?>
-    <?php if ($__can('orders')): ?><a href="/associate/orders">Orders</a><?php endif; ?>
-    <?php if ($__can('catalogue')): ?><a href="/associate/catalogue">Catalogue</a><?php endif; ?>
-    <?php if ($__can('commission') || $__can('tds_certificates')): ?><a href="/associate/commission">Commission</a><?php endif; ?>
-    <?php if ($__can('messages')): ?><a href="/associate/messages">Messages</a><?php endif; ?>
-    <a href="/associate/profile">Profile</a>
+    <?php if ($__can('clients')): ?><a href="/associate/clients"<?= $__cur('/associate/clients') ?>>My clients</a><?php endif; ?>
+    <?php if ($__can('orders')): ?><a href="/associate/orders"<?= $__cur('/associate/orders') ?>>Orders</a><?php endif; ?>
+    <?php if ($__can('catalogue')): ?><a href="/associate/catalogue"<?= $__cur('/associate/catalogue') ?>>Catalogue</a><?php endif; ?>
+    <?php if ($__can('commission') || $__can('tds_certificates')): ?><a href="/associate/commission"<?= $__cur('/associate/commission') ?>>Commission</a><?php endif; ?>
+    <?php if ($__can('messages')): ?><a href="/associate/messages"<?= $__cur('/associate/messages') ?>>Messages</a><?php endif; ?>
+    <a href="/associate/profile"<?= $__cur('/associate/profile') ?>>My profile</a>
     <?php if ($__viewAs): ?><form method="post" action="/associate/logout" style="margin-left:auto"><?= \App\Helpers\Csrf::field() ?><button type="submit" class="topbar-nav-logout">End staff view</button></form><?php else: ?>
     <form method="post" action="/associate/logout" style="margin-left:auto"><?= \App\Helpers\Csrf::field() ?><button type="submit" class="topbar-nav-logout">Log out</button></form><?php endif; ?>
   </nav>

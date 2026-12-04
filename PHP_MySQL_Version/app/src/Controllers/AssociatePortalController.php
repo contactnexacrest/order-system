@@ -205,7 +205,7 @@ final class AssociatePortalController
             'totals' => AssociatePortalRepository::totals($id),
             'clients' => AssociatePortalRepository::clients($id),
             'orders' => self::visibleOrders(array_slice(AssociatePortalRepository::orders($id), 0, 5)),
-            'events' => AssociateEventRepository::forAssociate($id, null, 10),
+            'events' => AssociateEventRepository::forAssociate($id, null, 150), // D-467: notices are filtered and limited in the view
             'invitations' => AssociateInvitationRepository::forAssociate($id),
         ]);
         AssociateEventRepository::markNoticesRead($id);

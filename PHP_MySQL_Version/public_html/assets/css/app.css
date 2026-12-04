@@ -1434,3 +1434,50 @@ input[type=search]{padding:0.55rem 0.75rem;border:1px solid var(--line);border-r
 input[type=search]:focus{outline:none;border-color:var(--navy);box-shadow:0 0 0 3px var(--navy-soft);}
 /* D-466: a date-and-time cell stays on one line. */
 td.nowrap{white-space:nowrap;}
+
+/* D-467 (owner 4 Dec 2026, mockups 2026-12-04-associate-portal): associate portal — Home, My clients, My profile. */
+.portal-hello{display:flex;justify-content:space-between;align-items:flex-start;gap:1rem;flex-wrap:wrap;margin-bottom:.8rem;}
+.portal-hello h1{margin:0 0 .2rem;}
+.portal-hello .btn-row{margin-top:0;}
+.chip{display:inline-block;white-space:nowrap;border-radius:999px;font-size:.75rem;font-weight:700;padding:.2rem .7rem;vertical-align:middle;}
+.chip-ok{background:#e3f3e8;color:#1f7a44;}.chip-wait{background:#fdf1dc;color:#8a5a00;}.chip-no{background:#f9e3e3;color:#a3262a;}.chip-info{background:#e7f0fb;color:#1f5fa8;}.chip-grey{background:#eceeed;color:#55605c;}
+.portal-grid3{display:grid;grid-template-columns:repeat(3,1fr);gap:1rem;margin-bottom:1rem;}
+.portal-grid2{display:grid;grid-template-columns:1.25fr 1fr;gap:1rem;margin-bottom:1rem;}
+.portal-grid2>*,.portal-grid3>*{min-width:0;}
+.portal-box{background:#fff;border:1px solid var(--line);border-radius:14px;padding:1.1rem 1.2rem;margin-bottom:1rem;}
+.portal-grid2 .portal-box,.portal-grid3 .portal-box{margin-bottom:0;}
+.portal-box>h2:first-child{font-size:1.05rem;margin:0 0 .6rem;}
+.portal-tile .k{display:block;color:var(--ink-soft);font-size:.78rem;}
+.portal-tile .v{display:block;font-size:1.5rem;font-weight:800;color:var(--navy);margin:.15rem 0;overflow-wrap:anywhere;}
+.portal-tile .s{display:block;font-size:.76rem;color:var(--ink-soft);}
+.portal-count{display:inline-block;background:var(--danger);color:#fff;border-radius:9px;font-size:.7rem;padding:0 7px;margin-left:4px;vertical-align:middle;}
+.todo-list{list-style:none;margin:0;padding:0;}
+.todo-list li{display:flex;align-items:center;gap:.7rem;padding:.6rem 0;border-bottom:1px solid var(--line);}
+.todo-list li:last-child{border-bottom:0;}
+.todo-list .n{flex:0 0 26px;height:26px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:.78rem;font-weight:800;background:var(--navy);color:#fff;}
+.todo-list .n.done{background:#e3f3e8;color:#1f7a44;}.todo-list .n.later{background:#eceeed;color:#55605c;}
+.todo-list .t{flex:1;min-width:0;}.todo-list .t b{display:block;font-size:.92rem;}.todo-list .t span{display:block;font-size:.8rem;line-height:1.45;color:var(--ink-soft);}
+.steps-list{display:grid;grid-template-columns:repeat(5,1fr);gap:.5rem;}
+.steps-list li{border:0;align-items:flex-start;}
+.copy-row{display:flex;gap:.5rem;align-items:center;background:#f6f3ec;border:1px solid var(--line);border-radius:10px;padding:.45rem .6rem;margin:.35rem 0;}
+.copy-row code{flex:1;min-width:0;font-size:.86rem;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;background:none;}
+.portal-progress{height:8px;background:#eceeed;border-radius:6px;overflow:hidden;margin:.4rem 0 .6rem;}
+.portal-progress span{display:block;height:100%;background:#1f7a44;}
+.stage-bar{display:flex;gap:3px;margin-top:4px;max-width:230px;}
+.stage-bar i{flex:1;height:5px;border-radius:3px;background:#e6e0d2;}
+.stage-bar i.d{background:#1f7a44;}.stage-bar i.c{background:var(--gold);}
+.portal-help{font-size:.8rem;color:var(--ink-soft);margin:.25rem 0 .5rem;}
+.client-topbar .topbar-nav a.is-current{opacity:1;font-weight:700;border-bottom:2px solid var(--gold);padding-bottom:2px;}
+.portal-tabs-body{background:#fff;border:1px solid var(--line);border-top:0;border-radius:0 0 14px 14px;padding:1rem 1.2rem;margin-bottom:1rem;}
+.portal-tabs .tabs-nav{margin-bottom:0;}
+@media (max-width:760px){
+  .portal-grid3,.portal-grid2{grid-template-columns:1fr;}
+  .steps-list{display:block;}
+  .todo-list li{flex-wrap:wrap;}
+  .todo-list li .btn-sm,.todo-list li form{margin-left:36px;}
+  .portal-stack tr:has(th){display:none;}
+  .portal-stack tr{display:block;padding:.6rem 0;border-bottom:1px solid var(--line);}
+  .portal-stack td{display:block;border:0;padding:.12rem .2rem;}
+  .portal-tabs .tabs-nav{flex-wrap:nowrap;overflow-x:auto;}
+  .portal-tabs .tab-btn{white-space:nowrap;}
+}

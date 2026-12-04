@@ -39,7 +39,9 @@ async function clients(associateId) {
     const first = await db.queryOne("SELECT MIN(DATE(created_at)) AS d FROM orders WHERE client_id = :c AND status NOT IN ('cancelled','lost')", { c: c.id });
     c.first_order_on = first && first.d ? String(first.d).slice(0, 10) : null;
     c.came_via = await cameVia(c);
-    c.order_refs = (await db.query("SELECT order_reference FROM orders WHERE client_id = :c AND status NOT IN ('cancelled','lost') AND is_test_data = 0 ORDER BY id", { c: c.id })).map((r) => String(r.order_reference));
+    const orderRows = await db.query("SELECT id, order_reference FROM orders WHERE client_id = :c AND status NOT IN ('cancelled','lost') AND is_test_data = 0 ORDER BY id", { c: c.id });
+    c.order_refs = orderRows.map((r) => String(r.order_reference));
+    c.order_ids = orderRows.map((r) => Number(r.id)); // D-467: each order is a link
     out.push(c);
   }
   return out;

@@ -1,107 +1,143 @@
-{# Expects: me, clients (with country_of_destination, associate_registered_on, associate_locked_until, first_order_on),
-   invitations (each with i.usable), invitationStatuses (map), newLink, codeLink, protectionMonths, csrfToken. #}
-<div class="card page-wide">
-  <h1>My clients</h1>
+{# D-467 (owner 4 Dec 2026, mockup 2 approved): My clients — a clear status per client, the right button on a stuck row,
+   and Invite a client / Links and requests / My code on their own tabs, with Copy buttons.
+   Expects: me, clients (with country_of_destination, associate_registered_on, associate_locked_until, first_order_on, order_refs, order_ids, rc),
+   invitations (each with i.usable, i.help), waiting, endsSoon, newLink, codeLink, protectionMonths, askReasons, csrfToken. #}
+{% set __links = access.registration_links %}
+<div class="page-wide">
+  <div class="portal-hello">
+    <div><h1>My clients</h1><div class="portal-help">Buyers you introduced to NexaCrest, and where each one stands.</div></div>
+    {% if __links and me.status == 'active' %}<div class="btn-row"><a class="btn btn-sm" href="#invite">Invite a client</a></div>{% endif %}
+  </div>
   <p class="alert alert-info small" data-buyer-tip>{{ buyerTip }}</p>{# D-431 #}
-  <p class="muted">Your buyer registers with NexaCrest using your buyer registration link or your quotation link (which has your personal code). They fill in their own details and confirm that you introduced them. When we accept the registration, the company is your client, however they contact us later. Once they have placed an order, they stay your client while your agreement runs; if they place no order within {{ protectionMonths }} months, the registration ends and you can invite them again. If two people register the same company, the first one finished counts.</p>
 
   {% if newLink %}
-    <div class="alert alert-success">Your new buyer registration link — copy it and send it to your buyer (valid 30 days, for one registration):<br><code style="user-select:all">{{ newLink }}</code></div>
+    <div class="alert alert-success">Your new buyer registration link — copy it and send it to your buyer (valid 30 days, for one registration):
+      <div class="copy-row"><code style="user-select:all">{{ newLink }}</code><button type="button" class="btn-sm btn-secondary" data-copy="{{ newLink }}">Copy</button></div></div>
   {% endif %}
 
-  {% if access.registration_links %}{# D-261 #}
-  <div class="section">
-    <h2>Invite a client</h2>
-    {% if me.status != 'active' %}<p class="muted" data-code-not-active>You can invite clients once your account is active{{ ' — after we accept your documents and signed agreement. Your personal code and links appear here then.' if me.status == 'invited' else '.' }}</p>{% else %}
-    <div class="field-grid">
-      <div>
-        <h3>Buyer registration link — for one buyer</h3>
-        <form method="post" action="/associate/invitations">
-          <input type="hidden" name="_csrf" value="{{ csrfToken }}">
-          <label>Company name *<input type="text" name="company_name" required minlength="2" maxlength="255" placeholder="e.g. Rotterdam Stone Trading BV"></label>
-          <label>Country *<input type="text" name="country" required maxlength="100" placeholder="e.g. Netherlands"></label>
-          <button type="submit" class="btn-sm">Create buyer registration link</button>
-        </form>
-      </div>
-      <div id="code">
-        <h3>Your personal code and quotation link — for any buyer</h3>
-        {% if me.personal_code %}
-          <p>Code: <b style="font-size:1.2em;font-family:monospace">{{ me.personal_code }}</b><br>
-            Quotation link (with your code): <code style="user-select:all">{{ codeLink }}</code></p>
-          <p class="muted small">Give the code or the quotation link to a buyer. When they register with it and confirm your name, they become your client. The code is always yours. Its last letter is a check letter that helps us spot typing mistakes.</p>
-        {% endif %}
-        {# Owner decision D-254 (A5): change the code like a captcha refresh; old codes keep bringing buyers to you. #}
-        <details{% if proposal %} open{% endif %}><summary>{{ 'Choose my code' if not me.personal_code else 'Change my code' }}</summary>
-          <form method="post" action="/associate/code/propose" class="inline-form">
+  <div class="portal-grid3" data-client-tiles>
+    <div class="portal-box portal-tile"><span class="k">Your clients</span><span class="v">{{ clients.length }}</span><span class="s">once they order, they stay yours while your agreement runs</span></div>
+    {% if __links %}<div class="portal-box portal-tile"><span class="k">Waiting for the buyer</span><span class="v">{{ waiting.length }}</span><span class="s">has not confirmed their e-mail yet</span></div>{% endif %}
+    <div class="portal-box portal-tile"><span class="k">Registration ends soon</span><span class="v">{{ endsSoon }}</span><span class="s">no order within {{ protectionMonths }} months — then you can invite them again</span></div>
+  </div>
+
+  <p class="portal-help">Your buyer registers with NexaCrest using your link or your personal code, and confirms that you introduced them.</p>
+  <details class="small"><summary>How it works</summary>
+    <p class="muted">Your buyer registers with NexaCrest using your buyer registration link or your quotation link (which has your personal code). They fill in their own details and confirm that you introduced them. When we accept the registration, the company is your client, however they contact us later. Once they have placed an order, they stay your client while your agreement runs; if they place no order within {{ protectionMonths }} months, the registration ends and you can invite them again. If two people register the same company, the first one finished counts.</p>
+  </details>
+
+  <div class="portal-tabs" data-page-tabs>
+    <div class="tabs-nav" role="tablist">
+      <button type="button" class="tab-btn" data-tab-target="clients" aria-selected="true">My clients ({{ clients.length }}){% if waiting.length %} <span class="portal-count">{{ waiting.length }}</span>{% endif %}</button>
+      {% if __links %}
+      <button type="button" class="tab-btn" data-tab-target="invite" aria-selected="false">Invite a client</button>
+      <button type="button" class="tab-btn" data-tab-target="links" aria-selected="false">Links and requests ({{ invitations.length }})</button>
+      <button type="button" class="tab-btn" data-tab-target="code" aria-selected="false">My code</button>
+      {% endif %}
+    </div>
+    <div class="portal-tabs-body">
+
+    <div class="tab-panel" id="clients" data-page-tab-panel>
+      {% if waiting.length %}
+        <h3 style="margin-top:0">Waiting for the buyer</h3>
+        <p class="portal-help">If something is stuck, use the button on its row — you can always ask NexaCrest for help.</p>
+        <table class="list portal-stack" data-waiting-buyers>
+          <tr><th>Company</th><th>Status</th><th>What you can do</th></tr>
+          {% for i in waiting %}
+            <tr><td><b>{{ i.company_name }}</b><div class="portal-help" style="margin:0">{{ (i.country or '') | trim }}{% if i.country %} · {% endif %}{{ (i.created_at | shortDate) if i.created_at else '—' }}</div></td>
+              <td><span class="chip chip-wait">Waiting for the buyer</span>{% if i.help.detail %}<div class="portal-help" style="margin:0">{{ i.help.detail }}</div>{% endif %}</td>
+              <td>{% include "associate_portal/_client_help_actions.njk" %}</td></tr>
+          {% endfor %}
+        </table>
+      {% endif %}
+      <h3{% if not waiting.length %} style="margin-top:0"{% endif %}>Registered clients ({{ clients.length }})</h3>
+      <table class="list portal-stack">
+        <tr><th>Client</th><th>Country</th><th>How they came to us</th><th>Registered</th><th>Your client</th>{% set __rc = isRateCard and access.commission %}{% if __rc %}<th class="num">First order</th><th class="num">Repeat orders</th>{% endif %}{% if access.orders %}<th>Orders</th>{% endif %}</tr>
+        {% for c in clients %}
+          <tr><td><b>{{ c.company_legal_name }}</b></td><td>{{ c.country_of_destination or '' }}</td>
+            <td>{{ c.came_via or '' }}</td><td>{{ (c.associate_registered_on | shortDate) if c.associate_registered_on else '—' }}</td><td data-client-status>{% if c.rc %}{# D-450: Option 2 — he earns until the date set by his first order #}{% if c.rc.removed %}<span class="chip chip-grey">No longer your client</span>{% elif not c.rc.hasFirst %}<span class="chip chip-ok">Your client</span><div class="portal-help" style="margin:0">Earns for {{ c.rc.earning_months }} months from the first order</div>{% else %}<span class="chip chip-ok">Your client</span><div class="portal-help" style="margin:0">Earns until <b>{{ (c.rc.earns_until | shortDate) if c.rc.earns_until else '—' }}</b></div>{% endif %}{% elif c.first_order_on %}{# owner 25 Nov 2026: a client with an order stays yours (D-410) #}<span class="chip chip-ok">Your client</span><div class="portal-help" style="margin:0"><b>Yours while your agreement runs</b></div>{% elif c.associate_locked_until %}<span class="chip chip-info">Signed up</span><div class="portal-help" style="margin:0">Ends on <b>{{ c.associate_locked_until | shortDate }}</b> if no order by then</div>{% else %}—{% endif %}</td>
+            {% if __rc %}<td class="num">{{ c.rc.firstText if c.rc else '—' }}</td><td class="num">{{ c.rc.repeatText if c.rc else '—' }}</td>{% endif %}
+            {% if access.orders %}<td>{% if c.order_refs.length %}{% for ref in c.order_refs %}{% if not loop.first %}<br>{% endif %}{% if c.order_ids and c.order_ids[loop.index0] %}<a href="/associate/orders/{{ c.order_ids[loop.index0] }}">{{ ref }}</a>{% else %}{{ ref }}{% endif %}{% endfor %}{% else %}<span class="muted">none yet</span>{% endif %}</td>{% endif %}</tr>
+        {% endfor %}
+        {% if clients.length == 0 %}<tr><td colspan="6" class="muted">No clients yet.{% if __links and me.status == 'active' %} Share your link to get started — see "Invite a client".{% endif %}</td></tr>{% endif %}
+      </table>
+    </div>
+
+    {% if __links %}{# D-261 #}
+    <div class="tab-panel" id="invite" data-page-tab-panel>
+      {% if me.status != 'active' %}<p class="muted" data-code-not-active>You can invite clients once your account is active{{ ' — after we accept your documents and signed agreement. Your personal code and links appear here then.' if me.status == 'invited' else '.' }}</p>{% else %}
+      <div class="portal-grid2" style="grid-template-columns:1fr 1fr;margin-bottom:0">
+        <div>
+          <h3 style="margin-top:0">For any buyer: share your link</h3>
+          {% if me.personal_code %}
+            <p class="portal-help">Send this link by e-mail or WhatsApp. The buyer fills in their company and what they need; they become your client when NexaCrest accepts it.</p>
+            <div class="copy-row"><code style="user-select:all">{{ codeLink }}</code><button type="button" class="btn-sm btn-secondary" data-copy="{{ codeLink }}">Copy</button></div>
+            <div class="copy-row"><code style="user-select:all">{{ me.personal_code }}</code><button type="button" class="btn-sm btn-secondary" data-copy="{{ me.personal_code }}">Copy code</button></div>
+            <p class="portal-help">Give the code or the quotation link to a buyer. When they register with it and confirm your name, they become your client. The code is always yours. Its last letter is a check letter that helps us spot typing mistakes.</p>
+          {% else %}<p class="portal-help">Choose your personal code first — see "My code".</p>{% endif %}
+        </div>
+        <div>
+          <h3 style="margin-top:0">For one buyer: a buyer registration link</h3>
+          <p class="portal-help">Type the company and country; we make a link only that buyer can use (valid 30 days, for one registration).</p>
+          <form method="post" action="/associate/invitations">
             <input type="hidden" name="_csrf" value="{{ csrfToken }}">
-            <label>Your word for the code (3 to 12 letters or numbers) *<input type="text" name="readable" required minlength="3" maxlength="12" pattern="[A-Za-z0-9 ]{3,12}" value="{{ proposal.readable if proposal else '' }}" placeholder="e.g. DEMOEXIM"></label>
-            <button type="submit" class="btn-sm btn-secondary" title="Shows a different ending for your code">&#10227; Show another ending</button>
+            <label>Company name *<input type="text" name="company_name" required minlength="2" maxlength="255" placeholder="e.g. Rotterdam Stone Trading BV"></label>
+            <label>Country *<input type="text" name="country" required maxlength="100" placeholder="e.g. Netherlands"></label>
+            <button type="submit" class="btn-sm">Create buyer registration link</button>
           </form>
-          {% if proposal %}
-            <p>Proposed code: <b style="font-size:1.2em;font-family:monospace">{{ proposal.code }}</b></p>
-            <form method="post" action="/associate/code" class="inline-form" data-confirm="Use {{ proposal.code }} as your personal code?">
-              <input type="hidden" name="_csrf" value="{{ csrfToken }}">
-              <input type="hidden" name="code" value="{{ proposal.code }}">
-              <button type="submit" class="btn-sm">Use this code</button>
-            </form>
-          {% endif %}
-          <p class="muted small">You can change it up to {{ codeChangesPerYear }} times a year (used: {{ codeChangesUsed }}).</p>
-          <div class="alert alert-success small">&#10003; Your clients and orders stay yours — they are linked to you, not to the code. Links you already shared keep working: your old codes still bring the buyer to you.</div>
-        </details>
-        {% if codes.length %}
-          <h3>My codes</h3>
-          <table class="list"><tr><th>Code</th><th>From</th><th>To</th><th>Status</th></tr>
-            {% for c in codes %}<tr><td style="font-family:monospace">{{ c.code }}</td><td>{{ (c.issued_at | shortDate) if c.issued_at else '—' }}</td><td>{{ (c.retired_at | shortDate) if c.retired_at else '—' }}</td>
-              <td>{% if c.blocked_at %}Blocked by NexaCrest{% elif c.code == me.personal_code %}Current{% else %}Still accepted (old links){% endif %}</td></tr>{% endfor %}
-          </table>
-        {% endif %}
+        </div>
       </div>
+      {% endif %}
+    </div>
+
+    <div class="tab-panel" id="links" data-page-tab-panel>
+      <p class="portal-help">Each entry shows what is happening with your client. If something is stuck, use the buttons — you can always ask NexaCrest for help.</p>
+      <table class="list portal-stack">
+        <tr><th>Created</th><th>Company</th><th>Type</th><th>Status</th><th>Expires</th><th>What you can do</th></tr>
+        {% for i in invitations %}
+          <tr><td>{{ (i.created_at | shortDate) if i.created_at else '—' }}</td><td>{{ i.company_name }}{% if i.country %} ({{ i.country }}){% endif %}</td>
+            <td>{% if i.kind == 'personal_code' %}Personal code{% if i.code_used %} {{ i.code_used }}{% endif %}{% else %}Buyer registration link{% endif %}</td>
+            <td data-client-state><b>{{ i.help.label }}</b>{% if i.help.detail %}<br><small class="muted">{{ i.help.detail }}</small>{% endif %}</td><td>{{ (i.expires_at | shortDate) if i.expires_at else '—' }}</td>
+            <td data-client-help>{% include "associate_portal/_client_help_actions.njk" %}</td></tr>
+        {% endfor %}
+        {% if invitations.length == 0 %}<tr><td colspan="6" class="muted">None yet.</td></tr>{% endif %}
+      </table>
+    </div>
+
+    <div class="tab-panel" id="code" data-page-tab-panel>
+      {% if me.status != 'active' %}<p class="muted">Your personal code appears here once your account is active.</p>{% else %}
+      {% if me.personal_code %}
+        <p>Your code: <b style="font-size:1.2em;font-family:monospace">{{ me.personal_code }}</b> <button type="button" class="btn-sm btn-secondary" data-copy="{{ me.personal_code }}">Copy</button></p>
+      {% endif %}
+      {# Owner decision D-254 (A5): change the code like a captcha refresh; old codes keep bringing buyers to you. #}
+      <details{% if proposal %} open{% endif %}><summary>{{ 'Choose my code' if not me.personal_code else 'Change my code' }}</summary>
+        <form method="post" action="/associate/code/propose" class="inline-form">
+          <input type="hidden" name="_csrf" value="{{ csrfToken }}">
+          <label>Your word for the code (3 to 12 letters or numbers) *<input type="text" name="readable" required minlength="3" maxlength="12" pattern="[A-Za-z0-9 ]{3,12}" value="{{ proposal.readable if proposal else '' }}" placeholder="e.g. DEMOEXIM"></label>
+          <button type="submit" class="btn-sm btn-secondary" title="Shows a different ending for your code">&#10227; Show another ending</button>
+        </form>
+        {% if proposal %}
+          <p>Proposed code: <b style="font-size:1.2em;font-family:monospace">{{ proposal.code }}</b></p>
+          <form method="post" action="/associate/code" class="inline-form" data-confirm="Use {{ proposal.code }} as your personal code?">
+            <input type="hidden" name="_csrf" value="{{ csrfToken }}">
+            <input type="hidden" name="code" value="{{ proposal.code }}">
+            <button type="submit" class="btn-sm">Use this code</button>
+          </form>
+        {% endif %}
+        <p class="muted small">You can change it up to {{ codeChangesPerYear }} times a year (used: {{ codeChangesUsed }}).</p>
+        <div class="alert alert-success small">&#10003; Your clients and orders stay yours — they are linked to you, not to the code. Links you already shared keep working: your old codes still bring the buyer to you.</div>
+      </details>
+      {% if codes.length %}
+        <h3>My codes</h3>
+        <table class="list"><tr><th>Code</th><th>From</th><th>To</th><th>Status</th></tr>
+          {% for c in codes %}<tr><td style="font-family:monospace">{{ c.code }}</td><td>{{ (c.issued_at | shortDate) if c.issued_at else '—' }}</td><td>{{ (c.retired_at | shortDate) if c.retired_at else '—' }}</td>
+            <td>{% if c.blocked_at %}Blocked by NexaCrest{% elif c.code == me.personal_code %}Current{% else %}Still accepted (old links){% endif %}</td></tr>{% endfor %}
+        </table>
+      {% endif %}
+      {% endif %}
     </div>
     {% endif %}
-  </div>
-  {% endif %}
 
-  <div class="section">
-    <h2>Registered clients ({{ clients.length }})</h2>
-    <table class="list">
-      <tr><th>Client</th><th>Country</th><th>How they came to us</th><th>Registered</th><th>Your client</th>{% set __rc = isRateCard and access.commission %}{% if __rc %}<th class="num">First order</th><th class="num">Repeat orders</th>{% endif %}{% if access.orders %}<th>Orders</th>{% endif %}</tr>
-      {% for c in clients %}
-        <tr><td>{{ c.company_legal_name }}</td><td>{{ c.country_of_destination or '' }}</td>
-          <td>{{ c.came_via or '' }}</td><td>{{ (c.associate_registered_on | shortDate) if c.associate_registered_on else '—' }}</td><td data-client-status>{% if c.rc %}{# D-450: Option 2 — he earns until the date set by his first order #}{% if c.rc.removed %}No longer your client{% elif not c.rc.hasFirst %}Earns for {{ c.rc.earning_months }} months from the first order{% else %}Earns until <b>{{ (c.rc.earns_until | shortDate) if c.rc.earns_until else '—' }}</b>{% endif %}{% elif c.first_order_on %}{# owner 25 Nov 2026: a client with an order stays yours (D-410) #}<b>Yours while your agreement runs</b>{% elif c.associate_locked_until %}Signed up — ends on <b>{{ c.associate_locked_until | shortDate }}</b> if no order by then{% else %}—{% endif %}</td>
-          {% if __rc %}<td class="num">{{ c.rc.firstText if c.rc else '—' }}</td><td class="num">{{ c.rc.repeatText if c.rc else '—' }}</td>{% endif %}
-          {% if access.orders %}<td>{% if c.order_refs.length %}{{ c.order_refs | join(', ') }}{% else %}<span class="muted">none yet</span>{% endif %}</td>{% endif %}</tr>
-      {% endfor %}
-      {% if clients.length == 0 %}<tr><td colspan="6" class="muted">No clients yet.</td></tr>{% endif %}
-    </table>
+    </div>
   </div>
-
-  {% if access.registration_links %}
-  <div class="section">
-    <h2 id="links">My buyer registration links and codes used</h2>
-    <p class="muted small">Each entry shows what is happening with your client. If something is stuck, use the buttons — you can always ask NexaCrest for help.</p>
-    <table class="list">
-      <tr><th>Created</th><th>Company</th><th>Type</th><th>Status</th><th>Expires</th><th>What you can do</th></tr>
-      {% for i in invitations %}
-        <tr><td>{{ (i.created_at | shortDate) if i.created_at else '—' }}</td><td>{{ i.company_name }}{% if i.country %} ({{ i.country }}){% endif %}</td>
-          <td>{% if i.kind == 'personal_code' %}Personal code{% if i.code_used %} {{ i.code_used }}{% endif %}{% else %}Buyer registration link{% endif %}</td>
-          <td data-client-state><b>{{ i.help.label }}</b>{% if i.help.detail %}<br><small class="muted">{{ i.help.detail }}</small>{% endif %}</td><td>{{ (i.expires_at | shortDate) if i.expires_at else '—' }}</td>
-          <td data-client-help>
-            {% if i.usable and i.kind == 'client_link' %}<form method="post" action="/associate/invitations/{{ i.id }}/cancel" data-confirm="Cancel this link?" class="inline-form"><input type="hidden" name="_csrf" value="{{ csrfToken }}"><button type="submit" class="btn-sm btn-secondary">Cancel link</button></form>{% endif %}
-            {% if 'resend' in i.help.actions %}<form method="post" action="/associate/invitations/{{ i.id }}/resend-confirmation" class="inline-form"><input type="hidden" name="_csrf" value="{{ csrfToken }}"><button type="submit" class="btn-sm btn-secondary">Resend confirmation e-mail</button></form>{% endif %}
-            {% if 'new_link' in i.help.actions %}<form method="post" action="/associate/invitations/{{ i.id }}/new-link" class="inline-form"><input type="hidden" name="_csrf" value="{{ csrfToken }}"><button type="submit" class="btn-sm btn-secondary">Send a new link</button></form>{% endif %}
-            {% if 'email' in i.help.actions %}<details><summary class="small">Correct the buyer's e-mail</summary>
-              <form method="post" action="/associate/invitations/{{ i.id }}/buyer-email" class="inline-form"><input type="hidden" name="_csrf" value="{{ csrfToken }}">
-                <input type="email" name="email" required maxlength="190" placeholder="e.g. purchase@buyer-company.com" aria-label="The buyer's correct e-mail">
-                <button type="submit" class="btn-sm btn-secondary">Save and send</button></form></details>{% endif %}
-            <details><summary class="small">Ask NexaCrest about this client</summary>
-              <form method="post" action="/associate/invitations/{{ i.id }}/ask"><input type="hidden" name="_csrf" value="{{ csrfToken }}">
-                <select name="reason" required aria-label="What you need"><option value="">Choose…</option>{% for rk, rl in askReasons %}<option value="{{ rk }}">{{ rl }}</option>{% endfor %}</select>
-                <textarea name="note" maxlength="1000" rows="2" placeholder="Optional — e.g. the buyer says he did not get our e-mail" aria-label="Your note to NexaCrest (optional)"></textarea>
-                <button type="submit" class="btn-sm">Send to NexaCrest</button></form></details>
-          </td></tr>
-      {% endfor %}
-      {% if invitations.length == 0 %}<tr><td colspan="6" class="muted">None yet.</td></tr>{% endif %}
-    </table>
-  </div>
-  {% endif %}
 </div>

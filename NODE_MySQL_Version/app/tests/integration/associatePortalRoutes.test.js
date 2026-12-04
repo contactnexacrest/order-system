@@ -163,7 +163,7 @@ describe('Associate portal and other QA Round 8 routes, through the real app', (
     // Owner 25 Nov 2026: no old "Last day for orders that earn commission" column (D-410: every order earns);
     // a sign-up without an order shows when it ends, a client with an order stays the associate's.
     expect(page.text).not.toContain('Last day for orders');
-    expect(page.text).toContain('Signed up — ends on');
+    expect(page.text).toContain('Signed up</span><div class="portal-help" style="margin:0">Ends on'); // D-467: a status chip and the date
     await createTestOrder(mine);
     expect((await agent.get('/associate/clients')).text).toContain('Yours while your agreement runs');
 

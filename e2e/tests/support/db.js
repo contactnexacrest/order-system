@@ -136,6 +136,22 @@ function verifyAssociateBank(email) {
 }
 
 /**
+ * D-459 / D-462 (4 Dec 2026): an associate becomes Active only once KYC (PAN, ID proof, address proof, video KYC)
+ * and the signed agreement are accepted. Marks them accepted for the test associate, as staff would after checking
+ * them (the file is any stored test file; the browser flow for uploads is tested elsewhere).
+ */
+function completeAssociateKyc(email) {
+  const id = Number(runSql(`SELECT id FROM associates WHERE email = '${email.replace(/'/g, "''")}'`, 'find associate'));
+  const file = Number(runSql('SELECT COALESCE(MIN(id), 0) FROM file_store', 'any stored file'));
+  for (const [kind, type] of [['pan', 'NULL'], ['identity', "'passport'"], ['address', 'NULL'], ['agreement', 'NULL']]) {
+    runSql(`INSERT INTO associate_documents (associate_id, kind, file_id, reference, uploaded_by_associate, status, id_doc_type, reviewed_at)
+            VALUES (${id}, '${kind}', ${file || 'NULL'}, NULL, 0, 'accepted', ${type}, NOW())`, `accepted ${kind}`);
+  }
+  runSql(`UPDATE associates SET video_kyc_at = NOW(), pan = 'ABCDE1234F' WHERE id = ${id}`, 'video KYC done');
+  return id;
+}
+
+/**
  * Owner decision D-245 P2: on a USD order a goods line is picked from Products. Makes sure
  * there is an active product with a supplier price "used for pricing" (₹80,000, quoted
  * today), so Pick from Products fills a quote price at or above the floor; returns its id.
@@ -169,4 +185,4 @@ function ensurePricedProduct() {
   return Number(id);
 }
 
-module.exports = { resetClientPassword, provisionClientLogin, getMailSending, setMailSending, lastEmailSentWithDocument, verifyAssociateBank, runSql, dbName, bcryptHash, ensurePricedProduct };
+module.exports = { resetClientPassword, provisionClientLogin, getMailSending, setMailSending, lastEmailSentWithDocument, verifyAssociateBank, completeAssociateKyc, runSql, dbName, bcryptHash, ensurePricedProduct };
