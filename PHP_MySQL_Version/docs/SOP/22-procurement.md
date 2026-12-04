@@ -109,8 +109,10 @@ products and edit prices, the right to record supplier prices (Procurement, MD).
   page):
   1. **Product** — pick it from the list (products that have no supplier yet come first and are marked "no supplier
      yet"), or click **create a new product** and enter its **Name** (must be new), **Category** and, if you know it,
-     **HS code** (empty = the category's code; it is the product's fallback — an order line takes its HS code from
-     its **Sold as**, D-385).
+     **HS code**. The Category list is grouped by brand, with sub-categories indented; the line under it shows the
+     brand the product gets ("Brand: … (from the category)"). A product's brand always follows its category — to
+     change the brand, choose a category of the other brand (D-491). **HS code**: empty = the category's code; it is the product's fallback — an order line takes its HS code from
+     its **Sold as** (D-385).
   2. **Base thickness**, **Price ₹** and **per** (SQM or SQFT for a slab thickness — a price per SQFT is saved as the SQM price — CBM for 50 mm and above; for a product
      without thicknesses, per its unit or per CBM; a **block** priced per CBM may also be priced per **Tonne** — saved as
      the per-CBM price × the product's weight per CBM, e.g. "₹30,000.00 per tonne = ₹87,000.00 per CBM at 2.9 t/CBM",

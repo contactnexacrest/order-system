@@ -658,9 +658,9 @@ async function addProductChoices(supplierId, s = null) {
   const categories = [];
   const pcr = require('../repositories/productCategoryRepository');
   for (const c of await pcr.pickable(require('./associateBrands').userBrandId())) { // D-435
-    categories.push({ id: Number(c.id), name: pcr.displayName(c), shape: await priceShape({ id: 0, category_id: Number(c.id) }, s, true) });
+    categories.push({ id: Number(c.id), name: pcr.displayName(c), level: Number(c.level || 1), brand_name: String(c.brand_name || ''), shape: await priceShape({ id: 0, category_id: Number(c.id) }, s, true) });
   }
-  return { products, categories };
+  return { products, categories, category_groups: pcr.optionGroups(categories, 'name') }; // D-491
 }
 
 /**

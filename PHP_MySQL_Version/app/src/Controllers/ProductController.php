@@ -146,7 +146,7 @@ final class ProductController
         View::render('products/index', [
             'products'       => $products,
             'catalogFilter'  => $catalogFilter, // D-435: brand / category filter
-            'moveTargets'    => \App\Repositories\ProductCategoryRepository::pickable(\App\Services\AssociateBrands::userBrandId()),
+            'moveGroups'     => \App\Repositories\ProductCategoryRepository::optionGroups(\App\Repositories\ProductCategoryRepository::pickable(\App\Services\AssociateBrands::userBrandId())), // D-491
             'query'          => $query,
             'searched'       => $searched,
             'status'         => $status,

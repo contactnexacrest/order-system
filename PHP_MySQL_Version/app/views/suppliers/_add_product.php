@@ -55,12 +55,12 @@ $__back = $__ap['from'] === 'supplier' ? '/suppliers/' . (int) $__s['id'] . '/ed
         <input type="text" name="new_name"<?= $__mode === 'new' ? '' : ' disabled' ?> required maxlength="255" value="<?= View::e((string) ($__o['new_name'] ?? '')) ?>" placeholder="e.g. Kashmir White Granite">
       </label>
       <label>Category *
-        <select name="new_category_id"<?= $__mode === 'new' ? '' : ' disabled' ?> required data-add-offer-category>
+        <select name="new_category_id"<?= $__mode === 'new' ? '' : ' disabled' ?> required data-add-offer-category data-category-select>
           <option value="">Choose…</option>
-          <?php foreach ($__ap['choices']['categories'] as $__c): ?>
-            <option value="<?= (int) $__c['id'] ?>"<?= (string) ($__o['new_category_id'] ?? '') === (string) $__c['id'] ? ' selected' : '' ?>><?= View::e($__c['name']) ?></option>
-          <?php endforeach; ?>
+          <?php $__catGroups = $__ap['choices']['category_groups']; $__catSelected = ($__o['new_category_id'] ?? '') !== '' ? (int) $__o['new_category_id'] : null; $__catHint = true; // D-491
+          require dirname(__DIR__) . '/products/_category_options.php'; ?>
         </select>
+        <?php require dirname(__DIR__) . '/products/_category_brand.php'; ?>
       </label>
       <label>HS code
         <input type="text" name="new_hs_code"<?= $__mode === 'new' ? '' : ' disabled' ?> maxlength="20" value="<?= View::e((string) ($__o['new_hs_code'] ?? '')) ?>" placeholder="e.g. 68022390 (empty = the category's)">

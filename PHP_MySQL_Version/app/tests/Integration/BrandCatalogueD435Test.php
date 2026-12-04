@@ -330,5 +330,17 @@ final class BrandCatalogueD435Test extends DbTestCase
         $r = $this->call('POST', '/products/move-category', ['product_ids' => [(string) $pid], 'category_id' => (string) $other, 'return_to' => '/products']);
         self::assertStringContainsString('Not moved (another brand', (string) $r['flash']);
         self::assertSame($sub, (int) ProductRepository::find($pid)['category_id']);
+
+        // D-491 (owner 4 Dec 2026): category drop-downs grouped by brand, sub-categories indented, a read-only brand line.
+        $groups = ProductCategoryRepository::optionGroups(ProductCategoryRepository::pickable(null));
+        $mine = array_values(array_filter($groups, static fn (array $g): bool => $g['brand'] === $stone['name']))[0];
+        self::assertSame([(int) $main, (int) $sub], array_column($mine['options'], 'id'));
+        self::assertSame("\u{00A0}\u{00A0}\u{00A0}\u{00A0}Stone cat {$this->tag} › Sub {$this->tag}", $mine['options'][1]['text']);
+        self::assertSame('Brand: ' . $stone['name'] . ' (from the category)', ProductCategoryRepository::brandLine($groups, $sub));
+        self::assertSame('Brand: follows the category you choose.', ProductCategoryRepository::brandLine($groups, null));
+        $body = $this->call('GET', '/products/' . $pid . '/specifications')['body'];
+        self::assertStringContainsString('<optgroup label="' . $stone['name'] . '">', $body);
+        self::assertStringContainsString('data-category-brand>Brand: ' . $stone['name'] . ' (from the category)</span>', $body);
+        self::assertStringContainsString('<optgroup label="' . $stone['name'] . '">', $this->call('GET', '/products')['body'], 'the Move to category box too');
     }
 }

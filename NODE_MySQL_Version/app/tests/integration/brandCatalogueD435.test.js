@@ -258,5 +258,17 @@ describe('Brand catalogue (D-435)', () => {
     r = await post(agent, '/products/move-category', { 'product_ids[]': [String(pid)], category_id: String(other), return_to: '/products' });
     expect(r.message).toContain('Not moved (another brand');
     expect(Number((await productRepository.find(pid)).category_id)).toBe(Number(sub));
+
+    // D-491 (owner 4 Dec 2026): category drop-downs grouped by brand, sub-categories indented, a read-only brand line.
+    const groups = pcr.optionGroups(await pcr.pickable(null));
+    const mine = groups.find((g) => g.brand === stone.name);
+    expect(mine.options.map((o) => o.id)).toEqual([Number(main), Number(sub)]);
+    expect(mine.options[1].text).toBe(`${'\u00A0'.repeat(4)}Stone cat ${tag} › Sub ${tag}`);
+    expect(pcr.brandLine(groups, sub)).toBe(`Brand: ${stone.name} (from the category)`);
+    expect(pcr.brandLine(groups, null)).toBe('Brand: follows the category you choose.');
+    const body = (await agent.get(`/products/${pid}/specifications`)).text;
+    expect(body).toContain(`<optgroup label="${stone.name}">`);
+    expect(body).toContain(`data-category-brand>Brand: ${stone.name} (from the category)</span>`);
+    expect((await agent.get('/products')).text).toContain(`<optgroup label="${stone.name}">`);
   });
 });

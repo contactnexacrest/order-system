@@ -39,12 +39,12 @@
         <input type="text" name="new_name"{% if ap.mode != 'new' %} disabled{% endif %} required maxlength="255" value="{{ o.new_name or '' }}" placeholder="e.g. Kashmir White Granite">
       </label>
       <label>Category *
-        <select name="new_category_id"{% if ap.mode != 'new' %} disabled{% endif %} required data-add-offer-category>
+        <select name="new_category_id"{% if ap.mode != 'new' %} disabled{% endif %} required data-add-offer-category data-category-select>
           <option value="">Choose…</option>
-          {% for c in ap.choices.categories %}
-            <option value="{{ c.id }}"{% if (o.new_category_id or '') == (c.id | string) %} selected{% endif %}>{{ c.name }}</option>
-          {% endfor %}
+          {% set catGroups = ap.choices.category_groups %}{% set catSelected = o.new_category_id or null %}{% set catHint = true %}{# D-491 #}
+          {% include "products/_category_options.njk" %}
         </select>
+        {% include "products/_category_brand.njk" %}
       </label>
       <label>HS code
         <input type="text" name="new_hs_code"{% if ap.mode != 'new' %} disabled{% endif %} maxlength="20" value="{{ o.new_hs_code or '' }}" placeholder="e.g. 68022390 (empty = the category's)">

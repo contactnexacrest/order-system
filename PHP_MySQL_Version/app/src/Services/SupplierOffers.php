@@ -792,9 +792,11 @@ final class SupplierOffers
         $categories = [];
         foreach (\App\Repositories\ProductCategoryRepository::pickable(AssociateBrands::userBrandId()) as $c) { // D-435
             $categories[] = ['id' => (int) $c['id'], 'name' => \App\Repositories\ProductCategoryRepository::displayName($c),
+                'level' => (int) ($c['level'] ?? 1), 'brand_name' => (string) ($c['brand_name'] ?? ''), // D-491
                 'shape' => self::priceShape(['id' => 0, 'category_id' => (int) $c['id']], $settings, true)];
         }
-        return ['products' => $products, 'categories' => $categories];
+        return ['products' => $products, 'categories' => $categories,
+            'category_groups' => \App\Repositories\ProductCategoryRepository::optionGroups($categories, 'name')]; // D-491
     }
 
     /**

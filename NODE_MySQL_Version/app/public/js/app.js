@@ -2651,6 +2651,17 @@
         if (d && d.tagName === 'DETAILS') d.open = true;
       });
     });
+    // D-491 (owner 4 Dec 2026): the read-only brand line under a category drop-down follows the chosen category.
+    document.querySelectorAll('select[data-category-select]').forEach(function (sel) {
+      var line = sel.parentNode.querySelector('[data-category-brand]');
+      if (!line) return;
+      sel.addEventListener('change', function () {
+        var o = sel.options[sel.selectedIndex];
+        var b = o && o.value !== '' ? (o.getAttribute('data-brand') || '') : null;
+        line.textContent = b === null ? 'Brand: follows the category you choose.'
+          : (b === '' ? 'Brand: none \u2014 a company-wide category.' : 'Brand: ' + b + ' (from the category)');
+      });
+    });
     document.querySelectorAll('form[data-add-offer]').forEach(function (form) {
       var choices = {};
       try { choices = JSON.parse(form.getAttribute('data-choices') || '{}'); } catch (e) { choices = {}; }

@@ -177,7 +177,7 @@ $__money = static fn (float $v): string => '₹' . \App\Helpers\MoneyFormat::ind
       <input type="hidden" name="return_to" value="<?= View::e('/products?status=' . $status . ($searched ? '&q=' . rawurlencode($query) : '') . $catalogFilter['qs']) ?>">
       <label>Move the ticked products to *<select name="category_id" required>
         <option value="">Choose…</option>
-        <?php foreach ($moveTargets as $__c): ?><option value="<?= (int) $__c['id'] ?>"><?= View::e(\App\Repositories\ProductCategoryRepository::displayName($__c) . (($__c['brand_name'] ?? '') !== '' ? ' (' . $__c['brand_name'] . ')' : '')) ?></option><?php endforeach; ?>
+        <?php $__catGroups = $moveGroups; $__catSelected = null; require __DIR__ . '/_category_options.php'; // D-491 ?>
       </select></label>
       <div class="btn-row"><button type="submit" class="btn-sm">Move to category</button></div>
       <p class="muted small">Only within the same brand. Their documents print from the new category's settings for orders priced from now on; orders already priced keep theirs.</p>

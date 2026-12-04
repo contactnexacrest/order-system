@@ -3106,6 +3106,13 @@ Quotation's printed validity. Tests: `ProspectD394Test` /
   category label under each name, "Waiting for approval" / "Not approved" badge, tick boxes + "Move to category" (active and inactive products alike; products already in that category are named in the message as "Already in …, so not moved" — D-490)
   (`POST /products/move-category`, same brand only, Audit Log `PRODUCT_CATEGORY_MOVED`). Pick from Products on an
   order line is grouped "Brand › Main › Sub".
+- **Category drop-downs grouped by brand (D-491).** The Category field on a supplier's **+ Add product** (new product),
+  on Product › Specifications and in "Move the ticked products to" lists each brand's main categories with their
+  sub-categories indented (company-wide categories last, under "Company-wide (no brand)"); options carry `data-brand`
+  (`ProductCategoryRepository::optionGroups` / `optionGroups`, partials `products/_category_options` and
+  `products/_category_brand`). Under the Add-product and Specifications fields a read-only line says
+  "Brand: X (from the category)" (or "none — a company-wide category"); app.js (`select[data-category-select]`)
+  updates it on change. There is no separate Brand field: a product's brand always follows its category (D-433 / D-435 (6)).
 - **Approval.** A product added by a brand manager (Add product, Duplicate, a supplier's "+ Add product") is
   `pending` when the setting is on (`ProductApproval::afterCreate`). Pending or rejected products are never
   quotable (`SupplierOffers::quotableSql()` requires `approval_status = 'approved'`), never in Pick from Products
