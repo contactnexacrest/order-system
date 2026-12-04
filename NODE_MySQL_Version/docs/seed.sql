@@ -1557,10 +1557,10 @@ INSERT INTO company_settings (setting_key, setting_value, value_type, category, 
   ('email_testing_mode', '1', 'boolean', 'mail', 'On = e-mails to buyers and suppliers are held; staff and associate e-mails and every MUST e-mail still go out. Set on Settings › E-mail.', 0, 0),
   ('reply_to_email', '', 'email', 'mail', 'Where buyers'' replies go — a sales mailbox someone reads. Leave empty to use the company e-mail address.', 0, 0),
   -- D-496 (4 Dec 2026): one mailbox per department; e-mails go from it, replies come back to it (set on Settings › Mail).
-  ('mailbox_sales', '', 'email', 'mail', 'Quotation, Buyer PO, Proforma Invoice, Order Confirmation, amendments and buyer links and messages are sent from this address, buyers'' replies come back to it, and it gets a copy. A Zoho group mailbox that only Sales can read. Empty = the main address (D-496).', 0, 0),
-  ('mailbox_accounts', '', 'email', 'mail', 'Commercial Invoice, Final Debit Note, payment follow-ups and receipts are sent from this address, replies come back to it, and it gets a copy. Only Accounts & Finance can read it. Empty = the main address (D-496).', 0, 0),
-  ('mailbox_purchase', '', 'email', 'mail', 'Supplier purchase orders and supplier links are sent from this address, suppliers'' replies come back to it, and it gets a copy. Only Procurement can read it. Empty = the main address (D-496).', 0, 0),
-  ('mailbox_logistics', '', 'email', 'mail', 'Shipment readiness, Bill of Lading copies and shipping sheets are sent from this address, replies come back to it, and it gets a copy. Only Logistics can read it. Empty = the main address (D-496).', 0, 0),
+  ('mailbox_sales', '', 'email', 'mail', 'Quotation, Buyer PO, Proforma Invoice, Order Confirmation, amendments and buyer links and messages are sent from this address, buyers'' replies come back to it, and it gets a copy. A Zoho group mailbox that only Sales can read. Empty = the main address.', 0, 0),
+  ('mailbox_accounts', '', 'email', 'mail', 'Commercial Invoice, Final Debit Note, payment follow-ups and receipts are sent from this address, replies come back to it, and it gets a copy. Only Accounts & Finance can read it. Empty = the main address.', 0, 0),
+  ('mailbox_purchase', '', 'email', 'mail', 'Supplier purchase orders and supplier links are sent from this address, suppliers'' replies come back to it, and it gets a copy. Only Procurement can read it. Empty = the main address.', 0, 0),
+  ('mailbox_logistics', '', 'email', 'mail', 'Shipment readiness, Bill of Lading copies and shipping sheets are sent from this address, replies come back to it, and it gets a copy. Only Logistics can read it. Empty = the main address.', 0, 0),
   ('mail_approval_queue_enabled', '1', 'boolean', 'mail', 'On (default) = every document e-mail to a buyer is approved by a second person before it goes out. Off = one staff member who can generate documents sends it directly.', 0, 0),
   ('oc_ack_override_restricted', '0', 'boolean', 'orders', 'Off (default) = anyone who manages orders can record the buyer''s acknowledgement of the Order Confirmation by hand. On = only roles given the "Override buyer acknowledgement" permission.', 0, 0),
   ('oc_ack_auto_confirm_hours', '48', 'number', 'orders', 'Hours after the Order Confirmation e-mail is sent before the order confirms itself if the buyer has not answered (48 on the live site).', 0, 0),
@@ -3558,3 +3558,10 @@ INSERT INTO self_approval_rules (rule_key, role_id)
 SELECT 'payment_clear', r.id FROM roles r
  WHERE r.name IN ('Managing Director', 'Executive Director')
    AND NOT EXISTS (SELECT 1 FROM self_approval_rules x WHERE x.rule_key = 'payment_clear' AND x.role_id = r.id);
+
+-- D-496 (4 Dec 2026): buyer invoices for Export Compliance and Merchant Trade — these roles are created further
+-- down than the first view_buyer_invoices grant, so they get it here (as migration 2026-12-04k does).
+INSERT INTO role_permissions (role_id, permission_id, is_enabled)
+SELECT r.id, p.id, 1 FROM roles r JOIN permissions p ON p.permission_key = 'view_buyer_invoices'
+WHERE r.name IN ('Export Compliance Executive', 'Export Compliance Manager', 'Export Compliance Director', 'Merchant Trade Executive')
+  AND NOT EXISTS (SELECT 1 FROM role_permissions x WHERE x.role_id = r.id AND x.permission_id = p.id);

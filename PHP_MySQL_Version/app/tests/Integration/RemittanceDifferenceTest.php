@@ -127,7 +127,8 @@ final class RemittanceDifferenceTest extends DbTestCase
         $audit->execute(['r' => $receipt['id']]);
         self::assertSame(1, (int) $audit->fetchColumn());
 
-        // Cleared without a manager: nothing is owed.
+        // Cleared without a manager: nothing is owed. D-497: by a second Accounts person, not the one who recorded it.
+        $_SESSION['_auth_user_id'] = $this->createTestUser('Accounts Executive');
         $clear = $this->call('clearAdvancePayment', $orderId, ['advance_cleared_at' => '2026-10-21']);
         self::assertNotSame('error', $clear['type'], $clear['message']);
         self::assertNotNull(OrderPaymentStatusRepository::find($orderId)['advance_cleared_at']);

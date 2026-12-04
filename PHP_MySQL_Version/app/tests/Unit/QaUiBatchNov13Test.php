@@ -60,7 +60,8 @@ final class QaUiBatchNov13Test extends TestCase
         foreach (\App\Helpers\SettingLabels::PLACEHOLDERS as $key => $text) {
             preg_match_all('/[\w.+-]+@[\w.-]+/', $text, $emails);
             foreach ($emails[0] as $email) {
-                self::assertMatchesRegularExpression('/^(?:info|md|ed|admin)@email\.com$/', $email, $key);
+                // D-496: the department mailboxes use department addresses (sales@ / accounts@ / purchase@ / logistics@), not a person's.
+                self::assertMatchesRegularExpression('/^(?:info|md|ed|admin|sales|accounts|purchase|logistics)@email\.com$/', $email, $key);
             }
         }
         // The view never makes the placeholder depend on the value type (FormPlaceholderTest checks every view).
