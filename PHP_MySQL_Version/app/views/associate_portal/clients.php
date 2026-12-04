@@ -87,14 +87,29 @@ $__codeChosen = false;
 
   <?php if (!empty($access['registration_links'])): // D-261 ?>
   <div class="section">
-    <h2>My buyer registration links and codes used</h2>
+    <h2 id="links">My buyer registration links and codes used</h2>
+    <p class="muted small">Each entry shows what is happening with your client. If something is stuck, use the buttons — you can always ask NexaCrest for help.</p>
     <table class="list">
-      <tr><th>Created</th><th>Company</th><th>Type</th><th>Status</th><th>Expires</th><th></th></tr>
+      <tr><th>Created</th><th>Company</th><th>Type</th><th>Status</th><th>Expires</th><th>What you can do</th></tr>
       <?php foreach ($invitations as $i): ?>
         <tr><td><?= $__d($i['created_at']) ?></td><td><?= htmlspecialchars(trim($i['company_name'] . ($i['country'] ? ' (' . $i['country'] . ')' : ''))) ?></td>
           <td><?= $i['kind'] === 'personal_code' ? 'Personal code' . (!empty($i['code_used']) ? ' ' . htmlspecialchars((string) $i['code_used']) : '') : 'Buyer registration link' ?></td>
-          <td><?= htmlspecialchars(AssociateInvitationRepository::STATUSES[$i['status']] ?? $i['status']) ?></td><td><?= $__d($i['expires_at']) ?></td>
-          <td><?php if (AssociateInvitationRepository::isUsable($i) && $i['kind'] === 'client_link'): ?><form method="post" action="/associate/invitations/<?= (int) $i['id'] ?>/cancel" data-confirm="Cancel this link?"><?= Csrf::field() ?><button type="submit" class="btn-sm btn-secondary">Cancel</button></form><?php endif; ?></td></tr>
+          <?php $__st = \App\Services\AssociateClientHelp::state($i); /* D-463 */ ?>
+          <td data-client-state><b><?= htmlspecialchars($__st['label']) ?></b><?= $__st['detail'] !== null && $__st['detail'] !== '' ? '<br><small class="muted">' . htmlspecialchars($__st['detail']) . '</small>' : '' ?></td><td><?= $__d($i['expires_at']) ?></td>
+          <td data-client-help>
+            <?php if (AssociateInvitationRepository::isUsable($i) && $i['kind'] === 'client_link'): ?><form method="post" action="/associate/invitations/<?= (int) $i['id'] ?>/cancel" data-confirm="Cancel this link?" class="inline-form"><?= Csrf::field() ?><button type="submit" class="btn-sm btn-secondary">Cancel link</button></form><?php endif; ?>
+            <?php if (in_array('resend', $__st['actions'], true)): ?><form method="post" action="/associate/invitations/<?= (int) $i['id'] ?>/resend-confirmation" class="inline-form"><?= Csrf::field() ?><button type="submit" class="btn-sm btn-secondary">Resend confirmation e-mail</button></form><?php endif; ?>
+            <?php if (in_array('new_link', $__st['actions'], true)): ?><form method="post" action="/associate/invitations/<?= (int) $i['id'] ?>/new-link" class="inline-form"><?= Csrf::field() ?><button type="submit" class="btn-sm btn-secondary">Send a new link</button></form><?php endif; ?>
+            <?php if (in_array('email', $__st['actions'], true)): ?><details><summary class="small">Correct the buyer's e-mail</summary>
+              <form method="post" action="/associate/invitations/<?= (int) $i['id'] ?>/buyer-email" class="inline-form"><?= Csrf::field() ?>
+                <input type="email" name="email" required maxlength="190" placeholder="e.g. purchase@buyer-company.com" aria-label="The buyer's correct e-mail">
+                <button type="submit" class="btn-sm btn-secondary">Save and send</button></form></details><?php endif; ?>
+            <details><summary class="small">Ask NexaCrest about this client</summary>
+              <form method="post" action="/associate/invitations/<?= (int) $i['id'] ?>/ask"><?= Csrf::field() ?>
+                <select name="reason" required aria-label="What you need"><option value="">Choose…</option><?php foreach (\App\Services\AssociateClientHelp::ASK_REASONS as $__rk => $__rl): ?><option value="<?= $__rk ?>"><?= htmlspecialchars($__rl) ?></option><?php endforeach; ?></select>
+                <textarea name="note" maxlength="1000" rows="2" placeholder="Optional — e.g. the buyer says he did not get our e-mail" aria-label="Your note to NexaCrest (optional)"></textarea>
+                <button type="submit" class="btn-sm">Send to NexaCrest</button></form></details>
+          </td></tr>
       <?php endforeach; ?>
       <?php if ($invitations === []): ?><tr><td colspan="6" class="muted">None yet.</td></tr><?php endif; ?>
     </table>

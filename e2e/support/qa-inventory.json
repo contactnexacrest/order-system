@@ -32619,6 +32619,41 @@
   },
   {
    "method": "POST",
+   "path": "/associate/invitations/{id}/{action}",
+   "controller": "AssociatePortalController",
+   "action": "clientHelp",
+   "requires_all": [],
+   "requires_any": [],
+   "guards": [
+    "associate_auth",
+    "csrf"
+   ],
+   "php_line": 1140,
+   "node_line": 1677,
+   "node_handler": "associatePortalController.clientHelp",
+   "node_difference": null,
+   "sweep_coverage": [
+    "UngatedRoutes: sign-in / CSRF / unknown-id sweep",
+    "UngatedRoutes: CSRF required"
+   ],
+   "php_file": "PHP_MySQL_Version/public_html/index.php",
+   "node_file": "NODE_MySQL_Version/app/src/server.js",
+   "public": false,
+   "actor": "associate_portal",
+   "specific_test_files": {
+    "php": [
+     "AssociateClientHelpD463Test.php"
+    ],
+    "node": [
+     "associateClientHelpD463.test.js"
+    ],
+    "e2e": []
+   },
+   "money_route": false,
+   "cafin_route": false
+  },
+  {
+   "method": "POST",
    "path": "/associate/code/propose",
    "controller": "AssociatePortalController",
    "action": "proposeCode",

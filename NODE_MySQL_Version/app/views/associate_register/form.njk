@@ -1,27 +1,29 @@
 {% macro err(f) %}{% if errors[f] %}<small class="form-field-error">{{ errors[f] }}</small>{% endif %}{% endmacro %}
-<div class="card card-narrow">
+<div class="card card-register" data-register-form>
   {% if brand %}{# D-431: the division the applicant joins (name only) #}
   <h1 data-register-brand>Register as a {{ brand.name }} associate</h1>
   <p class="muted small">{{ brand.name }} — {{ brand.tagline }}. Your agreement and your payments are with NexaCrest International Private Limited.</p>
   {% else %}
   <h1>Register as a NexaCrest associate</h1>
   {% endif %}
-  <p class="muted">A few details to start. Once NexaCrest accepts your registration you get your own portal, where you add the rest (address, PAN, bank details and documents).</p>
+  <p class="muted">A few details to start. Once NexaCrest accepts your registration you get your own portal, where you add the rest (PAN, bank details and documents).</p>
   {% if errors.form %}<div class="alert alert-error">{{ errors.form }}</div>{% endif %}
   <form method="post" action="/associate-register/{{ token }}">
     <input type="hidden" name="_csrf" value="{{ csrfToken }}">
-    <label>Full name *<input type="text" name="name" required minlength="2" maxlength="150" value="{{ old.name or '' }}" placeholder="e.g. Full name as on your passport or ID" autocomplete="name">{{ err('name') }}</label>
-    <label>E-mail * <small class="muted">(your portal login)</small><input type="email" name="email" required maxlength="190" value="{{ old.email or '' }}" placeholder="e.g. name@email.com" autocomplete="email">{{ err('email') }}</label>
-    <label>Phone *<input type="tel" name="phone" required minlength="6" maxlength="40" pattern="[0-9 +\(\)\-]{6,40}" value="{{ old.phone or '' }}" placeholder="Country code and number, e.g. +[code] [number]" autocomplete="tel">{{ err('phone') }}</label>
-    <label>Based in *
-      <select name="based_in" required>
-        <option value="">Choose…</option>
-        <option value="india"{% if old.based_in == 'india' %} selected{% endif %}>India</option>
-        <option value="abroad"{% if old.based_in == 'abroad' %} selected{% endif %}>Outside India</option>
-      </select>{{ err('based_in') }}</label>
-    <label>Country *<input type="text" name="country" required minlength="2" maxlength="80" value="{{ old.country or '' }}" placeholder="The country you live in" autocomplete="country-name">{{ err('country') }}</label>
-    <label>City *<input type="text" name="city" required minlength="2" maxlength="100" value="{{ old.city or '' }}" placeholder="The city you live in" autocomplete="address-level2">{{ err('city') }}</label>
-    <label style="grid-column:1/-1">Full address *<textarea name="address" required minlength="10" maxlength="1000" rows="2" placeholder="House / flat no., street, city, postal code, country" autocomplete="street-address">{{ old.address or '' }}</textarea>{{ err('address') }}<span class="help-line">Used in your agreement with NexaCrest.</span></label>
+    <div class="field-grid">
+      <label>Full name *<input type="text" name="name" required minlength="2" maxlength="150" value="{{ old.name or '' }}" placeholder="e.g. Full name as on your passport or ID" autocomplete="name">{{ err('name') }}</label>
+      <label>E-mail * <small class="muted">(your portal login)</small><input type="email" name="email" required maxlength="190" value="{{ old.email or '' }}" placeholder="e.g. name@email.com" autocomplete="email">{{ err('email') }}</label>
+      <label>Phone *<input type="tel" name="phone" required minlength="6" maxlength="40" pattern="[0-9 +\(\)\-]{6,40}" value="{{ old.phone or '' }}" placeholder="Country code and number, e.g. +[code] [number]" autocomplete="tel">{{ err('phone') }}</label>
+      <label>Based in *
+        <select name="based_in" required>
+          <option value="">Choose…</option>
+          <option value="india"{% if old.based_in == 'india' %} selected{% endif %}>India</option>
+          <option value="abroad"{% if old.based_in == 'abroad' %} selected{% endif %}>Outside India</option>
+        </select>{{ err('based_in') }}</label>
+      <label>Country *<input type="text" name="country" required minlength="2" maxlength="80" value="{{ old.country or '' }}" placeholder="The country you live in" autocomplete="country-name">{{ err('country') }}</label>
+      <label>City *<input type="text" name="city" required minlength="2" maxlength="100" value="{{ old.city or '' }}" placeholder="The city you live in" autocomplete="address-level2">{{ err('city') }}</label>
+      <label class="full">Full address *<textarea name="address" required minlength="10" maxlength="1000" rows="2" placeholder="House / flat no., street, city, postal code, country" autocomplete="street-address">{{ old.address or '' }}</textarea>{{ err('address') }}<span class="help-line">Used in your agreement with NexaCrest.</span></label>
+    </div>
     <label class="checkbox-label"><input type="checkbox" name="consent" value="1" required{% if old.consent == '1' %} checked{% endif %}> I agree that NexaCrest may use these details to review my registration and contact me. *{{ err('consent') }}</label>
     <button type="submit" class="btn">Send my registration</button>
   </form>

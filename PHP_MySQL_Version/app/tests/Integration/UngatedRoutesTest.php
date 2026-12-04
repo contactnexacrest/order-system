@@ -185,6 +185,7 @@ final class UngatedRoutesTest extends DbTestCase
         'POST /associate/commission/{}/invoice associate +csrf',
         'POST /associate/documents associate +csrf',
         'POST /associate/documents/{}/remove associate +csrf', // D-458
+        'POST /associate/invitations/{}/{} associate +csrf', // D-463: the associate's actions on a stuck client
         'POST /associate/invitations associate +csrf',
         'POST /associate/invitations/{}/cancel associate +csrf',
         'POST /associate/login public +csrf',
@@ -508,7 +509,7 @@ final class UngatedRoutesTest extends DbTestCase
             }
             $checked++;
         }
-        self::assertSame(31, $checked); // D-459: + GET /associate/agreement/to-sign; D-458: + POST /associate/documents/{id}/remove; D-428: − GET /associate/clients/{id}/certificate; D-410: + GET /associate/payment-advices/{id}/{format}; D-283: + /associate/keep-alive; D-293: + GET/POST /associate/bank/confirm, POST /associate/bank/confirm/code, POST /associate/bank/not-me
+        self::assertSame(32, $checked); // D-463: + POST /associate/invitations/{id}/{action}; D-459: + GET /associate/agreement/to-sign; D-458: + POST /associate/documents/{id}/remove; D-428: − GET /associate/clients/{id}/certificate; D-410: + GET /associate/payment-advices/{id}/{format}; D-283: + /associate/keep-alive; D-293: + GET/POST /associate/bank/confirm, POST /associate/bank/confirm/code, POST /associate/bank/not-me
         self::assertSame([], $wrong);
     }
 
@@ -576,7 +577,7 @@ final class UngatedRoutesTest extends DbTestCase
             }
             $checked++;
         }
-        self::assertSame(80, $checked); // D-458: + 1; D-265: + 5 login-code POSTs; D-282/D-283: + 5; D-293: + 3 associate bank-confirm POSTs; D-294: + 2 vendor-bank-confirm POSTs
+        self::assertSame(81, $checked); // D-463: + 1; D-458: + 1; D-265: + 5 login-code POSTs; D-282/D-283: + 5; D-293: + 3 associate bank-confirm POSTs; D-294: + 2 vendor-bank-confirm POSTs
         self::assertSame([], $wrong);
     }
 
@@ -600,7 +601,7 @@ final class UngatedRoutesTest extends DbTestCase
             Flash::pull();
             $checked++;
         }
-        self::assertSame(66, $checked); // D-463: + GET /quotation-details/confirm/{token}; D-458: + POST /associate/documents/{id}/remove; QA R11-N11: + GET /sop-guides/{file}; D-431: + GET /associate/login/{code}; D-428: − GET /associate/clients/{id}/certificate; D-410: + GET /associate/payment-advices/{id}/{format}; D-294: + GET/POST /vendor-bank-confirm/{token}, POST /vendor-bank-confirm/{token}/not-us
+        self::assertSame(67, $checked); // D-463: + GET /quotation-details/confirm/{token}, POST /associate/invitations/{id}/{action}; D-458: + POST /associate/documents/{id}/remove; QA R11-N11: + GET /sop-guides/{file}; D-431: + GET /associate/login/{code}; D-428: − GET /associate/clients/{id}/certificate; D-410: + GET /associate/payment-advices/{id}/{format}; D-294: + GET/POST /vendor-bank-confirm/{token}, POST /vendor-bank-confirm/{token}/not-us
         self::assertSame([], $failed);
     }
 
