@@ -20,8 +20,8 @@
     </div>
   {% else %}
 
-  <form method="get" action="/products" style="display:flex;gap:8px;margin-bottom:1rem">
-    <input type="text" name="q" value="{{ query }}" placeholder="Search by name, HS code, specification or supplier…" style="flex:1" aria-label="Search by name, HS code, specification or supplier">
+  <form method="get" action="/products" class="catalog-search">
+    <input type="text" name="q" value="{{ query }}" placeholder="Search by name, HS code, specification or supplier…" aria-label="Search by name, HS code, specification or supplier">
     {% if status != 'active' %}<input type="hidden" name="status" value="{{ status }}">{% endif %}
     {# D-435: brand and category (a main category includes its sub-categories). #}
     <select name="brand" aria-label="Brand">

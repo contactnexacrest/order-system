@@ -82,7 +82,9 @@ describe('11 Nov 2026 screenshot fixes', () => {
     expect(rules).toContain('class="rule-input"');
     expect(rules).not.toContain('style="width:6em"');
     const css = read('public/css/app.css');
-    expect(css).toContain('.tab-pills{display:flex;flex-wrap:wrap;gap:0.5rem;margin:0.75rem 0 1.5rem;}');
+    // D-492: the category sections are the sitewide tab bar (D-472), which wraps on its own; the pill style is gone.
+    expect(css).not.toContain('.tab-pills');
+    expect(read('views/products/category.njk')).toContain('<div class="tabs-nav" role="tablist" aria-label="Category sections">');
     expect(css).toContain('td.rule-cell{white-space:nowrap;}');
     expect(css).toContain('td.rule-cell input.rule-input{display:inline-block;width:6em;');
   });

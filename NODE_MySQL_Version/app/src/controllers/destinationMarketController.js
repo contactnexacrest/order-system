@@ -153,7 +153,7 @@ async function saveOverride(req, res) {
   const b = req.body || {};
   const scope = String(b.scope || '');
   const id = parseInt(b.scope_id, 10) || 0;
-  const back = scope === 'category' ? `/products/categories/${id}#destination-markets` : `/products/${id}#destination-markets`;
+  const back = scope === 'category' ? `/products/categories/${id}?tab=markets#destination-markets` : `/products/${id}?tab=pricing#destination-markets`;
   if (!['category', 'product'].includes(scope) || id <= 0) { flash.set(req, 'error', 'Unknown category or product.'); res.redirect('/products'); return; }
   const before = await markets.overrides(scope, id);
   const changes = [];

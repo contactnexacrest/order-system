@@ -184,7 +184,7 @@ final class ProductCategoryController
         $can = static fn (string $k): bool => $user !== [] && \App\Services\PermissionService::can((int) $user['id'], $user['role_id'] !== null ? (int) $user['role_id'] : null, $k);
         $seesPricing = $can('view_price_buildup') || $can('manage_pricing');
         $tab = (string) ($_GET['tab'] ?? 'general');
-        if (!in_array($tab, ['general', 'options', 'rules', 'products'], true) || (!$seesPricing && in_array($tab, ['options', 'rules'], true))) {
+        if (!in_array($tab, ['general', 'options', 'rules', 'markets', 'products'], true) || (!$seesPricing && in_array($tab, ['options', 'rules', 'markets'], true))) { // D-492: + Destination markets
             $tab = 'general';
         }
         $products = array_values(array_filter(\App\Repositories\ProductRepository::all(false),

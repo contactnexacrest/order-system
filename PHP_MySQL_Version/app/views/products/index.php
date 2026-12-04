@@ -24,8 +24,8 @@ $__money = static fn (float $v): string => '₹' . \App\Helpers\MoneyFormat::ind
     </div>
   <?php else: ?>
 
-  <form method="get" action="/products" style="display:flex;gap:8px;margin-bottom:1rem">
-    <input type="text" name="q" value="<?= View::e($query) ?>" placeholder="Search by name, HS code, specification or supplier…" style="flex:1" aria-label="Search by name, HS code, specification or supplier">
+  <form method="get" action="/products" class="catalog-search">
+    <input type="text" name="q" value="<?= View::e($query) ?>" placeholder="Search by name, HS code, specification or supplier…" aria-label="Search by name, HS code, specification or supplier">
     <?php if ($status !== 'active'): ?><input type="hidden" name="status" value="<?= View::e($status) ?>"><?php endif; ?>
     <?php // D-435: brand and category (a main category includes its sub-categories). ?>
     <select name="brand" aria-label="Brand">

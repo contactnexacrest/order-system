@@ -371,5 +371,11 @@ final class BrandCatalogueD435Test extends DbTestCase
         self::assertStringContainsString('<b>+15%</b>', $page);
         self::assertStringContainsString('href="/products/' . $pid . '?tab=pricing#destination-markets">Open</a>', $page);
         self::assertStringNotContainsString('href="/products/categories/' . $main . '?tab=markets"', $this->call('GET', '/pricing/markets?ov=product')['body'], 'the Products tab lists products only');
+        // D-492: the category's Destination markets have their own tab (no longer at the bottom of Price rules).
+        $_GET = ['tab' => 'markets'];
+        self::assertStringContainsString('data-market-overrides', $this->call('GET', '/products/categories/' . $main . '?tab=markets')['body']);
+        $_GET = ['tab' => 'rules'];
+        self::assertStringNotContainsString('data-market-overrides', $this->call('GET', '/products/categories/' . $main . '?tab=rules')['body']);
+        $_GET = [];
     }
 }
