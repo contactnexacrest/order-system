@@ -290,7 +290,10 @@ async function clients(req, res) {
   const a = await me(req);
   const id = Number(a.id);
   const invitations = await associateInvitationRepository.forAssociate(id);
-  for (const i of invitations) i.usable = associateInvitationRepository.isUsable(i);
+  for (const i of invitations) {
+    i.usable = associateInvitationRepository.isUsable(i);
+    i.help = await require('../services/associateClientHelp').state(i); // D-463
+  }
   const newLink = req.session._associate_new_link || null;
   delete req.session._associate_new_link;
   const rc = require('../services/associateRateCard');
@@ -307,6 +310,7 @@ async function clients(req, res) {
     clients: list,
     invitations,
     invitationStatuses: associateInvitationRepository.STATUSES,
+    askReasons: require('../services/associateClientHelp').ASK_REASONS, // D-463
     newLink,
     codeLink: codeLink(a),
     protectionMonths: await associateService.protectionMonths(),
@@ -336,6 +340,31 @@ async function createInvitation(req, res) {
     flash.set(req, 'success', `Buyer registration link for ${company} is ready — copy it below and send it to your buyer.`);
   }
   res.redirect('/associate/clients');
+}
+
+/**
+ * D-463 (owner 4 Dec 2026): what an associate can do when his client is stuck — resend the confirmation e-mail, correct
+ * the buyer's e-mail, send a new link, ask NexaCrest. Port of AssociatePortalController::clientHelp.
+ */
+async function clientHelp(req, res) {
+  const a = await me(req);
+  if (refuseWhenSuspended(req, res, a, '/associate/clients')) {
+    return;
+  }
+  const help = require('../services/associateClientHelp');
+  const id = parseInt(req.params.id, 10) || 0;
+  const body = req.body || {};
+  let r;
+  switch (String(req.params.action || '')) {
+    case 'resend-confirmation': r = await help.resendConfirmation(a, id); break;
+    case 'buyer-email': r = await help.correctBuyerEmail(a, id, body.email); break;
+    case 'new-link': r = await help.newLink(a, id); break;
+    case 'ask': r = await help.ask(a, id, String(body.reason || ''), String(body.note || '')); break;
+    default: r = [false, 'Unknown action.'];
+  }
+  if (r[2]) req.session._associate_new_link = r[2];
+  flash.set(req, r[0] ? 'success' : 'error', r[1]);
+  res.redirect('/associate/clients#links');
 }
 
 async function cancelInvitation(req, res) {
@@ -938,7 +967,7 @@ async function priceRequest(req, res) {
   });
 }
 
-module.exports = { downloadAgreementToSign, removeDocument,
+module.exports = { clientHelp, downloadAgreementToSign, removeDocument,
   proposeCode,
   codeLink, showLogin, showBrandLogin, login, showCode, verifyCode, logout, showForgotPassword, forgotPassword, showSetPassword, setPassword, home, clients, createInvitation, cancelInvitation, chooseCode,
   orders, order, commission, uploadInvoice, profile, saveProfile, uploadDocument, requestBank, downloadDocument, downloadAgreement, paymentAdvice,

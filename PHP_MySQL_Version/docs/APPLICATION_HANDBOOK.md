@@ -3320,6 +3320,24 @@ Quotation's printed validity. Tests: `ProspectD394Test` /
     (name, e-mail, phone, address, based in, country, PAN, GSTIN, Tax ID,
     agreement dates, relationship manager) are corrected under **Edit
     associate**; bank details keep their own confirm-and-verify flow.
+  - **Quotation requests without a code; the associate never stuck (D-463,
+    4 Dec 2026):** a buyer who comes through an associate's link or code is
+    done when he submits the form (thank-you page, staff notified at once);
+    the e-mail carries a one-click confirm link
+    (`GET /quotation-details/confirm/{token}`, never expires,
+    `client_intake_submissions.email_confirm_token_hash`, `confirm_sent_count`,
+    `confirm_sent_at`). Staff can accept without the click by ticking "I
+    confirmed this buyer by phone / e-mail reply" with a note
+    (`staff_checked_by/at/note`, audit `CLIENT_INTAKE_STAFF_CHECKED`); between
+    two associates the request **submitted** first counts. On *Clients › My
+    buyer registration links and codes used* every entry shows what is
+    happening (`AssociateClientHelp::state`) and offers: **Resend
+    confirmation e-mail** (10 minutes apart, 5 times), **Correct the buyer's
+    e-mail** (sets `email_changed_by_associate`; staff must then confirm the
+    buyer), **Send a new link** (expired / cancelled link), **Ask NexaCrest
+    about this client** (remind / look again / help — a Message to his
+    relationship manager, "URGENT" for a reminder, 3 a day per entry);
+    `POST /associate/invitations/{id}/{action}`; every action audited.
   - **Removing a Pending upload (D-458, 4 Dec 2026):** the associate may remove
     a document he uploaded while it is still `received` (not an invoice):
     `POST /associate/documents/{id}/remove`
