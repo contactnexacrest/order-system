@@ -6,7 +6,7 @@
   {% if not print and me.no_commission != 1 %}{% include "associate_portal/_my_commission.njk" %}{% endif %}{# D-292 #}
   {% if not print and access.commission_statement %}<p><a class="btn-sm btn-secondary" href="/associate/commission?format=csv">Statement (CSV)</a> <a class="btn-sm btn-secondary" href="/associate/commission?print=1" target="_blank" rel="noopener">Printable statement</a></p>{% endif %}
   {# D-264: the order currency is the figure every associate sees; rupees only for an associate in India, once fixed. #}
-  {% if not print %}<div class="alert alert-info" data-how-fixed><b>{{ howFixed.title }}</b><br>{{ howFixed.text }}</div>{% endif %}
+  {% if not print %}<div class="alert alert-info" data-how-fixed><b>{{ howFixed.title }}</b><br>{{ howFixed.text }}</div>{% if me.no_commission != 1 %}{% include "associate_portal/_commission_example.njk" %}{% endif %}{# D-482 #}{% endif %}
   <p>Earned in the last {{ totals.months }} months: <b>{{ totalsText.earned }}</b> · Paid in the last {{ totals.months }} months: <b>{{ totalsText.paid }}</b> · Waiting to be paid: <b>{{ totalsText.waiting }}</b>{% if totals.held > 0 %} · On hold: <b>{{ totalsText.held }}</b>{% endif %}</p>
   <p class="muted small" data-commission-period>This shows the commission of the last {{ totals.months }} months, and any commission still waiting to be paid.</p>
   <p class="muted small">We pay each commission in the month shown, after you send us your invoice. Upload your invoice for each line below. We pay only into the bank account we have checked.</p>

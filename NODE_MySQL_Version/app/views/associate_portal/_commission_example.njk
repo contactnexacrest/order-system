@@ -1,0 +1,5 @@
+{# D-482 (owner 4 Dec 2026): "See an example with numbers" — one made-up order, in a fold. Expects commissionExampleHtml. PHP twin: _commission_example.php. #}
+<details class="small" data-commission-example><summary>See an example with numbers</summary>
+  <ol>{% for l in commissionExampleHtml.lines %}<li>{{ l | safe }}</li>{% endfor %}</ol>
+  <p class="muted small">{{ commissionExampleHtml.note }}</p>
+</details>

@@ -157,7 +157,8 @@ $__chipFor = ['accepted' => 'chip-ok', 'pending' => 'chip-wait', 'rejected' => '
 
     <div class="tab-panel" id="commission" data-page-tab-panel>
       <?php if ((int) $me['no_commission'] === 1): ?><p>No commission under your agreement.</p><?php else: ?>
-      <?php require __DIR__ . '/_my_commission.php'; // D-292: the current % only, and How it works ?><?php endif; ?>
+      <?php require __DIR__ . '/_my_commission.php'; // D-292: the current % only, and How it works ?>
+      <?php require __DIR__ . '/_commission_example.php'; // D-482 ?><?php endif; ?>
     </div>
 
     </div>

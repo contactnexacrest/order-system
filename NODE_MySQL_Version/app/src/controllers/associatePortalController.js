@@ -80,6 +80,7 @@ async function myCommissionData(a) {
   return {
     headline: await commissionHeadline(a),
     commissionSettings: set,
+    commissionExampleHtml: await (async () => { const ex = await require('../services/associateCommissionExample').build(a, set); return { lines: ex.lines.map(require('../services/associateCommissionExample').html), note: ex.note }; })(), // D-482
     payDayText: associateCommission.payDayText(set),
     whenPaidText: associateCommission.whenPaidText(set),
     currencyName: { INR: 'Indian rupees', USD: 'US dollars', EUR: 'euros', GBP: 'pounds sterling' }[payCur] || payCur,
