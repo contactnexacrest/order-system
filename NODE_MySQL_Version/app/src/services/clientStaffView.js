@@ -9,7 +9,7 @@
 const dates = require('../helpers/dates');
 
 const fmt = (n) => Number(n).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
-const r2 = (n) => Math.round((n + Number.EPSILON) * 100) / 100;
+const r2 = require('../helpers/money').round2; // PHP round() (HNT-L01)
 
 /** Open order value by currency: active and disputed orders, from their product lines. */
 async function openValues(orders) {
