@@ -90,7 +90,8 @@ const REPORTS = {
     description: "Search by order reference or client name and open that order's Full Report." },
   aggregate: { label: 'Aggregate report', section: 'sales', href: '/reports/aggregate', all: ['view_reports'], any: [], money: ['selling'], orders: true,
     description: 'Filter orders by date range, stage, Incoterm or country; save the filters as a report.' },
-  per_client: { label: 'Per-client report', section: 'sales', href: null, all: ['view_reports'], any: [], money: ['selling', 'buyer_payments'], orders: true,
+  // D-498 (4 Dec 2026): selling prices open it; the payments in it only for who may see buyer payments (D-497).
+  per_client: { label: 'Per-client report', section: 'sales', href: null, all: ['view_reports'], any: [], money: ['selling'], orders: true,
     description: 'One client: orders, documents, payments and products.' },
   performance: { label: 'Sales performance', section: 'sales', href: '/reports/performance', all: ['view_reports'], any: [], money: ['selling'], orders: true,
     description: 'Quotations and PIs sent, won and lost, FOB value won, compared with the period before.' },

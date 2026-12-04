@@ -102,7 +102,7 @@ const RULES = [
  * RULES, which mirror the route permissions exactly.
  */
 const MONEY_REPORTS = [
-  [/^\/reports\/client\/\d+(?:[/?#]|$)/, ['selling', 'buyer_payments']],
+  [/^\/reports\/client\/\d+(?:[/?#]|$)/, ['selling']], // D-498
   [/^\/reports\/(?:aggregate|amendments|trends|products|performance)(?:[/?#]|$)/, ['selling']],
   [/^\/reports\/(?:payments|todays-payments|ageing)(?:[/?#]|$)/, ['buyer_payments']],
 ];

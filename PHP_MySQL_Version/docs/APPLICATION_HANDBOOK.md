@@ -3868,7 +3868,7 @@ Quotation's printed validity. Tests: `ProspectD394Test` /
 | Incentive & Commission Register, To pay, Owed, Statement | `/reports/incentives…` | incentive gate |
 | Associates | `/reports/associates` | `manage_associates` |
 | Missing eBRC / FIRC | `/reports/missing-ebrc` | `ca_module_view`, `manage_export_benefit_claims` or `manage_order_financials` |
-| Per-Client / Per-Order (Full Report) | `/reports/client/{id}`, `/reports/order/{id}` | `view_reports` |
+| Per-Client / Per-Order (Full Report) | `/reports/client/{id}`, `/reports/order/{id}` | `view_reports`; the per-client report needs selling prices and shows its Payments section and "Total Payments Cleared" only to who may see buyer payments, and each document only to who may see its money (D-498: Sales opens it without the payments) |
 
 - **Key rules.** Reports show only orders the person may see (assignment,
   archive, division — D-118, D-204); money reports need the money class
