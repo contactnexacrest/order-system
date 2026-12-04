@@ -79,8 +79,11 @@ describe('Money separation (D-214 phase 2)', () => {
   });
 
   it('gives every document its money class', () => {
-    for (const code of ['QT', 'PI', 'OC', 'CI', 'AMD', 'FDN', 'BUYERPO', 'COOPREP']) {
+    for (const code of ['QT', 'PI', 'OC', 'AMD', 'BUYERPO', 'COOPREP']) {
       expect([code, moneyVisibility.documentClass(code)]).toEqual([code, moneyVisibility.SELLING]);
+    }
+    for (const code of ['CI', 'FDN']) { // D-496: buyer invoices, not Sales'
+      expect([code, moneyVisibility.documentClass(code)]).toEqual([code, moneyVisibility.BUYER_INVOICES]);
     }
     expect(moneyVisibility.documentClass('SUPPO')).toBe(moneyVisibility.PURCHASE);
     expect(moneyVisibility.documentClass('BLI')).toBe(moneyVisibility.LOGISTICS);
@@ -89,8 +92,8 @@ describe('Money separation (D-214 phase 2)', () => {
 
   it('lets downloads follow the money and the order', async () => {
     const cases = [
-      ['Export Executive', 'CI', 200], ['Export Executive', 'SUPPO', 403], ['Export Executive', 'BLI', 403],
-      ['Logistics Executive', 'CI', 403], ['Logistics Executive', 'SUPPO', 403], ['Logistics Executive', 'BLI', 200], ['Logistics Executive', 'PL', 200],
+      ['Export Executive', 'CI', 403], ['Export Executive', 'FDN', 403], ['Export Executive', 'PI', 200], ['Export Executive', 'SUPPO', 403], ['Export Executive', 'BLI', 403], // D-496
+      ['Logistics Executive', 'CI', 200], ['Logistics Executive', 'SUPPO', 403], ['Logistics Executive', 'BLI', 200], ['Logistics Executive', 'PL', 200],
       ['Accounts Executive', 'SUPPO', 200], ['Accounts Executive', 'CI', 200],
     ];
     for (const [roleName, code, expected] of cases) {

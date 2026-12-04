@@ -111,7 +111,8 @@ set-up (all editable in **Users & roles › Roles and permissions**):
 
 | Money | Sales & Export | Procurement | Logistics | Accounts & Finance, MD/ED, auditors, CA |
 |---|---|---|---|---|
-| Selling prices — unit prices, FOB, order values; the QT, PI, OC, CI, amendment, Debit Note and COO preparation documents | ✅ | – | – | ✅ |
+| Selling prices — unit prices, FOB, order values; the QT, PI, OC, amendment and COO preparation documents | ✅ | – | – | ✅ |
+| Buyer invoices (D-496) — the Commercial Invoice and the Final Debit Note | – | – | ✅ | ✅ |
 | Buyer payments — amounts received and due, remittances, payment screenshots | ✅ | – | – | ✅ |
 | Purchase prices — Supplier PO values, supplier bills and their scans, the factory cost in the catalogue, the Supplier PO document | – | ✅ | – | ✅ |
 | Logistics costs — CHA, transport and packing costs in the catalogue, logistics bills and their scans, the BL Instruction, the freight-cost report | – | – | ✅ | ✅ |

@@ -18,6 +18,8 @@ final class MoneyVisibility
     public const BUYER_PAYMENTS = 'buyer_payments';
     public const PURCHASE = 'purchase';
     public const LOGISTICS = 'logistics';
+    /** D-496 (owner 4 Dec 2026, "sale executive no need to see the buyer invoices… at any cost"): CI and FDN. */
+    public const BUYER_INVOICES = 'buyer_invoices';
 
     /** money class => the permission that shows it */
     public const PERMISSIONS = [
@@ -25,12 +27,14 @@ final class MoneyVisibility
         self::BUYER_PAYMENTS => 'view_buyer_payments',
         self::PURCHASE => 'view_purchase_prices',
         self::LOGISTICS => 'view_logistics_costs',
+        self::BUYER_INVOICES => 'view_buyer_invoices', // D-496
     ];
 
     /** Document type code => the money it carries (types not listed carry none). */
     public const DOCUMENT_CLASSES = [
         'QT' => self::SELLING, 'BUYERPO' => self::SELLING, 'PI' => self::SELLING, 'OC' => self::SELLING,
-        'FDN' => self::SELLING, 'CI' => self::SELLING, 'AMD' => self::SELLING, 'COOPREP' => self::SELLING, 'ESI' => self::SELLING,
+        'AMD' => self::SELLING, 'COOPREP' => self::SELLING, 'ESI' => self::SELLING,
+        'FDN' => self::BUYER_INVOICES, 'CI' => self::BUYER_INVOICES, // D-496: buyer invoices are not Sales'
         'CHECKLIST_2_FINANCE' => self::BUYER_PAYMENTS,
         'SUPPO' => self::PURCHASE,
         'BLI' => self::LOGISTICS,

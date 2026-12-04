@@ -177,7 +177,7 @@ async function main() {
 
   // Generated documents: for each type, a current PDF, plus an orphaned draft copy
   // (no longer the document's pdf_file_id — the leak this round closes).
-  const docClass = { QT: 'selling', PI: 'selling', CI: 'selling', SUPPO: 'purchase', BLI: 'logistics', PL: null, CAFIN: 'cafin' };
+  const docClass = { QT: 'selling', PI: 'selling', CI: 'buyer_invoices' /* D-496 */, SUPPO: 'purchase', BLI: 'logistics', PL: null, CAFIN: 'cafin' };
   for (const [code, cls] of Object.entries(docClass)) {
     const type = await db.queryOne('SELECT id FROM document_types WHERE code = :code', { code });
     if (!type) continue;

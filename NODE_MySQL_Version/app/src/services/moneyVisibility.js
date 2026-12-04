@@ -12,18 +12,22 @@ const SELLING = 'selling';
 const BUYER_PAYMENTS = 'buyer_payments';
 const PURCHASE = 'purchase';
 const LOGISTICS = 'logistics';
+/** D-496 (owner 4 Dec 2026, "sale executive no need to see the buyer invoices… at any cost"): CI and FDN. */
+const BUYER_INVOICES = 'buyer_invoices';
 
 const PERMISSIONS = {
   [SELLING]: 'view_selling_prices',
   [BUYER_PAYMENTS]: 'view_buyer_payments',
   [PURCHASE]: 'view_purchase_prices',
   [LOGISTICS]: 'view_logistics_costs',
+  [BUYER_INVOICES]: 'view_buyer_invoices', // D-496
 };
 
 /** Document type code => the money it carries (types not listed carry none). */
 const DOCUMENT_CLASSES = {
   QT: SELLING, BUYERPO: SELLING, PI: SELLING, OC: SELLING,
-  FDN: SELLING, CI: SELLING, AMD: SELLING, COOPREP: SELLING, ESI: SELLING,
+  FDN: BUYER_INVOICES, CI: BUYER_INVOICES, AMD: SELLING, // D-496: buyer invoices are not Sales'
+  COOPREP: SELLING, ESI: SELLING,
   CHECKLIST_2_FINANCE: BUYER_PAYMENTS,
   SUPPO: PURCHASE,
   BLI: LOGISTICS,
@@ -84,6 +88,6 @@ async function isProcurementRole(roleId) {
 }
 
 module.exports = {
-  SELLING, BUYER_PAYMENTS, PURCHASE, LOGISTICS, FINANCIALS, PERMISSIONS, DOCUMENT_CLASSES,
+  SELLING, BUYER_PAYMENTS, PURCHASE, LOGISTICS, BUYER_INVOICES, FINANCIALS, PERMISSIONS, DOCUMENT_CLASSES,
   documentClass, can, canSeeDocument, canSeeFile, flags, isProcurementRole,
 };
