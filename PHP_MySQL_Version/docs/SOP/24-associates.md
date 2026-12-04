@@ -435,15 +435,17 @@ Owner decision D-245 P3 (4 Nov 2026) replaces the client numbering
 On his page, **Commission & agreement → Agreement**:
 
 1. **Generate agreement** (the D-451 choices). The copy is kept on his page — he does not see it yet.
-   Choose "Keep it on his page and download it" or "Keep it on his page only".
+   Choose "Keep it on his page and download it" or "Keep it on his page only". After Generate the
+   page comes back with the new copy in **All copies** (with "download", the file downloads by itself).
+   Use its **Download** link to check it before he sees anything (D-477).
 2. Once his KYC is complete, press **Make available to him** on the copy he should sign. He gets a
    portal notice and an e-mail.
 3. He downloads it, **signs every page** and the signature box with date and place, and uploads it.
    You get a notice and an e-mail; the box shows **Waiting for you**. From now on he no longer sees
    the unsigned copy.
 4. Check his copy. If something is wrong, **Send back to him** with a reason (in KYC & documents) —
-   he sees the copy to sign again. Otherwise sign every page for NexaCrest, seal it, scan it and
-   **Upload copy signed by both**. That accepts his copy, he is e-mailed, and — with KYC complete —
+   he sees the copy to sign again. Otherwise sign every page for NexaCrest, seal it, scan or photograph it and
+   **Upload copy signed by both** — a PDF, a photo (JPG / PNG) or a Word file (D-477). That accepts his copy, he is e-mailed, and — with KYC complete —
    he becomes **Active** by himself (his code and links start working).
 5. He now sees only the copy signed by both. You see every copy in **All copies**, with the
    **ACTIVE** one marked. Nothing is ever deleted.

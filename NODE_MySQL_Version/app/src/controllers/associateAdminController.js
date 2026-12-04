@@ -245,7 +245,7 @@ async function save(req, res) {
   // Owner decision 2026-10-30: the signed agreement is kept with its date.
   const hasUpload = Boolean(req.file && req.file.originalname);
   if (data.agreement_signed_on !== null && !hasUpload && !(existing && existing.agreement_file_id)) {
-    errors.push('Attach the signed agreement (PDF) with its signing date.');
+    errors.push('Attach the signed agreement (PDF, photo or Word) with its signing date.');
   }
   if ((hasUpload || (existing && existing.agreement_file_id)) && data.agreement_signed_on === null) {
     errors.push('Enter the date the agreement was signed with its signed copy.');
@@ -438,6 +438,8 @@ async function show(req, res) {
     data.agreementPreview = await require('../services/associateAgreementFill').preview(a);
     data.agreementMissing = (req.session.agreement_missing || {})[Number(a.id)] || [];
     if (req.session.agreement_missing) delete req.session.agreement_missing[Number(a.id)];
+    data.agreementDownload = (req.session.agreement_download || {})[Number(a.id)] || null; // D-477: auto-download after Generate
+    if (req.session.agreement_download) delete req.session.agreement_download[Number(a.id)];
     data.canAgreementImages = await isMdOrEd(req);
   }
   // D-468: the next step, the five key facts, "Waiting for you" and the tab counts (staff with the full page).
@@ -586,7 +588,7 @@ async function downloadAgreement(req, res) {
     return;
   }
   await auditLogRepository.log(req.user.id, 'ASSOCIATE_AGREEMENT_DOWNLOADED', 'associates', Number(a.id), null, null, file.original_filename);
-  sendFile(res, file.server_path, file.original_filename, 'application/pdf');
+  sendFile(res, file.server_path, file.original_filename, file.mime_type || 'application/pdf'); // D-477: PDF, photo or Word
 }
 
 /**
@@ -649,19 +651,14 @@ async function generateAgreement(req, res) {
   fsm.writeFileSync(`${dir}/${uuid}`, buf);
   const mime = format === 'pdf' ? 'application/pdf' : 'application/vnd.openxmlformats-officedocument.wordprocessingml.document';
   const fileId = await require('../repositories/fileStoreRepository').insertGenerated(null, null, null, `${dir}/${uuid}`, uuid, `${title}.${format}`, buf.length, mime, req.user.id, true);
-  await fill.record(a, kind, signature, format, r.number, r.effective_on, req.user.id, fileId, false);
+  const docId = await fill.record(a, kind, signature, format, r.number, r.effective_on, req.user.id, fileId, false);
   await auditLogRepository.log(req.user.id, 'ASSOCIATE_AGREEMENT_GENERATED', 'associates', Number(a.id), null, null,
     `${r.number} — ${kind === 'addendum' ? 'Addendum' : 'Agreement'}, Option ${fill.optionOf(a)}, ${signature === 'wet' ? 'wet ink' : 'seal and signature images'}, ${format.toUpperCase()}`);
-  if (keepOnly) {
-    flash.set(req, 'success', `Agreement ${r.number} made and kept on his page (not shown to him). Press "Make available to him" on it when he should sign it.`);
-    res.redirect(`/associates/${Number(a.id)}#agreement-copies`);
-    return;
-  }
-  const name = `${title}.${format}`.replace(/[\x00-\x1F\x7F"/\\]/g, '-');
-  res.setHeader('Content-Type', mime);
-  res.setHeader('Content-Disposition', `attachment; filename="${name}"`);
-  res.setHeader('Cache-Control', 'private, no-store');
-  res.send(buf);
+  // The page always comes back (so the button does not stay on "Working…" and the new copy is listed at once);
+  // when the staff chose "download", the copy downloads by itself from the list (app.js, data-auto-download).
+  if (!keepOnly) req.session.agreement_download = { ...(req.session.agreement_download || {}), [Number(a.id)]: docId };
+  flash.set(req, 'success', `Agreement ${r.number} made and kept on his page (not shown to him).${keepOnly ? '' : ' Your download starts by itself.'} Check it, then press "Make available to him" on it when he should sign it.`);
+  res.redirect(`/associates/${Number(a.id)}#agreement-copies`);
 }
 
 /** D-476 (owner 4 Dec 2026: "yes 1"): the MD / ED replace a wrong copy signed by both, with a reason; the old copy is kept. */

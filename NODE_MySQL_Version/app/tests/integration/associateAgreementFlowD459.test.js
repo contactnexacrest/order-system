@@ -78,6 +78,30 @@ describe('D-459 KYC → agreement to sign → Active', () => {
   const generate = (agent, id, csrf) => agent.post(`/associates/${id}/agreement-generate`).type('form')
     .send({ _csrf: csrf, kind: 'agreement', signature: 'wet', format: 'docx', deliver: 'keep', effective_on: todayIst(), place: 'Bengaluru, Karnataka, India' });
 
+  test('D-477: Generate brings the page back and downloads the kept copy by itself, once', async () => {
+    const a = await invited();
+    const id = Number(a.id);
+    const s = await staff();
+    let page = (await s.get(`/associates/${id}`)).text;
+    expect(page).toContain('data-agreement-none-to-send'); // nothing to make available yet: the box says what to do
+    await completeAssociateKyc(id);
+    await db.execute("DELETE FROM associate_documents WHERE associate_id = :a AND kind = 'agreement'", { a: id });
+    await db.execute("UPDATE associate_documents SET reference = 'Z1234567', id_doc_type = 'passport' WHERE associate_id = :a AND kind = 'identity'", { a: id });
+    const r = await s.post(`/associates/${id}/agreement-generate`).type('form')
+      .send({ _csrf: csrfOf(page), kind: 'agreement', signature: 'wet', format: 'docx', deliver: 'download', effective_on: todayIst(), place: 'Bengaluru, Karnataka, India' });
+    expect(r.status).toBe(302);
+    const doc = await db.queryOne('SELECT id FROM associate_agreement_documents WHERE associate_id = :a ORDER BY id DESC LIMIT 1', { a: id });
+    page = (await s.get(`/associates/${id}`)).text;
+    expect(page).toContain('Your download starts by itself.');
+    expect(page).toContain(`<a href="/associates/${id}/agreement-documents/${doc.id}/download" data-auto-download>Download</a>`);
+    expect(page).toContain(`/agreement-documents/${doc.id}/make-available`); // staff check it, then make it available
+    expect(page).not.toContain('data-agreement-none-to-send');
+    expect((await s.get(`/associates/${id}`)).text).not.toContain('data-auto-download>'); // only once
+    expect(await associateKyc.agreementSent(id)).toBeNull(); // kept, not shown to him
+    // D-477: the copy signed by both may be a PDF, a photo or a Word file.
+    expect((await db.queryOne("SELECT allowed_extensions FROM file_upload_contexts WHERE context_key = 'associate_agreement'")).allowed_extensions).toBe('pdf,jpg,jpeg,png,doc,docx');
+  });
+
   test('the whole flow from KYC to Active', async () => {
     let a = await invited();
     const id = Number(a.id);

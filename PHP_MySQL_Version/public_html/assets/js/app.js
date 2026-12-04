@@ -3081,3 +3081,13 @@
   }
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init); else init();
 })();
+
+// D-477 (owner 4 Dec 2026): after "Generate agreement" the page comes back (so the button does not stay on
+// "Working…") and the new copy, now listed under All copies, downloads by itself once.
+(function () {
+  function autoDownload() {
+    var a = document.querySelector('a[data-auto-download]');
+    if (a) { a.removeAttribute('data-auto-download'); a.click(); }
+  }
+  if (document.readyState === 'loading') { document.addEventListener('DOMContentLoaded', autoDownload); } else { autoDownload(); }
+})();
