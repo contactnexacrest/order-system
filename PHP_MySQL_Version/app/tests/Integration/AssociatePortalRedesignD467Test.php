@@ -169,8 +169,17 @@ final class AssociatePortalRedesignD467Test extends DbTestCase
         $list = $this->page('/associate/commission');
         self::assertStringContainsString('<span data-inr-first>₹1,00,800.00 <small class="fc-bracket">(USD 1,200.00)</small></span>', $list);
         self::assertStringContainsString('Waiting to be paid: <b>₹1,00,800.00 <small class="fc-bracket">(USD 1,200.00)</small></b>', $list);
+        // Printable statement and CSV: rupees first too (owner confirmed twice, 4 Dec 2026).
         $print = $this->page('/associate/commission?print=1');
-        self::assertStringNotContainsString('fc-bracket', $print, 'the printable statement is unchanged until the owner confirms it twice');
+        self::assertStringContainsString('Waiting to be paid: <b>₹1,00,800.00 <small class="fc-bracket">(USD 1,200.00)</small></b>', $print);
+        self::assertStringContainsString('<span data-inr-first>₹1,00,800.00 <small class="fc-bracket">(USD 1,200.00)</small></span>', $print);
+        ob_start();
+        $_GET = ['format' => 'csv'];
+        (new \App\Controllers\AssociatePortalController())->commission([]);
+        $csv = (string) ob_get_clean();
+        $_GET = [];
+        self::assertStringContainsString(',Order,Client,You are paid (INR, fixed),Commission (order currency),Currency,', str_replace('"', '', $csv));
+        self::assertStringContainsString(',100800.00,1200.00,USD,', $csv, 'the rupee amount first in each row');
     }
 
     /** D-484: each order shows ₹ first once fixed; before the buyer has paid in full, the order currency (never a rupee estimate). */

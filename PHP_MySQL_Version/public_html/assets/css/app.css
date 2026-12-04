@@ -1591,3 +1591,6 @@ tr.row-active td{background:#f3fbf6;}
 /* D-484: the order currency in brackets after the rupee amount, smaller and grey */
 .fc-bracket{font-size:.55em;font-weight:600;color:var(--ink-soft,#666);white-space:nowrap;}
 td .fc-bracket{font-size:.85em;}
+
+/* D-484: on paper the bracket stays readable */
+@media print{.fc-bracket{font-size:.8em;}}
