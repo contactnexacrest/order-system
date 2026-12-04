@@ -61,10 +61,11 @@
     {% if addressGrace %}<p class="small" data-address-grace>{{ addressGrace }}</p>{% endif %}{# D-290 #}
     {% if videoGrace %}<p class="small" data-video-grace>{{ videoGrace }}</p>{% endif %}{# D-417 #}
     <h3>All documents</h3>
-    <table class="list"><tr><th>Added</th><th>Document</th><th>Number / reference</th><th>Status</th></tr>
+    <table class="list"><tr><th>Added</th><th>Document</th><th>Number / reference</th><th>Status</th><th></th></tr>
       {% for d in documents %}<tr><td>{{ d.created_at | shortDate }}</td><td><a href="/associate/documents/{{ d.id }}">{{ docKinds[d.kind] or d.kind }}</a></td><td>{{ d.reference or '' }}</td>
-        <td>{{ {'accepted': 'Accepted', 'rejected': 'Rejected', 'received': 'Being checked'}[d.status] or d.status }}</td></tr>{% endfor %}
-      {% if documents.length == 0 %}<tr><td colspan="4" class="muted">None yet.</td></tr>{% endif %}
+        <td>{{ {'accepted': 'Accepted', 'rejected': 'Rejected', 'received': 'Being checked'}[d.status] or d.status }}</td>
+        <td>{% if d.uploaded_by_associate == 1 and d.status == 'received' and d.kind != 'invoice' %}{# D-458: only while NexaCrest has not checked it #}<form method="post" action="/associate/documents/{{ d.id }}/remove" class="inline-form" data-remove-document><input type="hidden" name="_csrf" value="{{ csrfToken }}"><button type="submit" class="btn-sm btn-secondary" data-confirm="Remove this {{ docKinds[d.kind] or 'document' }}? Use this only if you uploaded the wrong file — you can then upload the right one.">Remove</button></form>{% endif %}</td></tr>{% endfor %}
+      {% if documents.length == 0 %}<tr><td colspan="5" class="muted">None yet.</td></tr>{% endif %}
     </table>
     <form method="post" action="/associate/documents" enctype="multipart/form-data">
       <input type="hidden" name="_csrf" value="{{ csrfToken }}">
@@ -81,6 +82,7 @@
       <button type="submit" class="btn-sm">Upload</button>
     </form>
     <p class="muted small">{{ 'India: PAN card, ID proof (Aadhaar card — we keep only its last 4 digits — or an ID document), address proof, bank proof, the signed agreement, GST certificate if registered.' if __india else 'Outside India: ID proof (passport, national ID card, residence permit or driving licence), address proof, bank proof, the signed agreement; also tax residency certificate, Form 10F, and a declaration that you have no fixed place of business in India ("no-PE declaration").' }}</p>
+    <p class="muted small">Uploaded the wrong file? Press <b>Remove</b> next to it while it is still being checked, then upload the right one. Once NexaCrest has accepted or rejected a document it stays on your record.</p>
     <p class="muted small">ID proof and address proof are two separate uploads. If one document shows both (e.g. a passport with your current address), upload it once as "ID document" and once as "Address proof" — we check each on its own.</p>
   </div>
 </div>

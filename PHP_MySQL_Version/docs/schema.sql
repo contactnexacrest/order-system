@@ -7134,3 +7134,6 @@ CREATE TABLE IF NOT EXISTS associate_agreement_documents (
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
 -- 2026-12-04a — Video KYC the associate records himself (D-456): the one-time code his portal shows him.
 ALTER TABLE associates ADD COLUMN video_kyc_code VARCHAR(6) NULL, ADD COLUMN video_kyc_code_until DATE NULL;
+-- 2026-12-04b — An associate removes his own Pending document (D-458): status 'removed' and when.
+ALTER TABLE associate_documents MODIFY COLUMN status ENUM('received','accepted','rejected','removed') NOT NULL DEFAULT 'received';
+ALTER TABLE associate_documents ADD COLUMN removed_at DATETIME NULL;

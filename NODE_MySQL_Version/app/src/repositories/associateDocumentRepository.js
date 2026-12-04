@@ -16,7 +16,19 @@ const ASSOCIATE_KINDS = ['pan', 'aadhaar', 'identity', 'bank_proof', 'agreement'
 
 /** D-417 / D-456: true when the associate may see the document in his portal (not a staff upload of a staff-only kind). */
 function visibleToAssociate(d) {
-  return !STAFF_ONLY_KINDS.includes(String(d.kind)) || Number(d.uploaded_by_associate || 0) === 1;
+  return String(d.status) !== 'removed' && (!STAFF_ONLY_KINDS.includes(String(d.kind)) || Number(d.uploaded_by_associate || 0) === 1);
+}
+
+/** D-458 (owner 4 Dec 2026): the associate may remove his own upload while it is still Pending (not an invoice). */
+function removableByAssociate(d) {
+  return Number(d.uploaded_by_associate || 0) === 1 && String(d.status) === 'received' && String(d.kind) !== 'invoice';
+}
+
+/** D-458: marks his Pending upload removed (the file is kept, D-260). True when it was removed. */
+async function removeByAssociate(docId, associateId) {
+  const r = await db.execute(`UPDATE associate_documents SET status = 'removed', removed_at = NOW()
+    WHERE id = :id AND associate_id = :a AND uploaded_by_associate = 1 AND status = 'received' AND kind <> 'invoice'`, { id: docId, a: associateId });
+  return Number(r.affectedRows) === 1;
 }
 
 /** Owner 4 Dec 2026: kinds only for an associate based in India, and only for one based abroad. */
@@ -42,7 +54,7 @@ async function add(associateId, kind, fileId, payoutId, reference, byAssociate, 
 async function forAssociate(associateId) {
   return db.query(
     `SELECT d.*, f.original_filename, u.name AS reviewed_by_name FROM associate_documents d JOIN file_store f ON f.id = d.file_id
-       LEFT JOIN users u ON u.id = d.reviewed_by WHERE d.associate_id = :a ORDER BY d.id DESC`,
+       LEFT JOIN users u ON u.id = d.reviewed_by WHERE d.associate_id = :a AND d.status <> 'removed' ORDER BY d.id DESC`,
     { a: associateId }
   );
 }
@@ -58,4 +70,4 @@ async function invoiceForPayout(payoutId) {
   return db.queryOne("SELECT * FROM associate_documents WHERE payout_id = :p AND kind = 'invoice' ORDER BY id DESC LIMIT 1", { p: payoutId });
 }
 
-module.exports = { visibleToAssociate, KINDS, ASSOCIATE_KINDS, STAFF_ONLY_KINDS, INDIA_ONLY_KINDS, ABROAD_ONLY_KINDS, uploadKinds, add, forAssociate, find, invoiceForPayout };
+module.exports = { removableByAssociate, removeByAssociate, visibleToAssociate, KINDS, ASSOCIATE_KINDS, STAFF_ONLY_KINDS, INDIA_ONLY_KINDS, ABROAD_ONLY_KINDS, uploadKinds, add, forAssociate, find, invoiceForPayout };

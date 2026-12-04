@@ -754,6 +754,24 @@ async function portalDocuments(id) {
   return (await associateDocumentRepository.forAssociate(id)).filter((d) => associateDocumentRepository.visibleToAssociate(d));
 }
 
+/** D-458 (owner 4 Dec 2026): he removes his own upload while it is still Pending; the file is kept and the Audit Log says so. */
+async function removeDocument(req, res) {
+  const a = await me(req);
+  if (refuseWhenSuspended(req, res, a, '/associate/profile')) {
+    return;
+  }
+  const doc = await associateDocumentRepository.find(Number(req.params.id));
+  if (!doc || Number(doc.associate_id) !== Number(a.id) || !associateDocumentRepository.removableByAssociate(doc)
+    || !(await associateDocumentRepository.removeByAssociate(Number(doc.id), Number(a.id)))) {
+    flash.set(req, 'error', 'Only a document you uploaded that NexaCrest has not checked yet can be removed.');
+  } else {
+    const label = associateDocumentRepository.KINDS[doc.kind] || doc.kind;
+    await auditLogRepository.log(null, 'ASSOCIATE_DOCUMENT_REMOVED', 'associate_documents', Number(doc.id), 'status', 'received', 'removed', `Removed by the associate while pending: ${label}`);
+    flash.set(req, 'success', `${associateDocumentRepository.KINDS[doc.kind] || 'Document'} removed.`);
+  }
+  res.redirect('/associate/profile#kyc');
+}
+
 async function downloadDocument(req, res) {
   const a = await me(req);
   const doc = await associateDocumentRepository.find(parseInt(req.params.id, 10));
@@ -898,7 +916,7 @@ async function priceRequest(req, res) {
   });
 }
 
-module.exports = {
+module.exports = { removeDocument,
   proposeCode,
   codeLink, showLogin, showBrandLogin, login, showCode, verifyCode, logout, showForgotPassword, forgotPassword, showSetPassword, setPassword, home, clients, createInvitation, cancelInvitation, chooseCode,
   orders, order, commission, uploadInvoice, profile, saveProfile, uploadDocument, requestBank, downloadDocument, downloadAgreement, paymentAdvice,

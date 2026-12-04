@@ -1189,6 +1189,7 @@ $router->post('/associate/commission/{id}/invoice', [$associatePortal, 'uploadIn
 $router->get('/associate/profile', [$associatePortal, 'profile'], [AssociateAuth::required()]);
 $router->post('/associate/profile', [$associatePortal, 'saveProfile'], [AssociateAuth::required(), CsrfCheck::verify()]);
 $router->post('/associate/documents', [$associatePortal, 'uploadDocument'], [AssociateAuth::required(), CsrfCheck::verify()]);
+$router->post('/associate/documents/{id}/remove', [$associatePortal, 'removeDocument'], [AssociateAuth::required(), CsrfCheck::verify()]); // D-458
 $router->get('/associate/documents/{id}', [$associatePortal, 'downloadDocument'], [AssociateAuth::required()]);
 $router->post('/associate/bank', [$associatePortal, 'requestBank'], [AssociateAuth::required(), CsrfCheck::verify()]);
 // D-293: the associate confirms new bank details (last 4 digits + e-mailed code), or "This is not me — cancel it".

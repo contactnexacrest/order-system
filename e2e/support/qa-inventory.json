@@ -33019,6 +33019,41 @@
    "cafin_route": false
   },
   {
+   "method": "POST",
+   "path": "/associate/documents/{id}/remove",
+   "controller": "AssociatePortalController",
+   "action": "removeDocument",
+   "requires_all": [],
+   "requires_any": [],
+   "guards": [
+    "associate_auth",
+    "csrf"
+   ],
+   "php_line": 1155,
+   "node_line": 1692,
+   "node_handler": "associatePortalController.removeDocument",
+   "node_difference": null,
+   "sweep_coverage": [
+    "UngatedRoutes: sign-in / CSRF / unknown-id sweep",
+    "UngatedRoutes: CSRF required"
+   ],
+   "php_file": "PHP_MySQL_Version/public_html/index.php",
+   "node_file": "NODE_MySQL_Version/app/src/server.js",
+   "public": false,
+   "actor": "associate_portal",
+   "specific_test_files": {
+    "php": [
+     "AssociateDocumentRemoveD458Test.php"
+    ],
+    "node": [
+     "associateDocumentRemoveD458.test.js"
+    ],
+    "e2e": []
+   },
+   "money_route": false,
+   "cafin_route": false
+  },
+  {
    "method": "GET",
    "path": "/associate/documents/{id}",
    "controller": "AssociatePortalController",

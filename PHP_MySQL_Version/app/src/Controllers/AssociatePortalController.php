@@ -734,6 +734,24 @@ final class AssociatePortalController
             static fn (array $d): bool => AssociateDocumentRepository::visibleToAssociate($d)));
     }
 
+    /** D-458 (owner 4 Dec 2026): he removes his own upload while it is still Pending; the file is kept and the Audit Log says so. */
+    public function removeDocument(array $params): void
+    {
+        $a = self::me();
+        if (self::refuseWhenSuspended($a, '/associate/profile')) {
+            return;
+        }
+        $doc = AssociateDocumentRepository::find((int) $params['id']);
+        if ($doc === null || (int) $doc['associate_id'] !== (int) $a['id'] || !AssociateDocumentRepository::removableByAssociate($doc)
+            || !AssociateDocumentRepository::removeByAssociate((int) $doc['id'], (int) $a['id'])) {
+            Flash::set('error', 'Only a document you uploaded that NexaCrest has not checked yet can be removed.');
+        } else {
+            AuditLogRepository::log(null, 'ASSOCIATE_DOCUMENT_REMOVED', 'associate_documents', (int) $doc['id'], 'status', 'received', 'removed', 'Removed by the associate while pending: ' . (AssociateDocumentRepository::KINDS[$doc['kind']] ?? $doc['kind']));
+            Flash::set('success', (AssociateDocumentRepository::KINDS[$doc['kind']] ?? 'Document') . ' removed.');
+        }
+        header('Location: /associate/profile#kyc');
+    }
+
     public function downloadDocument(array $params): void
     {
         $a = self::me();

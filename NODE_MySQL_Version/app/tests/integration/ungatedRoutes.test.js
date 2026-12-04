@@ -48,6 +48,7 @@ const EXPECTED = [
   'POST /associate-register/{} public +csrf',
   'POST /associate/commission/{}/invoice associate +csrf',
   'POST /associate/documents associate +csrf',
+  'POST /associate/documents/{}/remove associate +csrf', // D-458
   'POST /associate/invitations associate +csrf',
   'POST /associate/invitations/{}/cancel associate +csrf',
   'POST /associate/login public +csrf',
@@ -400,7 +401,7 @@ describe('Routes without a permission check (QA Round 5, R5-14)', () => {
       }
       checked++;
     }
-    expect(checked).toBe(29); // D-428: − GET /associate/clients/{id}/certificate; D-410: + GET /associate/payment-advices/{id}/{format}; D-283: + /associate/keep-alive; D-293: + GET/POST /associate/bank/confirm, POST /associate/bank/confirm/code, POST /associate/bank/not-me
+    expect(checked).toBe(30); // D-458: + POST /associate/documents/:id/remove; D-428: − GET /associate/clients/{id}/certificate; D-410: + GET /associate/payment-advices/{id}/{format}; D-283: + /associate/keep-alive; D-293: + GET/POST /associate/bank/confirm, POST /associate/bank/confirm/code, POST /associate/bank/not-me
     expect(wrong).toEqual([]);
   }, 60000);
 
@@ -434,7 +435,7 @@ describe('Routes without a permission check (QA Round 5, R5-14)', () => {
       }
       checked++;
     }
-    expect(checked).toBe(79); // D-265: + 5 login-code POSTs; D-282/D-283: + 5; D-293: + 3 associate bank-confirm POSTs; D-294: + 2 vendor-bank-confirm POSTs
+    expect(checked).toBe(80); // D-458: + 1; D-265: + 5 login-code POSTs; D-282/D-283: + 5; D-293: + 3 associate bank-confirm POSTs; D-294: + 2 vendor-bank-confirm POSTs
     expect(wrong).toEqual([]);
   }, 120000);
 
@@ -447,7 +448,7 @@ describe('Routes without a permission check (QA Round 5, R5-14)', () => {
       if (res.status >= 500) failed.push(`${label(route)} → ${res.status}`);
       checked++;
     }
-    expect(checked).toBe(64); // QA R11-N11: + GET /sop-guides/:file; D-431: + GET /associate/login/:code; D-428: − GET /associate/clients/{id}/certificate; D-410: + GET /associate/payment-advices/{id}/{format}; D-294: + GET/POST /vendor-bank-confirm/:token, POST /vendor-bank-confirm/:token/not-us
+    expect(checked).toBe(65); // D-458: + POST /associate/documents/:id/remove; QA R11-N11: + GET /sop-guides/:file; D-431: + GET /associate/login/:code; D-428: − GET /associate/clients/{id}/certificate; D-410: + GET /associate/payment-advices/{id}/{format}; D-294: + GET/POST /vendor-bank-confirm/:token, POST /vendor-bank-confirm/:token/not-us
     expect(failed).toEqual([]);
   }, 120000);
 

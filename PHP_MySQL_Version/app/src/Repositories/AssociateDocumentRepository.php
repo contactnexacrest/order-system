@@ -42,7 +42,23 @@ final class AssociateDocumentRepository
     /** D-417 / D-456: true when the associate may see the document in his portal (not a staff upload of a staff-only kind). */
     public static function visibleToAssociate(array $d): bool
     {
-        return !in_array((string) $d['kind'], self::STAFF_ONLY_KINDS, true) || (int) ($d['uploaded_by_associate'] ?? 0) === 1;
+        return (string) $d['status'] !== 'removed'
+            && (!in_array((string) $d['kind'], self::STAFF_ONLY_KINDS, true) || (int) ($d['uploaded_by_associate'] ?? 0) === 1);
+    }
+
+    /** D-458 (owner 4 Dec 2026): the associate may remove his own upload while it is still Pending (not an invoice). */
+    public static function removableByAssociate(array $d): bool
+    {
+        return (int) ($d['uploaded_by_associate'] ?? 0) === 1 && (string) $d['status'] === 'received' && (string) $d['kind'] !== 'invoice';
+    }
+
+    /** D-458: marks his Pending upload removed (the file is kept, D-260). True when it was removed. */
+    public static function removeByAssociate(int $docId, int $associateId): bool
+    {
+        $stmt = Database::connection()->prepare("UPDATE associate_documents SET status = 'removed', removed_at = NOW()
+            WHERE id = :id AND associate_id = :a AND uploaded_by_associate = 1 AND status = 'received' AND kind <> 'invoice'");
+        $stmt->execute(['id' => $docId, 'a' => $associateId]);
+        return $stmt->rowCount() === 1;
     }
 
     /** @param ?string $idDocType D-290: the ID document's type (kind 'identity') — AssociateKyc::ID_DOC_TYPES */
@@ -60,7 +76,7 @@ final class AssociateDocumentRepository
     {
         $stmt = Database::connection()->prepare(
             'SELECT d.*, f.original_filename, u.name AS reviewed_by_name FROM associate_documents d JOIN file_store f ON f.id = d.file_id
-               LEFT JOIN users u ON u.id = d.reviewed_by WHERE d.associate_id = :a ORDER BY d.id DESC'
+               LEFT JOIN users u ON u.id = d.reviewed_by WHERE d.associate_id = :a AND d.status <> \'removed\' ORDER BY d.id DESC'
         );
         $stmt->execute(['a' => $associateId]);
         return $stmt->fetchAll();
