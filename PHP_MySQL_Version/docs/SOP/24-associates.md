@@ -247,6 +247,10 @@ details. Two ways, in any mix:
   link was made for, staff see "The associate made this link for …, but the
   buyer registered as …" on Quotation Intake. The associate can cancel an
   unused link.
+- **His agreement in the register** (D-488, 4 Dec 2026): the associate page's
+  "Other agreements (e.g. NDA)" card lists only other agreements. In Operations ›
+  Agreements an Option 2 agreement reads "Renews every 12 months · current period
+  ends …". To give his agreement an end date: Edit details → "Agreement ends on".
 - **Copy his link again** (D-486, 4 Dec 2026): on **Links and requests** every
   link that still works has **Copy link**, so he can send it again until it
   expires.

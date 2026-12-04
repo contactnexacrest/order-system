@@ -169,7 +169,8 @@ async function all(today = null) {
     });
   }
   const associates = await db.query(
-    `SELECT a.id, a.name, a.status, a.agreement_signed_on, a.agreement_ends_on, f.original_filename
+    `SELECT a.id, a.name, a.status, a.agreement_signed_on, a.agreement_ends_on, a.commission_mode, f.original_filename,
+            (SELECT p.ends_on FROM associate_agreement_periods p WHERE p.associate_id = a.id AND p.starts_on <= CURDATE() ORDER BY p.starts_on DESC LIMIT 1) AS period_ends_on
        FROM associates a LEFT JOIN file_store f ON f.id = a.agreement_file_id
       WHERE a.agreement_file_id IS NOT NULL ORDER BY a.id`
   );
@@ -183,6 +184,9 @@ async function all(today = null) {
       terminated_on: ended ? (s.agreement_ends_on || t) : null,
       terminated_reason: ended ? 'Associate ended' : null,
       renewed: 0, original_filename: s.original_filename, notes: null,
+      // D-488 (owner 4 Dec 2026): Option 2 renews every 12 months on the same rates (D-454) — say so instead of a bare "No expiry".
+      expires_note: !s.agreement_ends_on && s.commission_mode === 'rate_card' && s.period_ends_on
+        ? `Renews every 12 months · current period ends ${require('../helpers/dates').short(String(s.period_ends_on instanceof Date ? s.period_ends_on.toISOString() : s.period_ends_on).slice(0, 10))}` : null,
     });
   }
   for (const r of rows) {
@@ -215,7 +219,13 @@ async function markAlertSent(key, expiresOn, threshold) {
   await db.execute('INSERT IGNORE INTO agreement_alerts_sent (agreement_key, expires_on, threshold_days) VALUES (:k, :e, :t)', { k: key, e: expiresOn, t: threshold });
 }
 
+/** D-488: what the Expires column shows — the date, the renewal note of an Option 2 associate, or "No expiry". */
+function expiresText(r) {
+  return String(r.expires_on || r.expires_note || 'No expiry');
+}
+
 module.exports = {
+  expiresText,
   PARTY_TYPES, STATUSES, EXPIRING_DAYS, ALERT_DAYS,
   statusOf, find, create, update, terminate, partyName, partyUrl, partyOptions, all, visibleTo, forParty, alertAlreadySent, markAlertSent, todayStr,
 };

@@ -23,7 +23,7 @@
             <div class="entity-card-header"><a class="entity-card-title" href="{{ partyUrl(__a.party_type, __a.party_id) }}">{{ __a.party_name }}</a></div>
             <div class="muted small">{{ partyTypes[__a.party_type] }}</div>
             <div class="entity-card-sub">{{ __a.agreement_type }}{% if __a.title %} — {{ __a.title }}{% endif %}</div>
-            <div class="small">Signed {{ __a.signed_on or '—' }} · Expires {{ __a.expires_on or 'No expiry' }}{% if __a.days_left !== null and __a.days_left >= 0 and (__a.status == 'expiring' or __a.status == 'active') %} (in {{ __a.days_left }} day(s)){% endif %}</div>
+            <div class="small">Signed {{ __a.signed_on or '—' }} · Expires {{ __a.expires_on or __a.expires_note or 'No expiry' }}{% if __a.days_left !== null and __a.days_left >= 0 and (__a.status == 'expiring' or __a.status == 'active') %} (in {{ __a.days_left }} day(s)){% endif %}</div>
             {% if __a.terminated_on %}<div class="muted small">Ended {{ __a.terminated_on }} — {{ __a.terminated_reason }}</div>{% endif %}
             {% set __st = __a.status %}{% include "agreements/_status_badge.njk" %}
             <div class="entity-card-footer">{% include "agreements/_actions.njk" %}</div>

@@ -288,6 +288,12 @@ final class AssociateAgreementFlowD459Test extends DbTestCase
         // Rename it: the agreements-register card on the associate page.
         self::assertStringContainsString('Other agreements (e.g. NDA)', $page);
         self::assertStringContainsString('data-other-agreements-help', $page);
+        // D-488: his associate agreement is not on that card (only other agreements); the register keeps it, with the renewal note.
+        $card = substr($page, (int) strpos($page, 'data-other-agreements-help'));
+        self::assertStringNotContainsString('Commission Structure and Associate Agreement', $card);
+        self::assertStringContainsString('No other agreement on record.', $card);
+        $row = array_values(array_filter(\App\Repositories\AgreementRepository::all(), static fn (array $r): bool => $r['key'] === 'associate:' . $id))[0];
+        self::assertStringStartsWith('Renews every 12 months · current period ends ', \App\Repositories\AgreementRepository::expiresText($row));
     }
 
     public function testACodeOfAnAssociateNotActiveYetIsNotApplied(): void

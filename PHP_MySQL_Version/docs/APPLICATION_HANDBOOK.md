@@ -1723,6 +1723,8 @@ Staff permissions for associates: `manage_associates` (Admin, MD, ED),
 `manage_associate_rules` (or a Super Admin) can move or remove a client's
 associate, with a reason.
 
+**Associate agreement in the register (D-488, 4 Dec 2026).** The associate rows of `AgreementRepository::all` carry `expires_note` (Option 2, no `agreement_ends_on`: "Renews every 12 months · current period ends …" from the current `associate_agreement_periods` row); `expiresText()` is used by the list, the board and the party card. The associate party card leaves out `source = associate` rows.
+
 **Left-menu counts (D-487, 4 Dec 2026).** A section with no `count` in navigation.json shows the sum of its visible bar items' counts (`Navigation::build`). New count keys: `reorderRequests`, `disputesOpen`, `complaintsOpen`, `priceRequests` (`MenuCounts` / `menuCounts.js`, each only with the permission of its page, division rule applied).
 
 **Copy link for the associate (D-486, 4 Dec 2026).** `_client_help_actions` shows `Copy link` (`data-copy-link`, his `/invite/<token>`) for every usable client link (`isUsable`), next to Cancel link; Node sets `i.url` in `clients()`.

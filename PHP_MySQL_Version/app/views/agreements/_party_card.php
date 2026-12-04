@@ -7,6 +7,9 @@
 $__canManage = \App\Controllers\AgreementController::can('manage_agreements');
 if (($__canManage || \App\Controllers\AgreementController::can('view_agreements')) && ($__partyType !== 'staff' || $__canManage)):
     $__rows = \App\Repositories\AgreementRepository::forParty($__partyType, (int) $__partyId);
+    if ($__partyType === 'associate') { // D-488 (owner 4 Dec 2026): only other agreements here — his associate agreement is in Commission & agreement › Agreement
+        $__rows = array_values(array_filter($__rows, static fn (array $r): bool => ($r['source'] ?? '') !== 'associate'));
+    }
     $canManage = $__canManage;
     $canClientFile = \App\Controllers\AgreementController::can('manage_orders');
     $canAssociateFile = \App\Controllers\AgreementController::can('manage_associates') && \App\Controllers\AgreementController::can('manage_incentives');
@@ -28,7 +31,7 @@ if (($__canManage || \App\Controllers\AgreementController::can('view_agreements'
         <tr>
           <td><?= htmlspecialchars((string) $__a['agreement_type']) ?><?php if (!empty($__a['title'])): ?><br><small class="muted"><?= htmlspecialchars((string) $__a['title']) ?></small><?php endif; ?></td>
           <td><?= htmlspecialchars((string) ($__a['signed_on'] ?? '—')) ?></td>
-          <td><?= htmlspecialchars((string) ($__a['expires_on'] ?? 'No expiry')) ?></td>
+          <td><?= htmlspecialchars(\App\Repositories\AgreementRepository::expiresText($__a)) ?></td>
           <td><?php $__st = (string) $__a['status']; require __DIR__ . '/_status_badge.php'; ?></td>
           <td><?php require __DIR__ . '/_actions.php'; ?></td>
         </tr>
