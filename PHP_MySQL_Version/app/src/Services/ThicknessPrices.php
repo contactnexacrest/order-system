@@ -410,7 +410,8 @@ final class ThicknessPrices
     public static function amount(float $v): string
     {
         $v = PricingEngine::round2($v);
-        return abs($v - round($v)) < 0.005 ? number_format($v, 0) : number_format($v, 2);
+        // D-489 (owner 4 Dec 2026: "supplier cost / base price is not in INR format"): rupees in Indian grouping — ₹1,90,000.
+        return \App\Helpers\MoneyFormat::indian($v, abs($v - round($v)) < 0.005 ? 0 : 2);
     }
 
     /** Every thickness the rules know, in display order (the thicknesses, then 50 mm and above). @return list<int> */

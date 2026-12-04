@@ -410,9 +410,8 @@ function values(r, stored, auto) {
 /** "4,600" or "4,600.50" — a short amount for the "how" texts. */
 function amount(v) {
   const x = pricingEngine.round2(Number(v));
-  return Math.abs(x - Math.round(x)) < 0.005
-    ? Math.round(x).toLocaleString('en-US')
-    : x.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+  // D-489 (owner 4 Dec 2026: "supplier cost / base price is not in INR format"): rupees in Indian grouping — ₹1,90,000.
+  return require('../helpers/moneyFormat').indian(x, Math.abs(x - Math.round(x)) < 0.005 ? 0 : 2);
 }
 
 /** Every thickness the rules know, in display order (the thicknesses, then 50 mm and above). */

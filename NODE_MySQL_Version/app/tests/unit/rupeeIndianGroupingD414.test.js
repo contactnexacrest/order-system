@@ -55,3 +55,15 @@ describe('D-414 follow-up: messages the app writes use Indian grouping too', () 
   });
 });
 
+
+describe('D-489: product and supplier prices built in code use Indian grouping', () => {
+  // Owner, 4 Dec 2026: "supplier cost / base price is not in INR format" (the product list showed ₹190,000).
+  const tp = require('../../src/services/thicknessPrices');
+  const so = require('../../src/services/supplierOffers');
+  it('formats the product list amounts the Indian way, same as PHP', () => {
+    expect(tp.amount(190000)).toBe('1,90,000');
+    expect(tp.amount(1234567.5)).toBe('12,34,567.50');
+    expect(tp.amount(950)).toBe('950');
+    expect(so.tonneText(300000, 2.9)).toBe('₹3,00,000.00 per tonne = ₹8,70,000.00 per CBM at 2.9 t/CBM');
+  });
+});

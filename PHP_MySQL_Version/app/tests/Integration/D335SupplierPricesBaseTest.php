@@ -122,8 +122,8 @@ final class D335SupplierPricesBaseTest extends DbTestCase
         // From the 50 mm+ price per CBM: 20 mm = CBM ÷ 40, then the %.
         $c = ThicknessPrices::calcFrom(self::rules(), 0, 180000.0);
         self::assertSame([4500.0, 3600.0], [$c['values'][20]['price'], $c['values'][15]['price']]);
-        self::assertSame('= 20 mm price ₹4,500 (= 180,000 per CBM ÷ 40)', $c['values'][20]['how']);
-        self::assertSame('= 20 mm price ₹4,500 (= 180,000 per CBM ÷ 40) − 20 %', $c['values'][15]['how']);
+        self::assertSame('= 20 mm price ₹4,500 (= 1,80,000 per CBM ÷ 40)', $c['values'][20]['how']);
+        self::assertSame('= 20 mm price ₹4,500 (= 1,80,000 per CBM ÷ 40) − 20 %', $c['values'][15]['how']);
         self::assertSame('Choose a thickness from the list.', ThicknessPrices::calcFrom(self::rules(), 25, 100.0)['error']);
     }
 
