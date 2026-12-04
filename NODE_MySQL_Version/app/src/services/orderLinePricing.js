@@ -185,6 +185,7 @@ async function liveFigures(product, ctx, selection = null, lineThicknessMm = nul
     floor, quote,
     market, market_pct: Number(mRule.price_pct), market_margin_pct: mRule.margin_pct,
     standard_quote: market !== markets.STANDARD ? (ctx.level ? a.quote : b.staff_quote) : quote,
+    market_name: await markets.name(market), // D-493: the approval box names the market whose uplift is given up
     sold_by: ctx.key, sold_by_label: ctx.label,
     associate_id: ctx.associate ? Number(ctx.associate.id) : null,
     level_id: ctx.level ? Number(ctx.level.id) : null,
@@ -950,8 +951,16 @@ function lossBox(view, f) {
     profit: [round2(profit(normal, commNormal, reserveNormal)), round2(profit(price, commAsked, reserveAsked))],
     supplier_inr: f.supplier_inr !== null && f.supplier_inr !== undefined ? Number(f.supplier_inr) : null,
     limit_inr: limitInr !== null ? round2(limitInr) : null, limit_margin: Number(margin),
+    // D-493 (owner 4 Dec 2026): the margin at each price, and — in a market priced above Standard — how much of that
+    // market's uplift (its price − the Standard price, per unit) the asked price gives up. Port of lossBox (PHP).
+    margin: [destinationMarketsD493().marginAt(cost, normal), destinationMarketsD493().marginAt(cost, price)],
+    uplift: Number(f.market_pct || 0) > 0 && f.standard_quote !== null && f.standard_quote !== undefined && normal > Number(f.standard_quote)
+      ? { market: String(f.market_name || ''), per_unit: round2(normal - Number(f.standard_quote)),
+        given_up: round2(Math.min(Math.max(0, normal - price), normal - Number(f.standard_quote))) }
+      : null,
   };
 }
+function destinationMarketsD493() { return require('./destinationMarkets'); }
 
 /**
  * D-441 point 7(b): the purchase price limit of an order line — the highest supplier price (₹ per unit of the line)

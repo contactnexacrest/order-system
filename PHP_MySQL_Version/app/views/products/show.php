@@ -34,12 +34,12 @@
   <?php // Owner (12 Nov 2026): where the product is used; a used or active product is never deleted. ?>
   <p class="muted">Used on: <strong><?= View::e($usageText) ?></strong></p>
   <?php if ($canManage): ?>
-    <p>
+    <p class="row-actions product-actions"><?php // owner 4 Dec 2026: Edit pricing / Edit details / Duplicate as buttons, not links (D-362 style) ?>
       <?php // D-361: Configure / Edit pricing (the base price and the three levels). ?>
       <a class="btn-sm btn-primary" href="/products/<?= (int) $product['id'] ?>/configure"><?= \App\Services\SupplierOffers::isConfigured($product) ? 'Edit pricing' : 'Configure' ?></a>
       <a class="btn-sm" href="/products/<?= (int) $product['id'] ?>/edit">Edit details</a>
       <?php // Owner decision D-358 (13 Nov 2026): a copy of this product, Inactive until checked. ?>
-      <a class="btn-sm" href="/products/<?= (int) $product['id'] ?>/duplicate" data-duplicate-link>Duplicate</a>
+      <a class="btn-sm btn-secondary" href="/products/<?= (int) $product['id'] ?>/duplicate" data-duplicate-link>Duplicate</a>
       <?php if ($product['is_active']): ?>
         <form method="post" action="/products/<?= (int) $product['id'] ?>/deactivate" style="display:inline" data-confirm="Deactivate &quot;<?= View::e($product['name']) ?>&quot;? It is hidden from the active list and cannot be picked on new order lines. Orders that already use it are not changed. You can reactivate it at any time.">
           <?= Csrf::field() ?>

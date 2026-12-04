@@ -377,5 +377,12 @@ final class BrandCatalogueD435Test extends DbTestCase
         $_GET = ['tab' => 'rules'];
         self::assertStringNotContainsString('data-market-overrides', $this->call('GET', '/products/categories/' . $main . '?tab=rules')['body']);
         $_GET = [];
+        // D-493: the Option 2 rows of a product's Associates table — the company rate card at the ladder's prices.
+        $rows = \App\Services\AssociateRateCard::productRows([['floor' => 1303.31, 'quote' => 1342.41]], 5.0);
+        $card = \App\Services\AssociateRateCard::defaultCard(null);
+        self::assertSame(['first order of a client', 'repeat orders (within ' . $card['earning_months'] . ' months)'], array_column($rows, 'label'));
+        self::assertSame([$card['first_pct'], 1303.31, 1342.41, round(5.0 - $card['first_pct'], 2), 0.0], [$rows[0]['pct'], $rows[0]['floor'], $rows[0]['quote'], $rows[0]['keep'], $rows[0]['paid']]);
+        self::assertSame([], \App\Services\AssociateRateCard::productRows([], 5.0));
+        self::assertSame([], \App\Services\AssociateRateCard::productRows([['floor' => 1, 'quote' => 2]], null));
     }
 }

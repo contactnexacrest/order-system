@@ -336,6 +336,9 @@ async function show(req, res) {
       const markets = require('../services/destinationMarkets');
       if (pr.build) pricingFull.marketTable = await markets.productTable(details.product, pr.build);
       pricingFull.marketOwn = await markets.overrides('product', Number(details.product.id));
+      // D-493: the Option 2 (per-client rate card) rows of the Associates table.
+      { const pr2 = pr.price_rule || await require('../services/associateRules').companyPriceRule();
+        pricingFull.option2 = await require('../services/associateRateCard').productRows(pr.levels || [], pr2 && pr2.rule === 'fixed' && pr2.pct !== null ? Number(pr2.pct) : null); }
       pricingFull.marketList = Object.entries(await markets.markets()).filter(([c]) => c !== 'standard').map(([code, m]) => ({ code, name: m.name }));
       pricingFull.explainer = await require('./destinationMarketController').explainerData(pr.build ? { cost: pr.build.cost, margin: Number(pr.effective.margin_pct),
         reserve: Number(pr.effective.incentive_value ?? 15), buffer: Number(pr.effective.buffer_pct) } : null);

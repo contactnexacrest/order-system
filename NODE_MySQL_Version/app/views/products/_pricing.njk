@@ -38,30 +38,40 @@
     <h3 id="destination-markets">Prices by destination market <small class="muted">(worked out automatically)</small>
       <button type="button" class="btn-sm" data-open-dialog="market-explainer" aria-label="How price % and margin % work together">?</button></h3>
     <table class="list" style="max-width:980px" data-market-prices>
-      <tr><th>Market</th><th class="num">Margin</th><th class="num">Minimum</th><th class="num">Staff quote</th><th class="num">Staff lowest</th><th class="num">Associate quote</th><th class="num">Associate lowest</th></tr>
+      <tr><th>Market</th><th class="num">Minimum margin<br><small class="muted">the floor</small></th><th class="num">Minimum</th><th class="num">Staff quote</th><th class="num">Margin at staff quote</th><th class="num">Staff lowest</th><th class="num">Margin at staff lowest</th><th class="num">Associate quote</th><th class="num">Associate lowest</th></tr>
       {% for r in P.marketTable %}
         <tr data-market="{{ r.code }}"><td><b>{{ r.name }}</b> ({{ r.price_label }}){% if r.price_from != 'company' %} <small class="muted">{{ r.price_from }}</small>{% endif %}</td>
           <td class="num">{{ pricingFmt.pct(r.margin_pct if r.margin_pct !== null else E.margin_pct) }}{% if r.margin_from != 'company' %} <small class="muted">{{ r.margin_from }}</small>{% endif %}</td>
           <td class="num">{{ r.minimum | money }}</td>
           <td class="num">{{ r.staff_quote | money }}{{ __hold(r.held.staff_quote) }}</td>
+          <td class="num" data-margin-at-quote><b>{{ (r.margin_at_quote | float).toFixed(1) ~ '%' if r.margin_at_quote !== null else '—' }}</b></td>
           <td class="num">{{ r.staff_floor | money }}{{ __hold(r.held.staff_floor) }}</td>
+          <td class="num" data-margin-at-floor><b>{{ (r.margin_at_floor | float).toFixed(1) ~ '%' if r.margin_at_floor !== null else '—' }}</b></td>
           <td class="num">{% if r.assoc_quote !== null %}{{ r.assoc_quote | money }}{{ __hold(r.held.quote) }}{% else %}—{% endif %}</td>
           <td class="num">{% if r.assoc_floor !== null %}{{ r.assoc_floor | money }}{{ __hold(r.held.floor) }}{% else %}—{% endif %}</td></tr>
       {% endfor %}
     </table>
-    <p class="help-line">Per {{ unitLabel }}, FOB, USD. Each market's minimum = cost ÷ (1 − its margin) — nobody goes below it. The % and margins come from Pricing › <a href="/pricing/markets">Destination markets</a>, this product's category or this product (below).</p>
+    <p class="help-line">Per {{ unitLabel }}, FOB, USD. <b>Minimum margin</b> = the floor: each market's minimum = cost ÷ (1 − its minimum margin) — nobody goes below it. <b>Margin at staff quote / lowest</b> = what we actually earn at that price. Staff negotiate only inside the buffer; below the staff lowest the MD / ED approves, and the approval box shows how much of the market's uplift is given up. The % and margins come from Pricing › <a href="/pricing/markets">Destination markets</a>, this product's category or this product (below).</p>
     {% if P.levels.length %}
       {% set __rule = P.price_rule or { rule: 'fixed', pct: 5 } %}{# D-410 #}
-      <h3>Associates <small class="muted">(lowest and quote price per ladder level)</small></h3>
+      <h3>Associates <small class="muted">(lowest and quote price per option)</small></h3>
       <p class="small" data-testid="associate-price-rule">Commission in the client's price: <strong>{{ associatePriceRules.labels[__rule.rule] }}{% if __rule.pct !== null %} — {{ pricingFmt.pct(__rule.pct) }}{% endif %}</strong> (company setting) — <a href="/pricing/settings#associate-price-rule">change in Pricing settings</a></p>
       <table class="list" style="max-width:900px">
-        <tr><th>Ladder level</th><th>Associate's commission</th><th class="num">Associate lowest (USD)</th><th class="num">Client quote price (USD)</th><th>Paid from our margin</th></tr>
+        <tr><th>Option · level</th><th>Associate's commission</th><th class="num">Associate lowest (USD)</th><th class="num">Client quote price (USD)</th><th>Paid from our margin</th></tr>
+        <tr data-option-group="1"><td colspan="5"><b>Option 1 — the ladder</b> <small class="muted">(D-410 / D-442)</small></td></tr>{# D-493 #}
         {% for l in P.levels %}
           {% set __lp = (l.label | string).match(r/^([\d.]+)%/) %}
           {% set __room = ((l.included_pct | float) - (__lp[1] | float)) if (l.included_pct !== null and l.included_pct !== undefined and __lp and (l.included_pct | float) > (__lp[1] | float)) else 0 %}
           <tr><td>{{ l.name }}</td><td>{{ l.label }}</td><td class="num">{{ l.floor | money }}</td><td class="num"><strong>{{ l.quote | money }}</strong></td>
             <td>{% if (l.margin_pct | float) > 0 %}{{ pricingFmt.pct(l.margin_pct) }}{% elif __room > 0 %}— (we keep {{ pricingFmt.pct(__room) }}){% else %}—{% endif %}</td></tr>
         {% endfor %}
+        {% if P.option2 and P.option2.length %}
+        <tr data-option-group="2"><td colspan="5"><b>Option 2 — per-client rate card</b> <small class="muted">(the default, D-450 · company rates; an associate's own card can differ)</small></td></tr>
+        {% for o2 in P.option2 %}
+          <tr data-option2-row><td>Option 2 — {{ o2.label }}</td><td>{{ pricingFmt.pct(o2.pct) }}</td><td class="num">{{ o2.floor | money }}</td><td class="num"><strong>{{ o2.quote | money }}</strong></td>
+            <td>{% if o2.paid > 0 %}{{ pricingFmt.pct(o2.paid) }}{% elif o2.keep > 0 %}— (we keep {{ pricingFmt.pct(o2.keep) }}){% else %}—{% endif %}</td></tr>
+        {% endfor %}
+        {% endif %}
       </table>
       <p class="help-line">&#8505; {{ associatePriceRules.text[__rule.rule] }} Staff see only the staff floor and quote. An associate sees only their own quote and lowest price (Get price).</p>
     {% endif %}

@@ -236,7 +236,10 @@ final class DestinationMarkets
             $out[] = ['code' => $code, 'name' => (string) $m['name'], 'price_pct' => (float) $r['price_pct'], 'price_from' => $r['price_from'],
                 'margin_pct' => $r['margin_pct'], 'margin_from' => $r['margin_from'], 'minimum' => $x['minimum'],
                 'staff_quote' => $x['staff_quote'], 'staff_floor' => $x['staff_floor'],
-                'assoc_quote' => $assoc !== null ? $x['quote'] : null, 'assoc_floor' => $assoc !== null ? $x['floor'] : null, 'held' => $x['held']];
+                'assoc_quote' => $assoc !== null ? $x['quote'] : null, 'assoc_floor' => $assoc !== null ? $x['floor'] : null, 'held' => $x['held'],
+                // D-493 (owner 4 Dec 2026): the margin actually earned at the staff quote and the staff lowest (the
+                // "Margin" column is the market's minimum margin, the floor).
+                'margin_at_quote' => self::marginAt((float) $raw['cost'], (float) $x['staff_quote']), 'margin_at_floor' => self::marginAt((float) $raw['cost'], (float) $x['staff_floor'])];
         }
         return $out;
     }
@@ -380,6 +383,12 @@ final class DestinationMarkets
         }
         usort($out, static fn (array $a, array $b): int => [$a['level'] === 'category' ? 0 : 1, mb_strtolower($a['name']), $a['sort']] <=> [$b['level'] === 'category' ? 0 : 1, mb_strtolower($b['name']), $b['sort']]);
         return $out;
+    }
+
+    /** D-493: the margin at a price, (price − cost) ÷ price, in %, one decimal; null without a price. */
+    public static function marginAt(float $cost, float $price): ?float
+    {
+        return $price > 0 ? round(($price - $cost) / $price * 100, 1) : null;
     }
 
     /** "+10%" / "0%" / "−5%". */

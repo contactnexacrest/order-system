@@ -144,4 +144,12 @@ final class DestinationMarketsD441Test extends TestCase
         self::assertTrue(DestinationMarkets::tooManyDecimals('12.345'));
         self::assertFalse(DestinationMarkets::tooManyDecimals('12.35'));
     }
+
+    public function testMarginAtAPriceD493(): void
+    {
+        // D-493 (owner 4 Dec 2026): "Margin at staff quote / lowest" — (price − cost) ÷ price, one decimal.
+        self::assertSame(26.6, DestinationMarkets::marginAt(1029.27, 1402.82));
+        self::assertSame(8.0, DestinationMarkets::marginAt(1029.27, 1118.77));
+        self::assertNull(DestinationMarkets::marginAt(1029.27, 0.0));
+    }
 }
