@@ -301,5 +301,13 @@ describe('Brand catalogue (D-435)', () => {
     // D-492: the category's Destination markets have their own tab (no longer at the bottom of Price rules).
     expect((await agent.get(`/products/categories/${main}?tab=markets`)).text).toContain('data-market-overrides');
     expect((await agent.get(`/products/categories/${main}?tab=rules`)).text).not.toContain('data-market-overrides');
+    // D-493: the Option 2 rows of a product's Associates table — the company rate card at the ladder's prices.
+    const rc = require('../../src/services/associateRateCard');
+    const rows = await rc.productRows([{ floor: 1303.31, quote: 1342.41 }], 5);
+    const card = await rc.defaultCard(null);
+    expect(rows.map((x) => x.label)).toEqual(['first order of a client', `repeat orders (within ${card.earning_months} months)`]);
+    expect([rows[0].pct, rows[0].floor, rows[0].quote, rows[0].keep, rows[0].paid]).toEqual([card.first_pct, 1303.31, 1342.41, Math.round((5 - card.first_pct) * 100) / 100, 0]);
+    expect(await rc.productRows([], 5)).toEqual([]);
+    expect(await rc.productRows([{ floor: 1, quote: 2 }], null)).toEqual([]);
   });
 });

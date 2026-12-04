@@ -102,6 +102,29 @@ final class AssociateRateCard
             'earning_months' => (int) self::value($associate, 'rc_earning_months'), 'agreement_months' => (int) self::value($associate, 'rc_agreement_months')];
     }
 
+    /**
+     * D-493 (owner 4 Dec 2026, mockup 2): the Option 2 rows of a product's Associates table — the company rate card
+     * (first order, repeat orders within the earning months) at the same lowest and quote price as the ladder (D-440),
+     * and what we keep / pay from our margin against the % included in the client's price. [] without a ladder row
+     * or without a fixed included %.
+     *
+     * @param list<array<string,mixed>> $levels the ladder rows (floor, quote)
+     * @return list<array{label: string, pct: float, floor: float, quote: float, keep: float, paid: float}>
+     */
+    public static function productRows(array $levels, ?float $includedPct): array
+    {
+        if ($levels === [] || $includedPct === null) {
+            return [];
+        }
+        $card = self::defaultCard(null);
+        $out = [];
+        foreach ([['first order of a client', $card['first_pct']], ['repeat orders (within ' . $card['earning_months'] . ' months)', $card['repeat_pct']]] as [$label, $pct]) {
+            $out[] = ['label' => $label, 'pct' => (float) $pct, 'floor' => (float) $levels[0]['floor'], 'quote' => (float) $levels[0]['quote'],
+                'keep' => max(0.0, round($includedPct - (float) $pct, 2)), 'paid' => max(0.0, round((float) $pct - $includedPct, 2))];
+        }
+        return $out;
+    }
+
     /** Checks a rate card typed on a form; returns the error or null. */
     public static function validateCard(string $first, string $repeat, string $earning, string $agreement): ?string
     {

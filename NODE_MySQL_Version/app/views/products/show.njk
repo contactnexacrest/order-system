@@ -33,12 +33,12 @@
   {# Owner (12 Nov 2026): where the product is used; a used or active product is never deleted. #}
   <p class="muted">Used on: <strong>{{ usageText }}</strong></p>
   {% if canManage %}
-    <p>
+    <p class="row-actions product-actions">{# owner 4 Dec 2026: Edit pricing / Edit details / Duplicate as buttons, not links (D-362 style) #}
       {# D-361: Configure / Edit pricing (the base price and the three levels). #}
       <a class="btn-sm btn-primary" href="/products/{{ product.id }}/configure">{{ "Edit pricing" if productConfigured else "Configure" }}</a>
       <a class="btn-sm" href="/products/{{ product.id }}/edit">Edit details</a>
       {# Owner decision D-358 (13 Nov 2026): a copy of this product, Inactive until checked. #}
-      <a class="btn-sm" href="/products/{{ product.id }}/duplicate" data-duplicate-link>Duplicate</a>
+      <a class="btn-sm btn-secondary" href="/products/{{ product.id }}/duplicate" data-duplicate-link>Duplicate</a>
       {% if product.is_active %}
         <form method="post" action="/products/{{ product.id }}/deactivate" style="display:inline" data-confirm="Deactivate &quot;{{ product.name }}&quot;? It is hidden from the active list and cannot be picked on new order lines. Orders that already use it are not changed. You can reactivate it at any time.">
           <input type="hidden" name="_csrf" value="{{ csrfToken }}">

@@ -73,6 +73,20 @@ async function defaultCard(associate) {
     earning_months: parseInt(await value(associate, 'rc_earning_months'), 10), agreement_months: parseInt(await value(associate, 'rc_agreement_months'), 10) };
 }
 
+/**
+ * D-493 (owner 4 Dec 2026, mockup 2): the Option 2 rows of a product's Associates table — the company rate card at the
+ * same lowest and quote price as the ladder (D-440), and what we keep / pay from our margin against the included %.
+ * Port of AssociateRateCard::productRows.
+ */
+async function productRows(levels, includedPct) {
+  if (!levels || !levels.length || includedPct === null || includedPct === undefined) return [];
+  const card = await defaultCard(null);
+  const r2 = (v) => require('../helpers/money').phpRound(v, 2);
+  return [['first order of a client', card.first_pct], [`repeat orders (within ${card.earning_months} months)`, card.repeat_pct]].map(([label, p]) => ({
+    label, pct: Number(p), floor: Number(levels[0].floor), quote: Number(levels[0].quote),
+    keep: Math.max(0, r2(Number(includedPct) - Number(p))), paid: Math.max(0, r2(Number(p) - Number(includedPct))) }));
+}
+
 function pct(v) {
   return `${String(Number(v).toFixed(2)).replace(/\.?0+$/, '')}%`;
 }
@@ -416,7 +430,7 @@ async function viewModel(associate) {
 
 module.exports = {
   viewModel,
-  MODE, MODES, DEFAULTS, FIELDS, isRateCard, maxPct, defaultMode, value, minOrderInr, defaultCard, validateCard, pct, addMonths, addDays, monthsBetween,
+  MODE, MODES, DEFAULTS, FIELDS, isRateCard, maxPct, defaultMode, value, minOrderInr, defaultCard, productRows, validateCard, pct, addMonths, addDays, monthsBetween,
   niceDate, sentence, cardText, periods, firstStart, ensurePeriods, periodOn, currentPeriod, setNextPeriod, clientRates, stampClient, firstOrder, rateForOrder,
   level, levelFor, recordAtPi, changeClient, clientsOf, runDaily,
 };

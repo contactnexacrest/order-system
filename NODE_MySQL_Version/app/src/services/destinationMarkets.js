@@ -156,9 +156,16 @@ async function productTable(product, build) {
     assoc ? { pct: Number(inc) } : null);
     out.push({ code, name: String(m.name), price_pct: Number(r.price_pct), price_label: pctLabel(Number(r.price_pct)), price_from: r.price_from,
       margin_pct: r.margin_pct, margin_from: r.margin_from, minimum: x.minimum, staff_quote: x.staff_quote, staff_floor: x.staff_floor,
-      assoc_quote: assoc ? x.quote : null, assoc_floor: assoc ? x.floor : null, held: x.held });
+      assoc_quote: assoc ? x.quote : null, assoc_floor: assoc ? x.floor : null, held: x.held,
+      // D-493 (owner 4 Dec 2026): the margin actually earned at the staff quote and lowest ("Margin" = the minimum margin).
+      margin_at_quote: marginAt(Number(raw.cost), Number(x.staff_quote)), margin_at_floor: marginAt(Number(raw.cost), Number(x.staff_floor)) });
   }
   return out;
+}
+
+/** D-493: the margin at a price, (price − cost) ÷ price, in %, one decimal; null without a price. Port of marginAt. */
+function marginAt(cost, price) {
+  return price > 0 ? require('../helpers/money').phpRound((price - cost) / price * 100, 1) : null;
 }
 
 /**
@@ -297,4 +304,4 @@ async function validate(price, margin, label) {
 }
 
 module.exports = {
-  isPct, tooManyDecimals, STANDARD, assocCut, markets, name, forCountry, needsSecureTerms, secureTerms, valueHold, lowestMargin, quoteChoice, overrides, overrideList, rule, apply, pctLabel, validate, productTable, report };
+  isPct, tooManyDecimals, STANDARD, assocCut, markets, name, forCountry, needsSecureTerms, secureTerms, valueHold, lowestMargin, quoteChoice, overrides, overrideList, marginAt, rule, apply, pctLabel, validate, productTable, report };

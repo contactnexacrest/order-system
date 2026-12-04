@@ -1179,6 +1179,13 @@ final class OrderLinePricing
             'profit' => [PricingEngine::round2($profit($normal, $commNormal, $reserveNormal)), PricingEngine::round2($profit($price, $commAsked, $reserveAsked))],
             'supplier_inr' => ($f['supplier_inr'] ?? null) !== null ? (float) $f['supplier_inr'] : null,
             'limit_inr' => $limitInr !== null ? PricingEngine::round2($limitInr) : null, 'limit_margin' => (float) $margin,
+            // D-493 (owner 4 Dec 2026): the margin at each price, and — in a market priced above Standard — how much of
+            // that market's uplift (its price − the Standard price, per unit) the asked price gives up.
+            'margin' => [DestinationMarkets::marginAt($cost, $normal), DestinationMarkets::marginAt($cost, $price)],
+            'uplift' => (float) ($f['market_pct'] ?? 0) > 0 && ($f['standard_quote'] ?? null) !== null && $normal > (float) $f['standard_quote']
+                ? ['market' => DestinationMarkets::name((string) ($f['market'] ?? '')), 'per_unit' => PricingEngine::round2($normal - (float) $f['standard_quote']),
+                    'given_up' => PricingEngine::round2(min(max(0.0, $normal - $price), $normal - (float) $f['standard_quote']))]
+                : null,
         ];
     }
 

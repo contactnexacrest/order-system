@@ -43,29 +43,41 @@ $__usd = static fn (float $v): string => 'USD ' . number_format($v, 2);
     <h3 id="destination-markets">Prices by destination market <small class="muted">(worked out automatically)</small>
       <button type="button" class="btn-sm" data-open-dialog="market-explainer" aria-label="How price % and margin % work together">?</button></h3>
     <table class="list" style="max-width:980px" data-market-prices>
-      <tr><th>Market</th><th class="num">Margin</th><th class="num">Minimum</th><th class="num">Staff quote</th><th class="num">Staff lowest</th><th class="num">Associate quote</th><th class="num">Associate lowest</th></tr>
+      <?php $__mAt = static fn (?float $v): string => $v === null ? '—' : number_format($v, 1) . '%'; // D-493 ?>
+      <tr><th>Market</th><th class="num">Minimum margin<br><small class="muted">the floor</small></th><th class="num">Minimum</th><th class="num">Staff quote</th><th class="num">Margin at staff quote</th><th class="num">Staff lowest</th><th class="num">Margin at staff lowest</th><th class="num">Associate quote</th><th class="num">Associate lowest</th></tr>
       <?php foreach ($__mt as $__r): ?>
         <tr data-market="<?= View::e($__r['code']) ?>"><td><b><?= View::e($__r['name']) ?></b> (<?= View::e(\App\Services\DestinationMarkets::pctLabel($__r['price_pct'])) ?>)<?= $__r['price_from'] !== 'company' ? ' <small class="muted">' . View::e($__r['price_from']) . '</small>' : '' ?></td>
           <td class="num"><?= View::e(PricingService::pct($__r['margin_pct'] ?? (float) $__e['margin_pct'])) ?><?= $__r['margin_from'] !== 'company' ? ' <small class="muted">' . View::e($__r['margin_from']) . '</small>' : '' ?></td>
           <td class="num"><?= number_format($__r['minimum'], 2) ?></td>
           <td class="num"><?= number_format($__r['staff_quote'], 2) ?><?= $__hold($__r['held']['staff_quote']) ?></td>
+          <td class="num" data-margin-at-quote><b><?= $__mAt($__r['margin_at_quote']) ?></b></td>
           <td class="num"><?= number_format($__r['staff_floor'], 2) ?><?= $__hold($__r['held']['staff_floor']) ?></td>
+          <td class="num" data-margin-at-floor><b><?= $__mAt($__r['margin_at_floor']) ?></b></td>
           <td class="num"><?= $__r['assoc_quote'] !== null ? number_format($__r['assoc_quote'], 2) . $__hold($__r['held']['quote']) : '—' ?></td>
           <td class="num"><?= $__r['assoc_floor'] !== null ? number_format($__r['assoc_floor'], 2) . $__hold($__r['held']['floor']) : '—' ?></td></tr>
       <?php endforeach; ?>
     </table>
-    <p class="help-line">Per <?= View::e($__unit) ?>, FOB, USD. Each market's minimum = cost ÷ (1 − its margin) — nobody goes below it. The % and margins come from Pricing › <a href="/pricing/markets">Destination markets</a>, this product's category or this product (below).</p>
+    <p class="help-line">Per <?= View::e($__unit) ?>, FOB, USD. <b>Minimum margin</b> = the floor: each market's minimum = cost ÷ (1 − its minimum margin) — nobody goes below it. <b>Margin at staff quote / lowest</b> = what we actually earn at that price. Staff negotiate only inside the buffer; below the staff lowest the MD / ED approves, and the approval box shows how much of the market's uplift is given up. The % and margins come from Pricing › <a href="/pricing/markets">Destination markets</a>, this product's category or this product (below).</p>
     <?php if ($__p['levels'] !== []): ?>
       <?php $__rule = \App\Services\AssociateRules::companyPriceRule(); // D-410 ?>
-      <h3>Associates <small class="muted">(lowest and quote price per ladder level)</small></h3>
+      <h3>Associates <small class="muted">(lowest and quote price per option)</small></h3>
       <p class="small" data-testid="associate-price-rule">Commission in the client's price: <strong><?= View::e(\App\Services\AssociateRules::PRICE_RULES[$__rule['rule']]) ?><?= $__rule['pct'] !== null ? ' — ' . View::e(PricingService::pct($__rule['pct'])) : '' ?></strong> (company setting) — <a href="/pricing/settings#associate-price-rule">change in Pricing settings</a></p>
       <table class="list" style="max-width:900px">
-        <tr><th>Ladder level</th><th>Associate's commission</th><th class="num">Associate lowest (USD)</th><th class="num">Client quote price (USD)</th><th>Paid from our margin</th></tr>
+        <?php $__opt2 = \App\Services\AssociateRateCard::productRows($__p['levels'], $__rule['rule'] === 'fixed' && $__rule['pct'] !== null ? (float) $__rule['pct'] : null); // D-493 ?>
+        <tr><th>Option · level</th><th>Associate's commission</th><th class="num">Associate lowest (USD)</th><th class="num">Client quote price (USD)</th><th>Paid from our margin</th></tr>
+        <tr data-option-group="1"><td colspan="5"><b>Option 1 — the ladder</b> <small class="muted">(D-410 / D-442)</small></td></tr>
         <?php foreach ($__p['levels'] as $l): ?>
           <?php $__room = ($l['included_pct'] ?? null) !== null && preg_match('/^([\d.]+)%/', (string) $l['label'], $__m) && (float) $l['included_pct'] > (float) $__m[1] ? (float) $l['included_pct'] - (float) $__m[1] : 0.0; ?>
           <tr><td><?= View::e($l['name']) ?></td><td><?= View::e($l['label']) ?></td><td class="num"><?= number_format($l['floor'], 2) ?></td><td class="num"><strong><?= number_format($l['quote'], 2) ?></strong></td>
             <td><?= ($l['margin_pct'] ?? 0) > 0 ? View::e(PricingService::pct($l['margin_pct'])) : ($__room > 0 ? '— (we keep ' . View::e(PricingService::pct($__room)) . ')' : '—') ?></td></tr>
         <?php endforeach; ?>
+        <?php if ($__opt2 !== []): ?>
+        <tr data-option-group="2"><td colspan="5"><b>Option 2 — per-client rate card</b> <small class="muted">(the default, D-450 · company rates; an associate's own card can differ)</small></td></tr>
+        <?php foreach ($__opt2 as $__o2): ?>
+          <tr data-option2-row><td>Option 2 — <?= View::e($__o2['label']) ?></td><td><?= View::e(PricingService::pct($__o2['pct'])) ?></td><td class="num"><?= number_format($__o2['floor'], 2) ?></td><td class="num"><strong><?= number_format($__o2['quote'], 2) ?></strong></td>
+            <td><?= $__o2['paid'] > 0 ? View::e(PricingService::pct($__o2['paid'])) : ($__o2['keep'] > 0 ? '— (we keep ' . View::e(PricingService::pct($__o2['keep'])) . ')' : '—') ?></td></tr>
+        <?php endforeach; ?>
+        <?php endif; ?>
       </table>
       <p class="help-line">&#8505; <?= View::e(\App\Services\AssociateRules::PRICE_RULE_TEXT[$__rule['rule']]) ?> Staff see only the staff floor and quote. An associate sees only their own quote and lowest price (Get price).</p>
     <?php endif; ?>

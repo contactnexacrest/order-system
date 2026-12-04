@@ -183,6 +183,9 @@ Destination markets › Why these %** (the research report).
    build-up & markets** tab) may set their own % and margin per market, with a reason; empty = the level above
    (company → category → product). A sub-category follows its main category. The product's tab shows its
    prices in every market.
+   In that table **Minimum margin** is the floor (nobody goes below it); **Margin at staff quote / lowest** is what
+   we actually earn at those prices. At approval, the box shows the margin at the asked price and, in a market above
+   Standard, how much of that market's uplift the asked price gives up (D-493).
    **To see everything set differently at once:** Pricing › Destination markets › **Where the markets are set
    differently** lists every category and product with its own %, the value it replaces, who changed it, when,
    the reason, and an **Open** link to its tab (All / Categories / Products) (D-492).

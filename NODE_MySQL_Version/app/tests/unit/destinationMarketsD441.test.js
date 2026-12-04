@@ -116,3 +116,13 @@ describe('D-441 destination markets', () => {
     expect(tooManyDecimals('12.35')).toBe(false);
   });
 });
+
+describe('D-493: margin at a price', () => {
+  // Owner 4 Dec 2026: "Margin at staff quote / lowest" — (price − cost) ÷ price, one decimal. Same as PHP.
+  const { marginAt } = require('../../src/services/destinationMarkets');
+  it('works out the margin as PHP does', () => {
+    expect(marginAt(1029.27, 1402.82)).toBe(26.6);
+    expect(marginAt(1029.27, 1118.77)).toBe(8);
+    expect(marginAt(1029.27, 0)).toBeNull();
+  });
+});

@@ -3106,6 +3106,13 @@ Quotation's printed validity. Tests: `ProspectD394Test` /
   category label under each name, "Waiting for approval" / "Not approved" badge, tick boxes + "Move to category" (active and inactive products alike; products already in that category are named in the message as "Already in …, so not moved" — D-490)
   (`POST /products/move-category`, same brand only, Audit Log `PRODUCT_CATEGORY_MOVED`). Pick from Products on an
   order line is grouped "Brand › Main › Sub".
+- **Margins and Option 2 on the product page (D-493).** Prices by destination market: "Minimum margin — the floor"
+  (the market's margin, D-441) plus "Margin at staff quote" and "Margin at staff lowest" ((price − cost) ÷ price,
+  `DestinationMarkets::marginAt` / `marginAt`). The approval box "If you approve this price" adds the margin at both
+  prices and, in a market above Standard, "<market> uplift given up" (per unit and % of the uplift; `lossBox` keys
+  `margin`, `uplift`). The Associates table groups Option 1 (the ladder) and Option 2 (company first-order % and
+  repeat %, same lowest / quote price, what we keep; `AssociateRateCard::productRows` / `productRows`). Product actions
+  (Edit pricing, Edit details, Duplicate, Deactivate…) are one row of small buttons (`.product-actions`).
 - **Category page tabs and product page tabs (D-492).** The category page uses the sitewide tab bar (D-472):
   General · Options & price effect · Price rules · **Destination markets** (`?tab=markets`, new; was at the bottom of
   Price rules) · Products (n); the old pill style `.tab-pills` is removed. The product page is in tabs
