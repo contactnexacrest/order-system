@@ -40,7 +40,7 @@ async function forStaff(a, documents) {
     const st = String(u.status);
     const isLatest = latestUpload && Number(u.id) === Number(latestUpload.id);
     rows.push({ copy: 'Signed by him', number: String((latestSent && latestSent.agreement_no) || '—'), added: d(u.created_at), by: String(a.name),
-      status: { received: "Waiting for NexaCrest's signature", accepted: 'Accepted — signed by both uploaded', rejected: `Sent back: ${u.review_reason || ''}`, removed: 'Removed by him' }[st] || st,
+      status: st === 'received' && !isLatest ? 'Replaced by his newer upload' : { received: "Waiting for NexaCrest's signature", accepted: 'Accepted — signed by both uploaded', rejected: `Sent back: ${u.review_reason || ''}`, removed: 'Removed by him' }[st] || st,
       active: !fin && !!isLatest && st === 'received', sees: !fin && isLatest ? 'yes — his upload' : 'hidden from him',
       download: `/associates/${id}/documents/${u.id}`, make_available: null });
   }
