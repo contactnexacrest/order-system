@@ -114,7 +114,7 @@ function refusedForMoney(req, res, classes) {
 }
 
 async function client(req, res) {
-  if (refusedForMoney(req, res, ['selling', 'buyer_payments'])) return;
+  if (refusedForMoney(req, res, ['selling'])) return; // D-498: payments only for who may see them, below
   const clientId = parseInt(req.params.clientId, 10);
   // D-379: at Own / Department a client is in the report only through an order in scope.
   const inScope = await reportAccess.clientIdsInScope('per_client');
@@ -128,6 +128,14 @@ async function client(req, res) {
     return;
   }
   data.documents = withoutCafinUnlessAllowed(req, data.documents);
+  // D-498 (4 Dec 2026): Sales opens this report without the buyer's payments (D-497), and every
+  // document is listed only to who may see its money (D-214 phase 2, D-496).
+  data.documents = data.documents.filter((d) => moneyVisibility.canSeeDocument(req.permissions, String(d.type_code)));
+  data.seesPayments = moneyVisibility.can(req.permissions, 'buyer_payments');
+  if (!data.seesPayments) {
+    data.payments = [];
+    data.total_cleared_by_currency = {};
+  }
 
   if (req.query.format === 'csv') {
     const rows = data.orders.map((o) => ({

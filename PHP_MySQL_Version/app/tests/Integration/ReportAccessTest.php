@@ -462,6 +462,36 @@ final class ReportAccessTest extends DbTestCase
 
     // ---------------------------------------------------------------- Reports page and menu
 
+    /** D-498 (owner 4 Dec 2026: "yes build per client for sales without payments"). */
+    public function testSalesOpensThePerClientReportWithoutTheBuyersPayments(): void
+    {
+        $exec = $this->createTestUser('Export Executive');
+        $client = $this->createTestClient();
+        $orderId = $this->createTestOrder($client, 'FOB', 'Standard — New Buyer', 'USD', null, null, $exec);
+        $pdo = Database::connection();
+        $pdo->prepare('INSERT IGNORE INTO order_payment_status (order_id) VALUES (:o)')->execute(['o' => $orderId]);
+        $pdo->prepare("UPDATE order_payment_status SET advance_amount = 4321.00, advance_cleared_at = '2026-12-01' WHERE order_id = :o")->execute(['o' => $orderId]);
+        $this->createTestDocument($orderId, 'QT', 'approved');
+        $this->createTestDocument($orderId, 'CI', 'approved');
+
+        $this->signIn($exec);
+        $page = $this->call('GET', '/reports/client/' . $client);
+        self::assertSame(200, $page['code']);
+        self::assertStringContainsString('Order History', $page['body']);
+        self::assertStringNotContainsString('data-testid="client-report-payments"', $page['body']);
+        self::assertStringNotContainsString('Total Payments Cleared', $page['body']);
+        self::assertStringNotContainsString('4,321.00', $page['body']);
+        self::assertMatchesRegularExpression('#<td>QT</td>#', $page['body'], 'the Quotation is listed');
+        self::assertDoesNotMatchRegularExpression('#<td>CI</td>#', $page['body'], 'the Commercial Invoice is not (D-496)');
+
+        $this->signIn($this->createTestUser('Accounts Executive'));
+        $page = $this->call('GET', '/reports/client/' . $client);
+        self::assertSame(200, $page['code']);
+        self::assertStringContainsString('data-testid="client-report-payments"', $page['body']);
+        self::assertStringContainsString('4,321.00', $page['body']);
+        self::assertMatchesRegularExpression('#<td>CI</td>#', $page['body']);
+    }
+
     public function testTheReportsPageShowsOnlyTheAllowedSectionsAndTheBanner(): void
     {
         $sectionsOf = static function (string $html): array {

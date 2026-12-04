@@ -22,6 +22,7 @@
           <?php endif; ?>
         </span>
       </div>
+      <?php if ($seesPayments): /* D-498: only for who may see buyer payments (D-497) */ ?>
       <div>
         <span class="k">Total Payments Cleared</span>
         <span class="v">
@@ -32,6 +33,7 @@
           <?php endif; ?>
         </span>
       </div>
+      <?php endif; ?>
       <div><span class="k">Order Count</span><span class="v"><?= count($orders) ?></span></div>
       <div><span class="k">Contact Email</span><span class="v"><?= $canViewFullEmail ? htmlspecialchars($client['email'] ?? '—') : htmlspecialchars(Mask::email($client['email'] ?? null)) ?></span></div>
     </div>
@@ -73,7 +75,8 @@
     </table>
   </div>
 
-  <div class="section">
+  <?php if ($seesPayments): ?>
+  <div class="section" data-testid="client-report-payments">
     <h2>Payments</h2>
     <table class="list">
       <tr><th>Currency</th><th>Advance</th><th>Advance Cleared</th><th>Balance</th><th>Balance Cleared</th><th>Freight</th><th>Freight Cleared</th></tr>
@@ -91,6 +94,7 @@
       <?php if (empty($payments)): ?><tr><td colspan="7" class="muted">No payment records yet.</td></tr><?php endif; ?>
     </table>
   </div>
+  <?php endif; ?>
 
   <div class="section">
     <h2>Products (all orders)</h2>

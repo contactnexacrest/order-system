@@ -89,7 +89,7 @@ final class ReportController
 
     public function client(array $params): void
     {
-        if (self::refusedForMoney(['selling', 'buyer_payments'])) {
+        if (self::refusedForMoney(['selling'])) { // D-498: payments only for who may see them, below
             return;
         }
         $clientId = (int) $params['clientId'];
@@ -107,6 +107,14 @@ final class ReportController
             return;
         }
         $data['documents'] = self::withoutCafinUnlessAllowed($data['documents']);
+        // D-498 (4 Dec 2026): Sales opens this report without the buyer's payments (D-497), and every
+        // document is listed only to who may see its money (D-214 phase 2, D-496).
+        $data['documents'] = array_values(array_filter($data['documents'], static fn (array $d): bool => \App\Services\MoneyVisibility::canSeeDocument((string) $d['type_code'])));
+        $data['seesPayments'] = \App\Services\MoneyVisibility::can('buyer_payments');
+        if (!$data['seesPayments']) {
+            $data['payments'] = [];
+            $data['total_cleared_by_currency'] = [];
+        }
 
         if (($_GET['format'] ?? '') === 'csv') {
             $rows = array_map(static fn(array $o): array => [

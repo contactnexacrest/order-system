@@ -15,7 +15,7 @@ const navigation = require('../../src/services/navigation');
 const reportAccess = require('../../src/services/reportAccess');
 const { indexData } = require('../../src/controllers/reportController');
 const { todayIst } = require('../../src/helpers/dbDateTime');
-const { createTestClient, createTestOrder } = require('../support/fixtures');
+const { createTestClient, createTestOrder, createTestDocument } = require('../support/fixtures');
 
 /**
  * Owner decision D-379 (15 Nov 2026): report access per role — spec docs/decisions/D-379-report-access-spec.md §6.
@@ -416,6 +416,32 @@ describe('D-379: report access per role', () => {
   });
 
   // ---------------------------------------------------------------- Reports page and menu
+
+  // D-498 (owner 4 Dec 2026: "yes build per client for sales without payments").
+  test('Sales opens the per-client report without the buyer\'s payments', async () => {
+    const exec = await createTestUser('Export Executive');
+    const client = Number(await createTestClient());
+    const orderId = Number(await createTestOrder(client, 'FOB', 'Standard — New Buyer', 'USD', null, null, exec));
+    await db.execute('INSERT IGNORE INTO order_payment_status (order_id) VALUES (:o)', { o: orderId });
+    await db.execute("UPDATE order_payment_status SET advance_amount = 4321.00, advance_cleared_at = '2026-12-01' WHERE order_id = :o", { o: orderId });
+    await createTestDocument(orderId, 'QT', 'approved');
+    await createTestDocument(orderId, 'CI', 'approved');
+
+    let page = await (await signIn(exec)).get(`/reports/client/${client}`);
+    expect(page.status).toBe(200);
+    expect(page.text).toContain('Order History');
+    expect(page.text).not.toContain('data-testid="client-report-payments"');
+    expect(page.text).not.toContain('Total Payments Cleared');
+    expect(page.text).not.toContain('4,321.00');
+    expect(page.text).toMatch(/<td>QT<\/td>/); // the Quotation is listed
+    expect(page.text).not.toMatch(/<td>CI<\/td>/); // the Commercial Invoice is not (D-496)
+
+    page = await (await signIn(await createTestUser('Accounts Executive'))).get(`/reports/client/${client}`);
+    expect(page.status).toBe(200);
+    expect(page.text).toContain('data-testid="client-report-payments"');
+    expect(page.text).toContain('4,321.00');
+    expect(page.text).toMatch(/<td>CI<\/td>/);
+  });
 
   test('the Reports page shows only the allowed sections and the banner', async () => {
     const sectionsOf = (html) => [...html.matchAll(/data-report-section="([a-z]+)"/g)].map((m) => m[1]);
