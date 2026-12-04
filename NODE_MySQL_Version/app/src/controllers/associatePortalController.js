@@ -505,8 +505,9 @@ async function commission(req, res) {
   if (req.query.format === 'csv') {
     // D-264: the order currency for every associate; rupees (fixed amount, TDS, paid) only for an associate in India.
     if (india) {
-      csv.stream(res, 'commission-statement.csv', ['Incentive month', 'Order', 'Client', 'Commission (order currency)', 'Currency', 'You are paid (INR, fixed)', 'Fixed at (INR per unit)', 'Fixed on', 'Status', 'Paid on', 'Paid INR', 'TDS INR', 'Reference', 'Note'],
-        payouts.map((p) => [p.incentive_month, p.order_reference, p.company_legal_name, p.amount_fc, p.currency_code, p.amount_inr, p.fixed_rate, p.fixed_on, p.status, p.paid_on, p.paid_inr, p.tds_inr, p.paid_reference || '', p.note || p.hold_reason || '']));
+      // D-484 (owner 4 Dec 2026, confirmed twice): the rupee amount first, then the order currency.
+      csv.stream(res, 'commission-statement.csv', ['Incentive month', 'Order', 'Client', 'You are paid (INR, fixed)', 'Commission (order currency)', 'Currency', 'Fixed at (INR per unit)', 'Fixed on', 'Status', 'Paid on', 'Paid INR', 'TDS INR', 'Reference', 'Note'],
+        payouts.map((p) => [p.incentive_month, p.order_reference, p.company_legal_name, p.amount_inr, p.amount_fc, p.currency_code, p.fixed_rate, p.fixed_on, p.status, p.paid_on, p.paid_inr, p.tds_inr, p.paid_reference || '', p.note || p.hold_reason || '']));
       return;
     }
     csv.stream(res, 'commission-statement.csv', ['Incentive month', 'Order', 'Client', 'Commission', 'Currency', 'Status', 'Paid on', 'Reference', 'Note'],

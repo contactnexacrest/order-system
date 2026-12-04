@@ -146,7 +146,13 @@ describe('D-467 associate portal redesign', () => {
     const list = (await agent.get('/associate/commission')).text;
     expect(list).toContain('<span data-inr-first>₹1,00,800.00 <small class="fc-bracket">(USD 1,200.00)</small></span>');
     expect(list).toContain('Waiting to be paid: <b>₹1,00,800.00 <small class="fc-bracket">(USD 1,200.00)</small></b>');
-    expect((await agent.get('/associate/commission?print=1')).text).not.toContain('fc-bracket');
+    // Printable statement and CSV: rupees first too (owner confirmed twice, 4 Dec 2026).
+    const print = (await agent.get('/associate/commission?print=1')).text;
+    expect(print).toContain('Waiting to be paid: <b>₹1,00,800.00 <small class="fc-bracket">(USD 1,200.00)</small></b>');
+    expect(print).toContain('<span data-inr-first>₹1,00,800.00 <small class="fc-bracket">(USD 1,200.00)</small></span>');
+    const csvText = (await agent.get('/associate/commission?format=csv')).text;
+    expect(csvText.replace(/"/g, '')).toContain(',Order,Client,You are paid (INR, fixed),Commission (order currency),Currency,');
+    expect(csvText).toMatch(/,100800(\.00)?,1200(\.00)?,USD,/); // the rupee amount first in each row
   });
 
   test('D-484: each order shows ₹ first once fixed, the order currency until the buyer has paid in full', async () => {
