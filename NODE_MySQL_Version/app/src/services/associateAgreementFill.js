@@ -83,6 +83,13 @@ async function hasIdUpload(associateId) {
   return !!(await db.queryOne("SELECT 1 AS x FROM associate_documents WHERE associate_id = :a AND kind IN ('identity', 'aadhaar') AND status NOT IN ('rejected', 'removed') LIMIT 1", { a: associateId }));
 }
 
+/** D-500 follow-up (owner 5 Dec 2026): the stand-in typed as his ID number ("NOT-AVAILABLE"…), so the message can say what to correct. */
+async function idStandIn(associateId) {
+  const d = await db.queryOne(`SELECT reference FROM associate_documents WHERE associate_id = :a AND kind IN ('identity', 'aadhaar')
+      AND status <> 'rejected' AND reference IS NOT NULL AND reference <> '' ORDER BY (status = 'accepted') DESC, id DESC LIMIT 1`, { a: associateId });
+  return d && isPlaceholder(String(d.reference)) ? String(d.reference).trim() : null;
+}
+
 /** D-500 (owner 5 Dec 2026, confirmed twice): a stand-in such as "NOT-AVAILABLE", "N/A", "None", "TBD" or "-" is not a real number. */
 function isPlaceholder(v) {
   return ['', 'notavailable', 'na', 'none', 'nil', 'tbd', 'tba', 'unknown', 'null', '0'].includes(String(v).toLowerCase().replace(/[^a-z0-9]/g, ''));
@@ -145,6 +152,7 @@ async function values(a, kind, input = {}, today = null) {
   today = today || todayIst();
   const option = optionOf(a);
   const missing = [];
+  let standIn = null; // D-500 follow-up: a stand-in ID number, named in the message
   const need = (v, what) => {
     const t = String(v ?? '').trim();
     if (t === '') missing.push(what);
@@ -199,9 +207,11 @@ async function values(a, kind, input = {}, today = null) {
     '[Associate full legal name as per ID]': need(a.name, "The associate's full legal name — Edit associate"),
     '[Full residential address]': need(a.address, "The associate's address — his Profile in the portal, or Edit associate"),
     '[India / Country]': need(country, "The associate's country — Edit associate"),
-    '[Passport / National ID / Aadhaar — number]': need(await idDocument(Number(a.id)), (await hasIdUpload(Number(a.id)))
-      ? 'The number of the associate\'s ID document — press "Add number" beside it under KYC and documents on this page'
-      : "The associate's ID proof — KYC documents on this page"),
+    '[Passport / National ID / Aadhaar — number]': need(await idDocument(Number(a.id)), (standIn = await idStandIn(Number(a.id))) !== null
+      ? `The number of the associate's ID document reads "${standIn}", which is not a real number — press "Edit" beside it under KYC and documents on this page and type the number on the document`
+      : ((await hasIdUpload(Number(a.id)))
+        ? 'The number of the associate\'s ID document — press "Add number" beside it under KYC and documents on this page'
+        : "The associate's ID proof — KYC documents on this page")),
     // Owner 4 Dec 2026 (confirmed twice): abroad, the line reads "Tax ID: <his tax ID or None given>" (cleanXml relabels it).
     '[PAN]': india ? need(a.pan, "The associate's PAN — KYC documents on this page") : (String(a.tax_id || '').trim() !== '' ? String(a.tax_id).trim() : 'None given'),
     '[GSTIN / Not registered]': gstin !== '' ? gstin : 'Not registered',

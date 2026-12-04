@@ -236,4 +236,12 @@ describe('Associate agreement generator (D-451)', () => {
     const html = await pdf.htmlFromDocx((await fill.build(await associate('rate_card'), 'agreement', 'wet')).buffer, { enabled: false });
     expect(html).not.toContain('watermark-text');
   });
+
+  // D-500 follow-up (owner 5 Dec 2026): a stand-in ID number is refused, and the message names it and says "Edit".
+  test('a stand-in ID number is named in the message', async () => {
+    const a = await associate('rate_card');
+    await db.execute("UPDATE associate_documents SET reference = 'NOT-AVAILABLE' WHERE associate_id = :a AND kind = 'identity'", { a: Number(a.id) });
+    const r = await fill.build(a, 'agreement', 'wet');
+    expect(r.missing).toContain('The number of the associate\'s ID document reads "NOT-AVAILABLE", which is not a real number — press "Edit" beside it under KYC and documents on this page and type the number on the document');
+  });
 });
