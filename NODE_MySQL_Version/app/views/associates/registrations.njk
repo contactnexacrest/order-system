@@ -36,7 +36,7 @@
       {% for r in registrations %}
         <tr><td>{{ r.created_at | shortDate }}</td><td>{{ r.name }}</td>
           <td>{{ r.email }}<br><small>{{ r.phone }}</small></td>
-          <td>{{ 'India' if r.based_in == 'india' else 'Abroad' }} · {{ r.city }}, {{ r.country }}</td>
+          <td>{{ 'India' if r.based_in == 'india' else 'Abroad' }} · {{ r.city }}, {{ r.country }}{% if r.address %}<br><small class="muted">{{ r.address }}</small>{% endif %}</td>
           <td>{{ statuses[r.status] or r.status }}
             {% if r.reviewed_at %}<br><small class="muted">{{ r.reviewed_by_name or '' }}, {{ r.reviewed_at | shortDate }}{% if r.reject_reason %} — {{ r.reject_reason }}{% endif %}</small>{% endif %}
             {% if r.associate_id %}<br><a href="/associates/{{ r.associate_id }}">Open the associate</a>{% endif %}</td>

@@ -196,13 +196,13 @@ final class AssociateBatch2Test extends DbTestCase
         // Validation: every field, consent.
         $_POST = ['name' => 'R', 'email' => 'bad', 'phone' => 'x', 'country' => '', 'based_in' => 'mars', 'city' => ''];
         $html = $this->render(fn () => (new AssociateRegistrationController())->submit(['token' => $token]));
-        foreach (['Enter your full name', 'valid e-mail', 'phone number', 'Enter your country', 'India or abroad', 'Enter your city', 'Tick the box'] as $msg) {
+        foreach (['Enter your full name', 'valid e-mail', 'phone number', 'Enter your country', 'India or abroad', 'Enter your city', 'Enter your full address', 'Tick the box'] as $msg) {
             self::assertStringContainsString($msg, $html);
         }
         self::assertNotNull(AssociateRegistrationRepository::usableLink($token), 'a refused form does not use the link');
 
         $email = 'reg-' . strtolower($this->tag) . '@assoc.test';
-        $_POST = ['name' => 'Associate ' . $this->tag, 'email' => $email, 'phone' => '+91-0000000000', 'country' => 'India', 'based_in' => 'india', 'city' => 'Bengaluru', 'consent' => '1'];
+        $_POST = ['name' => 'Associate ' . $this->tag, 'email' => $email, 'phone' => '+91-0000000000', 'country' => 'India', 'based_in' => 'india', 'city' => 'Bengaluru', 'address' => 'Demo residence, 2 Demo Street, Bengaluru 560001, India', 'consent' => '1'];
         self::assertStringContainsString('Thank you', $this->render(fn () => (new AssociateRegistrationController())->submit(['token' => $token])));
         self::assertNull(AssociateRegistrationRepository::usableLink($token), 'one use');
         self::assertStringContainsString('This link is no longer open', $this->render(fn () => (new AssociateRegistrationController())->submit(['token' => $token])));
@@ -224,7 +224,7 @@ final class AssociateBatch2Test extends DbTestCase
         (new AssociateRegistrationController())->createLink([]);
         $t2 = substr((string) $_SESSION['_associate_registration_link'], -48);
         $_SESSION = [];
-        $_POST = ['name' => 'Second ' . $this->tag, 'email' => 'reg2-' . strtolower($this->tag) . '@assoc.test', 'phone' => '+44 20 7946 0000', 'country' => 'UK', 'based_in' => 'abroad', 'city' => 'London', 'consent' => '1'];
+        $_POST = ['name' => 'Second ' . $this->tag, 'email' => 'reg2-' . strtolower($this->tag) . '@assoc.test', 'phone' => '+44 20 7946 0000', 'country' => 'UK', 'based_in' => 'abroad', 'city' => 'London', 'address' => '2 Demo Street, London SW1A 1AA, UK', 'consent' => '1'];
         $this->render(fn () => (new AssociateRegistrationController())->submit(['token' => $t2]));
         $reg2 = (int) Database::connection()->query("SELECT id FROM associate_registrations WHERE name = 'Second {$this->tag}'")->fetchColumn();
         $this->actAs($this->admin);

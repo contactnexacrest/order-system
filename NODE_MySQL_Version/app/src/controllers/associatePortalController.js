@@ -554,7 +554,8 @@ async function saveProfile(req, res) {
   const pan = String(body.pan || '').trim().toUpperCase();
   const gstin = String(body.gstin || '').trim().toUpperCase();
   let error = null;
-  if (len(phone) > 40 || len(address) > 1000) error = 'Phone or address is too long.';
+  if (phone === '' || len(address) < 10) error = 'Enter your phone number and your full address — both are needed for your agreement.'; // D-461
+  else if (len(phone) > 40 || len(address) > 1000) error = 'Phone or address is too long.';
   else if (pan !== '' && a.based_in === 'india' && !/^[A-Z]{5}\d{4}[A-Z]$/.test(pan)) error = 'Enter the PAN as on the card (e.g. ABCDE1234F).';
   else if (gstin !== '' && !/^\d{2}[A-Z0-9]{13}$/.test(gstin)) error = 'Enter the 15-character GSTIN, or leave it empty.';
   if (error) {

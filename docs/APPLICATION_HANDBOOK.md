@@ -3293,6 +3293,12 @@ Quotation's printed validity. Tests: `ProspectD394Test` /
     (`AssociateAgreementFill::associateToDo`: address, phone, PAN in India, ID
     proof with its number), and "— needed for your agreement" beside an
     empty Address field.
+  - **Required details (D-461, 4 Dec 2026):** the associate registration form
+    asks for the **Full address** (required, `associate_registrations.address`,
+    migration 2026-12-04d, copied to `associates.address` on acceptance);
+    staff Add / Edit associate requires Country, E-mail, Phone and Address;
+    the portal profile requires Phone and Address. PAN and Tax ID stay
+    optional.
   - **Staff correct a document's number (owner 4 Dec 2026):** on the
     associate's page, *KYC and documents → All documents*, each document
     except bank and payment papers and the video (bank proof, commission

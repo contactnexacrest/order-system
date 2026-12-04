@@ -851,6 +851,12 @@ Associates already Active stay Active; payouts still wait for an accepted
 signed agreement, as before (a signed agreement NexaCrest put on the record
 counts). *Signed agreement:* on his page shows where it stands.
 
+**Required details (D-461, 4 Dec 2026).** The registration form asks for the
+associate's full address (required). When you add or edit an associate,
+Country, E-mail, Phone and Address are required; in his portal he cannot save
+his profile without his phone and address. These are the details his
+agreement needs.
+
 **Correcting a document's number (4 Dec 2026).** If the associate uploaded a
 document without its number, or with a wrong one, open *KYC and documents →
 All documents* on his page and press **Add number** (or **Edit**) beside it:

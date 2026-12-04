@@ -213,8 +213,12 @@ async function save(req, res) {
   } else if (!abroadCurrencies.includes(String(data.currency_code || ''))) {
     errors.push(`Choose the currency the associate abroad is paid in (${abroadCurrencies.join(', ')}).`);
   }
+  // D-461 (owner 4 Dec 2026): the details his agreement needs are required — country, e-mail, phone and address.
+  for (const [f, l] of [['country', 'the country'], ['email', 'the e-mail (his portal login)'], ['phone', 'the phone number'], ['address', 'the full address (house / flat no., street, city, postal code, country)']]) {
+    if (data[f] === null || String(data[f]).trim() === '') errors.push(`Enter ${l} — it is needed for his agreement.`);
+  }
   if (data.email !== null && (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(data.email) || len(data.email) > 190)) {
-    errors.push('Enter a valid email address, or leave it empty.');
+    errors.push('Enter a valid email address.');
   } else if (data.email !== null) {
     const other = await associateRepository.findByEmail(data.email);
     if (other && Number(other.id) !== Number(id)) {

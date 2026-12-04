@@ -538,6 +538,7 @@ final class AssociatePortalController
         $pan = strtoupper(trim((string) ($_POST['pan'] ?? '')));
         $gstin = strtoupper(trim((string) ($_POST['gstin'] ?? '')));
         $error = match (true) {
+            $phone === '' || mb_strlen($address) < 10 => 'Enter your phone number and your full address — both are needed for your agreement.', // D-461
             mb_strlen($phone) > 40 || mb_strlen($address) > 1000 => 'Phone or address is too long.',
             $pan !== '' && $a['based_in'] === 'india' && !preg_match('/^[A-Z]{5}\d{4}[A-Z]$/', $pan) => 'Enter the PAN as on the card (e.g. ABCDE1234F).',
             $gstin !== '' && !preg_match('/^\d{2}[A-Z0-9]{13}$/', $gstin) => 'Enter the 15-character GSTIN, or leave it empty.',

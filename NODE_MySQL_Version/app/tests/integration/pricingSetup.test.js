@@ -243,7 +243,7 @@ describe('Pricing setup (D-245, P1)', () => {
     const md = await login(await user('Managing Director'));
     const level2 = Number((await db.queryOne("SELECT id FROM commission_levels WHERE name = 'Level 2'")).id);
     const name = `Jest Associate ${crypto.randomBytes(3).toString('hex')}`;
-    const base = { name, based_in: 'india', currency_code: 'INR' };
+    const base = { name, based_in: 'india', country: 'India', email: `d461-${require('crypto').randomBytes(4).toString('hex')}@email.com`, phone: '+91-0000000000', address: 'Demo residence, 2 Demo Street, Pune 411001, India', currency_code: 'INR' };
     expect(await post(md, '/associates/new', '/associates', { ...base, commission_mode: 'fixed', commission_level_id: '' })).toContain('Choose an active commission level');
     await post(md, '/associates/new', '/associates', { ...base, commission_mode: 'fixed', commission_level_id: String(level2) });
     const a = await db.queryOne('SELECT id, commission_mode, commission_level_id FROM associates WHERE name = :n ORDER BY id DESC LIMIT 1', { n: name });

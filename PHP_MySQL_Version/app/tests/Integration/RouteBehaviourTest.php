@@ -535,12 +535,12 @@ final class RouteBehaviourTest extends DbTestCase
         $this->assertPage($this->call('GET', '/associates?view=list'), 'Associates', 'GET /associates');
         $this->assertPage($this->call('GET', '/associates/new'), 'Add an associate', 'GET /associates/new');
         $email = 'route-assoc-' . bin2hex(random_bytes(4)) . '@nexacrest.test';
-        $r = $this->call('POST', '/associates', ['name' => 'Route Associate', 'based_in' => 'india', 'currency_code' => 'INR', 'email' => $email, 'commission_mode' => 'ladder']);
+        $r = $this->call('POST', '/associates', ['name' => 'Route Associate', 'based_in' => 'india', 'country' => 'India', 'phone' => '+91-0000000000', 'address' => 'Demo residence, 2 Demo Street, Pune 411001, India', 'currency_code' => 'INR', 'email' => $email, 'commission_mode' => 'ladder']);
         $this->assertDone($r, 'POST /associates', 'Associate "Route Associate" added.');
         $id = (int) $this->value("SELECT id FROM associates WHERE email = '{$email}'");
         $this->assertPage($this->call('GET', "/associates/{$id}"), 'Route Associate', 'GET /associates/{id}');
         $this->assertPage($this->call('GET', "/associates/{$id}/edit"), 'Edit Route Associate', 'GET /associates/{id}/edit');
-        $this->assertDone($this->call('POST', "/associates/{$id}/update", ['name' => 'Route Associate', 'based_in' => 'india', 'currency_code' => 'INR', 'email' => $email, 'notes' => 'Route notes', 'commission_mode' => 'ladder']), 'POST /associates/{id}/update');
+        $this->assertDone($this->call('POST', "/associates/{$id}/update", ['name' => 'Route Associate', 'based_in' => 'india', 'country' => 'India', 'phone' => '+91-0000000000', 'address' => 'Demo residence, 2 Demo Street, Pune 411001, India', 'currency_code' => 'INR', 'email' => $email, 'notes' => 'Route notes', 'commission_mode' => 'ladder']), 'POST /associates/{id}/update');
         self::assertSame('Route notes', $this->value("SELECT notes FROM associates WHERE id = {$id}"));
         $this->assertPage($this->call('GET', '/associates/ladder'), 'When commission is paid', 'GET /associates/ladder');
         $payoutBefore = array_intersect_key(\App\Repositories\IncentiveRepository::settings(), array_flip(['associate_payout_run', 'associate_payout_day', 'associate_payout_cutoff_day', 'associate_payout_holiday_rule'])); // put back after the save, for the tests that follow
@@ -874,7 +874,7 @@ final class RouteBehaviourTest extends DbTestCase
     {
         $associate = $this->insert('associates', ['name' => 'Route Test Associate', 'based_in' => 'india', 'currency_code' => 'INR', 'status' => 'active']);
         $rates = [];
-        $r = $this->call('POST', "/associates/{$associate}/update", ['name' => 'Route Test Associate B', 'based_in' => 'india', 'currency_code' => 'INR', 'status' => 'active', 'commission_mode' => 'ladder'] + $rates);
+        $r = $this->call('POST', "/associates/{$associate}/update", ['name' => 'Route Test Associate B', 'based_in' => 'india', 'country' => 'India', 'email' => 'd461-' . bin2hex(random_bytes(4)) . '@email.com', 'phone' => '+91-0000000000', 'address' => 'Demo residence, 2 Demo Street, Pune 411001, India', 'currency_code' => 'INR', 'status' => 'active', 'commission_mode' => 'ladder'] + $rates);
         $this->assertDone($r, 'POST /associates/{id}/update');
         self::assertSame('Route Test Associate B', $this->value("SELECT name FROM associates WHERE id = {$associate}"));
         self::assertSame(1, $this->audits('ASSOCIATE_UPDATED', $associate));
@@ -1079,7 +1079,7 @@ final class RouteBehaviourTest extends DbTestCase
     ];
 
     /** A complete associate form, so the missing record is what gets refused, not a blank field. */
-    private const VALID_ASSOCIATE = ['name' => 'Route Ghost Associate', 'based_in' => 'india', 'currency_code' => 'INR', 'status' => 'active', 'commission_mode' => 'ladder'];
+    private const VALID_ASSOCIATE = ['name' => 'Route Ghost Associate', 'based_in' => 'india', 'country' => 'India', 'email' => 'route-ghost@email.com', 'phone' => '+91-0000000000', 'address' => 'Demo residence, 2 Demo Street, Pune 411001, India', 'currency_code' => 'INR', 'status' => 'active', 'commission_mode' => 'ladder'];
 
     public function testEveryRouteAnswersAMissingIdAsNotFoundAndWritesNothing(): void
     {

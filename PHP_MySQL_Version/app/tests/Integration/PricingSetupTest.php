@@ -271,7 +271,7 @@ final class PricingSetupTest extends DbTestCase
         $md = $this->createTestUser('Managing Director');
         $this->actAs($md);
         $level2 = (int) Database::connection()->query("SELECT id FROM commission_levels WHERE name = 'Level 2'")->fetchColumn();
-        $_POST = ['name' => 'Jest Associate B', 'based_in' => 'india', 'currency_code' => 'INR', 'commission_mode' => 'fixed', 'commission_level_id' => ''];
+        $_POST = ['name' => 'Jest Associate B', 'based_in' => 'india', 'country' => 'India', 'email' => 'd461-' . bin2hex(random_bytes(4)) . '@email.com', 'phone' => '+91-0000000000', 'address' => 'Demo residence, 2 Demo Street, Pune 411001, India', 'currency_code' => 'INR', 'commission_mode' => 'fixed', 'commission_level_id' => ''];
         $this->render(fn () => (new AssociateAdminController())->save([]));
         self::assertStringContainsString('Choose an active commission level', $this->flash());
 
@@ -283,7 +283,7 @@ final class PricingSetupTest extends DbTestCase
 
         // The ED may edit an associate but not the commission level: what they post does not count.
         $this->actAs($this->createTestUser('Executive Director'));
-        $_POST = ['name' => 'Jest Associate B', 'based_in' => 'india', 'currency_code' => 'INR', 'commission_mode' => 'ladder'];
+        $_POST = ['name' => 'Jest Associate B', 'based_in' => 'india', 'country' => 'India', 'email' => 'd461-' . bin2hex(random_bytes(4)) . '@email.com', 'phone' => '+91-0000000000', 'address' => 'Demo residence, 2 Demo Street, Pune 411001, India', 'currency_code' => 'INR', 'commission_mode' => 'ladder'];
         $this->render(fn () => (new AssociateAdminController())->save(['id' => (string) $a['id']]));
         $after = Database::connection()->query("SELECT commission_mode, commission_level_id FROM associates WHERE id = {$a['id']}")->fetch();
         self::assertSame(['fixed', $level2], [$after['commission_mode'], (int) $after['commission_level_id']]);

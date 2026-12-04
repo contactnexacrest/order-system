@@ -154,7 +154,7 @@ describe('Associate payments (D-264)', () => {
     for (const [basedIn, posted, saved] of [['india', 'USD', 'INR'], ['abroad', 'EUR', 'EUR'], ['abroad', 'INR', null]]) {
       const email = `d264-${basedIn}-${crypto.randomBytes(3).toString('hex')}@email.com`;
       csrf = (await agent.get('/associates/new')).text.match(/name="_csrf"\s+value="([^"]+)"/)[1];
-      await agent.post('/associates').type('form').send({ _csrf: csrf, name: `D264 Paid In ${basedIn}`, based_in: basedIn, currency_code: posted, commission_mode: 'ladder', email });
+      await agent.post('/associates').type('form').send({ _csrf: csrf, name: `D264 Paid In ${basedIn}`, based_in: basedIn, country: 'India', phone: '+91-0000000000', address: 'Demo residence, 2 Demo Street, Pune 411001, India', currency_code: posted, commission_mode: 'ladder', email });
       const row = await db.queryOne('SELECT currency_code FROM associates WHERE email = :e', { e: email });
       expect(row ? row.currency_code : null).toBe(saved);
     }

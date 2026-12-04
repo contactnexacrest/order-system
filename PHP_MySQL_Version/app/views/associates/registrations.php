@@ -48,7 +48,7 @@ $__linkState = static function (array $l): string {
       <?php foreach ($registrations as $r): ?>
         <tr><td><?= $__d($r['created_at']) ?></td><td><?= htmlspecialchars((string) $r['name']) ?></td>
           <td><?= htmlspecialchars((string) $r['email']) ?><br><small><?= htmlspecialchars((string) $r['phone']) ?></small></td>
-          <td><?= $r['based_in'] === 'india' ? 'India' : 'Abroad' ?> · <?= htmlspecialchars($r['city'] . ', ' . $r['country']) ?></td>
+          <td><?= $r['based_in'] === 'india' ? 'India' : 'Abroad' ?> · <?= htmlspecialchars($r['city'] . ', ' . $r['country']) ?><?= !empty($r['address']) ? '<br><small class="muted">' . htmlspecialchars((string) $r['address']) . '</small>' : '' ?></td>
           <td><?= htmlspecialchars(AssociateRegistrationRepository::STATUSES[$r['status']] ?? $r['status']) ?>
             <?php if (!empty($r['reviewed_at'])): ?><br><small class="muted"><?= htmlspecialchars((string) ($r['reviewed_by_name'] ?? '')) ?>, <?= $__d($r['reviewed_at']) ?><?= !empty($r['reject_reason']) ? ' — ' . htmlspecialchars((string) $r['reject_reason']) : '' ?></small><?php endif; ?>
             <?php if (!empty($r['associate_id'])): ?><br><a href="/associates/<?= (int) $r['associate_id'] ?>">Open the associate</a><?php endif; ?></td>
