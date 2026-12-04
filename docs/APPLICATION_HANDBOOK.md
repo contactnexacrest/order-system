@@ -3287,6 +3287,12 @@ Quotation's printed validity. Tests: `ProspectD394Test` /
     applied ("the associate is not active yet", D-246 — no error to the
     buyer); the portal shows no code or links. Already-Active associates stay
     Active.
+    Owner 4 Dec 2026: until his agreement is accepted, *My profile* shows a
+    red box **"Needed for your agreement — please add:"** listing what only he
+    can add and the generator would refuse without
+    (`AssociateAgreementFill::associateToDo`: address, phone, PAN in India, ID
+    proof with its number), and "— needed for your agreement" beside an
+    empty Address field.
   - **Removing a Pending upload (D-458, 4 Dec 2026):** the associate may remove
     a document he uploaded while it is still `received` (not an invoice):
     `POST /associate/documents/{id}/remove`

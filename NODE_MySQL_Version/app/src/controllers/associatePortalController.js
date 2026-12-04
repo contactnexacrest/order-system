@@ -529,6 +529,7 @@ async function profile(req, res) {
     associateKinds: associateDocumentRepository.uploadKinds(String(a.based_in || '')), // owner 4 Dec 2026: no Indian papers for an associate abroad
     kyc: await associateKyc.checklist(a, docs),
     agreementState: await associateKyc.agreementStatus(a, docs), agreementLabels: associateKyc.AGREEMENT_STATUS_LABELS, // D-459
+    agreementToDo: (await associateKyc.agreementStatus(a, docs)).status === 'accepted' ? [] : await require('../services/associateAgreementFill').associateToDo(a), // owner 4 Dec 2026
     ...(await (async () => { const [c, u] = await associateKyc.videoCode(a); return { videoCode: c, videoUntil: u, videoSteps: associateKyc.videoSteps(c) }; })()), // D-456: his one-time code
     kycLabels: associateKyc.STATUS_LABELS,
     docRules: associateKyc.REFERENCE_RULES, docOtherRule: associateKyc.OTHER_RULE, idDocTypes: associateKyc.ID_DOC_TYPES,

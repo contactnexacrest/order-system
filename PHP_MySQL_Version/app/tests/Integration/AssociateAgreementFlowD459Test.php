@@ -163,4 +163,26 @@ final class AssociateAgreementFlowD459Test extends DbTestCase
         $m = new \ReflectionMethod(\App\Services\AssociateIntakeService::class, 'notActiveReason');
         self::assertSame('the associate is not active yet', $m->invoke(null, $a));
     }
+
+    public function testThePortalSaysWhatHeMustAddForHisAgreement(): void
+    {
+        // Owner 4 Dec 2026: the associate is told in his portal what the agreement still needs from him (address, phone, ID proof, PAN in India).
+        $a = $this->invited();
+        Database::connection()->exec('UPDATE associates SET address = NULL WHERE id = ' . (int) $a['id']);
+        $a = AssociateRepository::find((int) $a['id']);
+        self::assertSame(['Your full address (house / flat no., street, city, postal code, country) — add it under Contact and tax details on this page.',
+            'Your ID proof with its number — upload it under My documents (choose "ID document" or "Aadhaar card").'], \App\Services\AssociateAgreementFill::associateToDo($a));
+        $_SESSION = ['_associate_portal_id' => (int) $a['id']];
+        $page = $this->call('GET', '/associate/profile')['body'];
+        self::assertStringContainsString('data-agreement-todo', $page);
+        self::assertStringContainsString('Needed for your agreement — please add:', $page);
+        self::assertStringContainsString('data-address-needed', $page);
+        Database::connection()->exec("UPDATE associates SET address = 'Demo Strasse 2, 10115 Berlin, Germany' WHERE id = " . (int) $a['id']);
+        $pdo = Database::connection();
+        $pdo->exec("INSERT INTO file_store (file_origin, server_path, uuid_filename, original_filename, file_size_bytes, mime_type) VALUES ('RECEIVED', '/tmp/none.pdf', 'td-" . bin2hex(random_bytes(4)) . ".pdf', 'id.pdf', 10, 'application/pdf')");
+        $pdo->exec("INSERT INTO associate_documents (associate_id, kind, file_id, uploaded_by_associate, status, reference, id_doc_type) VALUES (" . (int) $a['id'] . ", 'identity', " . (int) $pdo->lastInsertId() . ", 1, 'received', 'Z1234567', 'passport')");
+        $page = $this->call('GET', '/associate/profile')['body'];
+        self::assertStringNotContainsString('data-agreement-todo', $page);
+        self::assertStringNotContainsString('data-address-needed', $page);
+    }
 }

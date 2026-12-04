@@ -10,6 +10,10 @@ $__usable = AssociateBankRepository::usable((int) $me['id']);
 ?>
 <div class="card page-wide">
   <h1>My profile</h1>
+  <?php $__todoTop = \App\Services\AssociateKyc::agreementStatus($me, $documents)['status'] === 'accepted' ? [] : \App\Services\AssociateAgreementFill::associateToDo($me); /* owner 4 Dec 2026 */ ?>
+  <?php if ($__todoTop !== []): ?>
+    <div class="review-banner bad" data-agreement-todo><b>Needed for your agreement — please add:</b><ul><?php foreach ($__todoTop as $__t): ?><li><?= htmlspecialchars($__t) ?></li><?php endforeach; ?></ul>NexaCrest cannot prepare your agreement until these are in.</div>
+  <?php endif; ?>
   <table class="kv">
     <tr><th>Name</th><td><?= htmlspecialchars((string) $me['name']) ?></td></tr>
     <tr><th>Associate number</th><td data-associate-no>A<?= sprintf('%04d', (int) $me['id']) ?> <small class="muted">— shown on your payment advices</small></td></tr>
@@ -20,7 +24,7 @@ $__usable = AssociateBankRepository::usable((int) $me['id']);
       <?php require __DIR__ . '/_my_commission.php'; // D-292: the current % only, and How it works ?><?php endif; ?></td></tr>
   </table>
 
-  <div class="section">
+  <div class="section" id="contact">
     <h2>Contact and tax details</h2>
     <form method="post" action="/associate/profile">
       <?= Csrf::field() ?>
@@ -28,7 +32,7 @@ $__usable = AssociateBankRepository::usable((int) $me['id']);
         <label>Phone<input type="tel" name="phone" maxlength="40" value="<?= htmlspecialchars((string) ($me['phone'] ?? '')) ?>" placeholder="Country code and number, e.g. +[code] [number]"></label>
         <?php if ($__india): ?><label>PAN<input type="text" name="pan" maxlength="10" pattern="[A-Za-z]{5}[0-9]{4}[A-Za-z]" title="As on the card, e.g. ABCDE1234F" value="<?= htmlspecialchars((string) ($me['pan'] ?? '')) ?>" placeholder="e.g. ABCDE1234F"></label><?php endif; ?>
         <?php if ($__india): // Indian GST — only for an associate based in India ?><label>GSTIN (if registered)<input type="text" name="gstin" maxlength="15" pattern="[0-9]{2}[A-Za-z0-9]{13}" value="<?= htmlspecialchars((string) ($me['gstin'] ?? '')) ?>" placeholder="e.g. 29ABCDE1234F1Z5"></label><?php endif; ?>
-        <label style="grid-column:1/-1">Address<textarea name="address" maxlength="1000" rows="2" placeholder="House / flat no., street, city, postal code, country"><?= htmlspecialchars((string) ($me['address'] ?? '')) ?></textarea></label>
+        <label style="grid-column:1/-1">Address<?= trim((string) ($me['address'] ?? '')) === '' ? ' <small class="text-danger" data-address-needed>— needed for your agreement</small>' : '' ?><textarea name="address" maxlength="1000" rows="2" placeholder="House / flat no., street, city, postal code, country"><?= htmlspecialchars((string) ($me['address'] ?? '')) ?></textarea></label>
       </div>
       <button type="submit" class="btn-sm">Save</button>
     </form>

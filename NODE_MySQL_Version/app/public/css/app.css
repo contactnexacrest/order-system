@@ -1399,3 +1399,6 @@ details.report-details[open] > summary .report-name::before{transform:rotate(90d
 /* D-421: "How it works with these settings" on Associates › Commission settings */
 .pay-preview { background: #eef6ff; border: 1px solid #bcd6f5; border-radius: 6px; padding: 10px 14px; margin: 12px 0; }
 .pay-preview table.list { margin: 6px 0 4px; }
+
+/* Owner 4 Dec 2026: a short red note beside a field ("— needed for your agreement"). */
+.text-danger { color: #b42318; }

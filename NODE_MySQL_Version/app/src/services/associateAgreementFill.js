@@ -68,6 +68,16 @@ function longDate(value) {
   return `${d} ${MONTHS[m - 1]} ${y}`;
 }
 
+/** Owner 4 Dec 2026: what the associate himself must add before NexaCrest can make his agreement, in his words, for the portal. */
+async function associateToDo(a) {
+  const out = [];
+  if (String(a.address || '').trim() === '') out.push('Your full address (house / flat no., street, city, postal code, country) — add it under Contact and tax details on this page.');
+  if (String(a.phone || '').trim() === '') out.push('Your phone number — add it under Contact and tax details on this page.');
+  if ((a.based_in || 'india') === 'india' && String(a.pan || '').trim() === '') out.push('Your PAN — enter it under Contact and tax details on this page.');
+  if ((await idDocument(Number(a.id))) === null) out.push('Your ID proof with its number — upload it under My documents (choose "ID document" or "Aadhaar card").');
+  return out;
+}
+
 /** The associate's ID document as printed: "Passport — Z1234567", "Aadhaar — XXXX XXXX 1234" (D-290: only the last 4 kept). */
 async function idDocument(associateId) {
   const d = await db.queryOne(`SELECT kind, reference, id_doc_type FROM associate_documents WHERE associate_id = :a AND kind IN ('identity', 'aadhaar')
@@ -309,7 +319,7 @@ function pdfReference(kind, number) {
   return `${kind === 'addendum' ? `Addendum to the Associate Agreement · ${number} · Add.01` : `Associate Agreement · ${number} · Rev.00`} · Initials — NexaCrest: ________   Associate: ________`;
 }
 
-module.exports = {
+module.exports = { associateToDo,
   FILES, KINDS, SIGNATURES, FORMATS, LADDER_PLACEHOLDER, ladderText, optionOf, longDate, idDocument, existingNumber, nextNumber, defaultEffective, preview,
   values, cleanXml, fillXml, fillSignatureBox, leftovers, templatePath, build, record, pdfReference,
 };
