@@ -155,6 +155,47 @@ final class ProductCategoryRepository
         return array_values(array_filter(self::tree(true, $brandScope), static fn (array $c): bool => $brandScope === null || (int) ($c['brand_id'] ?? 0) === $brandScope));
     }
 
+    /**
+     * D-491 (owner 4 Dec 2026, mockups 2026-12-04-d490-category-brand "approve and go ahead"): a category drop-down
+     * grouped by brand — each brand's main categories with their sub-categories indented, company-wide ones last.
+     * $rows: tree rows (or rows with 'id', 'name' = the text to show, 'level', 'brand_name'); $textKey picks the text.
+     *
+     * @return list<array{label:string, brand:string, options:list<array{id:int, text:string, brand:string}>}>
+     */
+    public static function optionGroups(array $rows, ?string $textKey = null): array
+    {
+        $groups = [];
+        foreach ($rows as $r) {
+            $brand = (string) ($r['brand_name'] ?? '');
+            $text = $textKey !== null ? (string) $r[$textKey] : self::displayName($r);
+            $sub = (int) ($r['level'] ?? (empty($r['parent_id']) ? 1 : 2)) === 2;
+            $groups[$brand][] = ['id' => (int) $r['id'], 'text' => ($sub ? str_repeat("\u{00A0}", 4) : '') . $text, 'brand' => $brand];
+        }
+        $out = [];
+        foreach ($groups as $brand => $options) {
+            if ((string) $brand !== '') {
+                $out[] = ['label' => (string) $brand, 'brand' => (string) $brand, 'options' => $options];
+            }
+        }
+        if (isset($groups[''])) {
+            $out[] = ['label' => 'Company-wide (no brand)', 'brand' => '', 'options' => $groups['']];
+        }
+        return $out;
+    }
+
+    /** D-491: the brand line under a category drop-down for the chosen category id (null / unknown = none chosen yet). */
+    public static function brandLine(array $groups, int|string|null $selected): string
+    {
+        foreach ($groups as $g) {
+            foreach ($g['options'] as $o) {
+                if ($selected !== null && $selected !== '' && (int) $selected === (int) $o['id']) {
+                    return $o['brand'] === '' ? 'Brand: none — a company-wide category.' : 'Brand: ' . $o['brand'] . ' (from the category)';
+                }
+            }
+        }
+        return 'Brand: follows the category you choose.';
+    }
+
     /** D-435: the category ids a brand manager / a brand's associate may use (their brand + company-wide); null = all. */
     public static function idsForBrand(?int $brandId): ?array
     {

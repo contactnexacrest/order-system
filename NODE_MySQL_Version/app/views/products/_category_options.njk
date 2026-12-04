@@ -1,0 +1,4 @@
+{#- D-491 (owner 4 Dec 2026): the options of a category drop-down, grouped by brand (sub-categories indented,
+    company-wide last). Each option carries data-brand for the brand line (app.js [data-category-select]).
+    Expects catGroups (productCategoryRepository.optionGroups) and catSelected (id or null). PHP twin: _category_options.php. -#}
+{%- for cg in catGroups %}<optgroup label="{{ cg.label }}">{% for co in cg.options %}<option value="{{ co.id }}" data-brand="{{ co.brand }}"{% if catSelected !== null and catSelected !== undefined and catSelected !== '' and (catSelected | int) == co.id %} selected{% endif %}>{{ co.text }}</option>{% endfor %}</optgroup>{% endfor -%}

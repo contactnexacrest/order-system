@@ -168,7 +168,7 @@
       <input type="hidden" name="return_to" value="/products?status={{ status }}{% if searched %}&q={{ query | urlencode }}{% endif %}{{ catalogFilter.qs }}">
       <label>Move the ticked products to *<select name="category_id" required>
         <option value="">Choose…</option>
-        {% for c in moveTargets %}<option value="{{ c.id }}">{{ c.label }}</option>{% endfor %}
+        {% set catGroups = moveGroups %}{% set catSelected = null %}{% include "products/_category_options.njk" %}{# D-491 #}
       </select></label>
       <div class="btn-row"><button type="submit" class="btn-sm">Move to category</button></div>
       <p class="muted small">Only within the same brand. Their documents print from the new category's settings for orders priced from now on; orders already priced keep theirs.</p>

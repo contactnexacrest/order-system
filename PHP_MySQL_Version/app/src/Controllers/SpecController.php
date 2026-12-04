@@ -365,7 +365,8 @@ final class SpecController
         View::render('products/specifications', [
             'product' => $product, 'tree' => $tree,
             'soldAsSpecs' => $__soldAs, 'soldAsTicked' => $__ticked,
-            'categories' => self::categoryChoices(ProductSpecs::categoryIdFor($product)), // D-435: brand › main › sub
+            'categories' => $__cats = self::categoryChoices(ProductSpecs::categoryIdFor($product)), // D-435: brand › main › sub
+            'categoryGroups' => ProductCategoryRepository::optionGroups($__cats, 'name'), // D-491: grouped by brand
             'categoryId' => ProductSpecs::categoryIdFor($product),
             'canEdit' => self::can('manage_product_specifications'),
             'cbmFrom' => \App\Services\PricingService::settings()['cbm_from_mm'],
@@ -391,9 +392,15 @@ final class SpecController
             $c['name'] = ProductCategoryRepository::displayName($c);
         }
         unset($c);
-        if ($currentId !== null && !in_array($currentId, array_map('intval', array_column($list, 'id')), true) && ($cur = ProductCategoryRepository::find($currentId)) !== null) {
-            $cur['name'] = ProductCategoryRepository::displayName($cur);
-            array_unshift($list, $cur);
+        if ($currentId !== null && !in_array($currentId, array_map('intval', array_column($list, 'id')), true)) {
+            // D-491: the tree row (brand, level) of the category it is in now, even outside the person's brand.
+            foreach (ProductCategoryRepository::tree() as $cur) {
+                if ((int) $cur['id'] === $currentId) {
+                    $cur['name'] = ProductCategoryRepository::displayName($cur);
+                    array_unshift($list, $cur);
+                    break;
+                }
+            }
         }
         return $list;
     }

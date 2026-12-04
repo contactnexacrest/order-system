@@ -158,7 +158,7 @@ async function index(req, res) {
   res.renderView('products/index', {
     products,
     catalogFilter, // D-435: brand / category filter
-    moveTargets: (await pcr.pickable(brandsSvc.userBrandId(req.user))).map((c) => ({ id: Number(c.id), label: pcr.displayName(c) + (c.brand_name ? ` (${c.brand_name})` : '') })),
+    moveGroups: pcr.optionGroups(await pcr.pickable(brandsSvc.userBrandId(req.user))), // D-491
     query,
     searched,
     status,

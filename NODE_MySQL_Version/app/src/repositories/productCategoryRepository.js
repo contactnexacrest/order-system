@@ -361,7 +361,41 @@ async function applyLineDefaults(body) {
   return null;
 }
 
+/**
+ * D-491 (owner 4 Dec 2026, mockups 2026-12-04-d490-category-brand "approve and go ahead"): a category drop-down
+ * grouped by brand — each brand's main categories with their sub-categories indented, company-wide ones last.
+ * Port of ProductCategoryRepository::optionGroups.
+ */
+function optionGroups(rows, textKey = null) {
+  const groups = new Map();
+  for (const r of rows || []) {
+    const brand = String(r.brand_name || '');
+    const text = textKey !== null ? String(r[textKey]) : displayName(r);
+    const level = r.level !== undefined && r.level !== null ? Number(r.level) : (r.parent_id ? 2 : 1);
+    if (!groups.has(brand)) groups.set(brand, []);
+    groups.get(brand).push({ id: Number(r.id), text: (level === 2 ? '\u00A0'.repeat(4) : '') + text, brand });
+  }
+  const out = [];
+  for (const [brand, options] of groups) if (brand !== '') out.push({ label: brand, brand, options });
+  if (groups.has('')) out.push({ label: 'Company-wide (no brand)', brand: '', options: groups.get('') });
+  return out;
+}
+
+/** D-491: the brand line under a category drop-down for the chosen category id (null / unknown = none chosen yet). */
+function brandLine(groups, selected) {
+  for (const g of groups || []) {
+    for (const o of g.options) {
+      if (selected !== null && selected !== undefined && selected !== '' && Number(selected) === Number(o.id)) {
+        return o.brand === '' ? 'Brand: none — a company-wide category.' : `Brand: ${o.brand} (from the category)`;
+      }
+    }
+  }
+  return 'Brand: follows the category you choose.';
+}
+
 module.exports = {
+  optionGroups,
+  brandLine,
   INHERITED, BRAND_PRICING, findOwn, displayName, tree, pickable, idsForBrand, setBrand, children,
   MAX_ATTRIBUTES, all, find, attributeLabels, nameTaken, create, update, parseLabels, setLineCategory, documentAttributes,
   TC_CLAUSE_SETS, MAX_QUALITY_DOCUMENTS, allowedUnits, qualityDocuments, parseSettings, updateSettings, settingsSummary, lineOptionAttributes, applyLineDefaults, weightInput,

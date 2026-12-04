@@ -94,7 +94,8 @@ async function categoryChoices(req, currentId) {
   const list = (await productCategoryRepository.pickable(require('../services/associateBrands').userBrandId(req.user)))
     .map((c) => ({ ...c, name: productCategoryRepository.displayName(c) }));
   if (currentId !== null && currentId !== undefined && !list.some((c) => Number(c.id) === Number(currentId))) {
-    const cur = await productCategoryRepository.find(currentId);
+    // D-491: the tree row (brand, level) of the category it is in now, even outside the person's brand.
+    const cur = (await productCategoryRepository.tree()).find((c) => Number(c.id) === Number(currentId));
     if (cur) list.unshift({ ...cur, name: productCategoryRepository.displayName(cur) });
   }
   return list;
@@ -336,7 +337,7 @@ async function product(req, res) {
     product: p, tree,
     soldAsSpecs, soldAsTicked,
     soldAsGroupsText: require('./productFormController').groupsText(soldAsSpecs.filter((s) => soldAsTicked.includes(Number(s.id)))),
-    oldFormsLabel: productSpecs.formsLabel(p.forms ?? null), oldForms: productSpecs.splitForms(p.forms ?? null), categories: await categoryChoices(req, await productSpecs.categoryIdFor(p)), // D-435: brand › main › sub
+    oldFormsLabel: productSpecs.formsLabel(p.forms ?? null), oldForms: productSpecs.splitForms(p.forms ?? null), categoryGroups: productCategoryRepository.optionGroups(await categoryChoices(req, await productSpecs.categoryIdFor(p)), 'name'), // D-435 / D-491: grouped by brand
     categoryId: await productSpecs.categoryIdFor(p), canEdit: can(req, 'manage_product_specifications'),
     // D-306 (point 20): "From category X — edit for all products in X".
     categoryName: String(((await productCategoryRepository.find(await productSpecs.categoryIdFor(p))) || {}).name || ''),

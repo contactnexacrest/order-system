@@ -240,6 +240,7 @@ njkEnv.addGlobal('incentive', {
 njkEnv.addFilter('legLabel', (leg) => require('./repositories/caRepository').legLabel(leg));
 // Owner decision D-245 (4 Nov 2026): PricingService::pct()/modeLabel() for the pricing views.
 // Owner decision D-245 P5: "Estimated" / "Locked" / "Paid" / "Held" beside a commission or incentive amount.
+njkEnv.addGlobal('categoryBrandLine', (groups, selected) => require('./repositories/productCategoryRepository').brandLine(groups, selected)); // D-491
 njkEnv.addGlobal('profitStateLabel', (st) => require('./services/orderProfitabilityService').stateLabel(st));
 njkEnv.addGlobal('incentiveReportStates', require('./services/incentiveReportService').STATES);
 // Owner decision D-378: the optional lost category on the Mark Lost form (stored key => label).
