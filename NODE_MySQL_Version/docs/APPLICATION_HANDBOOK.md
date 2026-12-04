@@ -3293,6 +3293,19 @@ Quotation's printed validity. Tests: `ProspectD394Test` /
     (`AssociateAgreementFill::associateToDo`: address, phone, PAN in India, ID
     proof with its number), and "— needed for your agreement" beside an
     empty Address field.
+  - **Staff correct a document's number (owner 4 Dec 2026):** on the
+    associate's page, *KYC and documents → All documents*, each document
+    except bank and payment papers and the video (bank proof, commission
+    invoice, Form 16A / 15CA / 15CB, video KYC —
+    `AssociateKyc::REFERENCE_LOCKED_KINDS`) has **Add number** / **Edit**: the
+    number / reference, and for an ID document its type
+    (`POST /associates/{id}/documents/{docId}/reference`, Manage associates;
+    `AssociateKyc::correctReference`, same checks as an upload — Aadhaar last
+    4 digits only; audit `ASSOCIATE_DOCUMENT_REFERENCE_CHANGED` old → new).
+    The agreement's ID line uses it at once. The associate's other details
+    (name, e-mail, phone, address, based in, country, PAN, GSTIN, Tax ID,
+    agreement dates, relationship manager) are corrected under **Edit
+    associate**; bank details keep their own confirm-and-verify flow.
   - **Removing a Pending upload (D-458, 4 Dec 2026):** the associate may remove
     a document he uploaded while it is still `received` (not an invoice):
     `POST /associate/documents/{id}/remove`

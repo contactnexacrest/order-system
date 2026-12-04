@@ -1247,6 +1247,18 @@ final class AssociateAdminController
         self::back((int) $a['id'], 'documents');
     }
 
+    /** Owner 4 Dec 2026: staff correct a document's number / reference and ID type (not bank or payment papers). */
+    public function correctDocumentReference(array $params): void
+    {
+        $a = self::found($params);
+        if ($a === null) {
+            return;
+        }
+        $error = \App\Services\AssociateKyc::correctReference($a, (int) $params['docId'], (string) ($_POST['reference'] ?? ''), (string) ($_POST['id_doc_type'] ?? ''), (int) self::user()['id']);
+        Flash::set($error === null ? 'success' : 'error', $error ?? 'Document number saved.');
+        self::back((int) $a['id'], 'documents');
+    }
+
     /** Owner decision D-417: record the live video KYC (date seen + what was seen). */
     public function recordVideoKyc(array $params): void
     {

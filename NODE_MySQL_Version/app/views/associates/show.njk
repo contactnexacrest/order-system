@@ -263,7 +263,16 @@
     <div class="table-scroll"><table class="list">
       <tr><th>Added</th><th>Document</th><th>Number / reference</th><th>From</th><th>Status</th>{% if canManage %}<th>Check</th>{% endif %}</tr>
       {% for d in documents %}
-        <tr><td>{{ d.created_at | shortDate }}</td><td><a href="/associates/{{ id }}/documents/{{ d.id }}">{{ docKinds[d.kind] or d.kind }}</a>{% if d.id_doc_type %} <small class="muted">{{ idDocTypes[d.id_doc_type] or d.id_doc_type }}</small>{% endif %}</td><td>{{ d.reference or '' }}</td><td>{{ 'Associate' if d.uploaded_by_associate == 1 else 'NexaCrest' }}</td>
+        <tr><td>{{ d.created_at | shortDate }}</td><td><a href="/associates/{{ id }}/documents/{{ d.id }}">{{ docKinds[d.kind] or d.kind }}</a>{% if d.id_doc_type %} <small class="muted">{{ idDocTypes[d.id_doc_type] or d.id_doc_type }}</small>{% endif %}</td><td>{{ d.reference or '' }}
+          {% if canManage and d.kind not in referenceLocked %}{# owner 4 Dec 2026: staff correct the number #}{% set __rr = docRules[d.kind] or docOtherRule %}
+            <details data-edit-reference><summary class="small">{{ 'Add number' if not (d.reference or '') | trim else 'Edit' }}</summary>
+              <form method="post" action="/associates/{{ id }}/documents/{{ d.id }}/reference" class="inline-form">
+                <input type="hidden" name="_csrf" value="{{ csrfToken }}">
+                {% if d.kind == 'identity' %}<select name="id_doc_type" required aria-label="Type of ID document"><option value="">Choose…</option>{% for t, tl in idDocTypes %}<option value="{{ t }}"{{ ' selected' if (d.id_doc_type or '') == t }}>{{ tl }}</option>{% endfor %}</select>{% endif %}
+                <input type="text" name="reference" maxlength="50" value="{{ ((d.reference or '') + '').slice(-4) if d.kind == 'aadhaar' else (d.reference or '') }}" pattern="{{ __rr[0] }}" title="{{ __rr[2] }}" placeholder="{{ __rr[1] }}" aria-label="Document number / reference"{{ ' required' if d.kind == 'identity' }}>
+                <button type="submit" class="btn-sm btn-secondary">Save</button>
+              </form></details>
+          {% endif %}</td><td>{{ 'Associate' if d.uploaded_by_associate == 1 else 'NexaCrest' }}</td>
           <td>{{ {'accepted': 'Accepted', 'rejected': 'Rejected', 'received': 'Not checked yet'}[d.status] or d.status }}{% if d.reviewed_at %}<br><small class="muted">{{ d.reviewed_by_name or '' }}, {{ d.reviewed_at | shortDate }}{% if d.review_reason %} — {{ d.review_reason }}{% endif %}</small>{% endif %}</td>
           {% if canManage %}<td>
             <form method="post" action="/associates/{{ id }}/documents/{{ d.id }}/review" class="inline-form">

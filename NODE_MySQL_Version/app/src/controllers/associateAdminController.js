@@ -391,6 +391,7 @@ async function show(req, res) {
       agreementState: await associateKyc.agreementStatus(a, docs), // D-459
       activeWait: a.status === 'invited' ? await associateKyc.missingForActive(a) : null,
       kycComplete: await associateKyc.complete(a),
+      referenceLocked: associateKyc.REFERENCE_LOCKED_KINDS,
       videoGrace: associateKyc.videoGraceNote(a), // D-417
       videoKycByName: a.video_kyc_by ? ((await require('../repositories/userRepository').findById(Number(a.video_kyc_by))) || {}).name || '' : '',
       todayIst: require('../helpers/dbDateTime').todayIst(),
@@ -1211,6 +1212,16 @@ async function reviewDocument(req, res) {
   back(res, a.id, 'documents');
 }
 
+/** Owner 4 Dec 2026: staff correct a document's number / reference and ID type (not bank or payment papers). */
+async function correctDocumentReference(req, res) {
+  const a = await found(req, res);
+  if (!a) return;
+  const body = req.body || {};
+  const error = await associateKyc.correctReference(a, parseInt(req.params.docId, 10) || 0, body.reference, body.id_doc_type, req.user.id);
+  flash.set(req, error ? 'error' : 'success', error || 'Document number saved.');
+  back(res, a.id, 'documents');
+}
+
 /** Owner decision D-417: record the live video KYC (date seen + what was seen). */
 async function recordVideoKyc(req, res) {
   const a = await found(req, res);
@@ -1727,7 +1738,7 @@ async function saveClientRates(req, res) {
   res.redirect(`/associates/${Number(a.id)}#client-rates`);
 }
 
-module.exports = {
+module.exports = { correctDocumentReference,
   saveRateCardSettings, saveNextAgreement, saveClientRates, // D-450 / D-454
   generateAgreement, isMdOrEd, // D-445 / D-451
   abroadCurrencyCodes,
