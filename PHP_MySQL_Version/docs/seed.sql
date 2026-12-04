@@ -2031,6 +2031,10 @@ WHERE NOT EXISTS (SELECT 1 FROM file_upload_contexts WHERE context_key = 'associ
 INSERT INTO file_upload_contexts (context_key, allowed_extensions, max_size_bytes, description)
 SELECT 'associate_video_kyc', 'mp4,mov,webm,3gp,jpg,jpeg,png,pdf', 26214400, 'Live video KYC recording or screenshots of an associate (D-417) — staff only (manage_associates / manage_associate_bank); never shown to the associate.'
 WHERE NOT EXISTS (SELECT 1 FROM file_upload_contexts WHERE context_key = 'associate_video_kyc');
+-- D-456 (owner 4 Dec 2026): Video KYC recorded by the associate himself and uploaded in his portal.
+INSERT INTO file_upload_contexts (context_key, allowed_extensions, max_size_bytes, description)
+SELECT 'associate_video_self', 'mp4,mov,webm', 52428800, 'Video KYC recorded by the associate himself (D-456) — seen by the associate and by manage_associates / manage_associate_bank only.'
+WHERE NOT EXISTS (SELECT 1 FROM file_upload_contexts WHERE context_key = 'associate_video_self');
 
 
 -- Gap list answers 1 Nov 2026 (D-218, G-4): upload context for LC amendment copies (2026-11-02c)

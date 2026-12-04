@@ -5,6 +5,8 @@
 //    proof and the address proof clearly (date, who, what was seen); existing associates get 60 days
 //    (video_kyc_due_on) before payouts wait for it.
 //  - D-418: the associate's bank form says why we ask for bank details.
+//  - D-456 (4 Dec 2026, changes D-417): the associate may record the video himself and upload it, saying a one-time
+//    code his portal shows him; staff accept or reject it; accepting it completes the item. The live call stays.
 // PHP twin: AssociateVideoKycD417Test.php.
 
 const bcrypt = require('bcrypt');
@@ -83,7 +85,7 @@ describe('D-417 live video KYC and D-418 why we ask for bank details', () => {
     const item = await videoItem(a);
     expect(item.status).toBe('missing');
     expect(item.status_label).toBe('Not done yet');
-    expect(await associateKyc.missing(a)).toContain('Live video KYC (ID proof and address proof clearly visible)');
+    expect(await associateKyc.missing(a)).toContain('Video KYC (ID proof and address proof clearly visible)');
   });
 
   it('staff record it with a date and what was seen', async () => {
@@ -113,7 +115,7 @@ describe('D-417 live video KYC and D-418 why we ask for bank details', () => {
     a = await associateRepository.find(Number(a.id));
     expect(await associateKyc.missingForPayout(a, '2027-01-24')).toEqual([]);
     expect(await associateKyc.missingForPayout(a, '2027-01-25')).toEqual([associateKyc.VIDEO_LABEL]);
-    expect(associateKyc.videoGraceNote(a, '2026-11-25')).toBe('Live video KYC needed by 24 Jan 2027 — after that, commission payouts wait until it is done.');
+    expect(associateKyc.videoGraceNote(a, '2026-11-25')).toBe('Video KYC needed by 24 Jan 2027 — after that, commission payouts wait until it is done.');
   });
 
   it('shows the form to staff, and the portal explains both', async () => {
@@ -121,7 +123,7 @@ describe('D-417 live video KYC and D-418 why we ask for bank details', () => {
     const agent = await staff();
     const page = (await agent.get(`/associates/${a.id}`)).text;
     expect(page).toContain('data-video-kyc-form');
-    expect(page).toContain('Live video KYC (ID proof and address proof clearly visible)');
+    expect(page).toContain('Video KYC (ID proof and address proof clearly visible)');
 
     const res = await agent.post(`/associates/${a.id}/video-kyc`).type('form').send({ _csrf: csrfOf(page), seen_on: todayIst(), note: 'Passport and bank statement shown clearly' });
     expect(res.status).toBe(302);
@@ -153,10 +155,10 @@ describe('D-417 live video KYC and D-418 why we ask for bank details', () => {
     expect(ok.status).toBe(302);
     const doc = await db.queryOne("SELECT id, status FROM associate_documents WHERE associate_id = :a AND kind = 'video_kyc'", { a: Number(a.id) });
     expect(doc.status).toBe('accepted');
-    expect((await agent.get(`/associates/${a.id}`)).text).toContain('Video KYC recording / screenshots');
+    expect((await agent.get(`/associates/${a.id}`)).text).toContain(`/documents/${doc.id}"`);
 
     const p = await portal(await associateRepository.find(Number(a.id)));
-    expect((await p.get('/associate/profile')).text).not.toContain('Video KYC recording');
+    expect((await p.get('/associate/profile')).text).not.toContain(`/associate/documents/${doc.id}"`);
     expect((await p.get(`/associate/documents/${doc.id}`)).status).toBe(404);
   });
 
@@ -166,5 +168,65 @@ describe('D-417 live video KYC and D-418 why we ask for bank details', () => {
     const csrf = csrfOf((await agent.get('/orders')).text);
     await agent.post(`/associates/${a.id}/video-kyc`).type('form').send({ _csrf: csrf, seen_on: todayIst(), note: 'Passport and bank statement shown clearly' });
     expect((await associateRepository.find(Number(a.id))).video_kyc_at).toBeNull();
+  });
+
+  it('D-456: the one-time code is 4 digits, valid 7 days and renewed when it runs out', async () => {
+    const a = await associate('abroad');
+    const [code, until] = await associateKyc.videoCode(a, '2026-12-04');
+    expect(code).toMatch(/^\d{4}$/);
+    expect(until).toBe('2026-12-11');
+    const again = await associateRepository.find(Number(a.id));
+    expect(await associateKyc.videoCode(again, '2026-12-11')).toEqual([code, until]);
+    expect((await associateKyc.videoCode(again, '2026-12-12'))[1]).toBe('2026-12-19');
+    expect(associateKyc.videoSteps('4827')[1]).toContain('My code is 4827.');
+  });
+
+  it('D-456: the portal shows the steps and the code; the video is uploaded, checked and accepted', async () => {
+    const ctx = await db.queryOne("SELECT allowed_extensions, max_size_bytes FROM file_upload_contexts WHERE context_key = 'associate_video_self'");
+    expect([ctx.allowed_extensions, Number(ctx.max_size_bytes)]).toEqual(['mp4,mov,webm', 52428800]);
+    const a = await associate('abroad');
+    const p = await portal(a);
+    let page = (await p.get('/associate/profile')).text;
+    expect(page).toContain('<option value="video_kyc"');
+    expect(page).toContain('data-show-when="kind=video_kyc" data-video-steps');
+    const code = String((await associateRepository.find(Number(a.id))).video_kyc_code);
+    expect(page).toContain(`data-video-code>${code}<`);
+    expect(page).toContain('Hold your address proof close to the camera');
+    expect(page).toContain('accept=".pdf,.jpg,.jpeg,.png,.mp4,.mov,.webm"');
+
+    // A PDF under "Video KYC" is refused (MP4, MOV, WebM only).
+    await p.post('/associate/documents').field('_csrf', csrfOf(page)).field('kind', 'video_kyc').attach('document_file', Buffer.from('%PDF-1.4 not a video'), 'me.pdf');
+    expect(await db.queryOne("SELECT id FROM associate_documents WHERE associate_id = :a", { a: Number(a.id) })).toBeNull();
+
+    page = (await p.get('/associate/profile')).text;
+    const mp4 = Buffer.concat([Buffer.from([0, 0, 0, 24]), Buffer.from('ftypmp42'), Buffer.alloc(16)]);
+    const up = await p.post('/associate/documents').field('_csrf', csrfOf(page)).field('kind', 'video_kyc').attach('document_file', mp4, 'me.mp4');
+    expect(up.status).toBe(302);
+    const doc = await db.queryOne("SELECT id, reference, uploaded_by_associate FROM associate_documents WHERE associate_id = :a AND kind = 'video_kyc'", { a: Number(a.id) });
+    expect(doc.reference).toBe(`Code ${code}`);
+    expect((await associateRepository.find(Number(a.id))).video_kyc_code).toBeNull(); // a new code next time
+    page = (await p.get('/associate/profile')).text;
+    expect(page).toContain('Your video was received — NexaCrest is checking it.');
+    expect(page).toContain(`/associate/documents/${doc.id}"`); // he sees his own video
+
+    const agent = await staff();
+    const staffPage = (await agent.get(`/associates/${a.id}`)).text;
+    expect(staffPage).toContain('Recorded video uploaded on');
+    expect(staffPage).toContain('his face matches the photo on the ID proof');
+
+    // An expired code is refused.
+    await db.execute("UPDATE associates SET video_kyc_code = '1234', video_kyc_code_until = '2020-01-01' WHERE id = :id", { id: Number(a.id) });
+    await p.post('/associate/documents').field('_csrf', csrfOf(page)).field('kind', 'video_kyc').attach('document_file', mp4, 'me.mp4');
+    expect(Number((await db.queryOne("SELECT COUNT(*) AS n FROM associate_documents WHERE associate_id = :a AND kind = 'video_kyc'", { a: Number(a.id) })).n)).toBe(1);
+
+    const item = async () => (await associateKyc.checklist(await associateRepository.find(Number(a.id)))).find((i) => i.key === 'video');
+    expect((await item()).status).toBe('pending');
+    expect(await associateKyc.review(await associateRepository.find(Number(a.id)), Number(doc.id), 'reject', 'The ID is not readable — hold it closer', staffId)).toBeNull();
+    expect((await item()).status).toBe('rejected');
+    expect(await associateKyc.review(await associateRepository.find(Number(a.id)), Number(doc.id), 'accept', '', staffId)).toBeNull();
+    const after = await associateRepository.find(Number(a.id));
+    expect(after.video_kyc_at).not.toBeNull();
+    expect(after.video_kyc_note).toBe(`Recorded video accepted (Code ${code})`);
+    expect((await item()).status).toBe('accepted');
   });
 });

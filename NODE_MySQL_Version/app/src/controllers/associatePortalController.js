@@ -528,6 +528,7 @@ async function profile(req, res) {
     docKinds: associateDocumentRepository.KINDS,
     associateKinds: associateDocumentRepository.uploadKinds(String(a.based_in || '')), // owner 4 Dec 2026: no Indian papers for an associate abroad
     kyc: await associateKyc.checklist(a, docs),
+    ...(await (async () => { const [c, u] = await associateKyc.videoCode(a); return { videoCode: c, videoUntil: u, videoSteps: associateKyc.videoSteps(c) }; })()), // D-456: his one-time code
     kycLabels: associateKyc.STATUS_LABELS,
     docRules: associateKyc.REFERENCE_RULES, docOtherRule: associateKyc.OTHER_RULE, idDocTypes: associateKyc.ID_DOC_TYPES,
     bankWaitDays: await associateService.bankWaitDays(),
@@ -576,6 +577,10 @@ async function uploadDocument(req, res) {
     res.redirect('/associate/profile');
     return;
   }
+  if (kind === 'video_kyc') { // D-456: the video he recorded, with the one-time code his portal showed him
+    await uploadOwnVideo(req, res, a);
+    return;
+  }
   // Owner decision D-251 (A4): the document's number / reference, checked per kind (Aadhaar: last 4 digits only).
   // D-290: an ID document carries its type and number; ID and address proofs get app-set file names.
   const [reference, idType, refError] = associateKyc.checkUpload(kind, (req.body || {}).reference, (req.body || {}).id_doc_type);
@@ -598,6 +603,42 @@ async function uploadDocument(req, res) {
   await associateKyc.notifyStaffOfUpload(a, kind);
   flash.set(req, 'success', `${KINDS[kind]} received — NexaCrest will check it.`);
   res.redirect('/associate/profile');
+}
+
+/**
+ * D-456 (owner 4 Dec 2026): the video KYC the associate recorded himself — MP4 / MOV / WebM up to 50 MB, with the one-time
+ * code he was shown (it must still be valid); a new code is made after the upload. Staff accept or reject it like any
+ * other document. Port of AssociatePortalController::uploadOwnVideo.
+ */
+async function uploadOwnVideo(req, res, a) {
+  const code = String(a.video_kyc_code || '');
+  const untilDay = a.video_kyc_code_until ? dayString(a.video_kyc_code_until) : '';
+  if (code === '' || untilDay === '' || untilDay < require('../helpers/dbDateTime').todayIst()) {
+    flash.set(req, 'error', 'Your video code has run out. Please record the video again with the new code shown under "Video KYC".');
+    res.redirect('/associate/profile#kyc');
+    return;
+  }
+  const KINDS = associateDocumentRepository.KINDS;
+  let fileId;
+  try {
+    fileId = await fileUploadService.handleUpload(req, 'document_file', 'associate_video_self', 'associates/documents', null, null, null,
+      associateKyc.appFileName('video_kyc', a.name, req.file ? req.file.originalname : ''), a.name, KINDS.video_kyc);
+  } catch (e) {
+    flash.setErrorFromException(req, e);
+    res.redirect('/associate/profile#kyc');
+    return;
+  }
+  await associateDocumentRepository.add(Number(a.id), 'video_kyc', fileId, null, `Code ${code}`, true, null);
+  await db.execute('UPDATE associates SET video_kyc_code = NULL, video_kyc_code_until = NULL WHERE id = :id', { id: Number(a.id) });
+  await auditLogRepository.log(null, 'ASSOCIATE_DOCUMENT_UPLOADED', 'associates', Number(a.id), 'kind', null, 'video_kyc');
+  await associateKyc.notifyStaffOfUpload(a, 'video_kyc');
+  flash.set(req, 'success', 'Your video KYC was received — NexaCrest will check it.');
+  res.redirect('/associate/profile#kyc');
+}
+
+/** A DATE column value (Date or string) as Y-m-d. */
+function dayString(v) {
+  return (v instanceof Date ? require('../helpers/dbDateTime').ymd(v) : String(v || '')).slice(0, 10);
 }
 
 /** Bank details: a request; the verified account keeps being used until Accounts verify the new one (AS-7). */
@@ -710,13 +751,13 @@ async function paymentAdvice(req, res) {
 
 /** D-417: the associate's documents without the staff-only kinds (the video KYC recording). */
 async function portalDocuments(id) {
-  return (await associateDocumentRepository.forAssociate(id)).filter((d) => !associateDocumentRepository.STAFF_ONLY_KINDS.includes(String(d.kind)));
+  return (await associateDocumentRepository.forAssociate(id)).filter((d) => associateDocumentRepository.visibleToAssociate(d));
 }
 
 async function downloadDocument(req, res) {
   const a = await me(req);
   const doc = await associateDocumentRepository.find(parseInt(req.params.id, 10));
-  if (!doc || Number(doc.associate_id) !== Number(a.id) || associateDocumentRepository.STAFF_ONLY_KINDS.includes(String(doc.kind))) {
+  if (!doc || Number(doc.associate_id) !== Number(a.id) || !associateDocumentRepository.visibleToAssociate(doc)) {
     notFound(res, 'Document not found.');
     return;
   }

@@ -22,4 +22,4 @@ use App\Services\AssociateKyc;
   </select></label>
 <label>Document number / reference
   <input type="text" name="reference" maxlength="50" placeholder="The number on the document, e.g. Z1234567" autocomplete="off" data-required-if="kind=identity" data-required-if-message="Enter the ID document's number (5 to 30 letters, digits, dashes, slashes or spaces)."></label>
-<label>File *<input type="file" name="document_file" required accept=".pdf,.jpg,.jpeg,.png"></label>
+<label>File *<input type="file" name="document_file" required accept=".pdf,.jpg,.jpeg,.png<?= in_array('video_kyc', $__docKinds, true) ? ',.mp4,.mov,.webm' : '' ?>"></label>

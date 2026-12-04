@@ -17,10 +17,10 @@ final class AssociateFormsByCountryTest extends TestCase
     public function testAbroadAssociateIsNotOfferedIndianPapers(): void
     {
         $abroad = AssociateDocumentRepository::uploadKinds('abroad');
-        foreach (['pan', 'aadhaar', 'gst', 'invoice', 'video_kyc'] as $never) {
+        foreach (['pan', 'aadhaar', 'gst', 'invoice'] as $never) {
             self::assertNotContains($never, $abroad);
         }
-        foreach (['identity', 'address', 'bank_proof', 'agreement', 'tax_residency', 'form_10f', 'no_pe', 'other'] as $k) {
+        foreach (['identity', 'address', 'bank_proof', 'agreement', 'tax_residency', 'form_10f', 'no_pe', 'video_kyc', 'other'] as $k) {
             self::assertContains($k, $abroad);
         }
         self::assertNotContains('pan', AssociateDocumentRepository::uploadKinds('abroad', true), 'the staff page too');

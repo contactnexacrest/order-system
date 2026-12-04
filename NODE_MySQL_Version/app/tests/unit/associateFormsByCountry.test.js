@@ -12,8 +12,8 @@ const docs = require('../../src/repositories/associateDocumentRepository');
 describe('associate forms by country (owner 4 Dec 2026)', () => {
   test('an associate abroad is not offered Indian papers', () => {
     const abroad = docs.uploadKinds('abroad');
-    for (const never of ['pan', 'aadhaar', 'gst', 'invoice', 'video_kyc']) expect(abroad).not.toContain(never);
-    for (const k of ['identity', 'address', 'bank_proof', 'agreement', 'tax_residency', 'form_10f', 'no_pe', 'other']) expect(abroad).toContain(k);
+    for (const never of ['pan', 'aadhaar', 'gst', 'invoice']) expect(abroad).not.toContain(never);
+    for (const k of ['identity', 'address', 'bank_proof', 'agreement', 'tax_residency', 'form_10f', 'no_pe', 'video_kyc', 'other']) expect(abroad).toContain(k);
     expect(docs.uploadKinds('abroad', true)).not.toContain('pan'); // the staff page too
     expect(docs.uploadKinds('abroad', true)).toContain('video_kyc');
   });

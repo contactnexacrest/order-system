@@ -14,12 +14,12 @@ final class AssociateDocumentRepository
         'company' => 'Company registration', 'tax_residency' => 'Tax residency certificate', 'form_10f' => 'Form 10F',
         'no_pe' => 'No-PE declaration (no fixed place of business in India)', 'invoice' => 'Commission invoice', 'form_16a' => 'Form 16A (TDS certificate)',
         'form_15ca' => 'Form 15CA', 'form_15cb' => 'Form 15CB', 'other' => 'Other',
-        'video_kyc' => 'Video KYC recording / screenshots', // D-417 (owner 25 Nov 2026): staff only
+        'video_kyc' => 'Video KYC (recorded video)', // D-417: a live call's recording (staff only); D-456: the video the associate recorded
     ];
-    /** D-417: kinds only staff see — never listed in or downloadable from the associate's portal. */
+    /** D-417: kinds only staff see when NexaCrest uploaded them (the live call's recording); D-456: the associate sees his own recorded video. */
     public const STAFF_ONLY_KINDS = ['video_kyc'];
     /** What an associate may upload themselves; the rest come from Accounts. */
-    public const ASSOCIATE_KINDS = ['pan', 'aadhaar', 'identity', 'bank_proof', 'agreement', 'address', 'gst', 'company', 'tax_residency', 'form_10f', 'no_pe', 'invoice', 'other'];
+    public const ASSOCIATE_KINDS = ['pan', 'aadhaar', 'identity', 'bank_proof', 'agreement', 'address', 'gst', 'company', 'tax_residency', 'form_10f', 'no_pe', 'invoice', 'video_kyc', 'other'];
 
     /** Owner 4 Dec 2026: kinds only for an associate based in India, and only for one based abroad. */
     public const INDIA_ONLY_KINDS = ['pan', 'aadhaar', 'gst', 'form_16a'];
@@ -37,6 +37,12 @@ final class AssociateDocumentRepository
         $kinds = $staff ? array_keys(self::KINDS) : array_values(array_filter(self::ASSOCIATE_KINDS, static fn (string $k): bool => $k !== 'invoice'));
         $drop = $basedIn === 'abroad' ? self::INDIA_ONLY_KINDS : ($basedIn === 'india' ? self::ABROAD_ONLY_KINDS : []);
         return array_values(array_filter($kinds, static fn (string $k): bool => !in_array($k, $drop, true)));
+    }
+
+    /** D-417 / D-456: true when the associate may see the document in his portal (not a staff upload of a staff-only kind). */
+    public static function visibleToAssociate(array $d): bool
+    {
+        return !in_array((string) $d['kind'], self::STAFF_ONLY_KINDS, true) || (int) ($d['uploaded_by_associate'] ?? 0) === 1;
     }
 
     /** @param ?string $idDocType D-290: the ID document's type (kind 'identity') — AssociateKyc::ID_DOC_TYPES */

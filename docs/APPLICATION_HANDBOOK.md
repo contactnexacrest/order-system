@@ -3250,6 +3250,22 @@ Quotation's printed validity. Tests: `ProspectD394Test` /
     as `associate_documents.kind = 'video_kyc'` (status accepted); staff only —
     `AssociateDocumentRepository::STAFF_ONLY_KINDS` hides it from the portal list
     and its download.
+  - **Video KYC recorded by the associate (D-456, 4 Dec 2026, changes
+    D-417):** the associate may upload a video he recorded himself as kind
+    `video_kyc` from the portal Document list. The portal shows a one-time code
+    (`associates.video_kyc_code` / `video_kyc_code_until`, 4 digits, valid
+    `AssociateKyc::VIDEO_CODE_DAYS` = 7 days, made by `videoCode()`, cleared
+    after each upload) and the steps (`videoSteps()`); the upload is refused
+    when the code has run out; file: MP4 / MOV / WebM up to 50 MB (upload
+    context `associate_video_self`, migration 2026-12-04a; the Node route uses
+    the 50 MB upload limit); the document's reference is "Code nnnn". He sees
+    his own video (`AssociateDocumentRepository::visibleToAssociate` — a staff
+    upload of a staff-only kind stays hidden). The Video KYC item is pending /
+    rejected from his latest video; staff accepting it (`AssociateKyc::review`)
+    sets `video_kyc_at/by/note` ("Recorded video accepted (Code nnnn)", audit
+    `ASSOCIATE_VIDEO_KYC_RECORDED`), so the item is done. Staff see what to
+    check (`VIDEO_STAFF_CHECKS`). The live call stays. Checklist label: "Video
+    KYC (ID proof and address proof clearly visible)".
   - **Why we ask for bank details (D-418):** a note above the portal bank form.
   - Self-registration link (7 days), code change (up to 3, old codes keep
     working) (D-253, D-254).
