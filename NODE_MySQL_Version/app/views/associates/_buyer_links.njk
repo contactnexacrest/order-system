@@ -1,0 +1,42 @@
+{# D-483 (owner 4 Dec 2026, mockups docs/mockups/2026-12-04-d483-staff-buyer-links approved): every buyer registration
+   link this associate made — the status he sees, his question to NexaCrest, Copy link (the same link), Change expiry
+   (tomorrow to 90 days from today) and End this link now, each with a reason. Expects buyerLinks, buyerLinksMin, buyerLinksMax, a.
+   PHP twin: views/associates/_buyer_links.php. #}
+{% set help = buyerLinks | selectattr('asked') | length %}
+<div class="section" id="buyer-links" data-buyer-links>
+  <h2>Buyer registration links <small class="muted">({{ buyerLinks.length }}{% if help > 0 %} — {{ help }} need{{ 's' if help == 1 else '' }} help{% endif %})</small></h2>
+  <p class="muted small">Every link this associate made, with the same status he sees. Copy a link to send it again (it is his link — the buyer becomes his client), change its expiry (up to 90 days from today) or end it now — each with a reason, in the Audit Log; he gets a portal notice.</p>
+  <div class="table-scroll"><table class="list">
+    <tr><th>Created</th><th>Company</th><th>Status</th><th>Expires</th><th>What you can do</th></tr>
+    {% for r in buyerLinks %}
+    <tr data-buyer-link="{{ r.id }}"><td class="nowrap">{{ r.created }}</td>
+      <td><b>{{ r.company }}</b>{% if r.country %}<br><span class="muted small">{{ r.country }}</span>{% endif %}
+        {% if r.asked %}<br><a class="ask-chip" href="#messages" data-link-asked>&#9888; He asked: {{ r.asked }}</a>{% endif %}</td>
+      <td><b>{{ r.status }}</b>{% if r.detail %}<br><small class="muted">{{ r.detail }}</small>{% endif %}</td>
+      <td class="nowrap">{{ r.expires }}</td>
+      <td class="copy-actions">
+        {% if r.changeable %}
+          <button type="button" class="btn-sm btn-secondary" data-copy="{{ r.url }}">Copy link</button>
+          <details class="open-form"><summary>Change expiry&hellip;</summary>
+            <form method="post" action="/associates/{{ a.id }}/invitations/{{ r.id }}/expiry">
+              <input type="hidden" name="_csrf" value="{{ csrfToken }}">
+              <label>New expiry date *<input type="date" name="expires_on" required min="{{ buyerLinksMin }}" max="{{ buyerLinksMax }}" value="{{ r.expires_on if (r.expires_on > buyerLinksMin and r.expires_on <= buyerLinksMax) else buyerLinksMin }}"></label>
+              <label>Why *<input type="text" name="reason" required minlength="10" maxlength="300" placeholder="e.g. the buyer is travelling until 10 Jan"></label>
+              <button type="submit" class="btn-sm">Change expiry</button>
+            </form>
+          </details>
+          {% if r.endable %}
+          <details class="open-form"><summary>End this link now&hellip;</summary>
+            <form method="post" action="/associates/{{ a.id }}/invitations/{{ r.id }}/end" data-confirm="End this link now? It stops working at once; he is told.">
+              <input type="hidden" name="_csrf" value="{{ csrfToken }}">
+              <label>Why *<input type="text" name="reason" required minlength="10" maxlength="300" placeholder="e.g. sent to the wrong company"></label>
+              <button type="submit" class="btn-sm">End link</button>
+            </form>
+          </details>
+          {% endif %}
+        {% else %}<span class="muted small">Used or ended — nothing to change</span>{% endif %}
+      </td></tr>
+    {% endfor %}
+    {% if not buyerLinks.length %}<tr><td colspan="5" class="muted">No links yet.</td></tr>{% endif %}
+  </table></div>
+</div>

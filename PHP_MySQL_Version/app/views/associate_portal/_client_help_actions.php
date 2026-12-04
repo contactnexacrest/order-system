@@ -13,5 +13,5 @@ use App\Repositories\AssociateInvitationRepository;
 <details><summary class="small">Ask NexaCrest about this client</summary>
   <form method="post" action="/associate/invitations/<?= (int) $i['id'] ?>/ask"><?= Csrf::field() ?>
     <select name="reason" required aria-label="What you need"><option value="">Choose…</option><?php foreach (\App\Services\AssociateClientHelp::ASK_REASONS as $__rk => $__rl): ?><option value="<?= $__rk ?>"><?= htmlspecialchars($__rl) ?></option><?php endforeach; ?></select>
-    <textarea name="note" maxlength="1000" rows="2" placeholder="Optional — e.g. the buyer says he did not get our e-mail" aria-label="Your note to NexaCrest (optional)"></textarea>
+    <textarea name="note" maxlength="1000" rows="3" placeholder="Optional — the buyer's e-mail, WhatsApp or phone so we can reach him, and any other details (e.g. buyer@email.com · +00 0000000000 · he did not get our e-mail)" aria-label="Your note to NexaCrest (optional)"></textarea>
     <button type="submit" class="btn-sm">Send to NexaCrest</button></form></details>

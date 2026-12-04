@@ -1331,6 +1331,8 @@ app.post('/associates/:id/agreement-signed-by-both', requireAuth, requirePermiss
 app.post('/associates/:id/agreement-signed-by-both/replace', requireAuth, requirePermission('manage_associates'), uploadLarge.single('document'), verifyCsrf, asyncHandler(associateAdminController.replaceAgreementSignedByBoth)); // D-476
 app.get('/associates/:id/agreement-finals/:finalId/download', requireAuth, requirePermission('manage_associates'), asyncHandler(associateAdminController.downloadAgreementFinal)); // D-476
 app.post('/associates/:id/clients', requireAuth, requirePermission('manage_associates'), verifyCsrf, asyncHandler(associateAdminController.linkClient));
+app.post('/associates/:id/invitations/:invId/expiry', requireAuth, requirePermission('manage_associates'), verifyCsrf, asyncHandler(associateAdminController.changeLinkExpiry)); // D-483
+app.post('/associates/:id/invitations/:invId/end', requireAuth, requirePermission('manage_associates'), verifyCsrf, asyncHandler(associateAdminController.endLink)); // D-483
 app.post('/associates/:id/clients/:clientId/unlink', requireAuth, requirePermission('manage_associates'), verifyCsrf, asyncHandler(associateAdminController.unlinkClient));
 app.post('/associates/:id/bank', requireAuth, requirePermission('manage_associate_bank'), uploadLarge.single('proof_file'), verifyCsrf, asyncHandler(associateAdminController.addBank));
 app.post('/associates/:id/bank/:bankId/check', requireAuth, requirePermission('manage_associate_bank'), verifyCsrf, asyncHandler(associateAdminController.firstCheck));

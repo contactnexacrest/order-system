@@ -172,6 +172,7 @@
   {% if canPricing and canManage and agreementPreview %}{% include "associates/_generate_agreement.njk" %}{% endif %}{# D-451 #}
   </div>
   <div class="tab-panel" id="tab-clients" data-page-tab-panel>
+  {% if full and canManage and buyerLinks %}{% include "associates/_buyer_links.njk" %}{% endif %}{# D-483: at the top #}
   <div class="section" id="clients">
     <h2>Clients introduced ({{ clients.length }})</h2>
     <div class="table-scroll"><table class="list">
@@ -211,19 +212,6 @@
       <p class="muted small">Normally the buyer registers through the associate's link for that buyer and confirms the introduction themselves; this is for clients already on file. Once linked, only the MD, the ED and people with "Manage associate rules" can change it.</p>
     {% endif %}
   </div>
-  {% if full and canManage %}
-  <div class="section" id="invitations">
-    <h2>Buyer registration links and codes used</h2>
-    <div class="table-scroll"><table class="list">
-      <tr><th>Created</th><th>For</th><th>Kind</th><th>Status</th><th>Expires</th></tr>
-      {% for i in invitations %}
-        <tr><td>{{ (i.created_at | shortDate) if i.created_at else '—' }}</td><td>{{ i.company_name }}{% if i.country %} ({{ i.country }}){% endif %}</td>
-          <td>{% if i.kind == 'personal_code' %}Personal code{% if i.code_used %} {{ i.code_used }}{% endif %}{% else %}Buyer registration link (one buyer){% endif %}</td><td>{{ invitationStatuses[i.status] or i.status }}</td><td>{{ (i.expires_at | shortDate) if i.expires_at else '—' }}</td></tr>
-      {% endfor %}
-      {% if invitations.length == 0 %}<tr><td colspan="5" class="muted">None yet.</td></tr>{% endif %}
-    </table></div>
-  </div>
-  {% endif %}
   </div>
   {% if full and canManage %}
   <div class="tab-panel" id="tab-orders" data-page-tab-panel>

@@ -22817,6 +22817,275 @@
   },
   {
    "method": "POST",
+   "path": "/associates/{id}/invitations/{invId}/expiry",
+   "controller": "AssociateAdminController",
+   "action": "changeLinkExpiry",
+   "requires_all": [
+    "manage_associates"
+   ],
+   "requires_any": [],
+   "guards": [
+    "session",
+    "csrf"
+   ],
+   "php_line": null,
+   "node_line": null,
+   "node_handler": "associateAdminController.changeLinkExpiry",
+   "node_difference": null,
+   "sweep_coverage": [
+    "RouteMatrix: 403 for zero-permission user (both stacks)",
+    "UngatedRoutes: CSRF required"
+   ],
+   "php_file": "PHP_MySQL_Version/public_html/index.php",
+   "node_file": "NODE_MySQL_Version/app/src/server.js",
+   "public": false,
+   "actor": "staff",
+   "specific_test_files": {
+    "php": [
+     "AssociateSystemTest.php",
+     "QaRound8Part1Test.php",
+     "RouteBehaviourTest.php"
+    ],
+    "node": [
+     "routeBehaviour.test.js"
+    ],
+    "e2e": []
+   },
+   "money_route": false,
+   "cafin_route": false
+  },
+  {
+   "method": "POST",
+   "path": "/associates/{id}/invitations/{invId}/end",
+   "controller": "AssociateAdminController",
+   "action": "endLink",
+   "requires_all": [
+    "manage_associates"
+   ],
+   "requires_any": [],
+   "guards": [
+    "session",
+    "csrf"
+   ],
+   "php_line": null,
+   "node_line": null,
+   "node_handler": "associateAdminController.endLink",
+   "node_difference": null,
+   "sweep_coverage": [
+    "RouteMatrix: 403 for zero-permission user (both stacks)",
+    "UngatedRoutes: CSRF required"
+   ],
+   "php_file": "PHP_MySQL_Version/public_html/index.php",
+   "node_file": "NODE_MySQL_Version/app/src/server.js",
+   "public": false,
+   "actor": "staff",
+   "specific_test_files": {
+    "php": [
+     "AssociateSystemTest.php",
+     "QaRound8Part1Test.php",
+     "RouteBehaviourTest.php"
+    ],
+    "node": [
+     "routeBehaviour.test.js"
+    ],
+    "e2e": []
+   },
+   "money_route": false,
+   "cafin_route": false
+  },
+  {
+   "method": "POST",
+   "path": "/associates/{id}/agreement-documents/{docId}/make-available",
+   "controller": "AssociateAdminController",
+   "action": "makeAgreementAvailable",
+   "requires_all": [
+    "manage_associates"
+   ],
+   "requires_any": [],
+   "guards": [
+    "session",
+    "csrf"
+   ],
+   "php_line": null,
+   "node_line": null,
+   "node_handler": "associateAdminController.makeAgreementAvailable",
+   "node_difference": null,
+   "sweep_coverage": [
+    "RouteMatrix: 403 for zero-permission user (both stacks)",
+    "UngatedRoutes: CSRF required"
+   ],
+   "php_file": "PHP_MySQL_Version/public_html/index.php",
+   "node_file": "NODE_MySQL_Version/app/src/server.js",
+   "public": false,
+   "actor": "staff",
+   "specific_test_files": {
+    "php": [
+     "AssociateSystemTest.php",
+     "QaRound8Part1Test.php",
+     "RouteBehaviourTest.php"
+    ],
+    "node": [
+     "routeBehaviour.test.js"
+    ],
+    "e2e": []
+   },
+   "money_route": false,
+   "cafin_route": false
+  },
+  {
+   "method": "GET",
+   "path": "/associates/{id}/agreement-documents/{docId}/download",
+   "controller": "AssociateAdminController",
+   "action": "downloadAgreementDocument",
+   "requires_all": [
+    "manage_associates"
+   ],
+   "requires_any": [],
+   "guards": [
+    "session"
+   ],
+   "php_line": null,
+   "node_line": null,
+   "node_handler": "associateAdminController.downloadAgreementDocument",
+   "node_difference": null,
+   "sweep_coverage": [
+    "RouteMatrix: 403 for zero-permission user (both stacks)"
+   ],
+   "php_file": "PHP_MySQL_Version/public_html/index.php",
+   "node_file": "NODE_MySQL_Version/app/src/server.js",
+   "public": false,
+   "actor": "staff",
+   "specific_test_files": {
+    "php": [
+     "AssociateAgreementAndPoDateTest.php",
+     "RouteBehaviourTest.php"
+    ],
+    "node": [
+     "associateAgreementAndPoDate.test.js",
+     "routeBehaviour.test.js"
+    ],
+    "e2e": []
+   },
+   "money_route": false,
+   "cafin_route": false
+  },
+  {
+   "method": "POST",
+   "path": "/associates/{id}/agreement-signed-by-both",
+   "controller": "AssociateAdminController",
+   "action": "uploadAgreementSignedByBoth",
+   "requires_all": [
+    "manage_associates"
+   ],
+   "requires_any": [],
+   "guards": [
+    "session",
+    "csrf"
+   ],
+   "php_line": null,
+   "node_line": null,
+   "node_handler": "associateAdminController.uploadAgreementSignedByBoth",
+   "node_difference": null,
+   "sweep_coverage": [
+    "RouteMatrix: 403 for zero-permission user (both stacks)",
+    "UngatedRoutes: CSRF required"
+   ],
+   "php_file": "PHP_MySQL_Version/public_html/index.php",
+   "node_file": "NODE_MySQL_Version/app/src/server.js",
+   "public": false,
+   "actor": "staff",
+   "specific_test_files": {
+    "php": [
+     "AssociateSystemTest.php",
+     "QaRound8Part1Test.php",
+     "RouteBehaviourTest.php"
+    ],
+    "node": [
+     "routeBehaviour.test.js"
+    ],
+    "e2e": []
+   },
+   "money_route": false,
+   "cafin_route": false
+  },
+  {
+   "method": "POST",
+   "path": "/associates/{id}/agreement-signed-by-both/replace",
+   "controller": "AssociateAdminController",
+   "action": "replaceAgreementSignedByBoth",
+   "requires_all": [
+    "manage_associates"
+   ],
+   "requires_any": [],
+   "guards": [
+    "session",
+    "csrf"
+   ],
+   "php_line": null,
+   "node_line": null,
+   "node_handler": "associateAdminController.replaceAgreementSignedByBoth",
+   "node_difference": null,
+   "sweep_coverage": [
+    "RouteMatrix: 403 for zero-permission user (both stacks)",
+    "UngatedRoutes: CSRF required"
+   ],
+   "php_file": "PHP_MySQL_Version/public_html/index.php",
+   "node_file": "NODE_MySQL_Version/app/src/server.js",
+   "public": false,
+   "actor": "staff",
+   "specific_test_files": {
+    "php": [
+     "AssociateSystemTest.php",
+     "QaRound8Part1Test.php",
+     "RouteBehaviourTest.php"
+    ],
+    "node": [
+     "routeBehaviour.test.js"
+    ],
+    "e2e": []
+   },
+   "money_route": false,
+   "cafin_route": false
+  },
+  {
+   "method": "GET",
+   "path": "/associates/{id}/agreement-finals/{finalId}/download",
+   "controller": "AssociateAdminController",
+   "action": "downloadAgreementFinal",
+   "requires_all": [
+    "manage_associates"
+   ],
+   "requires_any": [],
+   "guards": [
+    "session"
+   ],
+   "php_line": null,
+   "node_line": null,
+   "node_handler": "associateAdminController.downloadAgreementFinal",
+   "node_difference": null,
+   "sweep_coverage": [
+    "RouteMatrix: 403 for zero-permission user (both stacks)"
+   ],
+   "php_file": "PHP_MySQL_Version/public_html/index.php",
+   "node_file": "NODE_MySQL_Version/app/src/server.js",
+   "public": false,
+   "actor": "staff",
+   "specific_test_files": {
+    "php": [
+     "AssociateAgreementAndPoDateTest.php",
+     "RouteBehaviourTest.php"
+    ],
+    "node": [
+     "associateAgreementAndPoDate.test.js",
+     "routeBehaviour.test.js"
+    ],
+    "e2e": []
+   },
+   "money_route": false,
+   "cafin_route": false
+  },
+  {
+   "method": "POST",
    "path": "/associates/{id}/bank",
    "controller": "AssociateAdminController",
    "action": "addBank",
@@ -33544,6 +33813,37 @@
    "php_line": 1171,
    "node_line": 1710,
    "node_handler": "clientPortalController.changePassword",
+   "node_difference": null,
+   "sweep_coverage": [
+    "UngatedRoutes: sign-in / CSRF / unknown-id sweep",
+    "UngatedRoutes: CSRF required"
+   ],
+   "php_file": "PHP_MySQL_Version/public_html/index.php",
+   "node_file": "NODE_MySQL_Version/app/src/server.js",
+   "public": false,
+   "actor": "client_portal",
+   "specific_test_files": {
+    "php": [],
+    "node": [],
+    "e2e": []
+   },
+   "money_route": false,
+   "cafin_route": false
+  },
+  {
+   "method": "POST",
+   "path": "/client/account/forget-devices",
+   "controller": "ClientPortalController",
+   "action": "forgetDevices",
+   "requires_all": [],
+   "requires_any": [],
+   "guards": [
+    "client_auth",
+    "csrf"
+   ],
+   "php_line": null,
+   "node_line": null,
+   "node_handler": "clientPortalController.forgetDevices",
    "node_difference": null,
    "sweep_coverage": [
     "UngatedRoutes: sign-in / CSRF / unknown-id sweep",
