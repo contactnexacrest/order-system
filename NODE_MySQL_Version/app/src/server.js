@@ -1827,7 +1827,7 @@ app.get('/associate/payment-advices/:id/:format', requireAssociateAuth, asyncHan
 app.post('/associate/commission/:id/invoice', requireAssociateAuth, uploadLarge.single('invoice_file'), verifyCsrf, asyncHandler(associatePortalController.uploadInvoice));
 app.get('/associate/profile', requireAssociateAuth, asyncHandler(associatePortalController.profile));
 app.post('/associate/profile', requireAssociateAuth, verifyCsrf, asyncHandler(associatePortalController.saveProfile));
-app.post('/associate/documents', requireAssociateAuth, uploadLarge.single('document_file'), verifyCsrf, asyncHandler(associatePortalController.uploadDocument));
+app.post('/associate/documents', requireAssociateAuth, uploadMedia.single('document_file') /* D-456: a recorded video up to 50 MB; the upload type caps each kind */, verifyCsrf, asyncHandler(associatePortalController.uploadDocument));
 app.get('/associate/documents/:id', requireAssociateAuth, asyncHandler(associatePortalController.downloadDocument));
 app.post('/associate/bank', requireAssociateAuth, uploadLarge.single('proof_file'), verifyCsrf, asyncHandler(associatePortalController.requestBank));
 // D-293: the associate confirms new bank details (last 4 digits + e-mailed code), or "This is not me — cancel it".

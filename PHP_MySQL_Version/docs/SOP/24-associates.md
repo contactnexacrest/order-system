@@ -825,8 +825,27 @@ associate bank can open it, and the associate never sees it. The item then shows
 be recorded again (both records are in the audit log). Associates who already
 had an account on the day this was added have **60 days** before their payouts
 wait for it (the date shows on their page and in the portal); new associates
-need it before their first payout. In the portal the item says NexaCrest will
-arrange the call.
+need it before their first payout.
+
+**Video KYC recorded by the associate (D-456, 4 Dec 2026).** The associate
+normally records the video himself — no call needed. In his portal (*My
+profile → My documents*) he chooses **Video KYC (recorded video)** in the
+Document list; the portal then shows his **one-time code** (4 digits, valid
+7 days) and the steps: sit in good light facing the camera; say "My name is
+…, today is …, my code is …, I am an associate of NexaCrest"; hold the ID
+document next to his face and then close to the camera (3 seconds); hold the
+address proof close to the camera (3 seconds); say "I confirm the documents I
+uploaded are mine and true"; upload the video (MP4, MOV or WebM, up to
+50 MB). A code that has run out is refused, and a new code is made after
+each upload. The video appears in *All documents* on his page as **Video KYC
+(recorded video)**, from Associate, with "Code …" as its reference. Before
+choosing **Accept**, check: his face matches the photo on the ID proof; the
+name and number match the uploaded ID proof; the address proof matches; he
+says the code and the date; it is one continuous recording. Accepting it
+completes the Video KYC item (shown *Done*); **Reject** needs a reason, which
+he sees, and he records again with a new code. A live call (above) stays
+possible at any time, and an associate whose call is already recorded stays
+*Done* — he may still upload a recorded video so that a file is kept.
 
 The associate's **bank details** form in the portal says why we ask (D-418):
 so the commission goes into the right account in their own name, so nobody

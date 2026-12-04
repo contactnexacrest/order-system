@@ -238,7 +238,7 @@
       {% for i in kyc %}
         <tr><td>{{ i.label }}</td>
           <td><span class="badge {{ {'accepted': 'badge-success', 'rejected': 'badge-danger', 'pending': 'badge-warning'}[i.status] or '' }}">{{ i.status_label or kycLabels[i.status] }}</span></td>
-          <td>{% if i.key == 'video' %}{% if i.video %}Seen on {{ i.video.on | shortDate }}{% if videoKycByName %} by {{ videoKycByName }}{% endif %}{% if i.video.note %} — {{ i.video.note }}{% endif %}{% else %}—{% endif %}{% elif i.doc %}{{ docKinds[i.doc.kind] or i.doc.kind }}{% if i.doc.id_doc_type %} — {{ idDocTypes[i.doc.id_doc_type] or i.doc.id_doc_type }}{% endif %}{% if i.doc.reference %} · {{ i.doc.reference }}{% endif %}{% elif i.by_nexacrest %}Agreement on the associate record{% else %}—{% endif %}</td></tr>
+          <td>{% if i.key == 'video' %}{% if i.video %}Seen on {{ i.video.on | shortDate }}{% if videoKycByName %} by {{ videoKycByName }}{% endif %}{% if i.video.note %} — {{ i.video.note }}{% endif %}{% elif i.doc %}Recorded video uploaded on {{ i.doc.created_at | shortDate }}{% if i.doc.reference %} · {{ i.doc.reference }}{% endif %}{% if i.status == 'pending' %} — check it in the list below: {{ videoStaffChecks | join('; ') }}.{% endif %}{% else %}—{% endif %}{% elif i.doc %}{{ docKinds[i.doc.kind] or i.doc.kind }}{% if i.doc.id_doc_type %} — {{ idDocTypes[i.doc.id_doc_type] or i.doc.id_doc_type }}{% endif %}{% if i.doc.reference %} · {{ i.doc.reference }}{% endif %}{% elif i.by_nexacrest %}Agreement on the associate record{% else %}—{% endif %}</td></tr>
       {% endfor %}
     </table></div>
     {% set __kycOk = true %}{% for i in kyc %}{% if i.status != 'accepted' %}{% set __kycOk = false %}{% endif %}{% endfor %}
@@ -253,7 +253,7 @@
       <label class="small">Recording or screenshots (optional)<input type="file" name="video_file" accept=".mp4,.mov,.webm,.3gp,.jpg,.jpeg,.png,.pdf"></label>
       <button type="submit" class="btn-sm btn-secondary">{{ 'Record again' if a.video_kyc_at else 'Record video KYC' }}</button>
     </form>
-    <p class="muted small">A short live video call in which the associate holds up the ID proof and the address proof so that both are clearly readable. Record the date and what was seen. You may add the recording or screenshots of the call (MP4, MOV, WEBM, 3GP, JPG, PNG or PDF, up to 25 MB): it is kept with the KYC documents below; only staff with Manage associates or Manage associate bank can open it, and the associate does not see it.</p>
+    <p class="muted small">The associate normally records the video himself and uploads it in his portal (it appears below as "Video KYC (recorded video)", from Associate — accept or reject it there; accepting completes this item). Or, instead: a short live video call in which the associate holds up the ID proof and the address proof so that both are clearly readable. Record the date and what was seen. You may add the recording or screenshots of the call (MP4, MOV, WEBM, 3GP, JPG, PNG or PDF, up to 25 MB): it is kept with the KYC documents below; only staff with Manage associates or Manage associate bank can open it, and the associate does not see it.</p>
     {% endif %}
     <p class="muted small">ID proof and address proof are separate items, each checked on its own. The same document (e.g. a passport showing the address) may be uploaded under each; the app names the files "ID proof — name — date" and "Address proof — name — date".</p>
     <div class="table-scroll"><table class="list">

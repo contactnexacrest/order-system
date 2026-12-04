@@ -28,6 +28,7 @@ const REFERENCE_RULES = {
   aadhaar: ['[0-9]{4}', 'last 4 digits only, e.g. 1234', 'Aadhaar: enter only the LAST 4 digits — NexaCrest does not keep the full number'],
   identity: ['[A-Za-z0-9 \\/\\-]{5,30}', 'e.g. Z1234567 or AB-12/345', 'Document number: 5 to 30 letters, digits, dashes (-), slashes (/) or spaces'],
   gst: ['[0-9]{2}[A-Za-z0-9]{13}', 'e.g. 29ABCDE1234F1Z5', 'GSTIN: 15 characters, e.g. 29ABCDE1234F1Z5'],
+  video_kyc: ['.{0,0}', 'leave empty — your code is added for you', 'Leave this empty: the code shown below is added for you'],
 };
 const OTHER_RULE = ['.{0,50}', 'e.g. certificate or account no.', 'Up to 50 characters'];
 
@@ -120,9 +121,12 @@ function requiredItems(a) {
 async function checklist(a, documents = null) {
   const docs = documents || await associateDocumentRepository.forAssociate(Number(a.id));
   return requiredItems(a).map((item) => {
-    if (item.key === 'video') { // D-417: recorded by staff, no document
+    if (item.key === 'video') { // D-417: a live call recorded by staff; D-456: or a video the associate recorded and uploaded
       const done = !!a.video_kyc_at;
-      return { ...item, status: done ? 'accepted' : 'missing', status_label: done ? 'Done' : 'Not done yet', doc: null, by_nexacrest: false,
+      const own = docs.filter((d) => d.kind === 'video_kyc' && Number(d.uploaded_by_associate || 0) === 1);
+      const latest = own[0] || null; // newest first
+      const status = done || (latest && latest.status === 'accepted') ? 'accepted' : (!latest ? 'missing' : (latest.status === 'rejected' ? 'rejected' : 'pending'));
+      return { ...item, status, status_label: status === 'accepted' ? 'Done' : (status === 'missing' ? 'Not done yet' : null), doc: latest, by_nexacrest: false,
         video: done ? { on: dayOf(a.video_kyc_at), by: a.video_kyc_by != null ? Number(a.video_kyc_by) : null, note: String(a.video_kyc_note || '') } : null };
     }
     const mine = docs.filter((d) => item.kinds.includes(d.kind));
@@ -160,8 +164,49 @@ async function missingForPayout(a, on = null) {
   return (await checklist(a)).filter((i) => i.status !== 'accepted' && !(grace && i.key === 'address') && !(videoGrace && i.key === 'video')).map((i) => i.label);
 }
 
-/** D-417: the checklist label of the live video KYC. */
-const VIDEO_LABEL = 'Live video KYC (ID proof and address proof clearly visible)';
+/** D-417 / D-456: the checklist label of the video KYC (a recorded video or a live call). */
+const VIDEO_LABEL = 'Video KYC (ID proof and address proof clearly visible)';
+
+/** D-456: days the one-time code shown to the associate stays valid. */
+const VIDEO_CODE_DAYS = 7;
+
+/**
+ * D-456 (owner 4 Dec 2026): the associate's one-time code for his recorded video — 4 digits, valid VIDEO_CODE_DAYS days;
+ * a new one is made when there is none or it has run out (and after each upload). Returns [code, valid-until Y-m-d].
+ */
+async function videoCode(a, today = null) {
+  const day = String(today || require('../helpers/dbDateTime').todayIst()).slice(0, 10);
+  let code = String(a.video_kyc_code || '');
+  let until = a.video_kyc_code_until ? dayOf(a.video_kyc_code_until) : '';
+  if (code !== '' && until !== '' && until >= day) return [code, until];
+  code = String(require('crypto').randomInt(1000, 10000));
+  const d = new Date(`${day}T00:00:00Z`);
+  d.setUTCDate(d.getUTCDate() + VIDEO_CODE_DAYS);
+  until = d.toISOString().slice(0, 10);
+  await db.execute('UPDATE associates SET video_kyc_code = :c, video_kyc_code_until = :u WHERE id = :id', { c: code, u: until, id: Number(a.id) });
+  return [code, until];
+}
+
+/** D-456: what the associate shows and says in his recorded video (the portal shows these steps). */
+function videoSteps(code) {
+  return [
+    'Sit in good light, face the camera, nothing covering your face.',
+    `Say: "My name is [your full name]. Today is [date]. My code is ${code}. I am an associate of NexaCrest."`,
+    'Hold your ID document (the one you uploaded as ID proof) next to your face, then close to the camera so the photo, name and number can be read. Hold it for 3 seconds.',
+    'Hold your address proof close to the camera so the name and address can be read. Hold it for 3 seconds.',
+    'Say: "I confirm the documents I uploaded are mine and true."',
+    'Upload the video here: choose "Video KYC (recorded video)" above and the file (MP4, MOV or WebM, up to 50 MB).',
+  ];
+}
+
+/** D-456: what staff check before accepting a recorded video. */
+const VIDEO_STAFF_CHECKS = [
+  'his face matches the photo on the ID proof',
+  'the name and number match the uploaded ID proof',
+  'the address proof matches the uploaded one',
+  'he says the code shown with the upload and the date',
+  'it is one continuous recording, not cut together',
+];
 
 function dayOf(v) {
   return (v instanceof Date ? require('../helpers/dbDateTime').ymd(v) : String(v)).slice(0, 10);
@@ -176,8 +221,8 @@ function videoGraceNote(a, today = null) {
   const day = String(today || require('../helpers/dbDateTime').todayIst()).slice(0, 10);
   const due = dayOf(a.video_kyc_due_on);
   return day <= due
-    ? `Live video KYC needed by ${short(due)} — after that, commission payouts wait until it is done.`
-    : `Live video KYC was due by ${short(due)} — commission payouts wait until it is done.`;
+    ? `Video KYC needed by ${short(due)} — after that, commission payouts wait until it is done.`
+    : `Video KYC was due by ${short(due)} — commission payouts wait until it is done.`;
 }
 
 /**
@@ -229,6 +274,13 @@ async function review(a, docId, decision, reason, userId) {
   const status = decision === 'accept' ? 'accepted' : 'rejected';
   await db.execute('UPDATE associate_documents SET status = :s, reviewed_by = :u, reviewed_at = NOW(), review_reason = :r WHERE id = :id',
     { s: status, u: userId, r: why !== '' ? why : null, id: docId });
+  // D-456: an accepted video the associate recorded himself completes the Video KYC item (as a live call does).
+  if (status === 'accepted' && doc.kind === 'video_kyc' && Number(doc.uploaded_by_associate) === 1 && !a.video_kyc_at) {
+    const note = `Recorded video accepted${doc.reference ? ` (${doc.reference})` : ''}`;
+    await db.execute('UPDATE associates SET video_kyc_at = NOW(), video_kyc_by = :u, video_kyc_note = :n WHERE id = :id', { u: userId, n: note, id: Number(a.id) });
+    await require('../repositories/auditLogRepository').log(userId, 'ASSOCIATE_VIDEO_KYC_RECORDED', 'associates', Number(a.id), 'video_kyc', '',
+      `${require('../helpers/dbDateTime').todayIst()} — ${note}`);
+  }
   const label = associateDocumentRepository.KINDS[doc.kind] || doc.kind;
   await require('../repositories/auditLogRepository').log(userId, status === 'accepted' ? 'ASSOCIATE_DOCUMENT_ACCEPTED' : 'ASSOCIATE_DOCUMENT_REJECTED', 'associate_documents', Number(docId), 'status', String(doc.status), status);
   await require('./associateService').notify(a, status === 'accepted' ? 'document_accepted' : 'document_rejected',
@@ -249,5 +301,5 @@ async function notifyStaffOfUpload(a, kind) {
 module.exports = {
   REFERENCE_RULES, OTHER_RULE, STATUS_LABELS, ID_DOC_TYPES, ID_KINDS, ADDRESS_PROOF_GRACE_DAYS,
   normaliseReference, requiredItems, checklist, missing, missingForPayout, addressGraceNote, appFileName, idDocType, checkUpload, review, notifyStaffOfUpload,
-  VIDEO_LABEL, videoGraceNote, recordVideo, videoInputError,
+  VIDEO_LABEL, videoGraceNote, recordVideo, videoInputError, VIDEO_CODE_DAYS, videoCode, videoSteps, VIDEO_STAFF_CHECKS,
 };

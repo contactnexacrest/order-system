@@ -61,7 +61,7 @@ $__usable = AssociateBankRepository::usable((int) $me['id']);
         <tr><td><?= htmlspecialchars($__i['label']) ?></td>
           <td><span class="badge <?= ['accepted' => 'badge-success', 'rejected' => 'badge-danger', 'pending' => 'badge-warning'][$__i['status']] ?? '' ?>"><?= htmlspecialchars($__i['status_label'] ?? \App\Services\AssociateKyc::STATUS_LABELS[$__i['status']]) ?></span>
             <?php if ($__i['status'] === 'rejected' && !empty($__i['doc']['review_reason'])): ?><br><small><?= htmlspecialchars((string) $__i['doc']['review_reason']) ?> — please upload it again.</small><?php endif; ?></td>
-          <td><?= $__i['key'] === 'video' ? ($__i['video'] !== null ? 'Done on ' . $__d($__i['video']['on']) : 'NexaCrest will arrange a short video call with you: please keep your ID proof and address proof ready to show.') : ($__i['doc'] !== null ? htmlspecialchars(AssociateDocumentRepository::KINDS[$__i['doc']['kind']] ?? $__i['doc']['kind']) . (!empty($__i['doc']['id_doc_type']) ? ' — ' . htmlspecialchars(\App\Services\AssociateKyc::ID_DOC_TYPES[$__i['doc']['id_doc_type']] ?? (string) $__i['doc']['id_doc_type']) : '') . (!empty($__i['doc']['reference']) ? ' · ' . htmlspecialchars((string) $__i['doc']['reference']) : '') : ($__i['by_nexacrest'] ? 'On file at NexaCrest' : '—')) ?></td></tr>
+          <td><?= $__i['key'] === 'video' ? ($__i['video'] !== null ? 'Done on ' . $__d($__i['video']['on']) : ($__i['status'] === 'pending' ? 'Your video was received — NexaCrest is checking it.' : 'Record a short video and upload it below: choose "Video KYC (recorded video)" — the steps and your code are shown there.')) : ($__i['doc'] !== null ? htmlspecialchars(AssociateDocumentRepository::KINDS[$__i['doc']['kind']] ?? $__i['doc']['kind']) . (!empty($__i['doc']['id_doc_type']) ? ' — ' . htmlspecialchars(\App\Services\AssociateKyc::ID_DOC_TYPES[$__i['doc']['id_doc_type']] ?? (string) $__i['doc']['id_doc_type']) : '') . (!empty($__i['doc']['reference']) ? ' · ' . htmlspecialchars((string) $__i['doc']['reference']) : '') : ($__i['by_nexacrest'] ? 'On file at NexaCrest' : '—')) ?></td></tr>
       <?php endforeach; ?>
     </table>
     <p class="muted small">We pay commission once we have accepted every document above and the video check is done.</p>
@@ -77,6 +77,13 @@ $__usable = AssociateBankRepository::usable((int) $me['id']);
       <?= Csrf::field() ?>
       <div class="field-grid">
         <?php $__docKinds = AssociateDocumentRepository::uploadKinds((string) ($me['based_in'] ?? '')); /* owner 4 Dec 2026: no Indian papers for an associate abroad */ require dirname(__DIR__) . '/associates/_doc_upload_fields.php'; ?>
+      </div>
+      <?php [$__vcode, $__vuntil] = \App\Services\AssociateKyc::videoCode($me); /* D-456: his one-time code */ ?>
+      <div class="review-banner small" data-show-when="kind=video_kyc" data-video-steps>
+        <strong>Video KYC — record a short video (about 1 minute)</strong><br>
+        Your code: <strong data-video-code><?= htmlspecialchars($__vcode) ?></strong> (valid until <?= $__d($__vuntil) ?>)
+        <ol><?php foreach (\App\Services\AssociateKyc::videoSteps($__vcode) as $__step): ?><li><?= htmlspecialchars($__step) ?></li><?php endforeach; ?></ol>
+        NexaCrest will check it and mark it Accepted, or tell you what to record again.
       </div>
       <button type="submit" class="btn-sm">Upload</button>
     </form>

@@ -193,6 +193,12 @@ FROM (
          IF((SELECT COUNT(*) FROM information_schema.tables WHERE table_schema = DATABASE() AND table_name = 'role_report_access') = 1,
             'RUN IT (safe to run again; confirm with check_data_after_migrations.sql)', 'NEEDED')
   UNION ALL
+  SELECT '2026-12-04a',
+         'Video KYC recorded by the associate: associates.video_kyc_code / video_kyc_code_until, upload context associate_video_self (D-456)',
+         CASE (SELECT COUNT(*) FROM information_schema.columns WHERE table_schema = DATABASE() AND table_name = 'associates' AND column_name IN ('video_kyc_code', 'video_kyc_code_until'))
+            + (SELECT COUNT(*) FROM file_upload_contexts WHERE context_key = 'associate_video_self')
+              WHEN 3 THEN 'already done' WHEN 0 THEN 'NEEDED' ELSE 'PARTLY done - run it again' END
+  UNION ALL
   SELECT '2026-12-03b',
          'Associate agreement generator: associate_agreement_documents, company settings cin and agreement_place, four Reference Library templates (D-451)',
          CASE (SELECT COUNT(*) FROM information_schema.tables WHERE table_schema = DATABASE() AND table_name = 'associate_agreement_documents')

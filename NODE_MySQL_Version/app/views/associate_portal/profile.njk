@@ -54,7 +54,7 @@
         <tr><td>{{ i.label }}</td>
           <td><span class="badge {{ {'accepted': 'badge-success', 'rejected': 'badge-danger', 'pending': 'badge-warning'}[i.status] or '' }}">{{ i.status_label or kycLabels[i.status] }}</span>
             {% if i.status == 'rejected' and i.doc and i.doc.review_reason %}<br><small>{{ i.doc.review_reason }} — please upload it again.</small>{% endif %}</td>
-          <td>{% if i.key == 'video' %}{% if i.video %}Done on {{ i.video.on | shortDate }}{% else %}NexaCrest will arrange a short video call with you: please keep your ID proof and address proof ready to show.{% endif %}{% elif i.doc %}{{ docKinds[i.doc.kind] or i.doc.kind }}{% if i.doc.id_doc_type %} — {{ idDocTypes[i.doc.id_doc_type] or i.doc.id_doc_type }}{% endif %}{% if i.doc.reference %} · {{ i.doc.reference }}{% endif %}{% elif i.by_nexacrest %}On file at NexaCrest{% else %}—{% endif %}</td></tr>
+          <td>{% if i.key == 'video' %}{% if i.video %}Done on {{ i.video.on | shortDate }}{% elif i.status == 'pending' %}Your video was received — NexaCrest is checking it.{% else %}Record a short video and upload it below: choose "Video KYC (recorded video)" — the steps and your code are shown there.{% endif %}{% elif i.doc %}{{ docKinds[i.doc.kind] or i.doc.kind }}{% if i.doc.id_doc_type %} — {{ idDocTypes[i.doc.id_doc_type] or i.doc.id_doc_type }}{% endif %}{% if i.doc.reference %} · {{ i.doc.reference }}{% endif %}{% elif i.by_nexacrest %}On file at NexaCrest{% else %}—{% endif %}</td></tr>
       {% endfor %}
     </table>
     <p class="muted small">We pay commission once we have accepted every document above and the video check is done.</p>
@@ -70,6 +70,13 @@
       <input type="hidden" name="_csrf" value="{{ csrfToken }}">
       <div class="field-grid">
         {% set docUploadKinds = associateKinds %}{% include "associates/_doc_upload_fields.njk" %}
+      </div>
+      {# D-456: his one-time code #}
+      <div class="review-banner small" data-show-when="kind=video_kyc" data-video-steps>
+        <strong>Video KYC — record a short video (about 1 minute)</strong><br>
+        Your code: <strong data-video-code>{{ videoCode }}</strong> (valid until {{ videoUntil | shortDate }})
+        <ol>{% for step in videoSteps %}<li>{{ step }}</li>{% endfor %}</ol>
+        NexaCrest will check it and mark it Accepted, or tell you what to record again.
       </div>
       <button type="submit" class="btn-sm">Upload</button>
     </form>

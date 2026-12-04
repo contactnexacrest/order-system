@@ -393,7 +393,7 @@ async function show(req, res) {
       todayIst: require('../helpers/dbDateTime').todayIst(),
       kycLabels: associateKyc.STATUS_LABELS,
       codes: await associateCodeService.codes(id),
-      docRules: associateKyc.REFERENCE_RULES, docOtherRule: associateKyc.OTHER_RULE, allDocKinds: associateDocumentRepository.uploadKinds(String(a.based_in || ''), true), idDocTypes: associateKyc.ID_DOC_TYPES,
+      docRules: associateKyc.REFERENCE_RULES, docOtherRule: associateKyc.OTHER_RULE, allDocKinds: associateDocumentRepository.uploadKinds(String(a.based_in || ''), true), videoStaffChecks: associateKyc.VIDEO_STAFF_CHECKS, idDocTypes: associateKyc.ID_DOC_TYPES,
       events: await associateEventRepository.forAssociate(id, null, 200),
       messages: await associateEventRepository.messages(id),
       unlinkedClients: await associateRepository.unlinkedClients(),

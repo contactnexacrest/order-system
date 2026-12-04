@@ -8,11 +8,16 @@ const KINDS = {
   company: 'Company registration', tax_residency: 'Tax residency certificate', form_10f: 'Form 10F',
   no_pe: 'No-PE declaration (no fixed place of business in India)', invoice: 'Commission invoice', form_16a: 'Form 16A (TDS certificate)',
   form_15ca: 'Form 15CA', form_15cb: 'Form 15CB', other: 'Other',
-  video_kyc: 'Video KYC recording / screenshots', // D-417 (owner 25 Nov 2026): staff only
+  video_kyc: 'Video KYC (recorded video)', // D-417: a live call's recording (staff only); D-456: the video the associate recorded
 };
-/** D-417: kinds only staff see — never listed in or downloadable from the associate's portal. */
+/** D-417: kinds only staff see when NexaCrest uploaded them (the live call's recording); D-456: the associate sees his own recorded video. */
 const STAFF_ONLY_KINDS = ['video_kyc'];
-const ASSOCIATE_KINDS = ['pan', 'aadhaar', 'identity', 'bank_proof', 'agreement', 'address', 'gst', 'company', 'tax_residency', 'form_10f', 'no_pe', 'invoice', 'other'];
+const ASSOCIATE_KINDS = ['pan', 'aadhaar', 'identity', 'bank_proof', 'agreement', 'address', 'gst', 'company', 'tax_residency', 'form_10f', 'no_pe', 'invoice', 'video_kyc', 'other'];
+
+/** D-417 / D-456: true when the associate may see the document in his portal (not a staff upload of a staff-only kind). */
+function visibleToAssociate(d) {
+  return !STAFF_ONLY_KINDS.includes(String(d.kind)) || Number(d.uploaded_by_associate || 0) === 1;
+}
 
 /** Owner 4 Dec 2026: kinds only for an associate based in India, and only for one based abroad. */
 const INDIA_ONLY_KINDS = ['pan', 'aadhaar', 'gst', 'form_16a'];
@@ -53,4 +58,4 @@ async function invoiceForPayout(payoutId) {
   return db.queryOne("SELECT * FROM associate_documents WHERE payout_id = :p AND kind = 'invoice' ORDER BY id DESC LIMIT 1", { p: payoutId });
 }
 
-module.exports = { KINDS, ASSOCIATE_KINDS, STAFF_ONLY_KINDS, INDIA_ONLY_KINDS, ABROAD_ONLY_KINDS, uploadKinds, add, forAssociate, find, invoiceForPayout };
+module.exports = { visibleToAssociate, KINDS, ASSOCIATE_KINDS, STAFF_ONLY_KINDS, INDIA_ONLY_KINDS, ABROAD_ONLY_KINDS, uploadKinds, add, forAssociate, find, invoiceForPayout };

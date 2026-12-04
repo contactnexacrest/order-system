@@ -7130,3 +7130,5 @@ CREATE TABLE IF NOT EXISTS associate_agreement_documents (
   CONSTRAINT fk_agreement_docs_associate FOREIGN KEY (associate_id) REFERENCES associates(id),
   CONSTRAINT fk_agreement_docs_user FOREIGN KEY (generated_by) REFERENCES users(id)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
+-- 2026-12-04a — Video KYC the associate records himself (D-456): the one-time code his portal shows him.
+ALTER TABLE associates ADD COLUMN video_kyc_code VARCHAR(6) NULL, ADD COLUMN video_kyc_code_until DATE NULL;
