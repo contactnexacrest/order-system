@@ -139,8 +139,8 @@ permission gate, since it isn't a security-sensitive action:
    — on by default. Off = every client's dashboard shows active/disputed
    orders only, unless overridden per client (below).
 2. **A per-client override**, set on that client's own staff-side page
-   ("Client Portal Access" section) — a three-way choice: *Inherit
-   global default*, *Always show full history*, or *Always show active
+   (**Portal & access** tab, "Client Portal Access" — D-473) — a three-way choice: *Same as everyone* (was "Inherit
+   global default"), *Always show full history*, or *Always show active
    orders only*. Whichever of the latter two is picked wins over the
    global default for that client specifically, in either direction.
 
@@ -159,7 +159,7 @@ order's PDFs) in the portal works the same two-level way:
    — on by default.
 2. **A per-client override** on the client's staff-side page ("Client
    Portal Access" section, **Document downloads visible to this client in
-   the portal**): *Inherit global default*, *Always allow document
+   the portal**): *Same as everyone* (was "Inherit global default"), *Always allow document
    downloads*, or *Always hide document downloads*.
 
 This is independent of the order-history setting above. With downloads

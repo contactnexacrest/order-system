@@ -311,7 +311,19 @@ async function show(req, res) {
 
   // D-257 Phase 2: GST registration for Domestic Trade, shown only once Domestic Trade is active.
   const domesticActive = await require('../services/domesticOrderService').isActive();
+  // D-473 (owner 4 Dec 2026, mockups staff-2/3): the summary at the top — five key facts and Needs attention.
+  const ecgcCardData = await (async () => {
+    const p = req.permissions || {};
+    const edit = !!(p.manage_export_benefit_claims || p.ca_module_manage);
+    const see = edit || !!p.manage_order_financials;
+    return see ? { edit, position: await require('../services/complianceTrackingService').ecgcPosition(Number(client.id)) } : null;
+  })();
+  const agreementCardData = await require('./agreementController').partyCard(req, 'client', client.id);
+  const clientLoginRow = await clientLoginRepository.findByClientId(client.id);
+  const sv = await require('../services/clientStaffView').summary(orders, !!require('../services/moneyVisibility').flags(req.permissions || {}).selling,
+    ecgcCardData ? ecgcCardData.position : null, clientLoginRow || null, agreementCardData ? agreementCardData.rows.length : null);
   res.renderView('clients/show', {
+    sv,
     // D-379: the per-client report also needs the person's report access (and the money it shows) — the same answer as its route.
     canClientReport: !!(req.permissions && req.permissions.view_reports)
       && require('../helpers/permittedLinks').mayOpen(`/reports/client/${Number(client.id)}`, req.permissions, null, null, req.reportLevels || null)
@@ -321,20 +333,15 @@ async function show(req, res) {
       && await (async () => { const ids = await require('../services/reportAccess').clientIdsInScope('per_client'); return ids === null || ids.map(Number).includes(Number(client.id)); })(),
     domesticActive,
     gstStates: domesticActive ? await require('../repositories/domesticOrderRepository').states() : [],
-    agreementCard: await require('./agreementController').partyCard(req, 'client', client.id),
+    agreementCard: agreementCardData,
     associateLine: await require('../repositories/associateRepository').lineForClient(client.id, req.permissions),
     // Owner decision (2 Nov 2026, gap-list Q-6b): the buyer's ECGC-approved credit limit.
-    ecgcCard: await (async () => {
-      const p = req.permissions || {};
-      const edit = !!(p.manage_export_benefit_claims || p.ca_module_manage);
-      const see = edit || !!p.manage_order_financials;
-      return see ? { edit, position: await require('../services/complianceTrackingService').ecgcPosition(Number(client.id)) } : null;
-    })(),
+    ecgcCard: ecgcCardData,
     client, orders, impersonationGloballyEnabled, orderHistoryGlobalDefault, documentDownloadsGlobalDefault, impersonationUnavailableReason, additionalDocuments,
     agreementForceExpired, agreementExpiryDate, agreementExpired, agreementActive, agreementRenewEligible,
     duplicateOfClient: client.duplicate_of_client_id ? await clientRepository.find(client.duplicate_of_client_id) : null,
     duplicatedInto: await clientRepository.findDuplicatesOf(client.id),
-    clientLogin: await clientLoginRepository.findByClientId(client.id),
+    clientLogin: clientLoginRow,
     clientLoginUrl: require('../services/clientPortalService').loginUrl(), // D-282
     // Owner decision D-394: the prospect box (its quotation order, the dates).
     prospectBox: Number(client.is_prospect || 0) === 1 ? await prospectBox(client) : null,

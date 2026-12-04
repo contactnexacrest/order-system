@@ -1847,6 +1847,20 @@ route goes through `OrderLockGuard` (D-019) — including deleting a draft docum
 be approved (it can still be rejected), so no document becomes "sent" and no D-342 prices are
 fixed on a dead order (QA HNT-004).
 
+**Top of the order page (D-473, owner 4 Dec 2026, mockup staff-1 approved; layout only — every
+step, gate and the one-step-at-a-time order work as before).** One header: order no. with status,
+client (link), buyer inquiry ref, Incoterm/port; then **Assigned:** name tags (× to remove, **+ Add**
+opens the Add assignee form — Admin/MD/ED as before, D-118) and **Owners:** one line (the
+"Department owners — set or change" panel starts closed). **Duplicate, Archive, Mark as lost…
+and Request cancellation…** are in the sticky bar's **More ▾** (Mark as lost opens its box with the
+optional category; the reasons and confirmations are unchanged). Under the 9-stage line a **Next
+step** bar names the current step (the first step not done — the one that opens on load;
+`OrderTopView` / `orderTopView.js`) with **Open step N**, and while lines are below the lowest price
+in steps 1–5 says so with a **Price check** button. **At a Glance** (still the full-width strip,
+D-031) starts with five key facts — FOB value, Price check (red when a line is below the lowest),
+Payments, Compliance (close_orders), Documents (with "waiting for action") — then **All order
+details** (open by default); the quotation date reads 03 Dec 2026.
+
 ### 5.2 Before the order: enquiry and intake
 
 **Path A — the buyer fills the public form.** `/quotation-details` (no
@@ -2735,9 +2749,14 @@ the same filters, counts, fields, actions and money rules on both templates
 - **Purpose.** Hold one record per buyer; take enquiries from the public
   form; take PI-stage details from the buyer before the PI.
 - **Screens.** Clients › All clients (`/clients`), + Add client
-  (`/clients/create`), client page (Duplicate, Client Portal Access,
-  Agreements card, associate line, GST registration once Domestic is
-  active); Orders › Quotation requests (`/client-intake`);
+  (`/clients/create`), client page (D-473, 4 Dec 2026: status chip, **+ New order · Edit · Full
+  report · More ▾** (Duplicate, Deactivate/Reactivate), five key facts — Orders, Open order value
+  (money viewers), ECGC credit limit (red when missing with open orders, or above the limit),
+  Portal login, Agreements — then tabs Overview (details, **Needs attention**, latest orders) ·
+  Orders · Documents & agreements (T&C footer, additional documents, Agreements card) · ECGC credit
+  limit · Portal & access · Admin (Buyer Inquiry Ref override, GST once Domestic is active); forms
+  open from a button; portal settings read "Same as everyone (currently …)";
+  `ClientStaffView` / `clientStaffView.js`), associate line; Orders › Quotation requests (`/client-intake`);
   Orders › PI-stage details (`/pi-intake-review`). Public:
   `/quotation-details`, `/pi-details/{token}`.
 - **Key rules.**

@@ -20,12 +20,24 @@ $__documentDownloadsGlobalDefault = CompanySettingsRepository::get('client_porta
 // manage_orders may actually edit/deactivate the client or create a new order for them.
 $canManageOrders = $__u && PermissionService::can((int) $__u['id'], $__u['role_id'] !== null ? (int) $__u['role_id'] : null, 'manage_orders');
 ?>
+<?php
+// D-473 (owner 4 Dec 2026: "approve staff mockups, go with recommendation"; mockups staff-2/3): a summary
+// (status, five key facts, Needs attention) and the page in tabs. Same fields, rules and permissions as before.
+$__rid = $__u['role_id'] !== null ? (int) $__u['role_id'] : null;
+$__ecgcSeeTop = PermissionService::can((int) $__u['id'], $__rid, 'manage_export_benefit_claims') || PermissionService::can((int) $__u['id'], $__rid, 'ca_module_manage') || PermissionService::can((int) $__u['id'], $__rid, 'manage_order_financials');
+$__agreeSee = \App\Controllers\AgreementController::can('manage_agreements') || \App\Controllers\AgreementController::can('view_agreements');
+$__sv = \App\Services\ClientStaffView::summary($orders, !empty($sees['selling']),
+    $__ecgcSeeTop ? \App\Services\ComplianceTrackingService::ecgcPosition((int) $client['id']) : null,
+    $clientLogin ?: null, $__agreeSee ? count(\App\Repositories\AgreementRepository::forParty('client', (int) $client['id'])) : null);
+$__showPortalTab = $__canManageSettings || $__canImpersonate;
+$__showAdminTab = $canEditLockedData || \App\Services\DomesticOrderService::isActive();
+?>
 <div class="card page-wide">
   <p class="muted small"><a href="/clients">&larr; Back to Clients</a></p>
   <?php $__isProspect = (int) ($client['is_prospect'] ?? 0) === 1; ?>
-  <h1><?= htmlspecialchars($client['company_legal_name']) ?><?php if ($__isProspect): ?> <span class="tag tag-gold" data-testid="prospect-badge">Prospect</span><?php endif; ?></h1>
+  <h1><?= htmlspecialchars($client['company_legal_name']) ?> <?= (int) $client['is_active'] === 1 ? '<span class="chip chip-ok" data-client-status>Active</span>' : '<span class="chip chip-grey" data-client-status>Deactivated</span>' ?><?php if ($__isProspect): ?> <span class="tag tag-gold" data-testid="prospect-badge">Prospect</span><?php endif; ?></h1>
   <p class="muted">
-    Buyer Inquiry Ref: <strong><?= htmlspecialchars($client['client_unique_number']) ?></strong>
+    <?= !empty($client['country_of_destination']) ? htmlspecialchars((string) $client['country_of_destination']) . ' &nbsp;·&nbsp; ' : '' ?>Buyer Inquiry Ref: <strong><?= htmlspecialchars($client['client_unique_number']) ?></strong>
   </p>
   <?php $__clientId = (int) $client['id']; require dirname(__DIR__) . '/partials/associate_line.php'; ?>
   <?php if ((int) $client['is_active'] === 0): ?>
@@ -46,16 +58,22 @@ $canManageOrders = $__u && PermissionService::can((int) $__u['id'], $__u['role_i
       && \App\Services\ReportAccess::can('per_client', \App\Services\ReportAccess::pageMin('per_client'))
       // QA Round 11 (R10-N09 still open): at Own / Department level, only a client with an order in the person's scope.
       && (($__scopeIds = \App\Services\ReportAccess::clientIdsInScope('per_client')) === null || in_array((int) $client['id'], $__scopeIds, true)); ?>
-  <?php if ($canManageOrders || $__canClientReport): // D-320 (point 26): the main buttons stay at the top while scrolling ?>
+  <?php if ($canManageOrders || $__canClientReport): // D-320 (point 26): the main buttons stay at the top while scrolling; D-473: + New order first, rare ones under More ?>
   <div class="btn-row sticky-actions" data-testid="client-actions">
+    <?php if ($canManageOrders): ?><a class="btn btn-sm btn-success" href="/orders/create?client_id=<?= (int) $client['id'] ?>">+ New order</a><?php endif; ?>
+    <?php if ($canManageOrders): ?><a class="btn-sm btn-secondary" href="/clients/<?= (int) $client['id'] ?>/edit">Edit</a><?php endif; ?>
     <?php if ($__canClientReport): ?><a class="btn-sm btn-secondary" href="/reports/client/<?= (int) $client['id'] ?>">Full report</a><?php endif; ?>
     <?php if ($canManageOrders): ?>
-    <a class="btn-sm" href="/clients/<?= (int) $client['id'] ?>/edit">Edit</a>
-    <a class="btn-sm btn-secondary" href="/clients/<?= (int) $client['id'] ?>/duplicate" title="Re-onboard a near-identical but distinct entity (e.g. a sister company) under a brand-new Buyer Inquiry Ref">Duplicate</a>
-    <form method="post" action="/clients/<?= (int) $client['id'] ?>/toggle-active" style="display:inline" onsubmit="return confirm('<?= (int) $client['is_active'] === 1 ? 'Deactivate' : 'Reactivate' ?> <?= htmlspecialchars(addslashes($client['company_legal_name'])) ?>?<?= (int) $client['is_active'] === 1 ? ' It will no longer appear in the main Clients list, but nothing is deleted and it can be reactivated any time.' : '' ?>');">
-      <?= Csrf::field() ?>
-      <button type="submit" class="btn-sm <?= (int) $client['is_active'] === 1 ? 'btn-danger' : 'btn-success' ?>"><?= (int) $client['is_active'] === 1 ? 'Deactivate' : ($__isProspect ? 'Reactivate (fresh ' . \App\Services\ProspectService::expiryDays() . ' days)' : 'Reactivate') ?></button>
-    </form>
+    <details class="order-action-more">
+      <summary class="btn-sm btn-secondary">More &#9662;</summary>
+      <div class="order-action-more-menu">
+        <a href="/clients/<?= (int) $client['id'] ?>/duplicate" title="Re-onboard a near-identical but distinct entity (e.g. a sister company) under a brand-new Buyer Inquiry Ref">Duplicate</a>
+        <form method="post" action="/clients/<?= (int) $client['id'] ?>/toggle-active" onsubmit="return confirm('<?= (int) $client['is_active'] === 1 ? 'Deactivate' : 'Reactivate' ?> <?= htmlspecialchars(addslashes($client['company_legal_name'])) ?>?<?= (int) $client['is_active'] === 1 ? ' It will no longer appear in the main Clients list, but nothing is deleted and it can be reactivated any time.' : '' ?>');">
+          <?= Csrf::field() ?>
+          <button type="submit" class="<?= (int) $client['is_active'] === 1 ? 'menu-danger' : '' ?>"><?= (int) $client['is_active'] === 1 ? 'Deactivate' : ($__isProspect ? 'Reactivate (fresh ' . \App\Services\ProspectService::expiryDays() . ' days)' : 'Reactivate') ?></button>
+        </form>
+      </div>
+    </details>
     <?php endif; ?>
   </div>
   <?php endif; ?>
@@ -100,6 +118,22 @@ $canManageOrders = $__u && PermissionService::can((int) $__u['id'], $__u['role_i
   </div>
   <?php endif; ?>
 
+  <div class="glance-facts" data-client-facts>
+    <?php foreach ($__sv['facts'] as $__f): ?><a class="glance-fact<?= !empty($__f['alert']) ? ' alert' : '' ?>" href="#<?= htmlspecialchars($__f['tab']) ?>"><span class="k"><?= htmlspecialchars($__f['k']) ?></span><span class="v"><?= htmlspecialchars($__f['v']) ?></span><span class="s"><?= htmlspecialchars($__f['s']) ?></span></a><?php endforeach; ?>
+  </div>
+
+  <div class="staff-tabs" data-page-tabs>
+    <div class="tabs-nav" role="tablist">
+      <button type="button" class="tab-btn" data-tab-target="client-overview" aria-selected="true">Overview</button>
+      <button type="button" class="tab-btn" data-tab-target="client-orders" aria-selected="false">Orders (<?= count($orders) ?>)</button>
+      <button type="button" class="tab-btn" data-tab-target="client-documents" aria-selected="false">Documents &amp; agreements</button>
+      <?php if ($__ecgcSeeTop): ?><button type="button" class="tab-btn" data-tab-target="client-ecgc" aria-selected="false">ECGC credit limit<?= array_filter($__sv['facts'], static fn (array $f): bool => $f['tab'] === 'ecgc' && !empty($f['alert'])) !== [] ? ' <span class="portal-count">!</span>' : '' ?></button><?php endif; ?>
+      <?php if ($__showPortalTab): ?><button type="button" class="tab-btn" data-tab-target="client-portal" aria-selected="false">Portal &amp; access</button><?php endif; ?>
+      <?php if ($__showAdminTab): ?><button type="button" class="tab-btn" data-tab-target="client-admin" aria-selected="false">Admin</button><?php endif; ?>
+    </div>
+
+  <div class="tab-panel" id="client-overview" data-page-tab-panel>
+  <div class="staff-overview">
   <div class="section">
     <h2>Buyer / Consignee Details</h2>
     <div class="kv-grid">
@@ -115,6 +149,46 @@ $canManageOrders = $__u && PermissionService::can((int) $__u['id'], $__u['role_i
     </div>
   </div>
 
+  <div class="section" data-client-attention>
+    <h2>Needs attention</h2>
+    <ul class="todo-list">
+      <?php foreach ($__sv['attention'] as $__t): ?><li><span class="t"><span style="color:inherit;font-size:.88rem"><?= htmlspecialchars($__t['text']) ?></span></span><a class="btn btn-sm btn-secondary" href="#<?= htmlspecialchars($__t['tab']) ?>"><?= htmlspecialchars($__t['button']) ?></a></li><?php endforeach; ?>
+      <?php if ($__sv['attention'] === []): ?><li><span class="t"><span>Nothing needs attention for this client.</span></span></li><?php endif; ?>
+    </ul>
+    <h3 style="margin-top:1rem">Latest orders</h3>
+    <?php if (empty($orders)): ?><p class="muted">No orders yet.</p><?php else: ?>
+    <table class="list"><?php foreach (array_slice($orders, 0, 5) as $o): ?><tr><td><a href="/orders/<?= (int) $o['id'] ?>"><?= htmlspecialchars($o['order_reference']) ?></a></td><td><?= htmlspecialchars($o['current_stage_name'] ?? 'Quotation') ?></td><td><?= htmlspecialchars(ucfirst((string) $o['status'])) ?></td></tr><?php endforeach; ?></table>
+    <?php endif; ?>
+  </div>
+  </div>
+  </div>
+
+  <div class="tab-panel" id="client-orders" data-page-tab-panel>
+  <div class="section">
+    <h2>Orders</h2>
+    <?php if ($canManageOrders): ?>
+    <div class="btn-row"><a class="btn btn-sm" href="/orders/create?client_id=<?= (int) $client['id'] ?>">+ New Order for this client</a></div>
+    <?php endif; ?>
+    <?php if (empty($orders)): ?>
+      <p class="muted">No orders yet.</p>
+    <?php else: ?>
+    <table class="list">
+      <tr><th>Order Ref</th><th>Current Stage</th><th>Status</th><th></th></tr>
+      <?php foreach ($orders as $o): ?>
+      <tr>
+        <td><?= htmlspecialchars($o['order_reference']) ?></td>
+        <td><?= htmlspecialchars($o['current_stage_name'] ?? 'Quotation') ?></td>
+        <td><?= htmlspecialchars(ucfirst($o['status'])) ?></td>
+        <td><a href="/orders/<?= (int) $o['id'] ?>">View</a></td>
+      </tr>
+      <?php endforeach; ?>
+    </table>
+    <?php endif; ?>
+  </div>
+
+  </div>
+
+  <div class="tab-panel" id="client-documents" data-page-tab-panel>
   <?php if (!empty($client['agreement_footer_text']) || !empty($client['agreement_file_path'])): ?>
   <?php
     $__agreementForceExpired = (int) ($client['agreement_force_expired'] ?? 0) === 1;
@@ -202,6 +276,7 @@ $canManageOrders = $__u && PermissionService::can((int) $__u['id'], $__u['role_i
       }
     </script>
     <?php if ($canManageOrders): ?>
+    <details class="open-form"><summary>+ Attach a document</summary><?php // D-473: the form opens from a button ?>
     <form method="post" action="/clients/<?= (int) $client['id'] ?>/additional-documents" enctype="multipart/form-data" style="margin-top:6px;display:flex;gap:8px;align-items:flex-start;flex-wrap:wrap">
       <?= Csrf::field() ?>
       <input type="text" name="title" placeholder="Title *" required style="width:220px" aria-label="Title">
@@ -209,33 +284,21 @@ $canManageOrders = $__u && PermissionService::can((int) $__u['id'], $__u['role_i
       <input type="file" name="document" required aria-label="Document">
       <button type="submit" class="btn-sm">Attach Document</button>
     </form>
+    </details>
     <?php endif; ?>
   </div>
 
+  <?php if (!empty($client["id"])) { $__partyType = "client"; $__partyId = (int) $client["id"]; require __DIR__ . "/../agreements/_party_card.php"; } ?>
+  </div>
+
+  <?php if ($__ecgcSeeTop): ?>
+  <div class="tab-panel" id="client-ecgc" data-page-tab-panel>
   <?php require __DIR__ . '/_ecgc.php'; ?>
-
-  <div class="section">
-    <h2>Orders</h2>
-    <?php if ($canManageOrders): ?>
-    <div class="btn-row"><a class="btn btn-sm" href="/orders/create?client_id=<?= (int) $client['id'] ?>">+ New Order for this client</a></div>
-    <?php endif; ?>
-    <?php if (empty($orders)): ?>
-      <p class="muted">No orders yet.</p>
-    <?php else: ?>
-    <table class="list">
-      <tr><th>Order Ref</th><th>Current Stage</th><th>Status</th><th></th></tr>
-      <?php foreach ($orders as $o): ?>
-      <tr>
-        <td><?= htmlspecialchars($o['order_reference']) ?></td>
-        <td><?= htmlspecialchars($o['current_stage_name'] ?? 'Quotation') ?></td>
-        <td><?= htmlspecialchars(ucfirst($o['status'])) ?></td>
-        <td><a href="/orders/<?= (int) $o['id'] ?>">View</a></td>
-      </tr>
-      <?php endforeach; ?>
-    </table>
-    <?php endif; ?>
   </div>
+  <?php endif; ?>
 
+  <?php if ($__showPortalTab): ?>
+  <div class="tab-panel" id="client-portal" data-page-tab-panel>
   <?php if ($__canManageSettings || $__canImpersonate): ?>
   <div class="section">
     <?php // Owner decision D-282 (11 Nov 2026, point 22, mockup access.png): the "Client portal login" block. ?>
@@ -290,7 +353,7 @@ $canManageOrders = $__u && PermissionService::can((int) $__u['id'], $__u['role_i
         <?= Csrf::field() ?>
         <label>Order history visible to this client in the portal
           <select name="order_history_visibility_override" onchange="this.form.submit()">
-            <option value="" <?= $client['order_history_visibility_override'] === null ? 'selected' : '' ?>>Inherit global default (currently <?= $__orderHistoryGlobalDefault ? 'full history' : 'active orders only' ?>)</option>
+            <option value="" <?= $client['order_history_visibility_override'] === null ? 'selected' : '' ?>>Same as everyone (currently <?= $__orderHistoryGlobalDefault ? 'full history' : 'active orders only' ?>)</option>
             <option value="1" <?= $client['order_history_visibility_override'] !== null && (int) $client['order_history_visibility_override'] === 1 ? 'selected' : '' ?>>Always show full history (including completed/lost orders)</option>
             <option value="0" <?= $client['order_history_visibility_override'] !== null && (int) $client['order_history_visibility_override'] === 0 ? 'selected' : '' ?>>Always show active orders only (hide completed/lost)</option>
           </select>
@@ -301,7 +364,7 @@ $canManageOrders = $__u && PermissionService::can((int) $__u['id'], $__u['role_i
         <?= Csrf::field() ?>
         <label>Document downloads visible to this client in the portal
           <select name="document_downloads_visibility_override" onchange="this.form.submit()">
-            <option value="" <?= $client['document_downloads_visibility_override'] === null ? 'selected' : '' ?>>Inherit global default (currently <?= $__documentDownloadsGlobalDefault ? 'downloads allowed' : 'downloads hidden' ?>)</option>
+            <option value="" <?= $client['document_downloads_visibility_override'] === null ? 'selected' : '' ?>>Same as everyone (currently <?= $__documentDownloadsGlobalDefault ? 'downloads allowed' : 'downloads hidden' ?>)</option>
             <option value="1" <?= $client['document_downloads_visibility_override'] !== null && (int) $client['document_downloads_visibility_override'] === 1 ? 'selected' : '' ?>>Always allow document downloads</option>
             <option value="0" <?= $client['document_downloads_visibility_override'] !== null && (int) $client['document_downloads_visibility_override'] === 0 ? 'selected' : '' ?>>Always hide document downloads</option>
           </select>
@@ -325,15 +388,23 @@ $canManageOrders = $__u && PermissionService::can((int) $__u['id'], $__u['role_i
   </div>
   <?php endif; ?>
 
+  </div>
+  <?php endif; ?>
+
+  <?php if ($__showAdminTab): ?>
+  <div class="tab-panel" id="client-admin" data-page-tab-panel>
   <?php if ($canEditLockedData): ?>
   <div class="section">
     <h2>Admin Override</h2>
+    <p class="muted small">Change the buyer inquiry ref. Needs a reason of at least 10 characters; the change is kept in the audit log.</p>
+    <details class="open-form"><summary>Change buyer inquiry ref&hellip;</summary><?php // D-473: the form opens from a button ?>
     <form method="post" action="/clients/<?= (int) $client['id'] ?>/override-unique-number" onsubmit="return confirmFieldOverride(this, 'the Buyer Inquiry Ref');">
       <?= Csrf::field() ?>
       <label>Buyer Inquiry Ref <input type="text" name="client_unique_number" value="<?= htmlspecialchars($client['client_unique_number']) ?>" placeholder="e.g., 00123" maxlength="50"></label>
       <label>Reason for this change * <textarea class="override-reason" name="reason" rows="2" placeholder="e.g., Staff mistyped during intake — correcting to match buyer's PO" required></textarea></label>
       <button type="submit" class="btn-sm btn-danger">Override Buyer Inquiry Ref</button>
     </form>
+    </details>
   </div>
   <script>
   function confirmFieldOverride(form, label) {
@@ -363,6 +434,7 @@ $canManageOrders = $__u && PermissionService::can((int) $__u['id'], $__u['role_i
     </form>
   </div>
   <?php endif; ?>
+  </div>
+  <?php endif; ?>
+  </div>
 </div>
-
-<?php if (!empty($client["id"])) { $__partyType = "client"; $__partyId = (int) $client["id"]; require __DIR__ . "/../agreements/_party_card.php"; } ?>

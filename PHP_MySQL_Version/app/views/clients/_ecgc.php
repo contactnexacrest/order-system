@@ -31,7 +31,7 @@ if ($__ecgcSee):
       <p class="review-banner warn">&#9888; <?= $__money ? htmlspecialchars($__p['warning']) : 'Open orders are above (or outside) the ECGC-approved limit — check with Finance.' ?></p>
     <?php endif; ?>
     <?php if ($__ecgcEdit): ?>
-    <details<?= $__p['limit'] === null ? ' open' : '' ?>><summary><?= $__p['limit'] === null ? 'Record the ECGC limit' : 'Change the ECGC limit' ?></summary>
+    <details class="open-form"><?php // D-473: the form opens from the button ?><summary><?= $__p['limit'] === null ? 'Record the ECGC limit' : 'Change the ECGC limit' ?></summary>
     <form method="post" action="/clients/<?= (int) $client['id'] ?>/ecgc" enctype="multipart/form-data" class="field-grid">
       <?= Csrf::field() ?>
       <label>Limit approved by ECGC *<input type="number" step="0.01" min="0" name="ecgc_limit_amount" required value="<?= $__p['limit'] !== null ? htmlspecialchars((string) $__p['limit']) : '' ?>" placeholder="e.g. 50000.00"></label>

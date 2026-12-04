@@ -323,7 +323,7 @@ final class OrderClosureTwoPhaseTest extends DbTestCase
         self::assertStringContainsString('Documents sent to buyer', $output);
     }
 
-    public function testClientDashboardShowsCompleteForAShippedDocsSentOrder(): void
+    public function testClientDashboardShowsShippedForAShippedDocsSentOrder(): void
     {
         $clientId = $this->createTestClient('client-dashboard-test@example.test');
         $orderId = $this->createTestOrder($clientId);
@@ -336,6 +336,6 @@ final class OrderClosureTwoPhaseTest extends DbTestCase
         $output = ob_get_clean();
 
         self::assertStringNotContainsString('Shipped docs sent', $output, 'the client must never see the internal status wording');
-        self::assertStringContainsString('Complete', $output);
+        self::assertStringContainsString('Shipped (1)', $output); // D-471: the group is "Shipped" (was "Complete")
     }
 }

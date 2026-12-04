@@ -296,7 +296,7 @@ describe('Two-phase order closure (Section BU)', () => {
   // View data — client-facing status label
   // ---------------------------------------------------------------
 
-  it('client dashboard groups a shipped_docs_sent order under the Complete label', async () => {
+  it('client dashboard groups a shipped_docs_sent order under the Shipped label (D-471: was Complete)', async () => {
     const clientId = await createTestClient('client-dashboard-test@example.test');
     const orderId = await createTestOrder(clientId);
     const userId = await createTestUser();
@@ -310,7 +310,7 @@ describe('Two-phase order closure (Section BU)', () => {
     // wording; the client-facing dashboard groups it under "Complete"
     // (clientPortalController.groupOrdersByClientFacingStatus), never as
     // its own separate group.
-    const completeGroup = res.locals.orderGroups.find((g) => g.label === 'Complete');
+    const completeGroup = res.locals.orderGroups.find((g) => g.label === 'Shipped');
     expect(completeGroup).toBeDefined();
     const order = completeGroup.orders.find((o) => Number(o.id) === orderId);
     expect(order).toBeDefined();

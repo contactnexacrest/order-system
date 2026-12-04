@@ -238,7 +238,7 @@ describe('D-320: the short left menu, the section menu bars and the order action
     expect(bar).toContain('href="#document-review-approval">Documents</a>');
     expect(bar).toContain(`href="/reports/order/${orderId}">Full report</a>`);
     expect(bar).toContain(`action="/orders/${orderId}/duplicate"`);
-    expect(bar).toContain('Request cancellation</button>');
+    expect(bar).toContain('Request cancellation&hellip;</button>');
     expect(bar).toContain(`href="/orders/${orderId}/audit-log">Audit trail</a>`);
     expect(page).not.toContain('Edit Order Details');
     expect(page.split(`action="/orders/${orderId}/duplicate"`).length - 1).toBe(1);
@@ -249,7 +249,7 @@ describe('D-320: the short left menu, the section menu bars and the order action
     expect(seen).toContain('data-testid="order-action-bar"');
     expect(seen).not.toContain('/edit">Edit order</a>');
     expect(seen).not.toContain('/duplicate"');
-    expect(seen).not.toContain('Request cancellation</button>');
+    expect(seen).not.toContain('Request cancellation&hellip;</button>');
   });
 
   it('the main buttons stick to the top (order, client and associate pages)', () => {

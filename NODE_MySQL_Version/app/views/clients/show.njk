@@ -1,8 +1,13 @@
+{# D-473 (owner 4 Dec 2026: "approve staff mockups, go with recommendation"; mockups staff-2/3): a summary
+   (status, five key facts, Needs attention) and the page in tabs. Same fields, rules and permissions as before. #}
+{% set showPortalTab = permissions.manage_company_settings or permissions.impersonate_client %}
+{% set showAdminTab = permissions.edit_locked_data or domesticActive %}
+{% set ecgcAlert = false %}{% for f in sv.facts %}{% if f.tab == 'ecgc' and f.alert %}{% set ecgcAlert = true %}{% endif %}{% endfor %}
 <div class="card page-wide">
   <p class="muted small"><a href="/clients">&larr; Back to Clients</a></p>
-  <h1>{{ client.company_legal_name }}{% if client.is_prospect == 1 %} <span class="tag tag-gold" data-testid="prospect-badge">Prospect</span>{% endif %}</h1>
+  <h1>{{ client.company_legal_name }} {% if client.is_active %}<span class="chip chip-ok" data-client-status>Active</span>{% else %}<span class="chip chip-grey" data-client-status>Deactivated</span>{% endif %}{% if client.is_prospect == 1 %} <span class="tag tag-gold" data-testid="prospect-badge">Prospect</span>{% endif %}</h1>
   <p class="muted">
-    Buyer Inquiry Ref: <strong>{{ client.client_unique_number }}</strong>
+    {% if client.country_of_destination %}{{ client.country_of_destination }} &nbsp;&middot;&nbsp; {% endif %}Buyer Inquiry Ref: <strong>{{ client.client_unique_number }}</strong>
   </p>
   {% include "partials/associate_line.njk" %}
   {% if not client.is_active %}
@@ -17,16 +22,22 @@
     </p>
   {% endif %}
   {# D-379: the per-client report also needs the person's report access (and the money it shows) — canClientReport, the same answer as its route. #}
-  {% if permissions.manage_orders or canClientReport %}{# D-320 (point 26): the main buttons stay at the top while scrolling #}
+  {% if permissions.manage_orders or canClientReport %}{# D-320 (point 26): the main buttons stay at the top while scrolling; D-473: + New order first, rare ones under More #}
   <div class="btn-row sticky-actions" data-testid="client-actions">
+    {% if permissions.manage_orders %}<a class="btn btn-sm btn-success" href="/orders/create?client_id={{ client.id }}">+ New order</a>{% endif %}
+    {% if permissions.manage_orders %}<a class="btn-sm btn-secondary" href="/clients/{{ client.id }}/edit">Edit</a>{% endif %}
     {% if canClientReport %}<a class="btn-sm btn-secondary" href="/reports/client/{{ client.id }}">Full report</a>{% endif %}
     {% if permissions.manage_orders %}
-    <a class="btn-sm" href="/clients/{{ client.id }}/edit">Edit</a>
-    <a class="btn-sm btn-secondary" href="/clients/{{ client.id }}/duplicate" title="Re-onboard a near-identical but distinct entity (e.g. a sister company) under a brand-new Buyer Inquiry Ref">Duplicate</a>
-    <form method="post" action="/clients/{{ client.id }}/toggle-active" style="display:inline" data-confirm="{{ 'Deactivate' if client.is_active else 'Reactivate' }} {{ client.company_legal_name }}?{{ ' It will no longer appear in the main Clients list, but nothing is deleted and it can be reactivated any time.' if client.is_active else '' }}">
-      <input type="hidden" name="_csrf" value="{{ csrfToken }}">
-      <button type="submit" class="btn-sm {{ 'btn-danger' if client.is_active else 'btn-success' }}">{{ 'Deactivate' if client.is_active else ('Reactivate (fresh ' + prospectBox.expiryDays + ' days)' if prospectBox else 'Reactivate') }}</button>
-    </form>
+    <details class="order-action-more">
+      <summary class="btn-sm btn-secondary">More &#9662;</summary>
+      <div class="order-action-more-menu">
+        <a href="/clients/{{ client.id }}/duplicate" title="Re-onboard a near-identical but distinct entity (e.g. a sister company) under a brand-new Buyer Inquiry Ref">Duplicate</a>
+        <form method="post" action="/clients/{{ client.id }}/toggle-active" data-confirm="{{ 'Deactivate' if client.is_active else 'Reactivate' }} {{ client.company_legal_name }}?{{ ' It will no longer appear in the main Clients list, but nothing is deleted and it can be reactivated any time.' if client.is_active else '' }}">
+          <input type="hidden" name="_csrf" value="{{ csrfToken }}">
+          <button type="submit" class="{{ 'menu-danger' if client.is_active else '' }}">{{ 'Deactivate' if client.is_active else ('Reactivate (fresh ' + prospectBox.expiryDays + ' days)' if prospectBox else 'Reactivate') }}</button>
+        </form>
+      </div>
+    </details>
     {% endif %}
   </div>
   {% endif %}
@@ -66,6 +77,22 @@
   </div>
   {% endif %}
 
+  <div class="glance-facts" data-client-facts>
+    {% for f in sv.facts %}<a class="glance-fact{{ ' alert' if f.alert else '' }}" href="#{{ f.tab }}"><span class="k">{{ f.k }}</span><span class="v">{{ f.v }}</span><span class="s">{{ f.s }}</span></a>{% endfor %}
+  </div>
+
+  <div class="staff-tabs" data-page-tabs>
+    <div class="tabs-nav" role="tablist">
+      <button type="button" class="tab-btn" data-tab-target="client-overview" aria-selected="true">Overview</button>
+      <button type="button" class="tab-btn" data-tab-target="client-orders" aria-selected="false">Orders ({{ orders.length if orders else 0 }})</button>
+      <button type="button" class="tab-btn" data-tab-target="client-documents" aria-selected="false">Documents &amp; agreements</button>
+      {% if ecgcCard %}<button type="button" class="tab-btn" data-tab-target="client-ecgc" aria-selected="false">ECGC credit limit{% if ecgcAlert %} <span class="portal-count">!</span>{% endif %}</button>{% endif %}
+      {% if showPortalTab %}<button type="button" class="tab-btn" data-tab-target="client-portal" aria-selected="false">Portal &amp; access</button>{% endif %}
+      {% if showAdminTab %}<button type="button" class="tab-btn" data-tab-target="client-admin" aria-selected="false">Admin</button>{% endif %}
+    </div>
+
+  <div class="tab-panel" id="client-overview" data-page-tab-panel>
+  <div class="staff-overview">
   <div class="section">
     <h2>Buyer / Consignee Details</h2>
     <div class="kv-grid">
@@ -81,6 +108,46 @@
     </div>
   </div>
 
+  <div class="section" data-client-attention>
+    <h2>Needs attention</h2>
+    <ul class="todo-list">
+      {% for t in sv.attention %}<li><span class="t"><span style="color:inherit;font-size:.88rem">{{ t.text }}</span></span><a class="btn btn-sm btn-secondary" href="#{{ t.tab }}">{{ t.button }}</a></li>{% endfor %}
+      {% if not sv.attention.length %}<li><span class="t"><span>Nothing needs attention for this client.</span></span></li>{% endif %}
+    </ul>
+    <h3 style="margin-top:1rem">Latest orders</h3>
+    {% if not orders or orders.length == 0 %}<p class="muted">No orders yet.</p>{% else %}
+    <table class="list">{% for o in orders.slice(0, 5) %}<tr><td><a href="/orders/{{ o.id }}">{{ o.order_reference }}</a></td><td>{{ o.current_stage_name or 'Quotation' }}</td><td>{{ o.status | capitalize }}</td></tr>{% endfor %}</table>
+    {% endif %}
+  </div>
+  </div>
+  </div>
+
+  <div class="tab-panel" id="client-orders" data-page-tab-panel>
+  <div class="section">
+    <h2>Orders</h2>
+    {% if permissions.manage_orders %}
+    <div class="btn-row"><a class="btn btn-sm" href="/orders/create?client_id={{ client.id }}">+ New Order for this client</a></div>
+    {% endif %}
+    {% if not orders or orders.length == 0 %}
+      <p class="muted">No orders yet.</p>
+    {% else %}
+    <table class="list">
+      <tr><th>Order Ref</th><th>Current Stage</th><th>Status</th><th></th></tr>
+      {% for o in orders %}
+      <tr>
+        <td>{{ o.order_reference }}</td>
+        <td>{{ o.current_stage_name or 'Quotation' }}</td>
+        <td>{{ o.status | capitalize }}</td>
+        <td><a href="/orders/{{ o.id }}">View</a></td>
+      </tr>
+      {% endfor %}
+    </table>
+    {% endif %}
+  </div>
+
+  </div>
+
+  <div class="tab-panel" id="client-documents" data-page-tab-panel>
   {% if client.agreement_footer_text or client.agreement_file_path %}
   <div class="section">
     <h2>Agreement T&amp;C Footer</h2>
@@ -160,6 +227,7 @@
       }
     </script>
     {% if permissions.manage_orders %}
+    <details class="open-form"><summary>+ Attach a document</summary>{# D-473: the form opens from a button #}
     <form method="post" action="/clients/{{ client.id }}/additional-documents" enctype="multipart/form-data" style="margin-top:6px;display:flex;gap:8px;align-items:flex-start;flex-wrap:wrap">
       <input type="hidden" name="_csrf" value="{{ csrfToken }}">
       <input type="text" name="title" placeholder="Title *" required style="width:220px" aria-label="Title">
@@ -167,33 +235,21 @@
       <input type="file" name="document" required aria-label="Document">
       <button type="submit" class="btn-sm">Attach Document</button>
     </form>
+    </details>
     {% endif %}
   </div>
 
+  {% include "agreements/_party_card.njk" %}
+  </div>
+
+  {% if ecgcCard %}
+  <div class="tab-panel" id="client-ecgc" data-page-tab-panel>
   {% include "clients/_ecgc.njk" %}
-
-  <div class="section">
-    <h2>Orders</h2>
-    {% if permissions.manage_orders %}
-    <div class="btn-row"><a class="btn btn-sm" href="/orders/create?client_id={{ client.id }}">+ New Order for this client</a></div>
-    {% endif %}
-    {% if not orders or orders.length == 0 %}
-      <p class="muted">No orders yet.</p>
-    {% else %}
-    <table class="list">
-      <tr><th>Order Ref</th><th>Current Stage</th><th>Status</th><th></th></tr>
-      {% for o in orders %}
-      <tr>
-        <td>{{ o.order_reference }}</td>
-        <td>{{ o.current_stage_name or 'Quotation' }}</td>
-        <td>{{ o.status | capitalize }}</td>
-        <td><a href="/orders/{{ o.id }}">View</a></td>
-      </tr>
-      {% endfor %}
-    </table>
-    {% endif %}
   </div>
+  {% endif %}
 
+  {% if showPortalTab %}
+  <div class="tab-panel" id="client-portal" data-page-tab-panel>
   {% if permissions.manage_company_settings or permissions.impersonate_client %}
   <div class="section">
     {# Owner decision D-282 (11 Nov 2026, point 22, mockup access.png): the "Client portal login" block. #}
@@ -248,7 +304,7 @@
         <input type="hidden" name="_csrf" value="{{ csrfToken }}">
         <label>Order history visible to this client in the portal
           <select name="order_history_visibility_override" onchange="this.form.submit()">
-            <option value="" {{ 'selected' if client.order_history_visibility_override == null }}>Inherit global default (currently {{ 'full history' if orderHistoryGlobalDefault else 'active orders only' }})</option>
+            <option value="" {{ 'selected' if client.order_history_visibility_override == null }}>Same as everyone (currently {{ 'full history' if orderHistoryGlobalDefault else 'active orders only' }})</option>
             <option value="1" {{ 'selected' if client.order_history_visibility_override == 1 }}>Always show full history (including completed/lost orders)</option>
             <option value="0" {{ 'selected' if client.order_history_visibility_override == 0 }}>Always show active orders only (hide completed/lost)</option>
           </select>
@@ -259,7 +315,7 @@
         <input type="hidden" name="_csrf" value="{{ csrfToken }}">
         <label>Document downloads visible to this client in the portal
           <select name="document_downloads_visibility_override" onchange="this.form.submit()">
-            <option value="" {{ 'selected' if client.document_downloads_visibility_override == null }}>Inherit global default (currently {{ 'downloads allowed' if documentDownloadsGlobalDefault else 'downloads hidden' }})</option>
+            <option value="" {{ 'selected' if client.document_downloads_visibility_override == null }}>Same as everyone (currently {{ 'downloads allowed' if documentDownloadsGlobalDefault else 'downloads hidden' }})</option>
             <option value="1" {{ 'selected' if client.document_downloads_visibility_override == 1 }}>Always allow document downloads</option>
             <option value="0" {{ 'selected' if client.document_downloads_visibility_override == 0 }}>Always hide document downloads</option>
           </select>
@@ -277,15 +333,23 @@
   </div>
   {% endif %}
 
+  </div>
+  {% endif %}
+
+  {% if showAdminTab %}
+  <div class="tab-panel" id="client-admin" data-page-tab-panel>
   {% if permissions.edit_locked_data %}
   <div class="section">
     <h2>Admin Override</h2>
+    <p class="muted small">Change the buyer inquiry ref. Needs a reason of at least 10 characters; the change is kept in the audit log.</p>
+    <details class="open-form"><summary>Change buyer inquiry ref&hellip;</summary>{# D-473: the form opens from a button #}
     <form method="post" action="/clients/{{ client.id }}/override-unique-number" onsubmit="return confirmFieldOverride(this, 'the Buyer Inquiry Ref');">
       <input type="hidden" name="_csrf" value="{{ csrfToken }}">
       <label>Buyer Inquiry Ref <input type="text" name="client_unique_number" value="{{ client.client_unique_number }}" placeholder="e.g., 00123" maxlength="50"></label>
       <label>Reason for this change * <textarea class="override-reason" name="reason" rows="2" placeholder="e.g., Staff mistyped during intake — correcting to match buyer's PO" required></textarea></label>
       <button type="submit" class="btn-sm btn-danger">Override Buyer Inquiry Ref</button>
     </form>
+    </details>
   </div>
   <script>
   function confirmFieldOverride(form, label) {
@@ -314,6 +378,7 @@
     </form>
   </div>
   {% endif %}
+  </div>
+  {% endif %}
+  </div>
 </div>
-
-{% include "agreements/_party_card.njk" %}

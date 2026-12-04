@@ -86,6 +86,7 @@ async function openDocumentReviewCard(page) {
  */
 async function addAssigneeTo(page, orderId, roleName) {
   await page.goto(`/orders/${orderId}`);
+  await page.locator('details.assignee-add > summary').click(); // D-473: the Add assignee form opens from "+ Add"
   const form = page.locator(`form[action="/orders/${orderId}/assignees"]`);
   const targetName = ROLES[roleName].name;
   const targetValue = await form.locator('option', { hasText: targetName }).first().getAttribute('value');

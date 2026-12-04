@@ -135,6 +135,7 @@ const EXPECTED = [
   'POST /buyer-action/{}/buyer-po public +csrf',
   'POST /buyer-action/{}/report-payment public +csrf',
   'POST /choose-department staff +csrf',
+  'POST /client/account/forget-devices client +csrf', // D-471
   'POST /client/account/password client +csrf',
   'POST /client/end-impersonation public +csrf',
   'POST /client/forgot-password public +csrf',
@@ -362,7 +363,7 @@ describe('Routes without a permission check (QA Round 5, R5-14)', () => {
       if (res.status !== 302 || res.headers.location !== '/client/login') wrong.push(`${label(route)} → ${res.status} ${res.headers.location}`);
       checked++;
     }
-    expect(checked).toBe(18); // D-283: + /client/keep-alive
+    expect(checked).toBe(19); // D-283: + /client/keep-alive; D-471: + /client/account/forget-devices
     expect(wrong).toEqual([]);
   }, 60000);
 
@@ -438,7 +439,7 @@ describe('Routes without a permission check (QA Round 5, R5-14)', () => {
       }
       checked++;
     }
-    expect(checked).toBe(81); // D-463: + 1; D-458: + 1; D-265: + 5 login-code POSTs; D-282/D-283: + 5; D-293: + 3 associate bank-confirm POSTs; D-294: + 2 vendor-bank-confirm POSTs
+    expect(checked).toBe(82); // D-471: + 1; D-463: + 1; D-458: + 1; D-265: + 5 login-code POSTs; D-282/D-283: + 5; D-293: + 3 associate bank-confirm POSTs; D-294: + 2 vendor-bank-confirm POSTs
     expect(wrong).toEqual([]);
   }, 120000);
 

@@ -640,17 +640,22 @@
     {% if permissions.manage_orders %}<a class="btn-sm" href="/orders/{{ order.id }}/edit">Edit order</a>{% endif %}
     <a class="btn-sm btn-secondary" href="#document-review-approval">Documents</a>
     {% if permissions.view_reports %}<a class="btn-sm btn-secondary" href="/reports/order/{{ order.id }}">Full report</a>{% endif %}
-    {% if permissions.manage_orders %}
-    <form method="post" action="/orders/{{ order.id }}/duplicate" onsubmit="return confirm('Create a new order copying this one\'s client, commercial terms, and product lines? Nothing about this order changes.');">
-      <input type="hidden" name="_csrf" value="{{ csrfToken }}">
-      <button type="submit" class="btn-sm btn-secondary" title="Repeat order — copies client, commercial terms, and product lines into a brand-new order">Duplicate order</button>
-    </form>
-    {% endif %}
-    {% if barRequestCancel or canLogInAsClient or permissions.view_audit_log %}
-    <details class="order-action-more">
+    {# D-473 (owner 4 Dec 2026, mockup staff-1): Duplicate, Archive, Mark as lost and Request cancellation live in "More" (each still asks for its reason/confirmation). #}
+    {% set barArchive = permissions.manage_orders and not order.is_archived %}
+    {% set barMarkLost = order.status == 'active' and permissions.close_orders %}
+    {% if permissions.manage_orders or barRequestCancel or canLogInAsClient or permissions.view_audit_log %}
+    <details class="order-action-more" data-order-more>
       <summary class="btn-sm btn-secondary">More &#9662;</summary>
       <div class="order-action-more-menu">
-        {% if barRequestCancel %}<button type="button" onclick="promptRequestCancellation(document.getElementById('request-cancellation-btn'))">Request cancellation</button>{% endif %}
+        {% if permissions.manage_orders %}
+        <form method="post" action="/orders/{{ order.id }}/duplicate" onsubmit="return confirm('Create a new order copying this one\'s client, commercial terms, and product lines? Nothing about this order changes.');">
+          <input type="hidden" name="_csrf" value="{{ csrfToken }}">
+          <button type="submit" title="Repeat order — copies client, commercial terms, and product lines into a brand-new order">Duplicate order</button>
+        </form>
+        {% endif %}
+        {% if barArchive %}<button type="submit" form="order-archive-form">Archive order</button>{% endif %}
+        {% if barMarkLost %}<button type="button" class="menu-danger" onclick="openMarkLost()">Mark as lost&hellip;</button>{% endif %}
+        {% if barRequestCancel %}<button type="button" class="menu-danger" onclick="promptRequestCancellation(document.getElementById('request-cancellation-btn'))">Request cancellation&hellip;</button>{% endif %}
         {% if canLogInAsClient %}
         <form method="post" action="/clients/{{ order.client_id }}/impersonate" target="_blank" data-confirm="Log in as {{ order.company_legal_name }}? This opens their client-portal view in a new tab, alongside your own session here. This is logged.">
           <input type="hidden" name="_csrf" value="{{ csrfToken }}">
@@ -669,37 +674,54 @@
   {% else %}
   {% if permissions.manage_orders or permissions.view_orders %}<p class="muted small"><a href="/orders">&larr; Back to Orders</a></p>{% endif %}
   {% endif %}
-  <h1>{{ order.order_reference }}
+  {# D-473 (owner 4 Dec 2026, mockup staff-1): one header — status, client, terms, then assignees and department owners as one line of name tags. #}
+  <div class="order-title-row"><h1>{{ order.order_reference }}
     {% if order.status != 'active' %}<span class="badge badge-{{ order.status }}">{{ order.status }}</span>{% endif %}
-  </h1>
-  <p class="muted">
-    {% if sees.client %}{{ order.company_legal_name }} &nbsp;&middot;&nbsp;{% endif %}{# D-214: Procurement sees the order number only (QA R7-N02) #}
-    Buyer Inquiry Ref: {{ order.buyer_inquiry_ref }} &nbsp;&middot;&nbsp;
+  </h1>{% if order.status == 'active' %}<span class="chip chip-info" data-order-status>Active</span>{% endif %}</div>
+  <p class="muted order-head-line">
+    {% if sees.client %}{% if permissions.manage_orders or permissions.view_clients %}<a href="/clients/{{ order.client_id }}"><strong>{{ order.company_legal_name }}</strong></a>{% else %}<strong>{{ order.company_legal_name }}</strong>{% endif %} &nbsp;&middot;&nbsp;{% endif %}{# D-214: Procurement sees the order number only (QA R7-N02) #}
+    Buyer inquiry ref {{ order.buyer_inquiry_ref }} &nbsp;&middot;&nbsp;
     {{ order.incoterm_code }} {{ order.port_of_loading_city or order.port_of_loading_name or '' }}
-    {% if seesAllOrders %}&nbsp;&middot;&nbsp; Assigned to: <strong>{{ order.assignee_names or 'Unassigned' }}</strong>{% endif %}
   </p>
-  {% if canAssignOwner %}
-  <div class="btn-row" style="margin-top:-6px;align-items:center;flex-wrap:wrap;">
+  {% if seesAllOrders or canAssignOwner or departmentOwners.length %}
+  <div class="order-people" data-order-people>
+    {% if seesAllOrders or canAssignOwner %}
+    <span class="k">Assigned:</span>
     {% for a in assignees %}
+      {% if canAssignOwner %}
       <form method="post" action="/orders/{{ order.id }}/assignees/{{ a.user_id }}/remove" style="display:inline" data-confirm="Remove {{ a.name }} as an assignee on this order?">
         <input type="hidden" name="_csrf" value="{{ csrfToken }}">
-        <span class="tag tag-navy">{{ a.name }} <button type="submit" class="btn-sm btn-danger" style="padding:0 4px;margin-left:4px;" title="Remove">&times;</button></span>
+        <span class="name-tag">{{ a.name }} <button type="submit" class="name-tag-x" title="Remove {{ a.name }}" aria-label="Remove {{ a.name }}">&times;</button></span>
       </form>
+      {% else %}<span class="name-tag">{{ a.name }}</span>{% endif %}
     {% endfor %}
+    {% if not assignees or not assignees.length %}<span class="muted">Unassigned</span>{% endif %}
+    {% if canAssignOwner %}
+    <details class="assignee-add">
+      <summary class="name-tag name-tag-add">+ Add</summary>
+      <form method="post" action="/orders/{{ order.id }}/assignees" class="btn-row assignee-add-form">
+        <input type="hidden" name="_csrf" value="{{ csrfToken }}">
+        <label class="muted small" style="margin:0;">Add assignee
+          <select name="user_id" style="margin-left:4px;">
+            {% for u in activeUsers %}
+              {% if u.id not in assignedUserIds %}
+                <option value="{{ u.id }}">{{ u.name }} ({{ u.role_name or '—' }})</option>
+              {% endif %}
+            {% endfor %}
+          </select>
+        </label>
+        <button type="submit" class="btn-sm">Add</button>
+      </form>
+    </details>
+    {% endif %}
+    {% endif %}
+    {% if departmentOwners.length %}
+    <span class="order-owners-line"><span class="k">Owners:</span>
+      {% for o in departmentOwners %}{{ ' · ' if not loop.first }}{{ o.name }} {% if o.owner_name != null %}<strong>{{ o.owner_name }}</strong>{% else %}<em class="muted">none yet</em>{% endif %}{% endfor %}
+      &nbsp;<a href="#department-owners" class="small">Set owners</a>
+    </span>
+    {% endif %}
   </div>
-  <form method="post" action="/orders/{{ order.id }}/assignees" class="btn-row" style="margin-top:4px;margin-bottom:16px;align-items:center;">
-    <input type="hidden" name="_csrf" value="{{ csrfToken }}">
-    <label class="muted small" style="margin:0;">Add assignee
-      <select name="user_id" style="margin-left:4px;">
-        {% for u in activeUsers %}
-          {% if u.id not in assignedUserIds %}
-            <option value="{{ u.id }}">{{ u.name }} ({{ u.role_name or '—' }})</option>
-          {% endif %}
-        {% endfor %}
-      </select>
-    </label>
-    <button type="submit" class="btn-sm">Add</button>
-  </form>
   {% endif %}
   {% if duplicatedFromOrder %}
     <p class="notice notice-info">This order was created as a repeat order from <a href="/orders/{{ duplicatedFromOrder.id }}">{{ duplicatedFromOrder.order_reference }}</a>.{% if supplierPo and supplierPo.status == 'draft' %} Its Supplier PO terms were carried over below as a draft — review and confirm once Stage 5 is reached.{% endif %}</p>
@@ -724,14 +746,15 @@
     </form>
     {% endif %}
   {% elif permissions.manage_orders %}
-    <form method="post" action="/orders/{{ order.id }}/archive" style="display:inline" data-confirm="Archive {{ order.order_reference }}? It will no longer appear in the main Orders list, but nothing is deleted and it can be restored any time.">
+    <form method="post" action="/orders/{{ order.id }}/archive" id="order-archive-form" hidden data-confirm="Archive {{ order.order_reference }}? It will no longer appear in the main Orders list, but nothing is deleted and it can be restored any time.">
       <input type="hidden" name="_csrf" value="{{ csrfToken }}">
-      <button type="submit" class="btn-sm btn-secondary">Archive Order</button>
+      <button type="submit" class="btn-sm btn-secondary">Archive Order</button>{# D-473: submitted from More ▾ #}
     </form>
   {% endif %}
   {% if order.status == 'active' and permissions.close_orders %}
-  <form method="post" action="/orders/{{ order.id }}/mark-lost" class="mark-lost-form" onsubmit="return confirmMarkLost(this);">
+  <form method="post" action="/orders/{{ order.id }}/mark-lost" class="mark-lost-form review-banner" id="order-mark-lost" hidden onsubmit="return confirmMarkLost(this);">
     <input type="hidden" name="_csrf" value="{{ csrfToken }}">
+    <strong>Mark this order as lost</strong>{# D-473: opened from More ▾ #}
     <input type="hidden" name="reason" class="mark-lost-reason">
     {# Owner decision D-378: an optional lost category (Sales Performance → "Top lost category"); the reason stays required. #}
     <label class="mark-lost-category">Lost reason category (optional)
@@ -740,8 +763,17 @@
       {% for lk, ll in salesTargetLostCategories %}<option value="{{ lk }}">{{ ll }}</option>{% endfor %}
     </select></label>
     <button type="button" class="btn-sm btn-danger" onclick="promptMarkLost(this)">Mark as Lost</button>
+    <button type="button" class="btn-sm btn-secondary" onclick="this.closest('form').hidden = true">Cancel</button>
   </form>
   <script>
+    function openMarkLost() {
+      var f = document.getElementById('order-mark-lost');
+      if (!f) { return; }
+      var more = document.querySelector('[data-order-more]'); if (more) { more.open = false; }
+      f.hidden = false;
+      f.scrollIntoView({ block: 'center' });
+      var sel = f.querySelector('select'); if (sel) { sel.focus(); }
+    }
     function promptMarkLost(btn) {
       var form = btn.closest('form');
       var reason = promptForReason('Why is this order lost? (required — recorded in the audit log)');
@@ -820,7 +852,7 @@
       {% endif %}
     </div>
   {% elif permissions.close_orders and order.status not in ['complete', 'lost'] %}
-    <form method="post" action="/orders/{{ order.id }}/cancellation/request" style="display:inline" onsubmit="return confirmRequestCancellation(this);">
+    <form method="post" action="/orders/{{ order.id }}/cancellation/request" hidden onsubmit="return confirmRequestCancellation(this);">{# D-473: started from More ▾ #}
       <input type="hidden" name="_csrf" value="{{ csrfToken }}">
       <input type="hidden" name="reason" class="request-cancellation-reason">
       <button type="button" class="btn-sm btn-danger" id="request-cancellation-btn" onclick="promptRequestCancellation(this)">Request Cancellation</button>
@@ -867,6 +899,14 @@
      CSS-only, shown just at the same <=900px width everything else on
      this page already switches to a mobile layout at. #}
   <p class="muted small stepper-scroll-hint">&larr;&rarr; Swipe to see all stages</p>
+  {# D-473 (owner 4 Dec 2026, mockup staff-1): what the current step needs, with a link that opens it. #}
+  {% set nextStepBar = orderTopView.nextStep(currentUserStep, order.status, orderClosed, (linePricing.blocking.length if (sees.selling and linePricing and linePricing.blocking) else 0)) %}
+  {% if nextStepBar %}
+  <div class="order-next" data-order-next>
+    <span><b>Next step — Step {{ nextStepBar.step }}: {{ nextStepBar.title }}.</b>{% if nextStepBar.waiting %} Waiting on: {{ nextStepBar.waiting }}{% endif %}</span>
+    <span class="btn-row">{% if nextStepBar.waiting %}<a class="btn btn-sm btn-secondary" href="#step-products">Price check</a>{% endif %}<a class="btn btn-sm" href="#{{ nextStepBar.anchor }}">Open step {{ nextStepBar.step }}</a></span>
+  </div>
+  {% endif %}
 
   <div class="order-layout" id="order-layout">
     <div class="step-sequence" id="order-panels">
@@ -4404,8 +4444,9 @@
     <aside class="order-detail-sidebar" id="order-detail-sidebar">
       {# Owner decision D-214, phase 4: one owner per department; a department's manager picks theirs. #}
       {% if departmentOwners.length %}
-      <div class="sidebar-panel" id="department-owners">
-        <h3>Owners</h3>
+      {# D-473: the owners show in the header line; this panel (to set them) starts closed. #}
+      <details class="sidebar-panel" id="department-owners">
+        <summary><h3 style="display:inline">Department owners</h3> <span class="muted small">— set or change</span></summary>
         <div class="kv-grid">
           {% for o in departmentOwners %}
           <div><span class="k">{{ o.name }}</span><span class="v">{% if o.owner_name != null %}{{ o.owner_name }}{% else %}<span class="muted">no owner yet</span>{% endif %}
@@ -4423,18 +4464,31 @@
           </span></div>
           {% endfor %}
         </div>
-      </div>
+      </details>
       {% endif %}
       <div class="sidebar-panel sidebar-glance">
         <h3>At a Glance</h3>
+        {# D-473 (owner 4 Dec 2026, mockup staff-1): five key facts first (red when something is blocked), then every detail below (open by default — D-031 keeps the full-width strip). #}
+        {% set glanceBlocking = (linePricing.blocking.length if (sees.selling and linePricing and linePricing.blocking) else 0) %}
+        {% set glanceDocsWaiting = docPendingActions(documents, mailSendingEnabled).length %}
+        <div class="glance-facts" data-glance-facts>
+          {% if sees.selling %}
+          <div class="glance-fact"><span class="k">FOB value</span><span class="v">{{ order.currency_code }} {{ fobTotal | money }}</span><span class="s">{{ products.length }} product line{{ '' if products.length == 1 else 's' }}</span></div>
+          <div class="glance-fact{{ ' alert' if glanceBlocking > 0 else '' }}"><span class="k">Price check</span><span class="v">{% if glanceBlocking > 0 %}{{ glanceBlocking }} line{{ '' if glanceBlocking == 1 else 's' }} below lowest{% elif not products.length %}No lines yet{% else %}All lines OK{% endif %}</span><span class="s">{{ 'needs MD approval or a higher price' if glanceBlocking > 0 else 'at or above the lowest price' }}</span></div>
+          {% else %}
+          <div class="glance-fact"><span class="k">Products</span><span class="v">{{ products.length }} line{{ '' if products.length == 1 else 's' }}</span><span class="s">on this order</span></div>
+          {% endif %}
+          <div class="glance-fact"><span class="k">Payments</span><span class="v">{{ paymentLegsResolved }} of {{ paymentLegsApplicable }} cleared</span><span class="s">{% if paymentLegsApplicable == 0 %}nothing recorded yet{% else %}<a href="#payment-overview">see Payment Overview</a>{% endif %}</span></div>
+          {% if permissions.close_orders %}
+          <div class="glance-fact"><span class="k">Compliance</span><span class="v">{{ 'No tasks set up' if complianceTotal == 0 else (complianceApproved ~ ' of ' ~ complianceTotal ~ ' resolved') }}</span><span class="s"><a href="#compliance-checklist">see checklist</a></span></div>
+          {% endif %}
+          <div class="glance-fact{{ ' warn' if glanceDocsWaiting > 0 else '' }}"><span class="k">Documents</span><span class="v">{{ (visibleDocuments or documents).length }} generated</span><span class="s">{{ glanceDocsWaiting }} waiting for action</span></div>
+        </div>
+        <details class="glance-more" open>
+        <summary>All order details</summary>
         <div class="kv-grid">
           <div><span class="k">Current Stage</span><span class="v">{{ ('Stage ' ~ currentStage.stage_number ~ ' — ' ~ currentStage.stage_name) if currentStage else ('Complete — all 9 stages resolved' if orderClosed else '—') }}</span></div>
-          <div><span class="k">Products</span><span class="v">{{ products.length }} line{{ 's' if products.length != 1 else '' }}</span></div>
-          <div><span class="k">Payment Legs</span><span class="v">{{ paymentLegsResolved }} of {{ paymentLegsApplicable }} cleared{{ ' (nothing recorded yet)' if paymentLegsApplicable == 0 else '' }} — <a href="#payment-overview">see Payment Overview</a></span></div>
-          {% if permissions.close_orders %}
-          <div><span class="k">Compliance Checklist</span><span class="v">{{ 'No task types configured' if complianceTotal == 0 else (complianceApproved ~ ' of ' ~ complianceTotal ~ ' resolved') }} — <a href="#compliance-checklist">see checklist</a></span></div>
-          {% endif %}
-          <div><span class="k">Documents Generated</span><span class="v">{{ (visibleDocuments or documents).length }}</span></div>
+          {# D-473: Products, Payments, Compliance and Documents are the key facts above — not repeated here. #}
           {% if zohoWaiting and zohoWaiting.enabled %}{% set zwLink = canCheckZoho %}{# D-233 #}
           <div><span class="k">Zoho Books</span><span class="v">{% include 'partials/zoho_waiting.njk' %}</span></div>
           {% endif %}
@@ -4442,7 +4496,7 @@
           {% if sees.client %}{% include "partials/associate_line.njk" %}{% endif %}
           <div><span class="k">Buyer Inquiry Ref</span><span class="v">{{ order.buyer_inquiry_ref }}</span></div>
           <div><span class="k">Incoterm &amp; Port of Loading</span><span class="v">{{ order.incoterm_code }} {{ order.port_of_loading_name or '—' }}</span></div>
-          <div><span class="k">Quotation Date</span><span class="v">{{ order.quotation_date or '—' }}</span></div>
+          <div><span class="k">Quotation Date</span><span class="v">{{ (order.quotation_date | shortDate) if order.quotation_date else '—' }}</span></div>
           {% if sees.selling %}<div><span class="k">FOB Value</span><span class="v">{{ order.currency_code }} {{ fobTotal | money }}</span></div>{% endif %}
           <div><span class="k">Port of Discharge</span><span class="v">{{ order.port_of_discharge_name or order.port_of_discharge_text or 'To Be Confirmed' }}</span></div>
           <div><span class="k">Container Type</span><span class="v">{{ order.container_type or '—' }}</span></div>
@@ -4461,6 +4515,7 @@
           </span></div>
           <div><span class="k">Special Requirements/Instructions</span><span class="v">{{ order.special_requirements or '—' }}</span></div>
         </div>
+        </details>
       </div>
 
       {% if canViewCafin %}
