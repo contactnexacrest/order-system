@@ -214,6 +214,7 @@ $router->get('/invite/{token}', [$clientIntake, 'invite']);
 $router->get('/associate-register/{token}', [new \App\Controllers\AssociateRegistrationController(), 'show']);
 $router->post('/associate-register/{token}', [new \App\Controllers\AssociateRegistrationController(), 'submit'], [CsrfCheck::verify()]);
 $router->get('/quotation-details/verify', [$clientIntake, 'showVerify']);
+$router->get('/quotation-details/confirm/{token}', [$clientIntake, 'confirmLink']); // D-463: the buyer's one-click confirm link
 $router->post('/quotation-details/verify', [$clientIntake, 'verify'], [CsrfCheck::verify()]);
 $router->get('/quotation-details/edit/{token}', [$clientIntake, 'showEdit']);
 $router->post('/quotation-details/edit/{token}', [$clientIntake, 'updateSubmission'], [CsrfCheck::verify()]);

@@ -114,7 +114,70 @@ final class AssociateIntakeService
         if ($invitation === null) {
             AssociateInvitationRepository::setStatus($invId, 'opened', ['submission_id' => $submissionId]);
         }
-        return self::sendEmailCode($submissionId, $email);
+        // D-463 (owner 4 Dec 2026): no code — the request counts at once; the e-mail carries a one-click confirm link.
+        AssociateInvitationRepository::setStatus($invId, 'registered');
+        AssociateEventRepository::add((int) $associate['id'], 'registered_client',
+            "{$company} sent a quotation request through your " . ($invitation === null ? 'personal code' : 'link') . '. NexaCrest is preparing the quotation.',
+            null, null, $invId, null, true);
+        return self::sendConfirmLink($submissionId, $email);
+    }
+
+    /**
+     * D-463: e-mails the buyer a one-click "Yes, this is my request" link (it never expires; nothing waits for it).
+     * Returns the raw token (shown on screen in local dev only).
+     */
+    public static function sendConfirmLink(int $submissionId, string $email): string
+    {
+        $token = bin2hex(random_bytes(24));
+        Database::connection()->prepare('UPDATE client_intake_submissions SET email_confirm_token_hash = :h, confirm_sent_count = confirm_sent_count + 1, confirm_sent_at = NOW() WHERE id = :id')
+            ->execute(['h' => hash('sha256', $token), 'id' => $submissionId]);
+        $url = rtrim((string) \App\Config\Env::get('APP_URL', ''), '/') . '/quotation-details/confirm/' . $token;
+        EmailService::sendPlainText($email, 'NexaCrest — we received your quotation request',
+            "Hello,\n\nThank you — we have received your quotation request and are preparing your quotation.\n\nPlease confirm it is your request with one click:\n{$url}\n\nNexaCrest International Private Limited", true, 'quote_verification_code', 'buyer');
+        return $token;
+    }
+
+    /** D-463: the buyer clicked the confirm link. Returns the submission, or null for an unknown link. */
+    public static function confirmByLink(string $token): ?array
+    {
+        if (!preg_match('/^[0-9a-f]{48}$/', $token)) {
+            return null;
+        }
+        $stmt = Database::connection()->prepare('SELECT * FROM client_intake_submissions WHERE email_confirm_token_hash = :h LIMIT 1');
+        $stmt->execute(['h' => hash('sha256', $token)]);
+        $s = $stmt->fetch();
+        if (!$s) {
+            return null;
+        }
+        if (empty($s['email_verified_at'])) {
+            // An e-mail the associate changed is still checked by staff (D-463): the click is noted but does not count as verified.
+            if ((int) ($s['email_changed_by_associate'] ?? 0) === 1) {
+                AuditLogRepository::log(null, 'CLIENT_INTAKE_LINK_CLICKED_AFTER_ASSOCIATE_CHANGE', 'client_intake_submissions', (int) $s['id']);
+            } else {
+                Database::connection()->prepare('UPDATE client_intake_submissions SET email_verified_at = NOW() WHERE id = :id')->execute(['id' => (int) $s['id']]);
+                AuditLogRepository::log(null, 'CLIENT_INTAKE_EMAIL_VERIFIED', 'client_intake_submissions', (int) $s['id'], 'email_verified_at', null, 'link');
+            }
+        }
+        return $s;
+    }
+
+    /** D-463: staff accept without the buyer's click after their own check (phone / e-mail reply), with a note. */
+    public static function recordStaffCheck(int $submissionId, string $note, int $userId): ?string
+    {
+        $note = trim($note);
+        if (mb_strlen($note) < 10 || mb_strlen($note) > 300) {
+            return 'Say how you confirmed the buyer (10 to 300 characters), e.g. "Called +44 20 … and spoke to the buyer".';
+        }
+        Database::connection()->prepare('UPDATE client_intake_submissions SET staff_checked_by = :u, staff_checked_at = NOW(), staff_check_note = :n WHERE id = :id')
+            ->execute(['u' => $userId, 'n' => $note, 'id' => $submissionId]);
+        AuditLogRepository::log($userId, 'CLIENT_INTAKE_STAFF_CHECKED', 'client_intake_submissions', $submissionId, 'staff_check_note', null, $note);
+        return null;
+    }
+
+    /** D-463: true when an associate's buyer still needs the staff check before acceptance. */
+    public static function needsStaffCheck(array $s): bool
+    {
+        return !empty($s['associate_id']) && (empty($s['email_verified_at']) || (int) ($s['email_changed_by_associate'] ?? 0) === 1) && empty($s['staff_checked_at']);
     }
 
     /** QA Round 8, R8-N04: the message when a one-off link was already used by another registration. */
@@ -204,8 +267,12 @@ final class AssociateIntakeService
         $a = !empty($s['associate_id']) ? AssociateRepository::find((int) $s['associate_id']) : null;
         if ($a !== null) {
             $flags = AssociateMatchService::contactFlags($a, $s['email'] ?? null, $s['phone'] ?? null, $s['website'] ?? null);
-            if (empty($s['email_verified_at'])) {
-                $flags[] = 'The buyer has not verified their e-mail yet.';
+            if ((int) ($s['email_changed_by_associate'] ?? 0) === 1 && empty($s['staff_checked_at'])) {
+                $flags[] = 'The associate changed the buyer\'s e-mail — confirm the buyer yourself before accepting.';
+            } elseif (empty($s['email_verified_at']) && empty($s['staff_checked_at'])) {
+                $flags[] = 'The buyer has not clicked the confirm link yet — you can still accept after confirming the buyer yourself.';
+            } elseif (!empty($s['staff_checked_at'])) {
+                $flags[] = 'Confirmed by staff: ' . (string) $s['staff_check_note'];
             } elseif ((int) $s['introduction_confirmed'] !== 1) {
                 $flags[] = 'The buyer did not confirm that this associate introduced them — accepting does not link them.';
             }
@@ -236,17 +303,18 @@ final class AssociateIntakeService
         if (empty($s['associate_id'])) {
             return null;
         }
-        if (empty($s['email_verified_at'])) {
-            return 'The buyer has not yet verified their e-mail with the code we sent — it can be accepted once they have.';
+        if (self::needsStaffCheck($s)) {
+            return 'The buyer has not clicked the confirm link yet — tick "I confirmed this buyer by phone / e-mail reply" and say how, then accept.';
         }
+        // D-463: between two associates the request submitted first counts.
         $stmt = Database::connection()->prepare(
             "SELECT id, company_legal_name, vat_eori_tax_no, email, phone, associate_id FROM client_intake_submissions
-              WHERE status = 'pending' AND id <> :id AND associate_id IS NOT NULL AND email_verified_at IS NOT NULL AND email_verified_at < :v"
+              WHERE status = 'pending' AND id <> :id AND associate_id IS NOT NULL AND (submitted_at < :v OR (submitted_at = :v2 AND id < :id2))"
         );
-        $stmt->execute(['id' => $s['id'], 'v' => $s['email_verified_at']]);
+        $stmt->execute(['id' => $s['id'], 'v' => $s['submitted_at'], 'v2' => $s['submitted_at'], 'id2' => $s['id']]);
         foreach ($stmt->fetchAll() as $o) {
             if ((int) $o['associate_id'] !== (int) $s['associate_id'] && AssociateMatchService::sameCompany($s['company_legal_name'], $s['vat_eori_tax_no'], $s['email'], $s['phone'], $o['company_legal_name'], $o['vat_eori_tax_no'], $o['email'], $o['phone'])) {
-                return 'Another associate\'s registration of the same company was completed earlier (request no. ' . $o['id'] . ') — the first completed registration counts, so decide that one first.';
+                return 'Another associate\'s request for the same company was sent earlier (request no. ' . $o['id'] . ') — the first request counts, so decide that one first.';
             }
         }
         return null;

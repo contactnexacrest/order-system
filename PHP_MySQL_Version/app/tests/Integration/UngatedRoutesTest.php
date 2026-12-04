@@ -71,6 +71,7 @@ final class UngatedRoutesTest extends DbTestCase
         'GET /payment-action/{}/document public',
         'GET /pi-details/{} public',
         'GET /quotation-details public',
+        'GET /quotation-details/confirm/{} public', // D-463
         'GET /quotation-details/edit/{} public',
         'GET /reference-docs staff',
         'GET /reference-docs/custom/{} staff',
@@ -599,7 +600,7 @@ final class UngatedRoutesTest extends DbTestCase
             Flash::pull();
             $checked++;
         }
-        self::assertSame(65, $checked); // D-458: + POST /associate/documents/{id}/remove; QA R11-N11: + GET /sop-guides/{file}; D-431: + GET /associate/login/{code}; D-428: − GET /associate/clients/{id}/certificate; D-410: + GET /associate/payment-advices/{id}/{format}; D-294: + GET/POST /vendor-bank-confirm/{token}, POST /vendor-bank-confirm/{token}/not-us
+        self::assertSame(66, $checked); // D-463: + GET /quotation-details/confirm/{token}; D-458: + POST /associate/documents/{id}/remove; QA R11-N11: + GET /sop-guides/{file}; D-431: + GET /associate/login/{code}; D-428: − GET /associate/clients/{id}/certificate; D-410: + GET /associate/payment-advices/{id}/{format}; D-294: + GET/POST /vendor-bank-confirm/{token}, POST /vendor-bank-confirm/{token}/not-us
         self::assertSame([], $failed);
     }
 

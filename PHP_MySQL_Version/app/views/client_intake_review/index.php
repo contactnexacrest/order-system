@@ -24,6 +24,7 @@
           <?php require __DIR__ . '/_prospect_match.php'; // D-394 ?>
           <form method="post" action="/client-intake/<?= (int) $s['id'] ?>/accept" style="display:inline">
             <?= Csrf::field() ?>
+            <?php require __DIR__ . '/_staff_check.php'; // D-463 ?>
             <button type="submit" class="btn-sm <?= !empty($s['prospect_match']) ? 'btn-secondary' : 'btn-success' ?>"><?= !empty($s['prospect_match']) ? 'Accept as a new client' : 'Accept &amp; Create Client' ?></button>
           </form>
           <form method="post" action="/client-intake/<?= (int) $s['id'] ?>/reject" style="display:inline" onsubmit="return confirm('Reject this quotation request?');">

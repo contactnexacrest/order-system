@@ -380,7 +380,7 @@ final class AssociateSystemTest extends DbTestCase
             'country_of_destination' => 'Netherlands', 'incoterm_preference' => 'FOB', 'consignee_same_as_buyer' => '1', 'website' => ''];
     }
 
-    /** Submits the public form; returns the submission id and the e-mail code. */
+    /** Submits the public form; returns the submission id and the confirm-link token (D-463: no code to type). */
     private function submit(array $post): array
     {
         $_SERVER['REMOTE_ADDR'] = '10.9.' . random_int(0, 250) . '.' . random_int(1, 250);
@@ -388,28 +388,28 @@ final class AssociateSystemTest extends DbTestCase
         $_SESSION = [];
         $this->render(fn () => (new ClientIntakeController())->submit([]));
         $id = (int) Database::connection()->query('SELECT MAX(id) FROM client_intake_submissions')->fetchColumn();
-        $code = null;
+        $token = null;
         foreach (Flash::pull() as $f) {
-            if (preg_match('/the e-mail code is (\d{6})/', $f['message'], $m)) {
-                $code = $m[1];
+            if (preg_match('#the confirm link is /quotation-details/confirm/([0-9a-f]{48})#', $f['message'], $m)) {
+                $token = $m[1];
             }
         }
-        if ($code === null && isset($_SESSION[AssociateIntakeService::SESSION_KEY])) {
-            $code = AssociateIntakeService::sendEmailCode($id, (string) $post['email']);
+        if ($token === null && !empty(AssociateIntakeService::submission($id)['associate_id'])) {
+            $token = AssociateIntakeService::sendConfirmLink($id, (string) $post['email']);
         }
-        return [$id, $code];
+        return [$id, $token];
     }
 
-    private function verify(int $id, string $code, string $introduced): void
+    /** D-463: the buyer clicks the one-click confirm link. Returns the page. */
+    private function verify(int $id, string $token, string $introduced = ''): string
     {
-        $_SESSION[AssociateIntakeService::SESSION_KEY] = $id;
-        $_POST = ['code' => $code, 'introduced' => $introduced];
-        $this->render(fn () => (new ClientIntakeController())->verify([]));
+        return $this->render(fn () => (new ClientIntakeController())->confirmLink(['token' => $token]));
     }
 
-    private function accept(int $id): array
+    private function accept(int $id, array $post = []): array
     {
         $this->as($this->admin);
+        $_POST = $post;
         (new ClientIntakeReviewController())->accept(['id' => (string) $id]);
         return $this->flash();
     }
@@ -428,13 +428,13 @@ final class AssociateSystemTest extends DbTestCase
 
         $company = 'Link Buyer BV ' . $this->tag;
         [$id, $code] = $this->submit($this->intakePost($company, ['associate_inv' => $inv['token']]));
-        self::assertNotNull($code);
-        self::assertStringContainsString('has not yet verified their e-mail', $this->accept($id)['message'], 'not verified: cannot be accepted yet');
+        self::assertNotNull($code, 'D-463: a one-click confirm link, no code to type');
+        self::assertSame('registered', AssociateInvitationRepository::find($inv['id'])['status'], 'D-463: the request counts at once');
+        self::assertStringContainsString('has not clicked the confirm link yet', $this->accept($id)['message'], 'not confirmed: staff confirm him first');
 
-        $this->verify($id, '000000' === $code ? '111111' : '000000', 'yes');
-        self::assertSame('That code is not correct.', $this->flash()['message']);
-        $this->verify($id, $code, 'yes');
-        self::assertSame('registered', AssociateInvitationRepository::find($inv['id'])['status']);
+        self::assertStringContainsString('This confirmation link is not valid', $this->verify($id, str_repeat('0', 48)));
+        self::assertStringContainsString('is confirmed', $this->verify($id, $code));
+        self::assertNotNull(AssociateIntakeService::submission($id)['email_verified_at']);
 
         $f = $this->accept($id);
         self::assertStringContainsString("Linked to associate {$a['name']} — protected until ", $f['message']);
@@ -457,7 +457,7 @@ final class AssociateSystemTest extends DbTestCase
         $company = 'Code Buyer GmbH ' . $this->tag;
         [$id, $code] = $this->submit($this->intakePost($company, ['associate_code' => strtolower((string) $a['personal_code'])]));
         self::assertSame((int) $a['id'], (int) AssociateIntakeService::submission($id)['associate_id'], 'a code typed in lower case works');
-        $this->verify($id, (string) $code, 'yes');
+        $this->verify($id, (string) $code);
         $this->accept($id);
         $client = Database::connection()->query('SELECT associate_id, associate_source FROM clients WHERE company_legal_name = ' . Database::connection()->quote($company))->fetch();
         self::assertSame([(string) $a['id'], 'code'], [(string) $client['associate_id'], $client['associate_source']]);
@@ -493,11 +493,13 @@ final class AssociateSystemTest extends DbTestCase
         $company = 'Hidden Code Buyer ' . $this->tag;
         [$id, $code] = $this->submit($this->intakePost($company, ['associate_code' => (string) $a['personal_code']]));
         self::assertSame(1, (int) AssociateIntakeService::submission($id)['introduction_confirmed'], 'the link or code is enough — no question to the buyer');
-        $this->verify($id, (string) $code, '');
-        self::assertStringContainsString("Linked to associate {$a['name']}", $this->accept($id)['message']);
+        // D-463: the buyer never clicked — staff confirm him themselves and accept.
+        self::assertStringStartsWith('Say how you confirmed the buyer', (string) $this->accept($id, ['staff_checked' => '1', 'staff_check_note' => 'short'])['message']);
+        self::assertStringContainsString("Linked to associate {$a['name']}", $this->accept($id, ['staff_checked' => '1', 'staff_check_note' => 'Called the buyer and spoke to the purchase head'])['message']);
+        self::assertSame('Called the buyer and spoke to the purchase head', (string) Database::connection()->query("SELECT staff_check_note FROM client_intake_submissions WHERE id = {$id}")->fetchColumn());
     }
 
-    public function testTwoAssociatesClaimOneBuyerTheFirstCompletedRegistrationWins(): void
+    public function testTwoAssociatesClaimOneBuyerTheFirstRequestWins(): void
     {
         $first = $this->associate();
         $second = $this->associate();
@@ -505,14 +507,14 @@ final class AssociateSystemTest extends DbTestCase
         $vat = 'FR' . strtoupper(bin2hex(random_bytes(5)));
         [$idB, $codeB] = $this->submit($this->intakePost($company, ['associate_code' => (string) $second['personal_code'], 'vat_eori_tax_no' => $vat]));
         [$idA, $codeA] = $this->submit($this->intakePost($company, ['associate_code' => (string) $first['personal_code'], 'vat_eori_tax_no' => $vat]));
-        $this->verify($idA, (string) $codeA, 'yes');
-        sleep(1);
-        $this->verify($idB, (string) $codeB, 'yes');
-        self::assertStringContainsString("the first completed registration counts, so decide that one first", $this->accept($idB)['message'], 'B submitted first but verified second');
-        $this->accept($idA);
+        // D-463: the request submitted first counts (B), whoever's buyer clicks the confirm link first.
+        $this->verify($idA, (string) $codeA);
+        $this->verify($idB, (string) $codeB);
+        self::assertStringContainsString('the first request counts, so decide that one first', $this->accept($idA)['message'], 'A was sent second');
+        $this->accept($idB);
         $client = Database::connection()->query('SELECT id, associate_id FROM clients WHERE vat_eori_tax_no = ' . Database::connection()->quote($vat))->fetch();
-        self::assertSame((string) $first['id'], (string) $client['associate_id']);
-        self::assertContains("Same company as {$company}, already the client of associate {$first['name']}.", AssociateIntakeService::reviewInfo(AssociateIntakeService::submission($idB))['flags']);
+        self::assertSame((string) $second['id'], (string) $client['associate_id']);
+        self::assertContains("Same company as {$company}, already the client of associate {$second['name']}.", AssociateIntakeService::reviewInfo(AssociateIntakeService::submission($idA))['flags']);
     }
 
     public function testADirectApproachIsRecognisedAndOnlyTheMdChangesTheLink(): void

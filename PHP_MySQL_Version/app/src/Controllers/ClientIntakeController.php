@@ -101,13 +101,15 @@ final class ClientIntakeController
         \App\Services\AssociateIntakeService::recordNote($id, $intro['note'] ?? null);
         $link = self::issueCorrectionLink($id, $data['email']);
         if ($intro['associate'] !== null) {
-            $code = \App\Services\AssociateIntakeService::attach($id, $intro['associate'], $intro['invitation'], $data['company_legal_name'], $data['country_of_destination'], $data['email'], true, $website ?: null, $intro['code'] ?? null);
-            $_SESSION[\App\Services\AssociateIntakeService::SESSION_KEY] = $id;
+            // D-463 (owner 4 Dec 2026): no code to type — the request is saved, staff are told at once, the buyer gets a
+            // one-click confirm link that nothing waits for.
+            $token = \App\Services\AssociateIntakeService::attach($id, $intro['associate'], $intro['invitation'], $data['company_legal_name'], $data['country_of_destination'], $data['email'], true, $website ?: null, $intro['code'] ?? null);
             \App\Repositories\AuditLogRepository::log(null, 'CLIENT_INTAKE_SUBMITTED', 'client_intake_submissions', $id, 'associate_id', null, (string) $intro['associate']['id'], "Submitted by {$data['company_legal_name']} via the public quotation-details form, introduced by associate {$intro['associate']['name']}.");
+            \App\Repositories\NotificationRepository::notifyRouted(\App\Repositories\PermissionRepository::usersWithPermission('manage_orders'), \App\Services\StaffRouting::managers('SALES') ?: \App\Services\StaffRouting::managingDirectors(), 'client_intake_submitted', null, "New Quotation-stage intake submitted: {$data['company_legal_name']} (introduced by associate {$intro['associate']['name']}).");
             if (\App\Services\AssociatePortalService::showCodeOnScreen()) {
-                Flash::set('info', "Development only — the e-mail code is {$code}.");
+                Flash::set('info', 'Development only — the confirm link is /quotation-details/confirm/' . $token);
             }
-            header('Location: /quotation-details/verify');
+            View::render('client_intake/thank_you', ['correctionLink' => $link], 'layout/bare');
             return;
         }
         if ($website !== '') {
@@ -173,6 +175,13 @@ final class ClientIntakeController
         // D-281: in-app as before; e-mailed only to the department on the order (no order: its manager).
         \App\Repositories\NotificationRepository::notifyRouted(\App\Repositories\PermissionRepository::usersWithPermission('manage_orders'), \App\Services\StaffRouting::managers('SALES') ?: \App\Services\StaffRouting::managingDirectors(), 'client_intake_submitted', null, "New Quotation-stage intake submitted: {$s['company_legal_name']} (introduced by associate {$s['associate_name']}).");
         View::render('client_intake/thank_you', ['correctionLink' => null], 'layout/bare');
+    }
+
+    /** D-463: the buyer's one-click "Yes, this is my request" link — never expires, nothing waits for it. */
+    public function confirmLink(array $params): void
+    {
+        $s = \App\Services\AssociateIntakeService::confirmByLink((string) ($params['token'] ?? ''));
+        View::render('client_intake/confirmed', ['s' => $s], 'layout/bare');
     }
 
     public function showEdit(array $params): void
