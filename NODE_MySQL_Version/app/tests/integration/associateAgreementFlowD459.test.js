@@ -169,6 +169,7 @@ describe('D-459 KYC → agreement to sign → Active', () => {
     expect((await associateRepository.find(id)).status).toBe('invited');
     page = (await s.get(`/associates/${id}`)).text;
     expect(page).toContain('data-agreement-waiting');
+    expect(page).toContain('he sees it straight away and becomes Active.'); // D-478: what each button is for
     expect(page).toContain('data-agreement-final-form');
 
     // NexaCrest uploads the copy signed by both (real upload): he becomes Active by himself and sees only that copy.
