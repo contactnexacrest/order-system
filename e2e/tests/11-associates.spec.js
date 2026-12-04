@@ -166,6 +166,8 @@ test.describe.serial('Associate: invite → buyer registers → accepted → por
     await page.getByRole('button', { name: '+ Add a row' }).click();
     await expect(rows).toHaveCount(4);
     await expect(page.locator('[data-invite-count]')).toHaveText('4 of 10 rows');
+    await expect(page.getByLabel('Company name, row 4')).toHaveAttribute('placeholder', 'e.g. Emirates Stone Supply LLC'); // a different example on each row
+    await expect(page.getByLabel('Country, row 4')).toHaveAttribute('placeholder', 'e.g. United Arab Emirates');
     // The browser check: a company without its country is refused beside the field.
     await page.getByLabel('Company name, row 1').fill(`Row One ${UNIQUE} BV`);
     await page.getByLabel('Country, row 1').fill('Netherlands');
