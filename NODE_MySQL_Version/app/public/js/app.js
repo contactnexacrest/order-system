@@ -912,6 +912,13 @@
   var PIECE_ONE_DECIMALS = { CBM: 4, SQM: 2, SQFT: 2 };
   function roundHalfUp(v, d) { return Number(Math.round(Number(Number(v).toFixed(6) + 'e' + d)) + 'e-' + d); }
   function groupNum(v, d) { return Number(v).toLocaleString('en-US', { minimumFractionDigits: d, maximumFractionDigits: d }); }
+  // D-489: rupees in Indian grouping (1,90,000.00) — the browser twin of MoneyFormat::indian / moneyFormat.indian.
+  function inrGroup(v, d) {
+    var n = Number(v); var neg = n < 0; var s = Math.abs(n).toFixed(d); var parts = s.split('.'); var i = parts[0];
+    var last = i.slice(-3); var rest = i.slice(0, -3);
+    if (rest !== '') last = rest.replace(/\B(?=(\d{2})+(?!\d))/g, ',') + ',' + last;
+    return (neg ? '-' : '') + last + (parts[1] !== undefined ? '.' + parts[1] : '');
+  }
   function piecesField(scope, base) {
     return scope.querySelector('[name="' + base + '"]') || scope.querySelector('[name="product_' + base + '[]"]');
   }
@@ -1020,7 +1027,7 @@
         };
       }
       function round2(v) { return Math.round((v + 1e-9) * 100) / 100; }
-      function money(v) { return v.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 }); }
+      function money(v) { return inrGroup(v, 2); } // D-489: rupees, Indian grouping
       function typedValue(p) { var v = parseFloat(p.input.value); return p.how.value === 'typed' && v > 0 ? v : null; }
       function base() {
         var list = rows.map(parts);
@@ -1086,10 +1093,10 @@
       if (!select || !priceInput) return;
       function round2(v) { return Math.round((v + 1e-9) * 100) / 100; }
       function fmt(v) { return Number(v).toFixed(3).replace(/0+$/, '').replace(/\.$/, ''); }
-      function money(v) { return v.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 }); }
+      function money(v) { return inrGroup(v, 2); } // D-489: rupees, Indian grouping
       function amount(v) {
         v = round2(v);
-        return Math.abs(v - Math.round(v)) < 0.005 ? Math.round(v).toLocaleString('en-US') : money(v);
+        return Math.abs(v - Math.round(v)) < 0.005 ? inrGroup(Math.round(v), 0) : money(v);
       }
       function update() {
         var opt = select.options[select.selectedIndex];
@@ -1243,7 +1250,7 @@
   function initRulesExample() {
     document.querySelectorAll('[data-rules-example]').forEach(function (form) {
       var ex = parseFloat(form.dataset.example) || 0;
-      function fmt(v) { return '₹' + Math.round(v).toLocaleString('en-US'); }
+      function fmt(v) { return '₹' + inrGroup(Math.round(v), 0); }
       function update() {
         form.querySelectorAll('[data-rule-row]').forEach(function (row) {
           var input = row.querySelector('[data-rule-pct]');
@@ -2435,7 +2442,7 @@
       var seq = 0;
       function amount(v) {
         var n = Math.round(Number(v) * 100) / 100;
-        return '₹' + n.toLocaleString('en-US', { minimumFractionDigits: n % 1 ? 2 : 0, maximumFractionDigits: 2 });
+        return '₹' + inrGroup(n, n % 1 ? 2 : 0); // D-489
       }
       function usd(v) { return Number(v).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 }); }
       function query() {
@@ -2817,7 +2824,7 @@
       var thick = form.querySelector('select[data-sqft-thickness]');
       function rupees(v) {
         var n = Math.round(v * 100) / 100;
-        return '₹' + n.toLocaleString('en-US', { minimumFractionDigits: n % 1 ? 2 : 0, maximumFractionDigits: 2 });
+        return '₹' + inrGroup(n, n % 1 ? 2 : 0); // D-489
       }
       function show() {
         if (!note || !price) return;
