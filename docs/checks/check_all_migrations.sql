@@ -193,6 +193,12 @@ FROM (
          IF((SELECT COUNT(*) FROM information_schema.tables WHERE table_schema = DATABASE() AND table_name = 'role_report_access') = 1,
             'RUN IT (safe to run again; confirm with check_data_after_migrations.sql)', 'NEEDED')
   UNION ALL
+  SELECT '2026-12-04l',
+         'Buyer payments Finance only: Sales roles lose view_buyer_payments and manage_payments (D-497)',
+         IF((SELECT COUNT(*) FROM role_permissions rp JOIN roles r ON r.id = rp.role_id JOIN permissions p ON p.id = rp.permission_id
+              WHERE r.name IN ('Export Executive', 'Sales/Export Manager', 'Sales Director') AND p.permission_key IN ('view_buyer_payments', 'manage_payments')) = 0,
+            'already done', 'NEEDED')
+  UNION ALL
   SELECT '2026-12-04k',
          'Buyer invoices (CI, FDN) get their own permission view_buyer_invoices — not Sales (D-496)',
          IF((SELECT COUNT(*) FROM permissions WHERE permission_key = 'view_buyer_invoices') = 1, 'already done', 'NEEDED')

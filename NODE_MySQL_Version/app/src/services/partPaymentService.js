@@ -301,9 +301,19 @@ async function addMilestoneReceipt(milestone, amount, receivedOn, rate, bankRefe
  * Before a leg is marked cleared. Returns { error } to refuse, or { short } —
  * the shortfall to record once cleared (null when nothing is owed).
  */
+/**
+ * D-076 / D-497 (owner 4 Dec 2026, "A, MD/ED can be the second person"): buyer payments are Finance only, so one Finance
+ * person records a remittance and ANOTHER person clears it — a second Accounts / Finance person, or the MD or ED.
+ */
+const SAME_PERSON = 'You recorded this payment yourself — another person must clear it: a second Accounts / Finance person, or the MD or ED (D-076).';
+
 async function clearCheck(orderId, leg, milestone, canApprove, reason, userId = null, kind = '') {
   const s = await summary(orderId, leg, milestone);
   if (s.owed === null || s.owed <= TOLERANCE) {
+    // D-497: paid in full — the one who recorded it does not also clear it (Admin › Self-approval rules, D-221).
+    // A short payment keeps its own rule below (short_payment, through Approvals).
+    if (userId !== null && userId !== undefined && await recordedBy(orderId, leg, milestone ? milestone.id : null, userId)
+      && !(await require('./makerCheckerGuard').selfApprovalAllowed('payment_clear', userId))) return { error: SAME_PERSON };
     return { short: null };
   }
   const order = await require('../repositories/orderRepository').find(orderId);
@@ -378,5 +388,5 @@ module.exports = {
   receiptExists,
   claimOrderPayments, withOrderPaymentLock, BUSY_MESSAGE,
   LEGS, TOLERANCE, SENT_TO_APPROVALS, label, money, receipts, receivedTotal, orderReceivedTotal, expected, summary, joinReferences, addLegReceipt, addMilestoneReceipt,
-  clearCheck, recordShortfall, recordedBy, clearedMessage, pageData,
+  clearCheck, recordShortfall, recordedBy, SAME_PERSON, clearedMessage, pageData,
 };

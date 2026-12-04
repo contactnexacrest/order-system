@@ -231,6 +231,8 @@ final class QaRound10Test extends DbTestCase
 
         $exec = $this->createTestUser('Export Executive');
         $pdo->prepare('INSERT INTO order_assignees (order_id, user_id) VALUES (:o, :u)')->execute(['o' => $order, 'u' => $exec]);
+        // D-497: buyer payments are Finance only, so this person is given them as a personal extra (still no INR actual view).
+        $pdo->prepare("INSERT INTO user_permissions (user_id, permission_id, is_enabled) SELECT :u, id, 1 FROM permissions WHERE permission_key = 'view_buyer_payments'")->execute(['u' => $exec]);
         $this->actAs($exec);
         $html = $this->render(fn () => (new OrderController())->show(['id' => (string) $order]));
         self::assertStringContainsString('UTR-R10', $html);

@@ -23,8 +23,9 @@ final class MoneySeparationTest extends DbTestCase
 {
     /** role => [selling, buyer payments, purchase, logistics, Supplier PO, settle] */
     private const MATRIX = [
-        'Export Executive' => [1, 1, 0, 0, 0, 0],
-        'Sales/Export Manager' => [1, 1, 0, 0, 0, 0],
+        // D-497 (4 Dec 2026): buyer payments are Finance only — Sales keeps selling prices, not the payments.
+        'Export Executive' => [1, 0, 0, 0, 0, 0],
+        'Sales/Export Manager' => [1, 0, 0, 0, 0, 0],
         'Procurement Executive' => [0, 0, 1, 0, 1, 0],
         'Procurement Manager' => [0, 0, 1, 0, 1, 0],
         'Logistics Executive' => [0, 0, 0, 1, 0, 0],

@@ -1834,7 +1834,7 @@ SELECT u.id, dd.id, CURDATE(), 1
 
 INSERT IGNORE INTO permissions (permission_key, name, description, category) VALUES
   ('view_selling_prices', 'See selling prices', 'Unit prices, FOB and order values, and the sales documents that carry them (QT, PI, OC, AMD; the CI and Debit Note need See buyer invoices, D-496). D-214: Sales, Finance, management, auditors, CA.', 'money'),
-  ('view_buyer_payments', 'See buyer payments', 'What the buyer has paid and still owes: the payment snapshot, the remittances and their screenshots. D-214: Sales, Finance, management, auditors, CA.', 'money'),
+  ('view_buyer_payments', 'See buyer payments', 'What the buyer has paid and still owes: the payment snapshot, the remittances and their screenshots. D-497: Finance, management, auditors, CA — not Sales.', 'money'),
   ('view_purchase_prices', 'See purchase prices', 'Supplier PO values, factory and supplier costs in the catalogue, supplier bills and their scans, and the Supplier PO document. D-214: Procurement, Finance, management, auditors, CA.', 'money'),
   ('view_buyer_invoices', 'See buyer invoices', 'The Commercial Invoice and the Final Debit Note (and their files). D-496: Finance, management, auditors, CA, Logistics, Export Compliance, Merchant Trade — not Sales.', 'money'),
   ('view_logistics_costs', 'See logistics costs', 'CHA, transport and packing costs in the catalogue, freight rates, and logistics bills and their scans. D-214: Logistics, Finance, management, auditors, CA.', 'money'),
@@ -3539,3 +3539,21 @@ INSERT INTO role_report_access (role_id, report_key, level)
 SELECT r.id, 'destination_markets', 'all' FROM roles r
  WHERE r.name IN ('Managing Director', 'Founder & Managing Director', 'Executive Director', 'Founder & Executive Director')
    AND NOT EXISTS (SELECT 1 FROM role_report_access x WHERE x.role_id = r.id AND x.report_key = 'destination_markets');
+
+-- ================================================================
+-- D-497 (owner 4 Dec 2026, "Finance only, sales doesn't need buyers payment"; "A, MD/ED can be the second person"):
+-- buyer payments are Finance only. The Sales roles no longer see buyer payments (view_buyer_payments) nor record them
+-- (manage_payments); Finance records, a different person (a second Finance person, or the MD / ED) clears (D-076).
+-- Same statement as docs/migrations/2026-12-04l-buyer-payments-finance-only.sql. Editable in Admin › Roles afterwards.
+-- ================================================================
+DELETE rp FROM role_permissions rp
+  JOIN roles r ON r.id = rp.role_id
+  JOIN permissions p ON p.id = rp.permission_id
+ WHERE r.name IN ('Export Executive', 'Sales/Export Manager', 'Sales Director')
+   AND p.permission_key IN ('view_buyer_payments', 'manage_payments');
+
+-- D-497: "Clear a buyer payment whose receipts they recorded" defaults to the MD and ED, like every self-approval rule (D-221).
+INSERT INTO self_approval_rules (rule_key, role_id)
+SELECT 'payment_clear', r.id FROM roles r
+ WHERE r.name IN ('Managing Director', 'Executive Director')
+   AND NOT EXISTS (SELECT 1 FROM self_approval_rules x WHERE x.rule_key = 'payment_clear' AND x.role_id = r.id);

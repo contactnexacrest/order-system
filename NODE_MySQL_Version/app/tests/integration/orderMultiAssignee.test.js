@@ -318,15 +318,15 @@ describe('Order multi-assignee visibility', () => {
 
   test('an Export Executive without payment permission stays blocked regardless of being assigned', async () => {
     // The flip side: BEING an assignee grants no action permission
-    // either — Export Executive can record a payment (manage_payments)
-    // but never clear one (clear_payments), exactly as before this
-    // feature, whether or not they're assigned to the order.
+    // either — Export Executive can neither record a payment
+    // (manage_payments; Finance only since D-497) nor clear one
+    // (clear_payments), whether or not they're assigned to the order.
     const clientId = await createTestClient();
     const exportUser = await createLoginableUser('Export Executive');
     await createTestOrder(clientId, 'FOB', 'Standard — New Buyer', 'USD', null, null, exportUser.userId);
 
     const permissions = await permissionRepository.effectivePermissions(exportUser.userId, exportUser.roleId);
-    expect(!!permissions.manage_payments).toBe(true);
+    expect(!!permissions.manage_payments).toBe(false);
     expect(!!permissions.clear_payments).toBe(false);
   });
 });

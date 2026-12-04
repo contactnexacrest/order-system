@@ -113,9 +113,19 @@ set-up (all editable in **Users & roles › Roles and permissions**):
 |---|---|---|---|---|
 | Selling prices — unit prices, FOB, order values; the QT, PI, OC, amendment and COO preparation documents | ✅ | – | – | ✅ |
 | Buyer invoices (D-496) — the Commercial Invoice and the Final Debit Note | – | – | ✅ | ✅ |
-| Buyer payments — amounts received and due, remittances, payment screenshots | ✅ | – | – | ✅ |
+| Buyer payments (D-497) — amounts received and due, remittances, payment screenshots | – | – | – | ✅ |
 | Purchase prices — Supplier PO values, supplier bills and their scans, the factory cost in the catalogue, the Supplier PO document | – | ✅ | – | ✅ |
 | Logistics costs — CHA, transport and packing costs in the catalogue, logistics bills and their scans, the BL Instruction, the freight-cost report | – | – | ✅ | ✅ |
+
+**Buyer payments — Finance only, two people (D-497, owner 4 Dec 2026).**
+Sales does not see or record the buyer's payments. Accounts / Finance
+records each receipt; a **different** person clears (confirms) the payment —
+a second Accounts / Finance person, or the MD or ED. Whoever recorded it
+and tries to clear it sees: *"You recorded this payment yourself — another
+person must clear it: a second Accounts / Finance person, or the MD or ED
+(D-076)."* The MD and ED may clear what they recorded themselves (Admin ›
+Self-approval rules › `payment_clear`, which Admin can change). A short
+payment still goes through Approvals (`short_payment`).
 
 **Logistics bills — maker and checker (owner, 2 Nov 2026).** Logistics
 (Executive, Manager, Director) adds the CHA, transport and freight-forwarder

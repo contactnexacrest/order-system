@@ -268,6 +268,12 @@ final class PartPaymentService
     }
 
     /**
+     * D-076 / D-497 (owner 4 Dec 2026, "A, MD/ED can be the second person"): buyer payments are Finance only, so one
+     * Finance person records a remittance and ANOTHER person clears it — a second Accounts / Finance person, or the MD or ED.
+     */
+    public const SAME_PERSON = 'You recorded this payment yourself — another person must clear it: a second Accounts / Finance person, or the MD or ED (D-076).';
+
+    /**
      * Before a leg is marked cleared. Returns ['error' => message] to refuse,
      * or ['short' => array|null] — the shortfall to record once cleared.
      *
@@ -277,6 +283,12 @@ final class PartPaymentService
     {
         $s = self::summary($orderId, $leg, $milestone);
         if ($s['owed'] === null || $s['owed'] <= self::TOLERANCE) {
+            // D-497: paid in full — the one who recorded it does not also clear it (Admin › Self-approval rules, D-221).
+            // A short payment keeps its own rule below (short_payment, through Approvals).
+            if (self::recordedBy($orderId, $leg, $milestone !== null ? (int) $milestone['id'] : null, (int) $user['id'])
+                && !MakerCheckerGuard::selfApprovalAllowed('payment_clear', (int) $user['id'])) {
+                return ['error' => self::SAME_PERSON];
+            }
             return ['short' => null];
         }
         $order = OrderRepository::find($orderId) ?? [];

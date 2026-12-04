@@ -130,7 +130,7 @@ describe('Order page — All Documents panel lists uploaded files', () => {
     const all = [shot, buyerPo, ack, supplierBill, logisticsBill];
     const expectations = [
       ['MD', md, ['QT', 'PI', 'SUPPO', 'BLI'], all],
-      ['Sales', sales, ['QT', 'PI'], [shot, buyerPo]],
+      ['Sales', sales, ['QT', 'PI'], [buyerPo]], // D-497: the buyer's payment screenshot is buyer-payments money — Finance only
       ['Procurement', procurement, ['SUPPO'], [ack, supplierBill]],
       ['Logistics', logistics, ['BLI'], [logisticsBill]],
     ];

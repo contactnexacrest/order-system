@@ -60,7 +60,7 @@ final class MakerCheckerGuardTest extends DbTestCase
     public function testEveryRuleDefaultsToMdAndEdWithNoBlanketExemption(): void
     {
         // D-240 (2 Nov 2026) added 'price_discount'.
-        $rules = ['payment_terms', 'document_review', 'email_send', 'cancellation', 'purchase_award', 'amendment', 'short_payment', 'price_discount', 'bank_details' /* D-293 */, 'buyer_details_change' /* D-337 */];
+        $rules = ['payment_terms', 'document_review', 'email_send', 'cancellation', 'purchase_award', 'amendment', 'short_payment', 'payment_clear' /* D-497 */, 'price_discount', 'bank_details' /* D-293 */, 'buyer_details_change' /* D-337 */];
         self::assertSame($rules, array_keys(\App\Services\SelfApprovalRules::RULES));
         $md = $this->createTestUser('Managing Director');
         $ed = $this->createTestUser('Executive Director');
@@ -74,7 +74,9 @@ final class MakerCheckerGuardTest extends DbTestCase
             self::assertTrue(MakerCheckerGuard::selfApprovalAllowed($rule, $ed), "ED: {$rule}");
         }
         foreach ($rules as $rule) {
-            self::assertFalse(MakerCheckerGuard::selfApprovalAllowed($rule, $admin), "Admin (holds manage_permissions): {$rule}");
+            if ($rule !== 'payment_clear') { // the test database ticks Admin for payment_clear (DbTestCase); PaymentClearD497Test checks the real rule
+                self::assertFalse(MakerCheckerGuard::selfApprovalAllowed($rule, $admin), "Admin (holds manage_permissions): {$rule}");
+            }
             self::assertFalse(MakerCheckerGuard::selfApprovalAllowed($rule, $sysadmin), "System Administrator: {$rule}");
             self::assertFalse(MakerCheckerGuard::selfApprovalAllowed($rule, $superExporter), "Super Admin without a ticked role: {$rule}");
         }

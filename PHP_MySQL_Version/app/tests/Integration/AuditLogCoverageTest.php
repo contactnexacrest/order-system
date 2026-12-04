@@ -146,6 +146,7 @@ final class AuditLogCoverageTest extends DbTestCase
         self::assertSame('1000', $recordedLog['new_value']);
 
         $this->createTestDocument($orderId, 'PI', 'sent'); // D-280: Testing mode is off when installed, so a stage document counts once it is sent (as on Node)
+        $_SESSION['_auth_user_id'] = $this->createTestUser('Finance Manager'); // D-497: a second person clears what was recorded
         $_POST = ['advance_cleared_at' => '2026-01-15'];
         ob_start();
         (new OrderController())->clearAdvancePayment(['id' => (string) $orderId]);
@@ -176,6 +177,7 @@ final class AuditLogCoverageTest extends DbTestCase
         self::assertNotNull($recordedLog, 'recording the balance must be audit-logged');
         self::assertSame('1500', $recordedLog['new_value']);
 
+        $_SESSION['_auth_user_id'] = $this->createTestUser('Finance Manager'); // D-497: a second person clears what was recorded
         $_POST = ['balance_cleared_at' => '2026-03-05'];
         ob_start();
         (new OrderController())->clearBalancePayment(['id' => (string) $orderId]);

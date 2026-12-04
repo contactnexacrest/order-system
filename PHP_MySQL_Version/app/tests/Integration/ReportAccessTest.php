@@ -236,6 +236,10 @@ final class ReportAccessTest extends DbTestCase
         $this->member($e, $sales['Export Executive']);
         $this->member($m, $sales['Sales/Export Manager']);
         $this->member($x, $logistics['Logistics Executive']);
+        // D-497 (4 Dec 2026): buyer payments are Finance only. These two Sales people get them as a personal extra,
+        // so the payments reports (Ageing) can still be checked for Own / Department scope.
+        Database::connection()->prepare("INSERT INTO user_permissions (user_id, permission_id, is_enabled) SELECT u.id, p.id, 1 FROM users u JOIN permissions p ON p.permission_key = 'view_buyer_payments' WHERE u.id IN (:e, :m)")
+            ->execute(['e' => $e, 'm' => $m]);
 
         $client = $this->createTestClient();
         $mine = $this->createTestOrder($client, 'FOB', 'Standard — New Buyer', 'USD', null, null, $e);
@@ -432,7 +436,7 @@ final class ReportAccessTest extends DbTestCase
 
         $this->signIn($exec);
         self::assertSame('department', ReportAccess::level('aggregate'));
-        self::assertSame('own', ReportAccess::level('ageing'), 'only the report of the extra');
+        self::assertSame('own', ReportAccess::level('disputes'), 'only the report of the extra');
 
         $this->signIn($md);
         self::assertSame('success', $this->call('POST', '/users/' . $exec . '/report-extras/remove', ['report_key' => 'aggregate'])['type']);
@@ -472,7 +476,7 @@ final class ReportAccessTest extends DbTestCase
         $this->signIn($this->createTestUser('Export Executive'));
         $page = $this->call('GET', '/reports');
         self::assertSame(200, $page['code']);
-        self::assertSame(['sales', 'payments', 'disputes'], $sectionsOf($page['body']));
+        self::assertSame(['sales', 'disputes'], $sectionsOf($page['body']), 'D-497: no Payments section — buyer payments are Finance only');
         // D-379 cosmetic follow-up (16 Nov 2026): the banner sits in a light-blue box with its lead in bold.
         self::assertStringContainsString('<div class="alert alert-info" id="reports-scope-banner"><strong>Showing your own business</strong> — orders you are assigned to or own, your clients and your own figures.</div>', $page['body']);
         self::assertStringContainsString('<span class="report-tag" title="How far this report reaches for you">Your orders</span>', $page['body']);

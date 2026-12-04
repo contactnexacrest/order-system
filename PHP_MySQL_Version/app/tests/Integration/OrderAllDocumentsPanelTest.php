@@ -132,7 +132,7 @@ final class OrderAllDocumentsPanelTest extends DbTestCase
 
         $expect = [
             'MD' => [$md, ['QT', 'PI', 'SUPPO', 'BLI'], [$shot, $buyerPo, $ack, $supplierBill, $logisticsBill]],
-            'Sales' => [$sales, ['QT', 'PI'], [$shot, $buyerPo]],
+            'Sales' => [$sales, ['QT', 'PI'], [$buyerPo]], // D-497: the buyer's payment screenshot is buyer-payments money — Finance only
             'Procurement' => [$procurement, ['SUPPO'], [$ack, $supplierBill]],
             'Logistics' => [$logistics, ['BLI'], [$logisticsBill]],
         ];

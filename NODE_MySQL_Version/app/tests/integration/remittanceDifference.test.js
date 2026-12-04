@@ -115,7 +115,7 @@ describe('Remittance difference: bank charges, short, excess', () => {
     const audit = await db.queryOne("SELECT COUNT(*) AS n FROM audit_log WHERE action_type = 'REMITTANCE_BANK_CHARGES_RECORDED' AND entity_id = :r", { r: receipt.id });
     expect(Number(audit.n)).toBe(1);
 
-    const clear = await call('clearAdvancePayment', orderId, { advance_cleared_at: '2026-10-21' }, accounts);
+    const clear = await call('clearAdvancePayment', orderId, { advance_cleared_at: '2026-10-21' }, await createTestUser('Finance Manager')); // D-497: a second person clears
     expect(clear.type).not.toBe('error');
     expect((await orderPaymentStatusRepository.find(orderId)).advance_cleared_at).not.toBeNull();
 
