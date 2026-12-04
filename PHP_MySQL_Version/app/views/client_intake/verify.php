@@ -1,5 +1,5 @@
 <?php use App\Helpers\Csrf; ?>
-<div class="card card-narrow">
+<div class="card card-message">
   <h1>Confirm your request</h1>
   <p>We e-mailed a 6-digit code to <b><?= htmlspecialchars((string) $s['email']) ?></b>. Enter it below to confirm your quotation request for <b><?= htmlspecialchars((string) $s['company_legal_name']) ?></b>.</p>
   <form method="post" action="/quotation-details/verify">

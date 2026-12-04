@@ -1880,7 +1880,7 @@ app.use((req, res) => {
 app.use((err, req, res, next) => {
   if (err && err.code === 'LIMIT_FILE_SIZE') {
     res.status(413);
-    res.renderView('errors/413', { maxLabel: req.uploadLimitLabel || '5 MB', backUrl: safeRedirectBack(req) }, 'layout/bare');
+    res.renderView('errors/413', { maxLabel: req.uploadLimitLabel || '5 MB', backUrl: safeRedirectBack(req), wrapClass: 'intake-wrap' }, 'layout/bare');
     return;
   }
   // QA Round 5, R5-07: any other upload problem multer rejects (a file
@@ -1986,7 +1986,7 @@ app.use((err, req, res, next) => {
     res.send(`<h1>413 — Too much data</h1><p>${message}</p>`);
     return;
   }
-  res.renderView('errors/413', { maxLabel: '2 MB', backUrl: safeRedirectBack(req), tooMuchData: true }, 'layout/bare');
+  res.renderView('errors/413', { maxLabel: '2 MB', backUrl: safeRedirectBack(req), tooMuchData: true, wrapClass: 'intake-wrap' }, 'layout/bare');
 });
 
 /**

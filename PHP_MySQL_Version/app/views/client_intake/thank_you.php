@@ -1,4 +1,4 @@
-<div class="card card-narrow">
+<div class="card card-message">
   <h1>Thank you</h1>
   <?php if (!empty($updated)): ?>
     <p>Your correction has been saved. Our team will review your request and get back to you with a Quotation within 24 hours.</p>

@@ -123,7 +123,7 @@ async function submit(req, res) {
     if (associatePortalService.showCodeOnScreen()) {
       flash.set(req, 'info', `Development only — the confirm link is /quotation-details/confirm/${token}`);
     }
-    res.renderView('client_intake/thank_you', { correctionLink: link }, 'layout/bare');
+    res.renderView('client_intake/thank_you', { correctionLink: link, wrapClass: 'intake-wrap' }, 'layout/bare');
     return;
   }
   if (website !== '') {
@@ -142,7 +142,7 @@ async function submit(req, res) {
   }
   await auditLogRepository.log(null, 'CLIENT_INTAKE_SUBMITTED', 'client_intake_submissions', id, null, null, null, `Submitted by ${data.company_legal_name} via the public quotation-details form.`);
 
-  res.renderView('client_intake/thank_you', { correctionLink: link }, 'layout/bare');
+  res.renderView('client_intake/thank_you', { correctionLink: link, wrapClass: 'intake-wrap' }, 'layout/bare');
 }
 
 /** /invite/:token — an associate's one-off link: the quotation form, with the associate's name to confirm. */
@@ -155,7 +155,7 @@ async function showVerify(req, res) {
   const id = Number(req.session[associateIntakeService.SESSION_KEY] || 0);
   const s = id > 0 ? await associateIntakeService.submission(id) : null;
   if (!s || s.status !== 'pending' || !s.associate_id) {
-    res.renderView('client_intake/link_expired', {}, 'layout/bare');
+    res.renderView('client_intake/link_expired', { wrapClass: 'intake-wrap' }, 'layout/bare');
     return;
   }
   res.renderView('client_intake/verify', { s, wrapClass: 'intake-wrap' }, 'layout/bare');
@@ -165,7 +165,7 @@ async function verify(req, res) {
   const id = Number(req.session[associateIntakeService.SESSION_KEY] || 0);
   const s = id > 0 ? await associateIntakeService.submission(id) : null;
   if (!s) {
-    res.renderView('client_intake/link_expired', {}, 'layout/bare');
+    res.renderView('client_intake/link_expired', { wrapClass: 'intake-wrap' }, 'layout/bare');
     return;
   }
   if (await rateLimiter.tooManyRequests('quotation_intake_verify', String(id), 10, 30)) {
@@ -191,19 +191,19 @@ async function verify(req, res) {
     const staffRouting = require('../services/staffRouting');
     await notificationRepository.notifyRouted(await permissionRepository.usersWithPermission('manage_orders'), (await staffRouting.managers('SALES')).length ? await staffRouting.managers('SALES') : await staffRouting.managingDirectors(), 'client_intake_submitted', null, `New Quotation-stage intake submitted: ${s.company_legal_name} (introduced by associate ${s.associate_name}).`);
   }
-  res.renderView('client_intake/thank_you', { correctionLink: null }, 'layout/bare');
+  res.renderView('client_intake/thank_you', { correctionLink: null, wrapClass: 'intake-wrap' }, 'layout/bare');
 }
 
 /** D-463: the buyer's one-click "Yes, this is my request" link — never expires, nothing waits for it. */
 async function confirmLink(req, res) {
   const s = await associateIntakeService.confirmByLink(String(req.params.token || ''));
-  res.renderView('client_intake/confirmed', { s }, 'layout/bare');
+  res.renderView('client_intake/confirmed', { s, wrapClass: 'intake-wrap' }, 'layout/bare');
 }
 
 async function showEdit(req, res) {
   const submission = await clientIntakeRepository.findValidByToken(req.params.token || '');
   if (!submission) {
-    res.renderView('client_intake/link_expired', {}, 'layout/bare');
+    res.renderView('client_intake/link_expired', { wrapClass: 'intake-wrap' }, 'layout/bare');
     return;
   }
   const incoterms = await lookupRepository.incoterms();
@@ -229,7 +229,7 @@ async function updateSubmission(req, res) {
   const token = req.params.token || '';
   const submission = await clientIntakeRepository.findValidByToken(token);
   if (!submission) {
-    res.renderView('client_intake/link_expired', {}, 'layout/bare');
+    res.renderView('client_intake/link_expired', { wrapClass: 'intake-wrap' }, 'layout/bare');
     return;
   }
 
@@ -248,7 +248,7 @@ async function updateSubmission(req, res) {
     await notificationRepository.notifyRouted(await permissionRepository.usersWithPermission('manage_orders'), (await staffRouting.managers('SALES')).length ? await staffRouting.managers('SALES') : await staffRouting.managingDirectors(), 'client_intake_updated', null, `Quotation-stage intake corrected by the client: ${data.company_legal_name}.`);
   }
   await auditLogRepository.log(null, 'CLIENT_INTAKE_SUBMISSION_UPDATED_BY_CLIENT', 'client_intake_submissions', submission.id, null, null, null, 'Corrected by the client via the no-login edit link.');
-  res.renderView('client_intake/thank_you', { correctionLink: null, updated: true }, 'layout/bare');
+  res.renderView('client_intake/thank_you', { correctionLink: null, updated: true, wrapClass: 'intake-wrap' }, 'layout/bare');
 }
 
 /** @returns {object|null} null means validation failed and a flash error was already set */

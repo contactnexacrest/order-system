@@ -23,7 +23,7 @@ final class VendorDetailsController
     {
         $found = VendorDetailsRepository::findByValidDetailsToken($token);
         if (!$found) {
-            View::render('vendor_details/link_expired', [], 'layout/bare');
+            View::render('vendor_details/link_expired', ['wrapClass' => 'intake-wrap'], 'layout/bare');
             return null;
         }
         return $found;
@@ -96,6 +96,6 @@ final class VendorDetailsController
             VendorDetailsRepository::maskAccount($after['bank_account_number']),
             "{$vendor[$meta['name']]} filled in their details through the Vendor Details Link — verify the bank account before paying."
         );
-        View::render('vendor_details/thanks', ['vendor' => $vendor, 'meta' => $meta, 'bankChanged' => $result['bank'] !== null, 'confirmTo' => $confirmTo !== null ? \App\Services\BankDetailsCheck::maskEmail($confirmTo) : null], 'layout/bare');
+        View::render('vendor_details/thanks', ['vendor' => $vendor, 'meta' => $meta, 'bankChanged' => $result['bank'] !== null, 'confirmTo' => $confirmTo !== null ? \App\Services\BankDetailsCheck::maskEmail($confirmTo) : null, 'wrapClass' => 'intake-wrap'], 'layout/bare');
     }
 }

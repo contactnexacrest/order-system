@@ -27,7 +27,7 @@ const { sendStoredFile } = require('../helpers/sendStoredFile');
 async function poOrExpired(res, token) {
   const supplierPo = await orderSupplierPoRepository.findByValidActionToken(token || '');
   if (!supplierPo) {
-    res.renderView('supplier_action/link_expired', {}, 'layout/bare');
+    res.renderView('supplier_action/link_expired', { wrapClass: 'intake-wrap' }, 'layout/bare');
     return null;
   }
   return supplierPo;

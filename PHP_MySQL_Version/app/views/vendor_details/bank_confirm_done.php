@@ -1,5 +1,5 @@
 <?php /** D-294: after the vendor's choice on the bank confirmation link. Node twin: bank_confirm_done.njk. */ ?>
-<div class="card card-narrow">
+<div class="card card-message">
   <?php if ($confirmed): ?>
     <h1>&#10003; Thank you — confirmed</h1>
     <p>NexaCrest will now check the new bank details. Until then, payments go to the account we already have.</p>

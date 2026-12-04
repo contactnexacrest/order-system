@@ -53,7 +53,7 @@ async function buildQuotationAcceptancePlaceholder(submission) {
 async function show(req, res) {
   const submission = await piIntakeRepository.findValidByToken(req.params.token || '');
   if (!submission) {
-    res.renderView('pi_intake/link_expired', {}, 'layout/bare');
+    res.renderView('pi_intake/link_expired', { wrapClass: 'intake-wrap' }, 'layout/bare');
     return;
   }
   const incoterms = await lookupRepository.incoterms();
@@ -74,7 +74,7 @@ async function submit(req, res) {
   const token = req.params.token || '';
   const submission = await piIntakeRepository.findValidByToken(token);
   if (!submission) {
-    res.renderView('pi_intake/link_expired', {}, 'layout/bare');
+    res.renderView('pi_intake/link_expired', { wrapClass: 'intake-wrap' }, 'layout/bare');
     return;
   }
 
@@ -162,7 +162,7 @@ async function submit(req, res) {
   }
   await auditLogRepository.log(null, 'PI_INTAKE_SUBMITTED', 'orders', orderId, null, null, null, 'PI-stage intake details submitted by the client.');
 
-  res.renderView('pi_intake/thank_you', {}, 'layout/bare');
+  res.renderView('pi_intake/thank_you', { wrapClass: 'intake-wrap' }, 'layout/bare');
 }
 
 /**

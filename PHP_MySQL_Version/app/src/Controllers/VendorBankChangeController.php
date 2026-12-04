@@ -25,7 +25,7 @@ final class VendorBankChangeController
     {
         $c = VendorBankChangeRepository::findByToken($token);
         if ($c === null) {
-            View::render('vendor_details/link_expired', [], 'layout/bare');
+            View::render('vendor_details/link_expired', ['wrapClass' => 'intake-wrap'], 'layout/bare');
             return null;
         }
         return $c;
@@ -57,7 +57,7 @@ final class VendorBankChangeController
             header("Location: /vendor-bank-confirm/{$token}");
             return;
         }
-        View::render('vendor_details/bank_confirm_done', ['confirmed' => true], 'layout/bare');
+        View::render('vendor_details/bank_confirm_done', ['confirmed' => true, 'wrapClass' => 'intake-wrap'], 'layout/bare');
     }
 
     public function notUs(array $params): void
@@ -68,7 +68,7 @@ final class VendorBankChangeController
             return;
         }
         VendorBankChangeService::notUs($c);
-        View::render('vendor_details/bank_confirm_done', ['confirmed' => false], 'layout/bare');
+        View::render('vendor_details/bank_confirm_done', ['confirmed' => false, 'wrapClass' => 'intake-wrap'], 'layout/bare');
     }
 
     // ------------------------------------------------------------ staff (supplier / logistics partner page)

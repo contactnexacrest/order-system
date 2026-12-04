@@ -1,7 +1,7 @@
 {# Port of vendor_details/bank_confirm.php. Owner decision 11 Nov 2026, point 18 (D-294): a supplier /
    logistics partner confirms new bank details through the link e-mailed to their registered e-mail —
    current vs new, re-type the last 4 digits, "These are our bank details"; or "This is not us — cancel it". #}
-<div class="card card-narrow">
+<div class="card card-message">
   <h1>Please confirm your new bank details</h1>
   <p>{{ vendor[meta.name] }} — new bank details were recorded on <b>{{ c.entered_at | shortDate }}</b>
     {{ 'through your details link' if c.entered_source == 'vendor' else 'by NexaCrest' }}.</p>

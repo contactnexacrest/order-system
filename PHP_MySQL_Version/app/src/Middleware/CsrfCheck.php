@@ -29,7 +29,7 @@ final class CsrfCheck
                 $maxLabel = ((string) ini_get('post_max_size')) !== ''
                     ? ((string) ini_get('post_max_size')) . 'B'
                     : 'the configured limit';
-                View::render('errors/413', ['maxLabel' => $maxLabel, 'backUrl' => Router::safeRedirectBack()], 'layout/bare');
+                View::render('errors/413', ['maxLabel' => $maxLabel, 'backUrl' => Router::safeRedirectBack(), 'wrapClass' => 'intake-wrap'], 'layout/bare');
                 return false;
             }
 

@@ -16,7 +16,7 @@ const vendorDetailsRepository = require('../repositories/vendorDetailsRepository
 async function vendorOrExpired(req, res, token) {
   const found = await vendorDetailsRepository.findByValidDetailsToken(token);
   if (!found) {
-    res.renderView('vendor_details/link_expired', {}, 'layout/bare');
+    res.renderView('vendor_details/link_expired', { wrapClass: 'intake-wrap' }, 'layout/bare');
     return null;
   }
   return found;
@@ -91,6 +91,7 @@ async function submit(req, res) {
   res.renderView('vendor_details/thanks', {
     vendor, meta, bankChanged: !!result.bank, confirmTo: confirmTo ? require('../services/bankDetailsCheck').maskEmail(confirmTo) : null,
     confirmDays: require('../services/bankDetailsCheck').CONFIRM_DAYS,
+    wrapClass: 'intake-wrap',
   }, 'layout/bare');
 }
 

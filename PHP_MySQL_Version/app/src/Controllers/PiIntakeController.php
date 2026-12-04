@@ -27,7 +27,7 @@ final class PiIntakeController
     {
         $submission = PiIntakeRepository::findValidByToken((string) ($params['token'] ?? ''));
         if (!$submission) {
-            View::render('pi_intake/link_expired', [], 'layout/bare');
+            View::render('pi_intake/link_expired', ['wrapClass' => 'intake-wrap'], 'layout/bare');
             return;
         }
         View::render('pi_intake/form', [
@@ -82,7 +82,7 @@ final class PiIntakeController
         $token = (string) ($params['token'] ?? '');
         $submission = PiIntakeRepository::findValidByToken($token);
         if (!$submission) {
-            View::render('pi_intake/link_expired', [], 'layout/bare');
+            View::render('pi_intake/link_expired', ['wrapClass' => 'intake-wrap'], 'layout/bare');
             return;
         }
 
@@ -167,7 +167,7 @@ final class PiIntakeController
         \App\Repositories\NotificationRepository::notifyRouted(\App\Repositories\PermissionRepository::usersWithPermission('manage_orders'), \App\Services\StaffRouting::forOrder((int) $orderId, \App\Services\StaffRouting::departmentFor('pi_intake_submitted'))['email'], 'pi_intake_submitted', $orderId, "PI-stage details submitted for order {$submission['order_reference']}.");
         \App\Repositories\AuditLogRepository::log(null, 'PI_INTAKE_SUBMITTED', 'orders', $orderId, null, null, null, 'PI-stage intake details submitted by the client.');
 
-        View::render('pi_intake/thank_you', [], 'layout/bare');
+        View::render('pi_intake/thank_you', ['wrapClass' => 'intake-wrap'], 'layout/bare');
     }
 
     /**

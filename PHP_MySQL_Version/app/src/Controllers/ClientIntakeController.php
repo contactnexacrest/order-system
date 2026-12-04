@@ -109,7 +109,7 @@ final class ClientIntakeController
             if (\App\Services\AssociatePortalService::showCodeOnScreen()) {
                 Flash::set('info', 'Development only — the confirm link is /quotation-details/confirm/' . $token);
             }
-            View::render('client_intake/thank_you', ['correctionLink' => $link], 'layout/bare');
+            View::render('client_intake/thank_you', ['correctionLink' => $link, 'wrapClass' => 'intake-wrap'], 'layout/bare');
             return;
         }
         if ($website !== '') {
@@ -125,7 +125,7 @@ final class ClientIntakeController
         \App\Repositories\NotificationRepository::notifyRouted(\App\Repositories\PermissionRepository::usersWithPermission('manage_orders'), \App\Services\StaffRouting::managers('SALES') ?: \App\Services\StaffRouting::managingDirectors(), 'client_intake_submitted', null, "New Quotation-stage intake submitted: {$data['company_legal_name']}.");
         \App\Repositories\AuditLogRepository::log(null, 'CLIENT_INTAKE_SUBMITTED', 'client_intake_submissions', $id, null, null, null, "Submitted by {$data['company_legal_name']} via the public quotation-details form.");
 
-        View::render('client_intake/thank_you', ['correctionLink' => $link], 'layout/bare');
+        View::render('client_intake/thank_you', ['correctionLink' => $link, 'wrapClass' => 'intake-wrap'], 'layout/bare');
     }
 
     /** /invite/{token} — an associate's one-off link: the quotation form, with the associate's name to confirm. */
@@ -140,7 +140,7 @@ final class ClientIntakeController
         $id = (int) ($_SESSION[\App\Services\AssociateIntakeService::SESSION_KEY] ?? 0);
         $s = $id > 0 ? \App\Services\AssociateIntakeService::submission($id) : null;
         if ($s === null || $s['status'] !== 'pending' || empty($s['associate_id'])) {
-            View::render('client_intake/link_expired', [], 'layout/bare');
+            View::render('client_intake/link_expired', ['wrapClass' => 'intake-wrap'], 'layout/bare');
             return;
         }
         View::render('client_intake/verify', ['s' => $s, 'wrapClass' => 'intake-wrap'], 'layout/bare');
@@ -151,7 +151,7 @@ final class ClientIntakeController
         $id = (int) ($_SESSION[\App\Services\AssociateIntakeService::SESSION_KEY] ?? 0);
         $s = $id > 0 ? \App\Services\AssociateIntakeService::submission($id) : null;
         if ($s === null) {
-            View::render('client_intake/link_expired', [], 'layout/bare');
+            View::render('client_intake/link_expired', ['wrapClass' => 'intake-wrap'], 'layout/bare');
             return;
         }
         if (RateLimiter::tooManyRequests('quotation_intake_verify', (string) $id, 10, 30)) {
@@ -174,21 +174,21 @@ final class ClientIntakeController
         unset($_SESSION[\App\Services\AssociateIntakeService::SESSION_KEY]);
         // D-281: in-app as before; e-mailed only to the department on the order (no order: its manager).
         \App\Repositories\NotificationRepository::notifyRouted(\App\Repositories\PermissionRepository::usersWithPermission('manage_orders'), \App\Services\StaffRouting::managers('SALES') ?: \App\Services\StaffRouting::managingDirectors(), 'client_intake_submitted', null, "New Quotation-stage intake submitted: {$s['company_legal_name']} (introduced by associate {$s['associate_name']}).");
-        View::render('client_intake/thank_you', ['correctionLink' => null], 'layout/bare');
+        View::render('client_intake/thank_you', ['correctionLink' => null, 'wrapClass' => 'intake-wrap'], 'layout/bare');
     }
 
     /** D-463: the buyer's one-click "Yes, this is my request" link — never expires, nothing waits for it. */
     public function confirmLink(array $params): void
     {
         $s = \App\Services\AssociateIntakeService::confirmByLink((string) ($params['token'] ?? ''));
-        View::render('client_intake/confirmed', ['s' => $s], 'layout/bare');
+        View::render('client_intake/confirmed', ['s' => $s, 'wrapClass' => 'intake-wrap'], 'layout/bare');
     }
 
     public function showEdit(array $params): void
     {
         $submission = ClientIntakeRepository::findValidByToken((string) ($params['token'] ?? ''));
         if (!$submission) {
-            View::render('client_intake/link_expired', [], 'layout/bare');
+            View::render('client_intake/link_expired', ['wrapClass' => 'intake-wrap'], 'layout/bare');
             return;
         }
         View::render('client_intake/edit_form', [
@@ -207,7 +207,7 @@ final class ClientIntakeController
         $token = (string) ($params['token'] ?? '');
         $submission = ClientIntakeRepository::findValidByToken($token);
         if (!$submission) {
-            View::render('client_intake/link_expired', [], 'layout/bare');
+            View::render('client_intake/link_expired', ['wrapClass' => 'intake-wrap'], 'layout/bare');
             return;
         }
 
@@ -223,7 +223,7 @@ final class ClientIntakeController
         // D-281: in-app as before; e-mailed only to the department on the order (no order: its manager).
         \App\Repositories\NotificationRepository::notifyRouted(\App\Repositories\PermissionRepository::usersWithPermission('manage_orders'), \App\Services\StaffRouting::managers('SALES') ?: \App\Services\StaffRouting::managingDirectors(), 'client_intake_updated', null, "Quotation-stage intake corrected by the client: {$data['company_legal_name']}.");
         AuditLogRepository::log(null, 'CLIENT_INTAKE_SUBMISSION_UPDATED_BY_CLIENT', 'client_intake_submissions', (int) $submission['id'], null, null, null, 'Corrected by the client via the no-login edit link.');
-        View::render('client_intake/thank_you', ['correctionLink' => null, 'updated' => true], 'layout/bare');
+        View::render('client_intake/thank_you', ['correctionLink' => null, 'updated' => true, 'wrapClass' => 'intake-wrap'], 'layout/bare');
     }
 
     /** @return array<string,string>|null null means validation failed and a flash error was already set */

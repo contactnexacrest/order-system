@@ -46,7 +46,7 @@ final class BuyerActionController
     {
         $tokenRow = OrderRepository::findByValidBuyerActionToken($token);
         if (!$tokenRow) {
-            View::render('buyer_action/link_expired', [], 'layout/bare');
+            View::render('buyer_action/link_expired', ['wrapClass' => 'intake-wrap'], 'layout/bare');
             return null;
         }
         return OrderRepository::find((int) $tokenRow['id']);
