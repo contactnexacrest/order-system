@@ -139,7 +139,8 @@ final class Navigation
                 'href' => $href,
                 'icon' => (string) ($section['icon'] ?? ''),
                 'heading' => $heading,
-                'count' => isset($section['count']) ? (int) ($counts[$section['count']] ?? 0) : 0,
+                // D-487: a section without a count of its own shows the total of its bar (only what this person can open).
+                'count' => isset($section['count']) ? (int) ($counts[$section['count']] ?? 0) : array_sum(array_map(static fn (array $i): int => (int) ($i['count'] ?? 0), $items)),
                 'active' => $isCurrent,
             ];
             if ($isCurrent && $items !== []) {

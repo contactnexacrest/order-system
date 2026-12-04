@@ -332,4 +332,19 @@ final class NavigationMenuD320Test extends DbTestCase
         self::assertStringContainsString('class="btn-row sticky-actions"', (string) file_get_contents($views . '/clients/show.php'));
         self::assertStringContainsString('class="page-header-row sticky-actions"', (string) file_get_contents($views . '/associates/show.php'));
     }
+
+    /** D-487 (owner 4 Dec 2026): each left-menu section shows the total of its bar's counts — only what the person can open. */
+    public function testEachSectionShowsTheTotalOfItsBar(): void
+    {
+        $counts = ['clientIntake' => 4, 'piIntake' => 1, 'reorderRequests' => 2, 'disputesOpen' => 1, 'complaintsOpen' => 3, 'associateRegistrations' => 2, 'priceRequests' => 5, 'approvals' => 7];
+        $find = static fn (array $built, string $key): ?array => array_values(array_filter($built['sidebar'], static fn (array $e): bool => $e['key'] === $key))[0] ?? null;
+        $all = Navigation::build(static fn (): bool => true, self::allFlags() + ['div_export' => true], $counts, '/', []);
+        self::assertSame(11, $find($all, 'orders')['count'], '4 + 1 + 2 + 1 + 3');
+        self::assertSame(7, $find($all, 'approvals')['count'], 'a section with its own count keeps it');
+        self::assertSame(7, $find($all, 'associates')['count'], 'registrations 2 + price requests 5');
+        self::assertSame(5, $find($all, 'products')['count']);
+        self::assertSame(0, $find($all, 'clients')['count']);
+        $sales = Navigation::build(static fn (string $p): bool => in_array($p, ['manage_orders', 'view_orders'], true), self::allFlags() + ['div_export' => true], $counts, '/', []);
+        self::assertSame(7, $find($sales, 'orders')['count'], 'no dispute or complaint permission: 4 + 1 + 2 only');
+    }
 }
