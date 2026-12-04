@@ -107,7 +107,7 @@ final class AssociatePaymentsD264Test extends DbTestCase
         self::assertSame(104312.50, round((float) $entry['amount_inr'], 2));
         self::assertStringEndsWith('; fixed on ' . \App\Helpers\Dates::short(date('Y-m-d')) . ' at ₹83.45 per USD', (string) $entry['description']);
         $order = \App\Repositories\OrderRepository::find($orderId);
-        self::assertSame('Your client ' . $order['company_legal_name'] . ' has paid order ' . $order['order_reference'] . ' in full. Your commission is ₹104,312.50 (USD 1,250.00: 7% of the invoice value of the goods, at ₹83.45 per USD, the rate the bank used for the buyer\'s payment). This amount will not change, even if the exchange rate changes. It is due on 12 Dec 2026. We will pay it on 05 Jan 2027 into your checked bank account, after deducting tax (TDS) as the law requires. Please upload your invoice for this commission under "My commission". We pay all bank charges.',
+        self::assertSame('Your client ' . $order['company_legal_name'] . ' has paid order ' . $order['order_reference'] . ' in full. Your commission is ₹104,312.50 (USD 1,250.00: 7% of the invoice value of the goods, at an exchange rate of ₹83.45 per USD — the exchange rate of the buyer\'s payment). This amount will not change, even if the exchange rate changes. It is due on 12 Dec 2026. We will pay it on 05 Jan 2027 into your checked bank account by bank transfer, after deducting tax (TDS) as the law requires. Please upload your invoice for this commission under "My commission". We pay all bank charges.',
             $this->lastNotice($a));
 
         // Once only; and the MD's later team lock adds the team's part without a second associate payout.
@@ -134,15 +134,16 @@ final class AssociatePaymentsD264Test extends DbTestCase
 
     public function testDisplayWordingIndiaAndAbroad(): void
     {
-        self::assertSame('We will pay you ₹104,312.50 (at ₹83.45 per USD, set on 12 Nov 2026; this will not change)', AssociatePayoutService::fixedRupeeLine(104312.50, 83.45, 'USD', '2026-11-12 10:00:00'));
+        self::assertSame('We will pay you ₹104,312.50 (exchange rate ₹83.45 per USD, set on 12 Nov 2026; this will not change)', AssociatePayoutService::fixedRupeeLine(104312.50, 83.45, 'USD', '2026-11-12 10:00:00'));
         self::assertSame('How we set your commission — it does not change later', AssociatePayoutService::howFixedBox(['based_in' => 'india'])['title']);
-        self::assertSame('Your commission is a percentage of the value of the goods (FOB), in the order\'s currency. On the day the buyer finishes paying, we turn it into rupees at the rate the bank used for the buyer\'s payment. We pay you that rupee amount. If the exchange rate changes later, your amount stays the same. We pay all bank charges.',
+        self::assertSame('Your commission is a percentage of the value of the goods (FOB), in the order\'s currency. When the buyer has paid in full, we fix it in Indian rupees at the exchange rate of the buyer\'s payment — it does not change after that. We pay you that rupee amount. We pay all bank charges.', // D-470
             AssociatePayoutService::howFixedBox(['based_in' => 'india'])['text']);
         // D-469 (owner 4 Dec 2026, confirmed twice; Agreement 7.4): abroad too, fixed in rupees and sent; his bank converts it.
-        self::assertSame('Your commission is a percentage of the value of the goods (FOB), in the order\'s currency. When the buyer has paid in full, we fix it in Indian rupees at the exchange rate of the buyer\'s payment — it does not change after that. We send you that rupee amount; your bank turns it into your currency at its own rate, and its charges are yours. We pay our own bank\'s charges and those of any bank in between.',
+        self::assertSame('Your commission is a percentage of the value of the goods (FOB), in the order\'s currency. When the buyer has paid in full, we fix it in Indian rupees at the exchange rate of the buyer\'s payment — it does not change after that. We send you that rupee amount; your bank turns it into your currency at its own exchange rate. All charges until the money reaches your bank are ours; your own bank\'s charges for receiving and converting it are yours.',
             AssociatePayoutService::howFixedBox(['based_in' => 'abroad', 'currency_code' => 'USD'])['text']);
+        // D-470: SHA removed — a stored SHA setting is ignored; always OUR.
         IncentiveRepository::setSetting('associate_abroad_charges', 'SHA', $this->admin);
-        self::assertStringEndsWith('its charges are yours. We pay our own bank\'s charges.', AssociatePayoutService::howFixedBox(['based_in' => 'abroad', 'currency_code' => 'USD'])['text']);
+        self::assertSame('OUR', \App\Services\AssociateCommission::settings()['abroad_charges']);
         IncentiveRepository::setSetting('associate_abroad_charges', 'OUR', $this->admin);
 
         // Abroad (D-469): the notice gives the fixed rupees, the order-currency amount and the rate; paid by SWIFT, his bank converts it.
@@ -150,8 +151,8 @@ final class AssociatePaymentsD264Test extends DbTestCase
         $orderId = $this->order($client);
         self::assertTrue(AssociatePayoutService::autoFix($orderId));
         $msg = $this->lastNotice($a);
-        self::assertStringContainsString('Your commission is ₹104,312.50 (USD 1,250.00: 7% of the invoice value of the goods, at ₹', $msg);
-        self::assertStringContainsString('the exchange rate of the buyer\'s payment). This amount will not change, even if the exchange rate changes. It is due on 12 Dec 2026. We will pay it on 05 Jan 2027 into your checked bank account by SWIFT, after deducting any tax (TDS) the law requires; your bank turns it into your currency at its own rate.', $msg);
+        self::assertStringContainsString('Your commission is ₹104,312.50 (USD 1,250.00: 7% of the invoice value of the goods, at an exchange rate of ₹', $msg);
+        self::assertStringContainsString('the exchange rate of the buyer\'s payment). This amount will not change, even if the exchange rate changes. It is due on 12 Dec 2026. We will pay it on 05 Jan 2027 into your checked bank account by SWIFT, after deducting any tax (TDS) the law requires; your bank turns it into your currency at its own exchange rate. Please upload your invoice for this commission under "My commission". All charges until the money reaches your bank are ours; your own bank\'s charges for receiving and converting it are yours.', $msg);
 
         // Portal totals: the order currency.
         $t = AssociatePortalRepository::totals($a, 24, '2027-01-01');
@@ -214,6 +215,39 @@ final class AssociatePaymentsD264Test extends DbTestCase
         $ctx2 = \App\Services\AssociatePaymentAdvice::context([array_merge($this->payout($orderId), ['bank_debited_inr' => '105125.00', 'order_reference' => 'X', 'client_id' => $client, 'order_currency' => 'USD', 'associate_rate_pct' => null])], 'N', 0, null);
         self::assertSame('USD', $ctx2['currency']);
         self::assertStringNotContainsString('Your bank converts it', $ctx2['headline']);
+    }
+
+    public function testTheTransferChargesAreACostOfTheOrdersSplitByCommission(): void
+    {
+        // D-470 (owner 4 Dec 2026, confirmed twice): one bank transfer pays two orders; its ₹1,850 charges go on the orders.
+        [$a, $client] = $this->associate('abroad', 'USD');
+        $o1 = $this->order($client);
+        $o2 = $this->order($client);
+        AssociatePayoutService::autoFix($o1);
+        AssociatePayoutService::autoFix($o2);
+        $p1 = $this->payout($o1);
+        $p2 = $this->payout($o2);
+        foreach ([$p1, $p2] as $p) {
+            Database::connection()->prepare("UPDATE incentive_payouts SET status = 'paid', paid_on = '2027-01-05', paid_inr = amount_inr, tds_inr = 0, paid_reference = 'FT2701050009', paid_by = :u WHERE id = :id")
+                ->execute(['u' => $this->admin, 'id' => $p['id']]);
+        }
+        AssociatePayoutService::recordPaymentCosts((int) $p1['id'], null, 1850.00);
+        AssociatePayoutService::recordPaymentCosts((int) $p2['id'], null, null);
+        $rows = Database::connection()->query("SELECT order_id, category, description, amount_inr, paid_from FROM order_cost_entries WHERE order_id IN ({$o1}, {$o2}) AND category = 'bank_charges' ORDER BY order_id")->fetchAll();
+        $name = AssociateRepository::find($a)['name'];
+        self::assertSame([
+            [$o1, 'bank_charges', "Associate commission — transfer charges (SWIFT ref FT2701050009) — {$name}", '925.00', 'company_account'],
+            [$o2, 'bank_charges', "Associate commission — transfer charges (SWIFT ref FT2701050009) — {$name}", '925.00', 'company_account'],
+        ], array_map(static fn (array $r): array => [(int) $r['order_id'], $r['category'], $r['description'], $r['amount_inr'], $r['paid_from']], $rows));
+        // Recording it again does not double it.
+        AssociatePayoutService::recordPaymentCosts((int) $p1['id'], null, 1850.00);
+        self::assertSame('1850.00', (string) Database::connection()->query("SELECT SUM(amount_inr) FROM order_cost_entries WHERE order_id IN ({$o1}, {$o2}) AND category = 'bank_charges'")->fetchColumn());
+        // Never sent to Zoho as an expense: Zoho keeps the one payout-cost journal.
+        self::assertNotContains('bank_charges', \App\Repositories\OrderCostEntryRepository::ZOHO_CATEGORIES);
+        // Section 4 of the advice (D-470): abroad says who pays which charges; India keeps "NexaCrest pays all bank charges".
+        $ctx = \App\Services\AssociatePaymentAdvice::context([array_merge($this->payout($o1), ['order_reference' => 'X', 'client_id' => $client, 'order_currency' => 'USD', 'associate_rate_pct' => null])], 'N', 0, null);
+        self::assertSame('Each commission is your % of the value of the goods (FOB) of the order, fixed in Indian rupees when the buyer paid the order in full, at the exchange rate of the buyer\'s payment. It does not change later. All charges until the money reaches your bank are ours; your own bank\'s charges for receiving and converting it are yours.', $ctx['how_text']);
+        self::assertStringEndsWith('It does not change later. NexaCrest pays all bank charges.', \App\Services\AssociatePaymentAdvice::HOW_TEXT_INDIA);
     }
 
     public function testClaimHoldsAndReleasesAndASettlementRecomputesAtTheSameFixedRate(): void

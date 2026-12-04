@@ -19,7 +19,7 @@ final class AssociateEventRepository
         $pdo = Database::connection();
         $pdo->prepare('INSERT INTO associate_events (associate_id, client_id, order_id, invitation_id, event, message, user_id, is_notice)
                        VALUES (:a, :c, :o, :i, :e, :m, :u, :n)')
-            ->execute(['a' => $associateId, 'c' => $clientId, 'o' => $orderId, 'i' => $invitationId, 'e' => $event, 'm' => mb_substr($message, 0, 600), 'u' => $userId, 'n' => $notice ? 1 : 0]);
+            ->execute(['a' => $associateId, 'c' => $clientId, 'o' => $orderId, 'i' => $invitationId, 'e' => $event, 'm' => mb_substr($message, 0, 1000) /* D-470 */, 'u' => $userId, 'n' => $notice ? 1 : 0]);
         return (int) $pdo->lastInsertId();
     }
 

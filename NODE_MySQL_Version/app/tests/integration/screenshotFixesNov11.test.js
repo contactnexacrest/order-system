@@ -148,14 +148,14 @@ describe('11 Nov 2026 screenshot fixes', () => {
       const page = (await (await portal(a)).get('/associate/commission')).text.replace(/&#39;/g, "'");
       expect(page).toContain('In Indian rupees, to your verified bank account.</li>');
       expect(page).not.toContain('In US dollars, to your verified bank account');
-      expect(page).toContain("we turn it into rupees at the rate the bank used for the buyer's payment. We pay you that rupee amount.");
+      expect(page).toContain("we fix it in Indian rupees at the exchange rate of the buyer's payment — it does not change after that. We pay you that rupee amount."); // D-470
     });
 
     it('an associate abroad reads rupees in both places (D-469)', async () => {
       const a = await associate({ based_in: 'abroad', country: 'Germany', currency_code: 'EUR' });
       const page = (await (await portal(a)).get('/associate/commission')).text.replace(/&#39;/g, "'");
       expect(page).toContain('In Indian rupees, to your verified bank account.</li>');
-      expect(page).toContain("we fix it in Indian rupees at the exchange rate of the buyer's payment — it does not change after that. We send you that rupee amount; your bank turns it into your currency at its own rate");
+      expect(page).toContain("we fix it in Indian rupees at the exchange rate of the buyer's payment — it does not change after that. We send you that rupee amount; your bank turns it into your currency at its own exchange rate");
       expect(page).not.toContain('In euros');
     });
   });

@@ -411,17 +411,17 @@ Owner decision D-245 P3 (4 Nov 2026) replaces the client numbering
 - **Team incentive.** Unchanged: the MD locks it on "Ready to lock" (D-245).
   Locking or unlocking the team never touches the fixed commission.
 - **What the associate sees.** The order currency (USD) and, once fixed, the
-  rupees: "We will pay you ₹X (at ₹R per USD, set on <date>; this will not
-  change)" — in India and abroad alike (D-469). The portal explains this in a box
+  rupees: "We will pay you ₹X (exchange rate ₹R per USD, set on <date>; this
+  will not change)" (D-470: always "exchange rate", never a bare "rate") — in India and abroad alike (D-469). The portal explains this in a box
   at the top of My commission.
 - **Paid in (D-469, owner 4 Dec 2026, confirmed twice; Agreement 7.3 / 7.4).**
   Every associate is paid in **rupees** — the commission fixed at the exchange
   rate of the buyer's payment. India by NEFT / RTGS / IMPS; abroad by SWIFT: we
   send the fixed rupees and his bank converts them into his currency at its own
-  rate (its charges are his). The "Paid in" field shows INR for everyone.
-- **Bank charges** are never deducted. Abroad, Commission settings choose
-  **OUR** (default: NexaCrest pays its own and the intermediary bank's
-  charges) or **SHA**. An associate abroad is paid once the amount due in a
+  exchange rate. All charges until the money reaches his bank are ours; his own
+  bank's charges for receiving and converting it are his (D-470). The "Paid in" field shows INR for everyone.
+- **Bank charges** are never deducted. NexaCrest always pays the transfer
+  as **OUR** (D-470: the SHA choice was removed). An associate abroad is paid once the amount due in a
   run reaches the **minimum payout abroad** (default USD 100); smaller amounts
   carry to the next run with a note.
 - **Exchange rate before money arrives (D-377, 14 Nov 2026).** Until the buyer's
@@ -448,15 +448,21 @@ under **Associate payout costs** on Incentive Payouts and in its CSV, with their
 description, e.g. "Associate commission payout — NC-EXP-0142 — Demo Associate —
 ₹1,04,312.50 paid, SWIFT ref FT2612050001; transfer charges ₹1,850.00" (payments
 sent abroad in USD before D-469 keep their old wording with the exchange
-difference). It is a company cost of the month: the order keeps the
-fixed commission. It goes to Zoho Books at the next sync as one journal
+difference). The order keeps the fixed commission, and since **D-470** the transfer charges
+are also added to the order's costs automatically (Order Financials, "Bank
+charges": "Associate commission — transfer charges (SWIFT ref … / UTR …) —
+<associate>"), so the order profit and CAFIN C3 include them. When one transfer
+pays several orders, the charges are split by each order's commission. This
+line cannot be deleted by hand and is not sent to Zoho from the order. It goes to Zoho Books at the next sync as one journal
 (*Associate payout costs* debited, the bank credited; a saving the other way
 round), once the MD has entered the Zoho account under Associates › Commission › Commission settings and ladder → *Zoho account for associate payout costs*; until then the payouts
 page and the Sync Log say it is waiting.
 
 **Commission Payment Advice abroad (D-469).** In rupees, like India; "Paid via:
 Bank transfer (SWIFT)"; the headline ends "Your bank converts it into your
-currency." Advices made before D-469 stay as they were.
+currency." Advices made before D-469 stay as they were. Section 4 (D-470) says
+how the commission was fixed "at the exchange rate of the buyer's payment"; India
+ends "We pay all bank charges."; abroad ends with the charges sentence above.
 
 ### TDS on associate commission (owner decision 2 Nov 2026, D-235)
 

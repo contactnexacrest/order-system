@@ -1622,7 +1622,7 @@ final class AssociateAdminController
             $portalMonths = filter_var($_POST['associate_portal_commission_months'] ?? '', FILTER_VALIDATE_INT);
             // D-264: left as they are when not on the form.
             $current = \App\Services\AssociateCommission::settings();
-            $abroadCharges = (string) ($_POST['associate_abroad_charges'] ?? $current['abroad_charges']);
+            $abroadCharges = 'OUR'; // D-470: SHA removed
             $abroadMin = filter_var($_POST['associate_abroad_min_payout_usd'] ?? $current['abroad_min_usd'], FILTER_VALIDATE_FLOAT);
             // D-421: the monthly run's cut-off day (1–28), before the payment day; left as it is when not on the form.
             $cutoff = $run === 'monthly' ? filter_var($_POST['associate_payout_cutoff_day'] ?? $current['cutoff_day'], FILTER_VALIDATE_INT) : (int) $current['cutoff_day'];

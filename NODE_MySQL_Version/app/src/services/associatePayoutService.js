@@ -62,29 +62,25 @@ function rateText(rate) {
   return `₹${money(rate)}`;
 }
 
-/** India only, once fixed: "We will pay you ₹104,312.50 (at ₹83.45 per USD, set on 12 Nov 2026; this will not change)". */
+/** Once fixed (D-470 wording): "We will pay you ₹104,312.50 (exchange rate ₹83.45 per USD, set on 12 Nov 2026; this will not change)". */
 function fixedRupeeLine(inr, rate, currency, fixedOn) {
-  return `We will pay you ₹${money(inr)} (at ${rateText(rate)} per ${currency}, set on ${short(ymd(fixedOn))}; this will not change)`;
+  return `We will pay you ₹${money(inr)} (exchange rate ${rateText(rate)} per ${currency}, set on ${short(ymd(fixedOn))}; this will not change)`;
 }
+
+/** D-470 (owner 4 Dec 2026): who pays which bank charges on a transfer abroad — always OUR (SHA removed). */
+const ABROAD_CHARGES_TEXT = "All charges until the money reaches your bank are ours; your own bank's charges for receiving and converting it are yours.";
 
 function currencyName(cur) {
   return { USD: 'US dollars', EUR: 'euros', GBP: 'pounds sterling', INR: 'rupees' }[cur] || cur;
 }
 
-async function chargesText() {
-  return (await associateCommission().settings()).abroad_charges === 'SHA'
-    ? "We pay our own bank's charges."
-    : "We pay our own bank's charges and those of any bank in between.";
-}
-
 /** The "How your commission is fixed" box, worded for India or abroad. */
 async function howFixedBox(associate) {
   const title = 'How we set your commission — it does not change later';
-  if (isIndia(associate)) {
-    return { title, text: "Your commission is a percentage of the value of the goods (FOB), in the order's currency. On the day the buyer finishes paying, we turn it into rupees at the rate the bank used for the buyer's payment. We pay you that rupee amount. If the exchange rate changes later, your amount stays the same. We pay all bank charges." };
-  }
-  // D-469 (owner 4 Dec 2026, confirmed twice; Agreement 7.4): abroad too, the rupee amount is fixed and sent; his bank converts it.
-  return { title, text: `Your commission is a percentage of the value of the goods (FOB), in the order's currency. When the buyer has paid in full, we fix it in Indian rupees at the exchange rate of the buyer's payment — it does not change after that. We send you that rupee amount; your bank turns it into your currency at its own rate, and its charges are yours. ${await chargesText()}` };
+  // D-470 (owner 4 Dec 2026): "exchange rate", never just "rate"; one rule for India and abroad (D-469).
+  const fixed = "Your commission is a percentage of the value of the goods (FOB), in the order's currency. When the buyer has paid in full, we fix it in Indian rupees at the exchange rate of the buyer's payment — it does not change after that. ";
+  if (isIndia(associate)) return { title, text: `${fixed}We pay you that rupee amount. We pay all bank charges.` };
+  return { title, text: `${fixed}We send you that rupee amount; your bank turns it into your currency at its own exchange rate. ${ABROAD_CHARGES_TEXT}` };
 }
 
 /** The message the associate gets when the commission is fixed (portal notice and e-mail, mockup 7). */
@@ -93,15 +89,15 @@ async function fixedMessage(associate, order, a, dueOn, runOn) {
   const level = associateCommission().rateLabel(a.level || null);
   const head = `Your client ${order.company_legal_name || 'Your client'} has paid order ${order.order_reference} in full. `;
   const when = `It is due on ${short(ymd(dueOn))}. We will pay it on ${short(ymd(runOn))} into your checked bank account`;
+  // D-470 (owner 4 Dec 2026): "exchange rate" wording; India by bank transfer, abroad by SWIFT (D-469).
+  const amount = `Your commission is ₹${money(a.amount_inr)} (${cur} ${money(a.amount_fc)}: ${level} of the invoice value of the goods, at an exchange rate of ${rateText(a.rate_inr)} per ${cur} — the exchange rate of the buyer's payment). `
+    + 'This amount will not change, even if the exchange rate changes. ';
   if (isIndia(associate)) {
-    return `${head}Your commission is ₹${money(a.amount_inr)} (${cur} ${money(a.amount_fc)}: ${level} of the invoice value of the goods, at ${rateText(a.rate_inr)} per ${cur}, the rate the bank used for the buyer's payment). `
-      + `This amount will not change, even if the exchange rate changes. ${when}, after deducting tax (TDS) as the law requires. `
+    return `${head}${amount}${when} by bank transfer, after deducting tax (TDS) as the law requires. `
       + 'Please upload your invoice for this commission under "My commission". We pay all bank charges.';
   }
-  // D-469 (owner 4 Dec 2026, confirmed twice; Agreement 7.4): abroad too, the commission is fixed and paid in rupees; his bank converts it.
-  return `${head}Your commission is ₹${money(a.amount_inr)} (${cur} ${money(a.amount_fc)}: ${level} of the invoice value of the goods, at ${rateText(a.rate_inr)} per ${cur}, the exchange rate of the buyer's payment). `
-    + `This amount will not change, even if the exchange rate changes. ${when} by SWIFT, after deducting any tax (TDS) the law requires; your bank turns it into your currency at its own rate. `
-    + `Please upload your invoice for this commission under "My commission". ${await chargesText()}`;
+  return `${head}${amount}${when} by SWIFT, after deducting any tax (TDS) the law requires; your bank turns it into your currency at its own exchange rate. `
+    + `Please upload your invoice for this commission under "My commission". ${ABROAD_CHARGES_TEXT}`;
 }
 
 /** Called after a buyer payment is cleared or its rupees recorded: fixes the commission if the order is now fully paid. Never throws. */
@@ -371,6 +367,43 @@ async function recordPaymentCosts(payoutId, bankDebitedInr, bankChargesInr) {
   const diff = payoutDifference(p, null, bankChargesInr, true);
   await db.execute('UPDATE incentive_payouts SET bank_debited_inr = NULL, bank_charges_inr = :c, payout_difference_inr = :x WHERE id = :id',
     { c: bankChargesInr === undefined ? null : bankChargesInr, x: diff, id: payoutId });
+  await chargesToOrders(payoutId);
+}
+
+const TRANSFER_CHARGES_PREFIX = 'Associate commission — transfer charges';
+
+/**
+ * D-470 (owner 4 Dec 2026, confirmed twice): the bank charges of a commission payment are a cost of the order(s) it
+ * pays — one "bank charges" line per order (so the order's profit and its CAFIN include them). One bank transfer can pay
+ * several orders (same associate, date and reference): the transfer's charges are split by each order's commission, the
+ * last order taking the rounding. Category bank_charges is never sent to Zoho as an expense — Zoho Books keeps the one
+ * payout-cost journal, so the money is booked once. Worked out again whenever a line of the transfer is recorded.
+ */
+async function chargesToOrders(payoutId) {
+  const p = await incentiveRepository.findPayout(Number(payoutId));
+  if (!p || p.payee_kind !== 'associate' || p.status !== 'paid' || (p.bank_debited_inr !== null && p.bank_debited_inr !== undefined)) return;
+  const group = await db.query(`SELECT * FROM incentive_payouts WHERE payee_kind = 'associate' AND associate_id = :a AND status = 'paid' AND paid_on <=> :d
+                                 AND paid_reference <=> :r AND clawback_of_payout_id IS NULL AND amount_inr > 0 AND bank_debited_inr IS NULL ORDER BY id`,
+  { a: p.associate_id, d: p.paid_on, r: p.paid_reference === undefined ? null : p.paid_reference });
+  if (!group.length) return;
+  const associate = await associateRepository().find(Number(p.associate_id));
+  const description = `${TRANSFER_CHARGES_PREFIX} (${isIndia(associate) ? 'UTR ' : 'SWIFT ref '}${p.paid_reference || '—'}) — ${(associate && associate.name) || 'associate'}`;
+  const orderIds = [...new Set(group.map((g) => Number(g.order_id)))];
+  await db.execute(`DELETE FROM order_cost_entries WHERE category = 'bank_charges' AND incentive_kind IS NULL AND description = :d AND order_id IN (${orderIds.join(',')})`, { d: description });
+  const total = round2(group.reduce((t, g) => t + Number(g.bank_charges_inr || 0), 0));
+  const basis = group.reduce((t, g) => t + Number(g.amount_inr), 0);
+  if (total <= 0 || basis <= 0) return;
+  const by = p.paid_by ?? (associate && associate.created_by) ?? null; // who recorded the payment
+  if (by === null || by === undefined) return;
+  let left = total;
+  for (const [i, g] of group.entries()) {
+    const share = i === group.length - 1 ? round2(left) : round2((total * Number(g.amount_inr)) / basis);
+    left -= share;
+    if (share <= 0) continue;
+    await db.execute(`INSERT INTO order_cost_entries (order_id, category, description, amount_inr, incurred_at, recorded_by, paid_from, bank_reference)
+                      VALUES (:o, 'bank_charges', :d, :a, :i, :u, 'company_account', :r)`,
+    { o: g.order_id, d: description, a: share, i: g.paid_on, u: Number(by), r: p.paid_reference === undefined ? null : p.paid_reference });
+  }
 }
 
 /**
@@ -399,5 +432,5 @@ async function payoutCostsForMonth(month) {
 module.exports = {
   CLAIM_HOLD_REASON, UNPAID_HOLD_REASON, isIndia, payCurrency, rateText, fixedRupeeLine, howFixedBox, fixedMessage, afterPaymentChange, autoFix, costDescription,
   candidateOrderIds, daily, recompute, recomputedMessage, changeCommission, carrySmallAbroad, carriedNote, payoutDifference, recordPaymentCosts,
-  payoutCostDescription, payoutCostsForMonth, usdEquivalent,
+  payoutCostDescription, payoutCostsForMonth, usdEquivalent, ABROAD_CHARGES_TEXT, TRANSFER_CHARGES_PREFIX, chargesToOrders,
 };

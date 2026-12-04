@@ -69,7 +69,7 @@
 </table>
 
 <div class="section-title">4. HOW THE COMMISSION IS WORKED OUT</div>
-<p>Each commission is your % of the value of the goods (FOB) of the order, fixed when the buyer paid the order in full, at the rate the bank used for the buyer's payment. It does not change later. NexaCrest pays all bank charges.</p>
+<p>{% if how_text %}{{ how_text }}{% else %}Each commission is your % of the value of the goods (FOB) of the order, fixed when the buyer paid the order in full, at the rate the bank used for the buyer's payment. It does not change later. NexaCrest pays all bank charges.{% endif %}</p>
 
 {% if total_tds %}
 <div class="section-title">5. TAX (TDS)</div>

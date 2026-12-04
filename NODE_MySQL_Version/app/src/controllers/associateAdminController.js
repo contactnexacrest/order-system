@@ -1464,7 +1464,7 @@ async function saveLadder(req, res) {
     const portalMonths = int(body.associate_portal_commission_months);
     // D-264: left as they are when not on the form.
     const current = await associateCommission.settings();
-    const abroadCharges = String(body.associate_abroad_charges ?? current.abroad_charges);
+    const abroadCharges = 'OUR'; // D-470: SHA removed
     const abroadMinRaw = body.associate_abroad_min_payout_usd ?? current.abroad_min_usd;
     const abroadMin = isNum(abroadMinRaw) ? Number(abroadMinRaw) : null;
     // D-421: the monthly run's cut-off day (1–28), before the payment day; left as it is when not on the form.

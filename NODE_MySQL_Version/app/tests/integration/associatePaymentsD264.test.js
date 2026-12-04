@@ -96,7 +96,7 @@ describe('Associate payments (D-264)', () => {
     expect(Number(entry.amount_inr)).toBe(104312.5);
     expect(String(entry.description).endsWith(`; fixed on ${short(todayIst())} at ₹83.45 per USD`)).toBe(true);
     const o = await orderRepository.find(orderId);
-    expect(await lastNotice(a)).toBe(`Your client ${o.company_legal_name} has paid order ${o.order_reference} in full. Your commission is ₹104,312.50 (USD 1,250.00: 7% of the invoice value of the goods, at ₹83.45 per USD, the rate the bank used for the buyer's payment). This amount will not change, even if the exchange rate changes. It is due on 12 Dec 2026. We will pay it on 05 Jan 2027 into your checked bank account, after deducting tax (TDS) as the law requires. Please upload your invoice for this commission under "My commission". We pay all bank charges.`);
+    expect(await lastNotice(a)).toBe(`Your client ${o.company_legal_name} has paid order ${o.order_reference} in full. Your commission is ₹104,312.50 (USD 1,250.00: 7% of the invoice value of the goods, at an exchange rate of ₹83.45 per USD — the exchange rate of the buyer's payment). This amount will not change, even if the exchange rate changes. It is due on 12 Dec 2026. We will pay it on 05 Jan 2027 into your checked bank account by bank transfer, after deducting tax (TDS) as the law requires. Please upload your invoice for this commission under "My commission". We pay all bank charges.`);
 
     // Once only; the MD's later team lock adds the team's part without a second associate payout.
     expect(await associatePayoutService.autoFix(orderId)).toBe(false);
@@ -120,21 +120,22 @@ describe('Associate payments (D-264)', () => {
   });
 
   it('words the display for India and abroad', async () => {
-    expect(associatePayoutService.fixedRupeeLine(104312.5, 83.45, 'USD', '2026-11-12 10:00:00')).toBe('We will pay you ₹104,312.50 (at ₹83.45 per USD, set on 12 Nov 2026; this will not change)');
+    expect(associatePayoutService.fixedRupeeLine(104312.5, 83.45, 'USD', '2026-11-12 10:00:00')).toBe('We will pay you ₹104,312.50 (exchange rate ₹83.45 per USD, set on 12 Nov 2026; this will not change)');
     expect((await associatePayoutService.howFixedBox({ based_in: 'india' })).title).toBe('How we set your commission — it does not change later');
-    expect((await associatePayoutService.howFixedBox({ based_in: 'india' })).text).toBe("Your commission is a percentage of the value of the goods (FOB), in the order's currency. On the day the buyer finishes paying, we turn it into rupees at the rate the bank used for the buyer's payment. We pay you that rupee amount. If the exchange rate changes later, your amount stays the same. We pay all bank charges.");
+    expect((await associatePayoutService.howFixedBox({ based_in: 'india' })).text).toBe("Your commission is a percentage of the value of the goods (FOB), in the order's currency. When the buyer has paid in full, we fix it in Indian rupees at the exchange rate of the buyer's payment — it does not change after that. We pay you that rupee amount. We pay all bank charges.");
     // D-469 (owner 4 Dec 2026, confirmed twice; Agreement 7.4): abroad too, fixed in rupees and sent; his bank converts it.
-    expect((await associatePayoutService.howFixedBox({ based_in: 'abroad', currency_code: 'USD' })).text).toBe("Your commission is a percentage of the value of the goods (FOB), in the order's currency. When the buyer has paid in full, we fix it in Indian rupees at the exchange rate of the buyer's payment — it does not change after that. We send you that rupee amount; your bank turns it into your currency at its own rate, and its charges are yours. We pay our own bank's charges and those of any bank in between.");
+    expect((await associatePayoutService.howFixedBox({ based_in: 'abroad', currency_code: 'USD' })).text).toBe("Your commission is a percentage of the value of the goods (FOB), in the order's currency. When the buyer has paid in full, we fix it in Indian rupees at the exchange rate of the buyer's payment — it does not change after that. We send you that rupee amount; your bank turns it into your currency at its own exchange rate. All charges until the money reaches your bank are ours; your own bank's charges for receiving and converting it are yours.");
+    // D-470: SHA removed — a stored SHA setting is ignored; always OUR.
     await incentiveRepository.setSetting('associate_abroad_charges', 'SHA', admin.id);
-    expect((await associatePayoutService.howFixedBox({ based_in: 'abroad', currency_code: 'USD' })).text.endsWith("its charges are yours. We pay our own bank's charges.")).toBe(true);
+    expect((await require('../../src/services/associateCommission').settings()).abroad_charges).toBe('OUR');
     await incentiveRepository.setSetting('associate_abroad_charges', 'OUR', admin.id);
 
     const [a, client] = await associate('abroad', 'USD');
     const orderId = await order(client);
     expect(await associatePayoutService.autoFix(orderId)).toBe(true);
     const msg = await lastNotice(a);
-    expect(msg).toContain('Your commission is ₹104,312.50 (USD 1,250.00: 7% of the invoice value of the goods, at ₹');
-    expect(msg).toContain("the exchange rate of the buyer's payment). This amount will not change, even if the exchange rate changes. It is due on 12 Dec 2026. We will pay it on 05 Jan 2027 into your checked bank account by SWIFT, after deducting any tax (TDS) the law requires; your bank turns it into your currency at its own rate.");
+    expect(msg).toContain('Your commission is ₹104,312.50 (USD 1,250.00: 7% of the invoice value of the goods, at an exchange rate of ₹');
+    expect(msg).toContain("the exchange rate of the buyer's payment). This amount will not change, even if the exchange rate changes. It is due on 12 Dec 2026. We will pay it on 05 Jan 2027 into your checked bank account by SWIFT, after deducting any tax (TDS) the law requires; your bank turns it into your currency at its own exchange rate. Please upload your invoice for this commission under \"My commission\". All charges until the money reaches your bank are ours; your own bank's charges for receiving and converting it are yours.");
 
     const t = await associatePortalRepository.totals(a, 24, '2027-01-01');
     expect(associatePortalRepository.fcText(t.fc.waiting)).toBe('USD 1,250.00');
@@ -184,6 +185,32 @@ describe('Associate payments (D-264)', () => {
     const ctx = JSON.parse((await db.queryOne('SELECT context_json FROM associate_payment_advices WHERE id = :id', { id: adviceId })).context_json);
     expect([ctx.currency, ctx.total_gross, ctx.total_paid, ctx.paid_via]).toEqual(['INR', '₹1,04,312.50', '₹1,04,312.50', 'Bank transfer (SWIFT)']);
     expect(ctx.headline).toBe('PAID: ₹1,04,312.50 was transferred to your bank account on 05 Jan 2027 (bank ref FT2701050001). Your bank converts it into your currency.');
+  });
+
+  it('puts the transfer charges on the orders of the transfer, split by commission (D-470)', async () => {
+    const [a, client] = await associate('abroad', 'USD');
+    const o1 = await order(client);
+    const o2 = await order(client);
+    await associatePayoutService.autoFix(o1);
+    await associatePayoutService.autoFix(o2);
+    const p1 = await payout(o1);
+    const p2 = await payout(o2);
+    for (const p of [p1, p2]) {
+      await db.execute("UPDATE incentive_payouts SET status = 'paid', paid_on = '2027-01-05', paid_inr = amount_inr, tds_inr = 0, paid_reference = 'FT2701050009', paid_by = :u WHERE id = :id", { u: admin.id, id: p.id });
+    }
+    await associatePayoutService.recordPaymentCosts(Number(p1.id), null, 1850.0);
+    await associatePayoutService.recordPaymentCosts(Number(p2.id), null, null);
+    const rows = await db.query(`SELECT order_id, category, description, amount_inr, paid_from FROM order_cost_entries WHERE order_id IN (${o1}, ${o2}) AND category = 'bank_charges' ORDER BY order_id`);
+    const name = (await associateRepository.find(a)).name;
+    expect(rows.map((r) => [Number(r.order_id), r.category, r.description, r.amount_inr, r.paid_from])).toEqual([
+      [o1, 'bank_charges', `Associate commission — transfer charges (SWIFT ref FT2701050009) — ${name}`, '925.00', 'company_account'],
+      [o2, 'bank_charges', `Associate commission — transfer charges (SWIFT ref FT2701050009) — ${name}`, '925.00', 'company_account'],
+    ]);
+    await associatePayoutService.recordPaymentCosts(Number(p1.id), null, 1850.0); // again: not doubled
+    expect(String((await db.queryOne(`SELECT SUM(amount_inr) AS s FROM order_cost_entries WHERE order_id IN (${o1}, ${o2}) AND category = 'bank_charges'`)).s)).toBe('1850.00');
+    expect(require('../../src/repositories/orderCostEntryRepository').ZOHO_CATEGORIES).not.toContain('bank_charges');
+    const ctx = await require('../../src/services/associatePaymentAdvice').context([{ ...(await payout(o1)), order_reference: 'X', client_id: client, order_currency: 'USD', associate_rate_pct: null }], 'N', 0, null);
+    expect(ctx.how_text).toBe("Each commission is your % of the value of the goods (FOB) of the order, fixed in Indian rupees when the buyer paid the order in full, at the exchange rate of the buyer's payment. It does not change later. All charges until the money reaches your bank are ours; your own bank's charges for receiving and converting it are yours.");
   });
 
   it('holds and releases for a buyer claim and works a settlement out again at the same fixed rate', async () => {

@@ -878,6 +878,12 @@ async function deleteCostEntry(req, res) {
     res.status(404).send('Cost entry not found for this order.');
     return;
   }
+  // D-470: the transfer charges of an associate's commission payment follow the payment (Incentive Payouts), not this page.
+  if (entry.category === 'bank_charges' && String(entry.description || '').startsWith(`${require('../services/associatePayoutService').TRANSFER_CHARGES_PREFIX} (`)) {
+    flash.set(req, 'error', 'These are the bank charges of the associate\'s commission payment. They are recorded with the payment on Incentive Payouts, not here.');
+    res.redirect(`/orders/${orderId}#financials`);
+    return;
+  }
   if (entry.incentive_kind) {
     flash.set(req, 'error', 'This is the order\'s team incentive or associate commission. It is managed in Step 12d (Team Incentive), not here.');
     res.redirect(`/orders/${orderId}#financials-12d`);

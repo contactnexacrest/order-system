@@ -189,7 +189,7 @@ final class ScreenshotFixesNov11Test extends DbTestCase
         $page = $this->commissionPage($this->associate(['based_in' => 'india', 'country' => 'India', 'currency_code' => 'USD']));
         self::assertStringContainsString('In Indian rupees, to your verified bank account.</li>', $page);
         self::assertStringNotContainsString('In US dollars, to your verified bank account', $page);
-        self::assertStringContainsString('we turn it into rupees at the rate the bank used for the buyer\'s payment. We pay you that rupee amount.', $page);
+        self::assertStringContainsString('we fix it in Indian rupees at the exchange rate of the buyer\'s payment — it does not change after that. We pay you that rupee amount.', $page); // D-470
     }
 
     public function testAbroadAssociateReadsRupeesInBothPlaces(): void
@@ -197,7 +197,7 @@ final class ScreenshotFixesNov11Test extends DbTestCase
         // D-469 (owner 4 Dec 2026, confirmed twice; Agreement 7.4): abroad too, the rupee amount is fixed and sent; his bank converts it.
         $page = $this->commissionPage($this->associate(['based_in' => 'abroad', 'country' => 'Germany', 'currency_code' => 'EUR']));
         self::assertStringContainsString('In Indian rupees, to your verified bank account.</li>', $page);
-        self::assertStringContainsString('we fix it in Indian rupees at the exchange rate of the buyer\'s payment — it does not change after that. We send you that rupee amount; your bank turns it into your currency at its own rate', $page);
+        self::assertStringContainsString('we fix it in Indian rupees at the exchange rate of the buyer\'s payment — it does not change after that. We send you that rupee amount; your bank turns it into your currency at its own exchange rate', $page);
         self::assertStringNotContainsString('In euros', $page);
     }
 

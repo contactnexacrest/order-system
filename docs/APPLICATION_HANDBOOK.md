@@ -3228,7 +3228,15 @@ Quotation's printed validity. Tests: `ProspectD394Test` /
     saves INR). Paying records `bank_charges_inr` and `payout_difference_inr` (= the
     charges; `bank_debited_inr` stays empty — only payments sent abroad in USD before
     D-469 have it, and keep their exchange-difference wording) — "Associate payout costs"
-    of the month (Incentive Payouts), a company cost, not on the order. The Commission
+    of the month (Incentive Payouts). **D-470 (4 Dec 2026, confirmed twice):** the transfer
+    charges are also added to the order's costs (`order_cost_entries`, category
+    `bank_charges`, "Associate commission — transfer charges (SWIFT ref … / UTR …) —
+    <associate>"), split by commission when one transfer pays several orders, so the order
+    profit and CAFIN C3 include them; not deletable by hand, not sent to Zoho from the order
+    (Zoho gets them once in the payout-cost journal). SHA is removed (always OUR). Wording
+    always says "exchange rate", never a bare "rate"; abroad: "All charges until the money
+    reaches your bank are ours; your own bank's charges for receiving and converting it are
+    yours." Payment Advice section 4 has India / abroad text (`how_text`). The Commission
     Payment Advice abroad is in rupees, "Paid via: Bank transfer (SWIFT)", headline ending
     "Your bank converts it into your currency." (a pre-D-469 abroad payment keeps its
     currency). The fixed-commission notice abroad gives the rupees, the order-currency
@@ -5836,7 +5844,7 @@ Also in Pricing: commission levels (`commission_levels`) and ladder (`commission
 | `rc_min_order_inr` | 0 (D-450) | 〃 — Option 2 minimum order (0 = none), never shown to associates |
 | `associate_gst_pct` | 18.00 | 〃 |
 | `associate_portal_commission_months` | 12 | 〃 — commission period shown to associates: 3, 6, 9, 12, 15, 18 or 24 months (D-263) |
-| `associate_abroad_charges` | OUR | 〃 — bank charges of a transfer abroad: OUR (NexaCrest pays its own and the intermediary bank's) or SHA (D-264) |
+| `associate_abroad_charges` | OUR | 〃 — always OUR since D-470 (SHA removed; a stored SHA is ignored) |
 | `associate_abroad_min_payout_usd` | 100 | 〃 — smallest payout abroad; less carries to the next run (D-264) |
 | `associate_protection_months` | 6 | 〃 (buyer registration) |
 | `associate_registration_link_days` | 7 | 〃 (D-253) |

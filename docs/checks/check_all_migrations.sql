@@ -193,6 +193,11 @@ FROM (
          IF((SELECT COUNT(*) FROM information_schema.tables WHERE table_schema = DATABASE() AND table_name = 'role_report_access') = 1,
             'RUN IT (safe to run again; confirm with check_data_after_migrations.sql)', 'NEEDED')
   UNION ALL
+  SELECT '2026-12-04f',
+         'Associate notices up to 1,000 characters: associate_events.message VARCHAR(1000) (D-470)',
+         IF((SELECT character_maximum_length FROM information_schema.columns WHERE table_schema = DATABASE() AND table_name = 'associate_events' AND column_name = 'message') >= 1000,
+            'already done', 'NEEDED')
+  UNION ALL
   SELECT '2026-12-04e',
          'No code for buyers on the quotation form, remembered devices for buyers and associates: client_intake_submissions confirm/staff-check columns, outside_remembered_devices, setting login_remember_device_outside_days (D-463)',
          CASE (SELECT COUNT(*) FROM information_schema.columns WHERE table_schema = DATABASE() AND table_name = 'client_intake_submissions' AND column_name IN ('email_confirm_token_hash', 'confirm_sent_count', 'confirm_sent_at', 'email_changed_by_associate', 'staff_checked_by', 'staff_checked_at', 'staff_check_note'))
