@@ -156,7 +156,7 @@ async function show(req, res) {
     res.renderView('associate_register/unavailable', {}, 'layout/bare');
     return;
   }
-  res.renderView('associate_register/form', { wrapClass: 'register-wrap', token: String(req.params.token), old: {}, errors: {}, brand: await linkBrand(link) }, 'layout/bare');
+  res.renderView('associate_register/form', { wrapClass: 'intake-wrap', token: String(req.params.token), old: {}, errors: {}, brand: await linkBrand(link) }, 'layout/bare');
 }
 
 /** [data, errors by field] */
@@ -184,7 +184,7 @@ async function submit(req, res) {
   }
   if (await rateLimiter.tooManyRequests('associate_registration_submit', req.ip || '', 5, 15)) {
     res.status(429);
-    res.renderView('associate_register/form', { wrapClass: 'register-wrap', token, old: req.body || {}, errors: { form: 'Too many attempts from this connection — please try again in 15 minutes.' }, brand: await linkBrand(link) }, 'layout/bare');
+    res.renderView('associate_register/form', { wrapClass: 'intake-wrap', token, old: req.body || {}, errors: { form: 'Too many attempts from this connection — please try again in 15 minutes.' }, brand: await linkBrand(link) }, 'layout/bare');
     return;
   }
   const [d, errors] = validate(req.body);
@@ -193,7 +193,7 @@ async function submit(req, res) {
   }
   if (Object.keys(errors).length) {
     res.status(422);
-    res.renderView('associate_register/form', { wrapClass: 'register-wrap', token, old: { ...d, consent: String((req.body || {}).consent || '') }, errors, brand: await linkBrand(link) }, 'layout/bare');
+    res.renderView('associate_register/form', { wrapClass: 'intake-wrap', token, old: { ...d, consent: String((req.body || {}).consent || '') }, errors, brand: await linkBrand(link) }, 'layout/bare');
     return;
   }
   if (!await associateRegistrationRepository.claimLink(Number(link.id))) {
