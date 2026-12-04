@@ -101,7 +101,7 @@ async function accept(req, res) {
     name: r.name, based_in: r.based_in, country: r.country, currency_code: r.based_in === 'india' ? 'INR' : 'USD',
     email: r.email, phone: r.phone, status: 'invited', notes: 'Registered themselves through an associate registration link (D-253).',
   }, userId);
-  await associateRepository.setFields(id, { city: r.city, access_level: 'starter' }); // D-261: a new associate starts on Starter
+  await associateRepository.setFields(id, { city: r.city, address: r.address || null, access_level: 'starter' }); // D-461: his address, for the agreement // D-261: a new associate starts on Starter
   if (r.brand_id) { // D-431: the brand of the link the applicant joined through
     await require('../repositories/associateBrandRepository').setAssociateBrand(id, Number(r.brand_id));
   }
@@ -162,7 +162,7 @@ async function show(req, res) {
 /** [data, errors by field] */
 function validate(input) {
   const d = {};
-  for (const f of ['name', 'email', 'phone', 'country', 'based_in', 'city']) d[f] = String((input || {})[f] ?? '').trim();
+  for (const f of ['name', 'email', 'phone', 'country', 'based_in', 'city', 'address']) d[f] = String((input || {})[f] ?? '').trim();
   const e = {};
   if (len(d.name) < 2 || len(d.name) > 150) e.name = 'Enter your full name (2 to 150 characters).';
   if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(d.email) || len(d.email) > 190) e.email = 'Enter a valid e-mail address — it becomes your portal login.';
@@ -170,6 +170,7 @@ function validate(input) {
   if (len(d.country) < 2 || len(d.country) > 80) e.country = 'Enter your country.';
   if (!['india', 'abroad'].includes(d.based_in)) e.based_in = 'Choose whether you are based in India or abroad.';
   if (len(d.city) < 2 || len(d.city) > 100) e.city = 'Enter your city.';
+  if (len(d.address) < 10 || len(d.address) > 1000) e.address = 'Enter your full address — house / flat no., street, city, postal code, country (10 to 1000 characters).'; // D-461
   if (String((input || {}).consent || '') !== '1') e.consent = 'Tick the box to agree that NexaCrest may use these details to review your registration.';
   return [d, e];
 }

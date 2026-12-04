@@ -21,6 +21,7 @@
       </select>{{ err('based_in') }}</label>
     <label>Country *<input type="text" name="country" required minlength="2" maxlength="80" value="{{ old.country or '' }}" placeholder="The country you live in" autocomplete="country-name">{{ err('country') }}</label>
     <label>City *<input type="text" name="city" required minlength="2" maxlength="100" value="{{ old.city or '' }}" placeholder="The city you live in" autocomplete="address-level2">{{ err('city') }}</label>
+    <label style="grid-column:1/-1">Full address *<textarea name="address" required minlength="10" maxlength="1000" rows="2" placeholder="House / flat no., street, city, postal code, country" autocomplete="street-address">{{ old.address or '' }}</textarea>{{ err('address') }}<span class="help-line">Used in your agreement with NexaCrest.</span></label>
     <label class="checkbox-label"><input type="checkbox" name="consent" value="1" required{% if old.consent == '1' %} checked{% endif %}> I agree that NexaCrest may use these details to review my registration and contact me. *{{ err('consent') }}</label>
     <button type="submit" class="btn">Send my registration</button>
   </form>

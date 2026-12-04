@@ -475,11 +475,11 @@ describe('Route behaviour (QA Round 6, R5-14)', () => {
     expectPage(await holder.call('GET', '/associates?view=list'), 'Associates', 'GET /associates');
     expectPage(await holder.call('GET', '/associates/new'), 'Add an associate', 'GET /associates/new');
     const email = `route-assoc-${crypto.randomBytes(4).toString('hex')}@nexacrest.test`;
-    expectDone(await holder.call('POST', '/associates', { name: 'Route Associate', based_in: 'india', currency_code: 'INR', email, commission_mode: 'ladder' }), 'POST /associates', 'Associate "Route Associate" added.');
+    expectDone(await holder.call('POST', '/associates', { name: 'Route Associate', based_in: 'india', country: 'India', phone: '+91-0000000000', address: 'Demo residence, 2 Demo Street, Pune 411001, India', currency_code: 'INR', email, commission_mode: 'ladder' }), 'POST /associates', 'Associate "Route Associate" added.');
     const id = Number(await value('SELECT id FROM associates WHERE email = :e', { e: email }));
     expectPage(await holder.call('GET', `/associates/${id}`), 'Route Associate', 'GET /associates/:id');
     expectPage(await holder.call('GET', `/associates/${id}/edit`), 'Edit Route Associate', 'GET /associates/:id/edit');
-    expectDone(await holder.call('POST', `/associates/${id}/update`, { name: 'Route Associate', based_in: 'india', currency_code: 'INR', email, notes: 'Route notes', commission_mode: 'ladder' }), 'POST /associates/:id/update');
+    expectDone(await holder.call('POST', `/associates/${id}/update`, { name: 'Route Associate', based_in: 'india', country: 'India', phone: '+91-0000000000', address: 'Demo residence, 2 Demo Street, Pune 411001, India', currency_code: 'INR', email, notes: 'Route notes', commission_mode: 'ladder' }), 'POST /associates/:id/update');
     expect(await value('SELECT notes FROM associates WHERE id = :id', { id })).toBe('Route notes');
     expectPage(await holder.call('GET', '/associates/ladder'), 'When commission is paid', 'GET /associates/ladder');
     const incRepo = require('../../src/repositories/incentiveRepository');
@@ -792,7 +792,7 @@ describe('Route behaviour (QA Round 6, R5-14)', () => {
   it('associate and partner edits, the balance exchange rate and a review rejection', async () => {
     const associate = await insert('associates', { name: 'Route Test Associate', based_in: 'india', currency_code: 'INR', status: 'active' });
     const rates = {};
-    expectDone(await holder.call('POST', `/associates/${associate}/update`, { name: 'Route Test Associate B', based_in: 'india', currency_code: 'INR', status: 'active', commission_mode: 'ladder', ...rates }), 'POST /associates/:id/update');
+    expectDone(await holder.call('POST', `/associates/${associate}/update`, { name: 'Route Test Associate B', based_in: 'india', country: 'India', email: `d461-${require('crypto').randomBytes(4).toString('hex')}@email.com`, phone: '+91-0000000000', address: 'Demo residence, 2 Demo Street, Pune 411001, India', currency_code: 'INR', status: 'active', commission_mode: 'ladder', ...rates }), 'POST /associates/:id/update');
     expect(await value('SELECT name FROM associates WHERE id = :id', { id: associate })).toBe('Route Test Associate B');
     expect(await audits('ASSOCIATE_UPDATED', associate)).toBe(1);
 
@@ -822,7 +822,7 @@ describe('Route behaviour (QA Round 6, R5-14)', () => {
   // ---------------------------------------------------------------- missing ids
 
   /** A complete associate form, so the missing record is what gets refused, not a blank field. */
-  const VALID_ASSOCIATE = { name: 'Route Ghost Associate', based_in: 'india', currency_code: 'INR', status: 'active', commission_mode: 'ladder' };
+  const VALID_ASSOCIATE = { name: 'Route Ghost Associate', based_in: 'india', country: 'India', email: 'route-ghost@email.com', phone: '+91-0000000000', address: 'Demo residence, 2 Demo Street, Pune 411001, India', currency_code: 'INR', status: 'active', commission_mode: 'ladder' };
 
   /** The routes QA listed (plus five found since) whose path carries a record id. */
   const ID_ROUTES = [

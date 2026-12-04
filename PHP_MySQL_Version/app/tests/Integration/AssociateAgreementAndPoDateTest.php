@@ -50,7 +50,7 @@ final class AssociateAgreementAndPoDateTest extends DbTestCase
 
     private function associate(array $overrides = []): array
     {
-        return $overrides + ['name' => 'PHPUnit Associate', 'based_in' => 'india', 'country' => '', 'currency_code' => 'INR', 'email' => '', 'phone' => '',
+        return $overrides + ['name' => 'PHPUnit Associate', 'based_in' => 'india', 'country' => 'India', 'currency_code' => 'INR', 'email' => 'd461-' . bin2hex(random_bytes(4)) . '@email.com', 'phone' => '+91-0000000000', 'address' => 'Demo residence, 2 Demo Street, Pune 411001, India',
             'tax_id' => '', 'agreement_signed_on' => '',
             'status' => 'active', 'notes' => '', 'commission_mode' => 'ladder'];
     }

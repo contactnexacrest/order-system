@@ -177,11 +177,11 @@ describe('Associates Batch 2 (owner, 4 Nov 2026)', () => {
 
     const bad = await call(associateRegistrationController.submit, { params: { token }, body: { name: 'R', email: 'bad', phone: 'x', country: '', based_in: 'mars', city: '' } });
     expect(bad.statusCode).toBe(422);
-    expect(Object.keys(bad.data.errors).sort()).toEqual(['based_in', 'city', 'consent', 'country', 'email', 'name', 'phone']);
+    expect(Object.keys(bad.data.errors).sort()).toEqual(['address', 'based_in', 'city', 'consent', 'country', 'email', 'name', 'phone']);
     expect(await associateRegistrationRepository.usableLink(token)).not.toBeNull(); // a refused form does not use the link
 
     const email = `reg-${tag.toLowerCase()}@assoc.test`;
-    const ok = await call(associateRegistrationController.submit, { params: { token }, body: { name: `Associate ${tag}`, email, phone: '+91-0000000000', country: 'India', based_in: 'india', city: 'Bengaluru', consent: '1' } });
+    const ok = await call(associateRegistrationController.submit, { params: { token }, body: { name: `Associate ${tag}`, email, phone: '+91-0000000000', country: 'India', based_in: 'india', city: 'Bengaluru', address: 'Demo residence, 2 Demo Street, Bengaluru 560001, India', consent: '1' } });
     expect(ok.view).toBe('associate_register/done');
     expect(await associateRegistrationRepository.usableLink(token)).toBeNull(); // one use
     expect((await call(associateRegistrationController.submit, { params: { token }, body: {} })).view).toBe('associate_register/unavailable');
@@ -198,7 +198,7 @@ describe('Associates Batch 2 (owner, 4 Nov 2026)', () => {
 
     await call(associateRegistrationController.createLink, { as: admin });
     const t2 = String(session._associate_registration_link).slice(-48);
-    await call(associateRegistrationController.submit, { params: { token: t2 }, body: { name: `Second ${tag}`, email: `reg2-${tag.toLowerCase()}@assoc.test`, phone: '+44 20 7946 0000', country: 'UK', based_in: 'abroad', city: 'London', consent: '1' } });
+    await call(associateRegistrationController.submit, { params: { token: t2 }, body: { name: `Second ${tag}`, email: `reg2-${tag.toLowerCase()}@assoc.test`, phone: '+44 20 7946 0000', country: 'UK', based_in: 'abroad', city: 'London', address: '2 Demo Street, London SW1A 1AA, UK', consent: '1' } });
     const reg2 = await db.queryOne('SELECT id FROM associate_registrations WHERE name = :n', { n: `Second ${tag}` });
     delete session._flash;
     await call(associateRegistrationController.reject, { as: admin, params: { id: String(reg2.id) }, body: { reason: 'no' } });

@@ -215,7 +215,7 @@ final class AssociateAccessLevelsTest extends DbTestCase
         $this->asStaff($this->admin);
         Database::connection()->exec("UPDATE users SET is_super_admin = 1 WHERE id = {$this->admin}");
         $name = 'New Assoc ' . bin2hex(random_bytes(3));
-        $this->call('POST', '/associates', ['name' => $name, 'based_in' => 'india', 'currency_code' => 'INR', 'email' => 'new-' . bin2hex(random_bytes(3)) . '@assoc.test', 'phone' => '+91-0000000000',
+        $this->call('POST', '/associates', ['name' => $name, 'based_in' => 'india', 'country' => 'India', 'address' => 'Demo residence, 2 Demo Street, Pune 411001, India', 'currency_code' => 'INR', 'email' => 'new-' . bin2hex(random_bytes(3)) . '@assoc.test', 'phone' => '+91-0000000000',
             'commission_mode' => 'ladder']);
         $new = Database::connection()->prepare('SELECT access_level FROM associates WHERE name = :n');
         $new->execute(['n' => $name]);

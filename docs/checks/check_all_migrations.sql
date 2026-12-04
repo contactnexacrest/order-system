@@ -193,6 +193,11 @@ FROM (
          IF((SELECT COUNT(*) FROM information_schema.tables WHERE table_schema = DATABASE() AND table_name = 'role_report_access') = 1,
             'RUN IT (safe to run again; confirm with check_data_after_migrations.sql)', 'NEEDED')
   UNION ALL
+  SELECT '2026-12-04d',
+         'Associate registration asks for the full address: associate_registrations.address (D-461)',
+         IF((SELECT COUNT(*) FROM information_schema.columns WHERE table_schema = DATABASE() AND table_name = 'associate_registrations' AND column_name = 'address') = 1,
+            'already done', 'NEEDED')
+  UNION ALL
   SELECT '2026-12-04c',
          'Agreement sent to the associate portal for signing: associate_agreement_documents.file_id / sent_to_portal_at (D-459)',
          CASE (SELECT COUNT(*) FROM information_schema.columns WHERE table_schema = DATABASE() AND table_name = 'associate_agreement_documents' AND column_name IN ('file_id', 'sent_to_portal_at'))

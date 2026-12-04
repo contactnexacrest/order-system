@@ -175,7 +175,7 @@ describe('Associate portal access levels (D-261)', () => {
     expect((await associateRepository.find(id)).access_level).toBe('full');
     const agent = await staff(admin);
     const name = `New Assoc ${crypto.randomBytes(3).toString('hex')}`;
-    await post(agent, '/associates/new', '/associates', { name, based_in: 'india', currency_code: 'INR', email: `new-${crypto.randomBytes(3).toString('hex')}@assoc.test`,
+    await post(agent, '/associates/new', '/associates', { name, based_in: 'india', country: 'India', phone: '+91-0000000000', address: 'Demo residence, 2 Demo Street, Pune 411001, India', currency_code: 'INR', email: `new-${crypto.randomBytes(3).toString('hex')}@assoc.test`,
       phone: '+91-0000000000', commission_mode: 'ladder' });
     expect((await db.queryOne('SELECT access_level FROM associates WHERE name = :n', { n: name })).access_level).toBe('starter');
   });

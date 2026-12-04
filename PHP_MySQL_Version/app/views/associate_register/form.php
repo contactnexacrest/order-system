@@ -26,6 +26,7 @@ $__err = static fn (string $f): string => isset($errors[$f]) ? '<small class="fo
       </select><?= $__err('based_in') ?></label>
     <label>Country *<input type="text" name="country" required minlength="2" maxlength="80" value="<?= $__v('country') ?>" placeholder="The country you live in" autocomplete="country-name"><?= $__err('country') ?></label>
     <label>City *<input type="text" name="city" required minlength="2" maxlength="100" value="<?= $__v('city') ?>" placeholder="The city you live in" autocomplete="address-level2"><?= $__err('city') ?></label>
+    <label style="grid-column:1/-1">Full address *<textarea name="address" required minlength="10" maxlength="1000" rows="2" placeholder="House / flat no., street, city, postal code, country" autocomplete="street-address"><?= $__v('address') ?></textarea><?= $__err('address') ?><span class="help-line">Used in your agreement with NexaCrest.</span></label>
     <label class="checkbox-label"><input type="checkbox" name="consent" value="1" required<?= ($old['consent'] ?? '') === '1' ? ' checked' : '' ?>> I agree that NexaCrest may use these details to review my registration and contact me. *<?= $__err('consent') ?></label>
     <button type="submit" class="btn">Send my registration</button>
   </form>

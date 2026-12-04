@@ -7139,3 +7139,5 @@ ALTER TABLE associate_documents MODIFY COLUMN status ENUM('received','accepted',
 ALTER TABLE associate_documents ADD COLUMN removed_at DATETIME NULL;
 -- 2026-12-04c — The agreement sent to the associate's portal for signing (D-459).
 ALTER TABLE associate_agreement_documents ADD COLUMN file_id BIGINT UNSIGNED NULL, ADD COLUMN sent_to_portal_at DATETIME NULL;
+-- 2026-12-04d — The associate registration form asks for the full address (D-461).
+ALTER TABLE associate_registrations ADD COLUMN address VARCHAR(1000) NULL;

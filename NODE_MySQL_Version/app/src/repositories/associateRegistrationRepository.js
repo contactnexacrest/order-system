@@ -44,9 +44,9 @@ async function links() {
 }
 
 async function create(linkId, d, ip) {
-  const r = await db.execute(`INSERT INTO associate_registrations (link_id, name, email, phone, country, based_in, city, consent_at, ip_address)
-                              VALUES (:l, :n, :e, :p, :c, :b, :ci, NOW(), :ip)`,
-  { l: linkId, n: d.name, e: d.email, p: d.phone, c: d.country, b: d.based_in, ci: d.city, ip: ip || null });
+  const r = await db.execute(`INSERT INTO associate_registrations (link_id, name, email, phone, country, based_in, city, address, consent_at, ip_address)
+                              VALUES (:l, :n, :e, :p, :c, :b, :ci, :ad, NOW(), :ip)`,
+  { l: linkId, n: d.name, e: d.email, p: d.phone, c: d.country, b: d.based_in, ci: d.city, ad: d.address || null, ip: ip || null });
   return r.insertId;
 }
 

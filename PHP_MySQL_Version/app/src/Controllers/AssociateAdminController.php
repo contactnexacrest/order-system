@@ -204,8 +204,14 @@ final class AssociateAdminController
         } elseif (!in_array((string) $data['currency_code'], self::abroadCurrencies(), true)) {
             $errors[] = 'Choose the currency the associate abroad is paid in (' . implode(', ', self::abroadCurrencies()) . ').';
         }
+        // D-461 (owner 4 Dec 2026): the details his agreement needs are required — country, e-mail, phone and address.
+        foreach (['country' => 'the country', 'email' => 'the e-mail (his portal login)', 'phone' => 'the phone number', 'address' => 'the full address (house / flat no., street, city, postal code, country)'] as $__f => $__l) {
+            if ($data[$__f] === null || trim((string) $data[$__f]) === '') {
+                $errors[] = 'Enter ' . $__l . ' — it is needed for his agreement.';
+            }
+        }
         if ($data['email'] !== null && (!filter_var($data['email'], FILTER_VALIDATE_EMAIL) || mb_strlen((string) $data['email']) > 190)) {
-            $errors[] = 'Enter a valid email address, or leave it empty.';
+            $errors[] = 'Enter a valid email address.';
         } elseif ($data['email'] !== null && ($other = AssociateRepository::findByEmail((string) $data['email'])) !== null && (int) $other['id'] !== (int) $id) {
             $errors[] = 'Another associate already uses this e-mail — it is their portal login.';
         }

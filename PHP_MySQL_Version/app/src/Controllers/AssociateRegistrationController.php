@@ -117,7 +117,7 @@ final class AssociateRegistrationController
             'name' => $r['name'], 'based_in' => $r['based_in'], 'country' => $r['country'], 'currency_code' => $r['based_in'] === 'india' ? 'INR' : 'USD',
             'email' => $r['email'], 'phone' => $r['phone'], 'status' => 'invited', 'notes' => 'Registered themselves through an associate registration link (D-253).',
         ], $userId);
-        AssociateRepository::setFields($id, ['city' => $r['city'], 'access_level' => 'starter']); // D-261: a new associate starts on Starter
+        AssociateRepository::setFields($id, ['city' => $r['city'], 'address' => ($r['address'] ?? null) ?: null, 'access_level' => 'starter']); // D-461: his address, for the agreement // D-261: a new associate starts on Starter
         if (!empty($r['brand_id'])) { // D-431: the brand of the link the applicant joined through
             \App\Repositories\AssociateBrandRepository::setAssociateBrand($id, (int) $r['brand_id']);
         }
@@ -181,7 +181,7 @@ final class AssociateRegistrationController
     public static function validate(array $in): array
     {
         $d = [];
-        foreach (['name', 'email', 'phone', 'country', 'based_in', 'city'] as $f) {
+        foreach (['name', 'email', 'phone', 'country', 'based_in', 'city', 'address'] as $f) {
             $d[$f] = trim((string) ($in[$f] ?? ''));
         }
         $e = [];
@@ -202,6 +202,9 @@ final class AssociateRegistrationController
         }
         if (mb_strlen($d['city']) < 2 || mb_strlen($d['city']) > 100) {
             $e['city'] = 'Enter your city.';
+        }
+        if (mb_strlen($d['address']) < 10 || mb_strlen($d['address']) > 1000) { // D-461: needed for his agreement
+            $e['address'] = 'Enter your full address — house / flat no., street, city, postal code, country (10 to 1000 characters).';
         }
         if (($in['consent'] ?? '') !== '1') {
             $e['consent'] = 'Tick the box to agree that NexaCrest may use these details to review your registration.';

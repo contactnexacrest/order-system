@@ -167,14 +167,14 @@ final class AssociatePaymentsD264Test extends DbTestCase
         self::assertNotContains('INR', AssociateAdminController::abroadCurrencies());
         self::assertContains('USD', AssociateAdminController::abroadCurrencies());
         foreach ([['india', 'USD', 'INR'], ['abroad', 'EUR', 'EUR']] as [$basedIn, $posted, $saved]) {
-            $_POST = ['name' => 'D264 Paid In ' . $basedIn, 'based_in' => $basedIn, 'currency_code' => $posted, 'commission_mode' => 'ladder', 'email' => 'd264-' . $basedIn . '-' . bin2hex(random_bytes(3)) . '@email.com'];
+            $_POST = ['name' => 'D264 Paid In ' . $basedIn, 'based_in' => $basedIn, 'country' => 'India', 'phone' => '+91-0000000000', 'address' => 'Demo residence, 2 Demo Street, Pune 411001, India', 'currency_code' => $posted, 'commission_mode' => 'ladder', 'email' => 'd264-' . $basedIn . '-' . bin2hex(random_bytes(3)) . '@email.com'];
             $_SESSION['_csrf_token'] = 't';
             (new AssociateAdminController())->save([]);
             $stmt = Database::connection()->prepare('SELECT currency_code FROM associates WHERE email = :e');
             $stmt->execute(['e' => $_POST['email']]);
             self::assertSame($saved, $stmt->fetchColumn(), $basedIn);
         }
-        $_POST = ['name' => 'D264 Abroad INR', 'based_in' => 'abroad', 'currency_code' => 'INR', 'commission_mode' => 'ladder', 'email' => 'd264-bad-' . bin2hex(random_bytes(3)) . '@email.com'];
+        $_POST = ['name' => 'D264 Abroad INR', 'based_in' => 'abroad', 'country' => 'India', 'phone' => '+91-0000000000', 'address' => 'Demo residence, 2 Demo Street, Pune 411001, India', 'currency_code' => 'INR', 'commission_mode' => 'ladder', 'email' => 'd264-bad-' . bin2hex(random_bytes(3)) . '@email.com'];
         (new AssociateAdminController())->save([]);
         $stmt = Database::connection()->prepare('SELECT COUNT(*) FROM associates WHERE email = :e');
         $stmt->execute(['e' => $_POST['email']]);
