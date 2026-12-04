@@ -58,6 +58,7 @@ final class SetupChecklist
         'doc_cleanup_cafin_mode' => ['Document clean-up: old CAFIN copies', 'latest_only'],
         'password_expiry_days' => ['Password expiry (days, 0 = off)', '0'],
         'login_remember_browser_days' => ['"This is my own office computer" lasts (days)', '7'],
+        'login_remember_device_outside_days' => ['Buyers and associates: remembered device lasts (days)', '90'],
         'session_timeout_staff_minutes' => ['Staff signed out after idle (minutes)', '240'],
         'session_timeout_client_minutes' => ['Buyers signed out after idle (minutes)', '120'],
         'session_timeout_associate_minutes' => ['Associates signed out after idle (minutes)', '120'],

@@ -7141,3 +7141,20 @@ ALTER TABLE associate_documents ADD COLUMN removed_at DATETIME NULL;
 ALTER TABLE associate_agreement_documents ADD COLUMN file_id BIGINT UNSIGNED NULL, ADD COLUMN sent_to_portal_at DATETIME NULL;
 -- 2026-12-04d — The associate registration form asks for the full address (D-461).
 ALTER TABLE associate_registrations ADD COLUMN address VARCHAR(1000) NULL;
+-- 2026-12-04e — D-463: quotation requests without a code, remembered devices for buyers and associates.
+ALTER TABLE client_intake_submissions ADD COLUMN email_confirm_token_hash CHAR(64) NULL, ADD COLUMN confirm_sent_count INT NOT NULL DEFAULT 0,
+  ADD COLUMN confirm_sent_at DATETIME NULL, ADD COLUMN email_changed_by_associate TINYINT(1) NOT NULL DEFAULT 0,
+  ADD COLUMN staff_checked_by BIGINT UNSIGNED NULL, ADD COLUMN staff_checked_at DATETIME NULL, ADD COLUMN staff_check_note VARCHAR(300) NULL;
+CREATE TABLE IF NOT EXISTS outside_remembered_devices (
+  id              BIGINT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
+  party           VARCHAR(10) NOT NULL,                  -- client / associate
+  party_id        BIGINT UNSIGNED NOT NULL,              -- clients.id / associates.id
+  selector        CHAR(24) NOT NULL,
+  validator_hash  CHAR(64) NOT NULL,
+  password_fp     CHAR(64) NOT NULL,                     -- a password change forgets the device
+  expires_at      DATETIME NOT NULL,
+  created_at      TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  last_used_at    DATETIME NULL,
+  UNIQUE KEY uq_outside_devices_selector (selector),
+  KEY idx_outside_devices_party (party, party_id)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;

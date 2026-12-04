@@ -80,6 +80,14 @@ final class AssociatePortalController
     public function login(array $params): void
     {
         $r = AssociatePortalService::attemptLogin(trim((string) ($_POST['email'] ?? '')), (string) ($_POST['password'] ?? ''));
+        if ($r['status'] === 'signed_in') { // D-463: a remembered device — no code
+            $brand = \App\Services\AssociateBrands::forAssociate(self::me());
+            if ($brand !== null) {
+                \App\Services\AssociateBrands::rememberLoginBrand($brand);
+            }
+            header('Location: /associate');
+            return;
+        }
         if ($r['status'] !== 'code_sent') {
             Flash::set('error', match ($r['status']) {
                 'locked' => 'Too many wrong attempts — try again in 15 minutes.',
