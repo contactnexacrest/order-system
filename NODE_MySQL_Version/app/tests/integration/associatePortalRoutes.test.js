@@ -336,4 +336,52 @@ describe('Associate portal and other QA Round 8 routes, through the real app', (
     expect((await post(agent, `/orders/${other}`, `/orders/${other}/inspection-result`, { inspection_result: 'passed', inspected_on: '2026-10-30', agency_name: 'SGS India' })).message)
       .toBe('The inspection can be recorded only on an active order.');
   });
+
+  test('D-480: several buyer links at once — nothing made unless every row is right; no e-mail to the buyers', async () => {
+    // Owner 4 Dec 2026, mockups approved: up to 10 buyers at once (rows or a CSV filled in the browser).
+    const a = await associate();
+    const agent = await portal(a);
+    const count = async () => Number((await db.queryOne('SELECT COUNT(*) AS n FROM associate_invitations WHERE associate_id = :a', { a: a.id })).n);
+    const send = async (fields) => {
+      const csrf = csrfOf((await agent.get('/associate/clients')).text);
+      await agent.post('/associate/invitations').type('form').send(`_csrf=${encodeURIComponent(csrf)}&${fields}`);
+      const page = (await agent.get('/associate/clients')).text;
+      const m = page.match(/class="alert alert-(\w+)">([\s\S]*?)<\/div>/);
+      return { page, type: m ? m[1] : null, message: m ? unescape(m[2]).trim() : null };
+    };
+    const rows = (list) => list.map(([c, k]) => `company_name%5B%5D=${encodeURIComponent(c)}&country%5B%5D=${encodeURIComponent(k)}`).join('&');
+    const form = (await agent.get('/associate/clients')).text;
+    expect(form).toContain('<form method="post" action="/associate/invitations" data-invite-rows data-max-rows="10">');
+    expect(form.split('<tr data-invite-row>').length - 1).toBe(3);
+    expect(form).toContain('data-invite-csv');
+    expect(form).toContain('/files/buyer-links-example.csv');
+
+    let r = await send(rows([['Alpha Stone BV', 'Netherlands'], ['Beta Granit GmbH', ''], ['', '']]));
+    expect([r.type, r.message]).toEqual(['error', 'Row 2: enter the company name and its country. No link was made.']);
+    expect(await count()).toBe(0);
+    expect(r.page).toContain('value="Alpha Stone BV"'); // the rows are shown again to correct
+    r = await send(rows([['Alpha Stone BV', 'Netherlands'], ['alpha stone bv', 'Netherlands']]));
+    expect(r.message).toBe('Row 2: alpha stone bv is already in row 1. No link was made.');
+    r = await send(rows(Array.from({ length: 11 }, (_, i) => [`Buyer ${i + 1} Ltd`, 'UK'])));
+    expect(r.message).toBe('At most 10 buyers at once. No link was made.');
+    expect(await count()).toBe(0);
+
+    r = await send(rows([['Alpha Stone BV', 'Netherlands'], ['', ''], ['Beta Granit GmbH', 'Germany'], ['Gamma Marbre SARL', 'France']]));
+    expect([r.type, r.message]).toEqual(['success', '3 links made — one for each buyer. Each works once, for 30 days. Send each buyer their own link.']);
+    expect(await count()).toBe(3);
+    expect(r.page).toContain('data-new-links');
+    expect((r.page.match(/<td><button type="button" class="btn-sm btn-secondary" data-copy="[^"]*\/invite\/[0-9a-f]{32}">Copy<\/button><\/td>/g) || []).length).toBe(3);
+    expect(r.page).toContain('>Copy all</button>');
+    expect(r.page).toContain('Alpha Stone BV — ');
+    expect((await agent.get('/associate/clients')).text).not.toContain('data-new-links'); // shown once
+
+    r = await send(rows([['Delta Stone NV', 'Belgium'], ['Beta Granit GmbH', 'Germany']]));
+    expect(r.message).toBe('Row 2: you already have a link for Beta Granit GmbH — see Links and requests. No link was made.');
+    expect(await count()).toBe(3);
+    expect(Number((await db.queryOne("SELECT COUNT(*) AS n FROM email_log WHERE recipient_email LIKE '%Alpha%'")).n)).toBe(0); // no e-mail to the buyers
+
+    r = await send('company_name=Epsilon%20Pierre%20SA&country=France'); // one row still works as before
+    expect(r.message).toBe('Buyer registration link for Epsilon Pierre SA is ready — copy it below and send it to your buyer.');
+    expect(await count()).toBe(4);
+  });
 });

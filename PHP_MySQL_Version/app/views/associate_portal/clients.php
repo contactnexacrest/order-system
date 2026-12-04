@@ -79,19 +79,42 @@ $__soon = array_filter($clients, static fn (array $c): bool => empty($c['first_o
     <?php if ($__links): // D-261 ?>
     <div class="tab-panel" id="invite" data-page-tab-panel>
       <?php if ($me['status'] !== 'active'): ?><p class="muted" data-code-not-active>You can invite clients once your account is active<?= $me['status'] === 'invited' ? ' — after we accept your documents and signed agreement.' : '.' ?></p><?php else: ?>
-      <?php // D-479 (owner 4 Dec 2026): no personal code or quotation link to share — a link for each buyer only. ?>
-      <div>
-        <div>
-          <h3 style="margin-top:0">Invite a buyer: a link for that buyer only</h3>
-          <p class="portal-help">Type the company and country; we make a link only that buyer can use (valid 30 days, for one registration).</p>
-          <form method="post" action="/associate/invitations">
-            <?= Csrf::field() ?>
-            <label>Company name *<input type="text" name="company_name" required minlength="2" maxlength="255" placeholder="e.g. Rotterdam Stone Trading BV"></label>
-            <label>Country *<input type="text" name="country" required maxlength="100" placeholder="e.g. Netherlands"></label>
-            <button type="submit" class="btn-sm">Create buyer registration link</button>
-          </form>
-        </div>
+      <?php // D-479 (owner 4 Dec 2026): a link for each buyer only. D-480 (owner 4 Dec 2026, mockups approved): up to 10 buyers at once, typed or from a CSV; he sends each link himself. ?>
+      <h3 style="margin-top:0">Invite buyers: a link for each buyer</h3>
+      <p class="portal-help">Type each buyer's company and country — up to <?= \App\Controllers\AssociatePortalController::MAX_LINKS_AT_ONCE ?> at once. We make one link per buyer (each works once, for 30 days). Then send each buyer their own link from your e-mail or WhatsApp.</p>
+      <?php if ($newLinks !== []): ?>
+      <div data-new-links>
+        <table class="list invite-rows">
+          <tr><th></th><th>Buyer</th><th>Their link</th><th></th></tr>
+          <?php foreach ($newLinks as $__n => $__l): ?>
+          <tr><td class="n"><?= $__n + 1 ?></td><td><b><?= htmlspecialchars((string) $__l['company']) ?></b><br><span class="portal-help" style="margin:0"><?= htmlspecialchars((string) $__l['country']) ?></span></td>
+            <td><code style="user-select:all;word-break:break-all"><?= htmlspecialchars((string) $__l['url']) ?></code></td>
+            <td><button type="button" class="btn-sm btn-secondary" data-copy="<?= htmlspecialchars((string) $__l['url']) ?>">Copy</button></td></tr>
+          <?php endforeach; ?>
+        </table>
+        <p><button type="button" class="btn-sm" data-copy="<?= htmlspecialchars(implode("\n", array_map(static fn (array $l): string => $l['company'] . ' — ' . $l['url'], $newLinks))) ?>">Copy all</button> <span class="portal-help" style="display:inline">copies one line per buyer: company — link</span></p>
+        <p class="portal-help">Send each buyer <b>only their own link</b> — a link works for the company it was made for. They are also listed under <b>Links and requests</b>, where you can see what each buyer has done.</p>
+        <h3>Invite more buyers</h3>
       </div>
+      <?php endif; ?>
+      <form method="post" action="/associate/invitations" data-invite-rows data-max-rows="<?= \App\Controllers\AssociatePortalController::MAX_LINKS_AT_ONCE ?>">
+        <?= Csrf::field() ?>
+        <table class="list invite-rows">
+          <tr><th></th><th>Company name *</th><th>Country *</th><th></th></tr>
+          <?php $__rows = $inviteRows !== [] ? $inviteRows : [[], [], []]; foreach ($__rows as $__n => $__r): $__i = $__n + 1; ?>
+          <tr data-invite-row><td class="n"><?= $__i ?></td>
+            <td><input type="text" name="company_name[]" minlength="2" maxlength="255" value="<?= htmlspecialchars((string) ($__r['company'] ?? '')) ?>" placeholder="e.g. Rotterdam Stone Trading BV" aria-label="Company name, row <?= $__i ?>"<?= $__i === 1 ? ' required' : '' ?> data-row-pair data-row-pair-message="Enter the company name too."></td>
+            <td><input type="text" name="country[]" maxlength="100" value="<?= htmlspecialchars((string) ($__r['country'] ?? '')) ?>" placeholder="e.g. Netherlands" aria-label="Country, row <?= $__i ?>"<?= $__i === 1 ? ' required' : '' ?> data-row-pair data-row-pair-message="Enter the country too."></td>
+            <td><button type="button" class="btn-sm btn-secondary" data-invite-remove title="Remove this row" aria-label="Remove row <?= $__i ?>">&#10005;</button></td></tr>
+          <?php endforeach; ?>
+        </table>
+        <p><button type="button" class="btn-sm btn-secondary" data-invite-add>+ Add a row</button> <span class="portal-help" style="display:inline" data-invite-count><?= count($__rows) ?> of <?= \App\Controllers\AssociatePortalController::MAX_LINKS_AT_ONCE ?> rows</span></p>
+        <details class="small"><summary>Or upload a list (CSV)</summary>
+          <p class="portal-help">A CSV file with two columns — <b>company</b>, <b>country</b> — and at most <?= \App\Controllers\AssociatePortalController::MAX_LINKS_AT_ONCE ?> rows. It fills the rows above; check them, then press Create links. <a href="/assets/files/buyer-links-example.csv" download>Download an example file</a></p>
+          <label>CSV file<input type="file" accept=".csv,text/csv" data-invite-csv></label>
+        </details>
+        <p style="margin-top:12px"><button type="submit" class="btn-sm">Create links</button></p>
+      </form>
       <?php endif; ?>
     </div>
 

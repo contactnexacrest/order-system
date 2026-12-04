@@ -300,7 +300,11 @@ async function clients(req, res) {
   }
   const waiting = invitations.filter((i) => i.help.actions.includes('resend')); // D-467: "Waiting for the buyer"
   const newLink = req.session._associate_new_link || null;
+  const newLinks = req.session._associate_new_links || []; // D-480
+  const inviteRows = req.session._associate_invite_rows || []; // D-480: rows sent back with an error
   delete req.session._associate_new_link;
+  delete req.session._associate_new_links;
+  delete req.session._associate_invite_rows;
   const rc = require('../services/associateRateCard');
   const isRc = rc.isRateCard(a);
   const list = await associatePortalRepository.clients(id);
@@ -320,28 +324,84 @@ async function clients(req, res) {
     invitationStatuses: associateInvitationRepository.STATUSES,
     askReasons: require('../services/associateClientHelp').ASK_REASONS, // D-463
     newLink,
+    newLinks,
+    newLinksAll: newLinks.map((l) => `${l.company} — ${l.url}`).join('\n'),
+    inviteRows,
+    maxLinks: MAX_LINKS_AT_ONCE,
     protectionMonths: await associateService.protectionMonths(),
   });
 }
 
+/** D-480 (owner 4 Dec 2026): at most this many buyers at once on "Invite a client". */
+const MAX_LINKS_AT_ONCE = 10;
+
+/**
+ * One link per buyer (D-479). D-480 (owner 4 Dec 2026, mockups approved): up to 10 buyers at once — rows typed or
+ * filled from a CSV in the browser. Nothing is created unless every row is right; no e-mail is sent to the buyers
+ * (owner choice A). Port of AssociatePortalController::createInvitation.
+ */
 async function createInvitation(req, res) {
   const a = await me(req);
   if (refuseWhenSuspended(req, res, a, '/associate/clients')) {
     return;
   }
-  const company = String((req.body || {}).company_name || '').trim();
-  const country = String((req.body || {}).country || '').trim();
+  const body = req.body || {};
+  const asList = (v) => (Array.isArray(v) ? Array.from(v, (x) => (x === undefined ? '' : x)) : [v === undefined ? '' : v]);
+  const companies = asList(body.company_name);
+  const countries = asList(body.country);
+  const rows = [];
+  const typed = [];
+  companies.forEach((c, n) => {
+    const company = (typeof c === 'string' ? c : '').trim();
+    const country = (typeof countries[n] === 'string' ? countries[n] : '').trim();
+    typed.push({ company: [...company].slice(0, 255).join(''), country: [...country].slice(0, 100).join('') });
+    if (company !== '' || country !== '') rows.push({ n: n + 1, company, country });
+  });
+  const errors = [];
+  const seen = {};
   if (a.status !== 'active') {
-    flash.set(req, 'error', 'You can invite clients once your account is active.');
-  } else if (len(company) < 2 || len(company) > 255 || country === '' || len(country) > 100) {
-    flash.set(req, 'error', 'Enter the company name and its country.');
+    errors.push('You can invite clients once your account is active.');
+  } else if (rows.length === 0) {
+    errors.push('Enter the company name and its country.');
+  } else if (rows.length > MAX_LINKS_AT_ONCE) {
+    errors.push(`At most ${MAX_LINKS_AT_ONCE} buyers at once.`);
   } else {
-    const inv = await associateInvitationRepository.createLink(Number(a.id), company, country);
-    req.session._associate_new_link = `${associateService.appUrl()}/invite/${inv.token}`;
-    await associateEventRepository.add(Number(a.id), 'link_created', `Buyer registration link created for ${company} (${country}).`, null, null, inv.id, null, false);
-    flash.set(req, 'success', `Buyer registration link for ${company} is ready — copy it below and send it to your buyer.`);
+    const one = rows.length === 1;
+    for (const r of rows) {
+      const at = one ? '' : `Row ${r.n}: `;
+      const key = r.company.toLowerCase();
+      if (len(r.company) < 2 || len(r.company) > 255 || r.country === '' || len(r.country) > 100) {
+        errors.push(`${at}enter the company name and its country.`);
+      } else if (seen[key] !== undefined) {
+        errors.push(`${at}${r.company} is already in row ${seen[key]}.`);
+      } else if (await associateInvitationRepository.openLinkFor(Number(a.id), r.company)) {
+        errors.push(`${at}you already have a link for ${r.company} — see Links and requests.`);
+      }
+      if (seen[key] === undefined) seen[key] = r.n;
+    }
   }
-  res.redirect('/associate/clients');
+  if (errors.length) {
+    if (errors.length === 1 && !errors[0].startsWith('Row ')) errors[0] = errors[0].charAt(0).toUpperCase() + errors[0].slice(1);
+    req.session._associate_invite_rows = typed.slice(0, MAX_LINKS_AT_ONCE); // shown again to correct
+    flash.set(req, 'error', errors.join(' ') + (rows.length > 1 ? ' No link was made.' : ''));
+    res.redirect('/associate/clients#invite');
+    return;
+  }
+  const made = [];
+  for (const r of rows) {
+    const inv = await associateInvitationRepository.createLink(Number(a.id), r.company, r.country);
+    await associateEventRepository.add(Number(a.id), 'link_created', `Buyer registration link created for ${r.company} (${r.country}).`, null, null, inv.id, null, false);
+    made.push({ company: r.company, country: r.country, url: `${associateService.appUrl()}/invite/${inv.token}` });
+  }
+  if (made.length === 1) {
+    req.session._associate_new_link = made[0].url;
+    flash.set(req, 'success', `Buyer registration link for ${made[0].company} is ready — copy it below and send it to your buyer.`);
+    res.redirect('/associate/clients');
+    return;
+  }
+  req.session._associate_new_links = made;
+  flash.set(req, 'success', `${made.length} links made — one for each buyer. Each works once, for 30 days. Send each buyer their own link.`);
+  res.redirect('/associate/clients#invite');
 }
 
 /**

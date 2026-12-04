@@ -65,19 +65,43 @@
     {% if __links %}{# D-261 #}
     <div class="tab-panel" id="invite" data-page-tab-panel>
       {% if me.status != 'active' %}<p class="muted" data-code-not-active>You can invite clients once your account is active{{ ' — after we accept your documents and signed agreement.' if me.status == 'invited' else '.' }}</p>{% else %}
-      {# D-479 (owner 4 Dec 2026): no personal code or quotation link to share — a link for each buyer only. #}
-      <div>
-        <div>
-          <h3 style="margin-top:0">Invite a buyer: a link for that buyer only</h3>
-          <p class="portal-help">Type the company and country; we make a link only that buyer can use (valid 30 days, for one registration).</p>
-          <form method="post" action="/associate/invitations">
-            <input type="hidden" name="_csrf" value="{{ csrfToken }}">
-            <label>Company name *<input type="text" name="company_name" required minlength="2" maxlength="255" placeholder="e.g. Rotterdam Stone Trading BV"></label>
-            <label>Country *<input type="text" name="country" required maxlength="100" placeholder="e.g. Netherlands"></label>
-            <button type="submit" class="btn-sm">Create buyer registration link</button>
-          </form>
-        </div>
+      {# D-479 (owner 4 Dec 2026): a link for each buyer only. D-480 (owner 4 Dec 2026, mockups approved): up to 10 buyers at once, typed or from a CSV; he sends each link himself. #}
+      <h3 style="margin-top:0">Invite buyers: a link for each buyer</h3>
+      <p class="portal-help">Type each buyer's company and country — up to {{ maxLinks }} at once. We make one link per buyer (each works once, for 30 days). Then send each buyer their own link from your e-mail or WhatsApp.</p>
+      {% if newLinks.length %}
+      <div data-new-links>
+        <table class="list invite-rows">
+          <tr><th></th><th>Buyer</th><th>Their link</th><th></th></tr>
+          {% for l in newLinks %}
+          <tr><td class="n">{{ loop.index }}</td><td><b>{{ l.company }}</b><br><span class="portal-help" style="margin:0">{{ l.country }}</span></td>
+            <td><code style="user-select:all;word-break:break-all">{{ l.url }}</code></td>
+            <td><button type="button" class="btn-sm btn-secondary" data-copy="{{ l.url }}">Copy</button></td></tr>
+          {% endfor %}
+        </table>
+        <p><button type="button" class="btn-sm" data-copy="{{ newLinksAll }}">Copy all</button> <span class="portal-help" style="display:inline">copies one line per buyer: company — link</span></p>
+        <p class="portal-help">Send each buyer <b>only their own link</b> — a link works for the company it was made for. They are also listed under <b>Links and requests</b>, where you can see what each buyer has done.</p>
+        <h3>Invite more buyers</h3>
       </div>
+      {% endif %}
+      <form method="post" action="/associate/invitations" data-invite-rows data-max-rows="{{ maxLinks }}">
+        <input type="hidden" name="_csrf" value="{{ csrfToken }}">
+        <table class="list invite-rows">
+          <tr><th></th><th>Company name *</th><th>Country *</th><th></th></tr>
+          {% set rows = inviteRows if inviteRows.length else [{}, {}, {}] %}
+          {% for r in rows %}
+          <tr data-invite-row><td class="n">{{ loop.index }}</td>
+            <td><input type="text" name="company_name[]" minlength="2" maxlength="255" value="{{ r.company or '' }}" placeholder="e.g. Rotterdam Stone Trading BV" aria-label="Company name, row {{ loop.index }}"{% if loop.first %} required{% endif %} data-row-pair data-row-pair-message="Enter the company name too."></td>
+            <td><input type="text" name="country[]" maxlength="100" value="{{ r.country or '' }}" placeholder="e.g. Netherlands" aria-label="Country, row {{ loop.index }}"{% if loop.first %} required{% endif %} data-row-pair data-row-pair-message="Enter the country too."></td>
+            <td><button type="button" class="btn-sm btn-secondary" data-invite-remove title="Remove this row" aria-label="Remove row {{ loop.index }}">&#10005;</button></td></tr>
+          {% endfor %}
+        </table>
+        <p><button type="button" class="btn-sm btn-secondary" data-invite-add>+ Add a row</button> <span class="portal-help" style="display:inline" data-invite-count>{{ rows.length }} of {{ maxLinks }} rows</span></p>
+        <details class="small"><summary>Or upload a list (CSV)</summary>
+          <p class="portal-help">A CSV file with two columns — <b>company</b>, <b>country</b> — and at most {{ maxLinks }} rows. It fills the rows above; check them, then press Create links. <a href="/files/buyer-links-example.csv" download>Download an example file</a></p>
+          <label>CSV file<input type="file" accept=".csv,text/csv" data-invite-csv></label>
+        </details>
+        <p style="margin-top:12px"><button type="submit" class="btn-sm">Create links</button></p>
+      </form>
       {% endif %}
     </div>
 

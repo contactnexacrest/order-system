@@ -20,6 +20,12 @@ async function createLink(associateId, company, country) {
   return { id: r.insertId, token };
 }
 
+/** D-480: an open link (not used, not cancelled, not expired) this associate already made for this company, if any. */
+async function openLinkFor(associateId, company) {
+  return (await db.queryOne(`SELECT * FROM associate_invitations WHERE associate_id = :a AND kind = 'client_link'
+    AND status IN ('created', 'opened') AND expires_at > NOW() AND LOWER(TRIM(company_name)) = LOWER(TRIM(:c)) ORDER BY id DESC LIMIT 1`, { a: Number(associateId), c: company })) || null;
+}
+
 /** A buyer who registered through the personal code gets a row of their own, so it shows like any invitation. */
 async function createForCode(associateId, company, country, code = null) {
   const r = await db.execute(
@@ -91,4 +97,4 @@ async function claim(id, submissionId) {
   return r.affectedRows === 1;
 }
 
-module.exports = { STATUSES, LINK_DAYS, createLink, createForCode, find, findByToken, isUsable, claim, setStatus, expireOld, forAssociate };
+module.exports = { STATUSES, LINK_DAYS, createLink, openLinkFor, createForCode, find, findByToken, isUsable, claim, setStatus, expireOld, forAssociate };
