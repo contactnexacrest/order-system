@@ -902,7 +902,7 @@ final class AssociateAdminController
         $error = $doc === null || empty($doc['file_id']) ? 'That copy was not kept, so it cannot be made available — generate it again.'
             : (!empty($doc['sent_to_portal_at']) ? 'That copy is already available to him.'
             : (!\App\Services\AssociateKyc::complete($a) ? 'Only once his KYC is complete (D-459).'
-            : (in_array(\App\Services\AssociateKyc::agreementStatus($a)['status'], ['pending', 'accepted'], true) ? 'He has already signed an agreement — upload the copy signed by both, or send his copy back first.' : null)));
+            : (\App\Services\AssociateKyc::agreementStatus($a)['status'] === 'pending' ? 'He has already signed a copy — upload the copy signed by both, or send his copy back first.' : null)));
         if ($error !== null) {
             Flash::set('error', $error);
             header('Location: /associates/' . (int) $a['id'] . '#agreement-copies');
@@ -911,7 +911,8 @@ final class AssociateAdminController
         \App\Config\Database::connection()->prepare('UPDATE associate_agreement_documents SET sent_to_portal_at = NOW() WHERE id = :id')->execute(['id' => (int) $doc['id']]);
         AuditLogRepository::log((int) self::user()['id'], 'ASSOCIATE_AGREEMENT_MADE_AVAILABLE', 'associates', (int) $a['id'], null, null, (string) $doc['agreement_no']);
         AssociateService::notify($a, 'agreement_to_sign', 'Your agreement ' . $doc['agreement_no'] . ' is ready. Log in to your portal (My profile → Agreement), download it, sign every page and upload the signed copy there. Your account becomes active once NexaCrest has signed it too.', null, null, null, (int) self::user()['id']);
-        Flash::set('success', 'Agreement ' . $doc['agreement_no'] . ' is now in his portal to sign — he was told by e-mail and a portal notice.');
+        Flash::set('success', 'Agreement ' . $doc['agreement_no'] . ' is now in his portal to sign — he was told by e-mail and a portal notice.'
+            . (!empty($a['agreement_file_id']) ? ' This is a later agreement: he stays Active and keeps his current copy until both have signed this one.' : ''));
         header('Location: /associates/' . (int) $a['id'] . '#agreement-copies');
     }
 
@@ -956,6 +957,56 @@ final class AssociateAdminController
         $now = \App\Repositories\AssociateRepository::find((int) $a['id']);
         Flash::set($error === null ? 'success' : 'error', $error ?? ('Copy signed by both uploaded — he can download it in his portal.' . (($now['status'] ?? '') === 'active' && ($a['status'] ?? '') !== 'active' ? ' He is now Active.' : '')));
         header('Location: /associates/' . (int) $a['id'] . '#agreement-copies');
+    }
+
+    /** D-476 (owner 4 Dec 2026: "yes 1"): the MD / ED replace a wrong copy signed by both, with a reason; the old copy is kept. */
+    public function replaceAgreementSignedByBoth(array $params): void
+    {
+        $a = self::found($params);
+        if ($a === null) {
+            return;
+        }
+        $back = static function (string $type, string $msg) use ($a): void {
+            Flash::set($type, $msg);
+            header('Location: /associates/' . (int) $a['id'] . '#agreement-copies');
+        };
+        if (!self::isMdOrEd()) {
+            $back('error', 'Only the MD or the ED can replace the copy signed by both.');
+            return;
+        }
+        $reason = trim((string) ($_POST['reason'] ?? ''));
+        if (empty($a['agreement_file_id']) || mb_strlen($reason) < 10 || mb_strlen($reason) > 300) {
+            $back('error', empty($a['agreement_file_id']) ? 'There is no copy signed by both to replace.' : 'Say why the copy is replaced (10 to 300 characters).');
+            return;
+        }
+        try {
+            $fileId = FileUploadService::handleUpload('document', 'associate_agreement', 'associates/agreements', null, null, (int) self::user()['id'], null, (string) $a['name'], 'Associate agreement signed by both parties (replacement)');
+        } catch (\Throwable $e) {
+            $back('error', $e->getMessage());
+            return;
+        }
+        $error = \App\Services\AssociateKyc::replaceFinal($a, (int) $fileId, $reason, (int) self::user()['id']);
+        $back($error === null ? 'success' : 'error', $error ?? 'Copy signed by both replaced — the old copy stays in the list; he sees the new one and was told.');
+    }
+
+    /** D-476: staff download an earlier or replaced copy signed by both. */
+    public function downloadAgreementFinal(array $params): void
+    {
+        $a = self::found($params);
+        if ($a === null) {
+            return;
+        }
+        $stmt = \App\Config\Database::connection()->prepare('SELECT file_id FROM associate_agreement_finals WHERE id = :id AND associate_id = :a');
+        $stmt->execute(['id' => (int) ($params['finalId'] ?? 0), 'a' => (int) $a['id']]);
+        $fid = $stmt->fetchColumn();
+        $file = $fid !== false ? \App\Repositories\FileStoreRepository::find((int) $fid) : null;
+        if ($file === null) {
+            http_response_code(404);
+            echo 'That copy was not found.';
+            return;
+        }
+        AuditLogRepository::log((int) self::user()['id'], 'ASSOCIATE_AGREEMENT_DOWNLOADED', 'associates', (int) $a['id'], null, null, (string) $file['original_filename']);
+        self::sendFile((string) $file['server_path'], (string) $file['original_filename'], (string) ($file['mime_type'] ?? 'application/pdf'));
     }
 
     /** @return array<string,mixed>|null */

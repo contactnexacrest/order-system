@@ -170,6 +170,75 @@ describe('D-459 KYC → agreement to sign → Active', () => {
     expect(page).toContain('Replaced by his signed copy');
   });
 
+  // D-476 (owner 4 Dec 2026: "rename it, yes 1 and 2"): a later agreement round, replacing the copy signed by both, the renamed card.
+  test('a later agreement round and replacing the copy signed by both', async () => {
+    let a = await invited();
+    const id = Number(a.id);
+    await completeAssociateKyc(id);
+    await db.execute("DELETE FROM associate_documents WHERE associate_id = :a AND kind = 'agreement'", { a: id });
+    await db.execute("UPDATE associate_documents SET reference = 'Z1234567', id_doc_type = 'passport' WHERE associate_id = :a AND kind = 'identity'", { a: id });
+    const file = async (name) => Number((await db.execute("INSERT INTO file_store (file_origin, server_path, uuid_filename, original_filename, file_size_bytes, mime_type) VALUES ('RECEIVED', '/tmp/none.pdf', :u, :n, 10, 'application/pdf')",
+      { u: `d476-${crypto.randomBytes(5).toString('hex')}.pdf`, n: name })).insertId);
+    const s = await staff();
+    const makeRound = async () => {
+      let page = (await s.get(`/associates/${id}`)).text;
+      await generate(s, id, csrfOf(page));
+      const docId = Number((await db.queryOne('SELECT id FROM associate_agreement_documents WHERE associate_id = :a ORDER BY id DESC LIMIT 1', { a: id })).id);
+      page = (await s.get(`/associates/${id}`)).text;
+      await s.post(`/associates/${id}/agreement-documents/${docId}/make-available`).type('form').send({ _csrf: csrfOf(page) });
+      expect((await associateKyc.agreementStatus(await associateRepository.find(id))).status).toBe('to_sign');
+      await associateDocumentRepository.add(id, 'agreement', await file('signed.pdf'), null, null, true, null);
+    };
+    await makeRound();
+    expect(await associateKyc.countersign(await associateRepository.find(id), await file('signed-by-both-1.pdf'), md)).toBeNull();
+    expect((await associateRepository.find(id)).status).toBe('active');
+
+    // Yes 2: a later agreement starts a new round; he stays Active and payouts are not blocked.
+    let page = (await s.get(`/associates/${id}`)).text;
+    await generate(s, id, csrfOf(page));
+    const docId = Number((await db.queryOne('SELECT id FROM associate_agreement_documents WHERE associate_id = :a ORDER BY id DESC LIMIT 1', { a: id })).id);
+    page = (await s.get(`/associates/${id}`)).text;
+    await s.post(`/associates/${id}/agreement-documents/${docId}/make-available`).type('form').send({ _csrf: csrfOf(page) });
+    a = await associateRepository.find(id);
+    expect((await associateKyc.agreementStatus(a)).status).toBe('to_sign');
+    expect(a.status).toBe('active');
+    expect(await associateKyc.missingForActive(a)).toEqual([]);
+    expect(await associateKyc.missingForPayout(a)).not.toContain('Signed agreement');
+    page = (await s.get(`/associates/${id}`)).text;
+    expect(page).toContain('data-agreement-round');
+    expect(page).toContain('Current agreement — a later one is being signed');
+    const p = await portal(a);
+    const profile = (await p.get('/associate/profile')).text;
+    expect(profile).toContain('href="/associate/agreement/to-sign"');
+    expect(profile).toContain('data-agreement-current');
+    await associateDocumentRepository.add(id, 'agreement', await file('signed-2.pdf'), null, null, true, null);
+    expect((await associateKyc.agreementStatus(await associateRepository.find(id))).status).toBe('pending');
+    const second = await file('signed-by-both-2.pdf');
+    expect(await associateKyc.countersign(await associateRepository.find(id), second, md)).toBeNull();
+    a = await associateRepository.find(id);
+    expect((await associateKyc.agreementStatus(a)).status).toBe('accepted');
+    expect(Number(a.agreement_file_id)).toBe(second);
+    expect(Number((await db.queryOne('SELECT COUNT(*) AS n FROM associate_agreement_finals WHERE associate_id = :a', { a: id })).n)).toBe(2);
+
+    // Yes 1: the MD / ED replace a wrong copy signed by both (real upload); the old one is kept with the reason.
+    page = (await s.get(`/associates/${id}`)).text;
+    expect(page).toContain('data-agreement-replace');
+    expect(await associateKyc.replaceFinal(a, await file('x.pdf'), 'short', md)).toBe('Say why the copy is replaced (10 to 300 characters).');
+    const up = await s.post(`/associates/${id}/agreement-signed-by-both/replace`).field('_csrf', csrfOf(page)).field('reason', 'The scan missed page 7 of the agreement')
+      .attach('document', Buffer.from('%PDF-1.4 replacement'), { filename: 'signed-by-both-3.pdf', contentType: 'application/pdf' });
+    expect(up.status).toBe(302);
+    expect(Number((await associateRepository.find(id)).agreement_file_id)).not.toBe(second);
+    expect((await db.queryOne('SELECT replaced_reason FROM associate_agreement_finals WHERE associate_id = :a AND file_id = :f', { a: id, f: second })).replaced_reason).toBe('The scan missed page 7 of the agreement');
+    expect((await db.queryOne("SELECT action_type FROM audit_log WHERE entity_id = :a AND action_type LIKE 'ASSOCIATE_AGREEMENT_%' ORDER BY id DESC LIMIT 1", { a: id })).action_type).toBe('ASSOCIATE_AGREEMENT_FINAL_REPLACED');
+    expect((await db.queryOne("SELECT message FROM associate_events WHERE associate_id = :a AND event = 'agreement_signed_both' ORDER BY id DESC LIMIT 1", { a: id })).message).toContain('We replaced your copy');
+    page = (await s.get(`/associates/${id}`)).text;
+    expect(page).toContain('Earlier agreement');
+    expect(page).toContain('The scan missed page 7 of the agreement');
+    // Rename it: the agreements-register card on the associate page.
+    expect(page).toContain('Other agreements (e.g. NDA)');
+    expect(page).toContain('data-other-agreements-help');
+  });
+
   test('the portal says what he must add for his agreement', async () => {
     // Owner 4 Dec 2026: the associate is told in his portal what the agreement still needs from him.
     let a = await invited();

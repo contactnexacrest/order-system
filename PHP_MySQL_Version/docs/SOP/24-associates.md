@@ -448,9 +448,19 @@ On his page, **Commission & agreement → Agreement**:
 5. He now sees only the copy signed by both. You see every copy in **All copies**, with the
    **ACTIVE** one marked. Nothing is ever deleted.
 
+**Replace a wrong copy signed by both (D-476, MD / ED):** "Replace copy signed by both…" in the
+Agreement box — upload the new file and say why. The old copy stays in the list as "Replaced";
+he sees only the new one and is told.
+
+**A later agreement — an Addendum or a renewal (D-476):** generate it and press "Make available to
+him" as above. He stays Active and is paid as usual; his portal shows the new copy to sign and a link
+to his current agreement. When you upload the new copy signed by both, it becomes his current copy
+and the earlier one is listed as "Earlier agreement".
+
 "Accept" is not offered for his signed agreement — only the copy signed by both accepts it.
-The "Agreements" card further down the page is the company agreements register (D-228) for other
-agreements with him (for example an NDA); the associate agreement itself lives in this box.
+The **"Other agreements (e.g. NDA)"** card further down the page (D-476) is the company agreements
+register (D-228) for other agreements with him, for example an NDA, with a reminder before it
+expires; the associate agreement itself lives in this box.
 
 ## Paying (Accounts)
 

@@ -195,6 +195,76 @@ final class AssociateAgreementFlowD459Test extends DbTestCase
         self::assertStringContainsString('Replaced by his signed copy', $page);
     }
 
+    /** D-476 (owner 4 Dec 2026: "rename it, yes 1 and 2"): a later agreement round, replacing the copy signed by both, the renamed card. */
+    public function testALaterAgreementRoundAndReplacingTheCopySignedByBoth(): void
+    {
+        $a = $this->invited();
+        $id = (int) $a['id'];
+        $pdo = Database::connection();
+        $this->completeAssociateKyc($id);
+        $pdo->exec("DELETE FROM associate_documents WHERE associate_id = {$id} AND kind = 'agreement'");
+        $pdo->exec("UPDATE associate_documents SET reference = 'Z1234567', id_doc_type = 'passport' WHERE associate_id = {$id} AND kind = 'identity'");
+        $file = static function (string $name) use ($pdo): int {
+            $pdo->exec("INSERT INTO file_store (file_origin, server_path, uuid_filename, original_filename, file_size_bytes, mime_type) VALUES ('RECEIVED', '/tmp/none.pdf', 'd476-" . bin2hex(random_bytes(5)) . ".pdf', '{$name}', 10, 'application/pdf')");
+            return (int) $pdo->lastInsertId();
+        };
+        $_SESSION = ['_auth_user_id' => $this->md, '_session_version' => AuthService::sessionVersion() ?? 0];
+        $round = function () use ($id, $file, $pdo): void {
+            $this->call('POST', '/associates/' . $id . '/agreement-generate', ['kind' => 'agreement', 'signature' => 'wet', 'format' => 'pdf', 'deliver' => 'keep', 'effective_on' => date('Y-m-d'), 'place' => 'Bengaluru, Karnataka, India']);
+            $docId = (int) $pdo->query("SELECT id FROM associate_agreement_documents WHERE associate_id = {$id} ORDER BY id DESC LIMIT 1")->fetchColumn();
+            $r = $this->call('POST', '/associates/' . $id . '/agreement-documents/' . $docId . '/make-available');
+            self::assertStringContainsString('is now in his portal to sign', (string) $r['flash']);
+            AssociateDocumentRepository::add($id, 'agreement', $file('signed.pdf'), null, null, true, null);
+        };
+        $round();
+        $first = $file('signed-by-both-1.pdf');
+        self::assertNull(AssociateKyc::countersign(AssociateRepository::find($id), $first, $this->md));
+        self::assertSame('active', AssociateRepository::find($id)['status']);
+
+        // Yes 2: a later agreement starts a new round; he stays Active and payouts are not blocked.
+        $this->call('POST', '/associates/' . $id . '/agreement-generate', ['kind' => 'agreement', 'signature' => 'wet', 'format' => 'pdf', 'deliver' => 'keep', 'effective_on' => date('Y-m-d'), 'place' => 'Bengaluru, Karnataka, India']);
+        $docId = (int) $pdo->query("SELECT id FROM associate_agreement_documents WHERE associate_id = {$id} ORDER BY id DESC LIMIT 1")->fetchColumn();
+        $r = $this->call('POST', '/associates/' . $id . '/agreement-documents/' . $docId . '/make-available');
+        self::assertStringContainsString('This is a later agreement: he stays Active', (string) $r['flash']);
+        $a = AssociateRepository::find($id);
+        self::assertSame('to_sign', AssociateKyc::agreementStatus($a)['status']);
+        self::assertSame('active', $a['status']);
+        self::assertSame([], AssociateKyc::missingForActive($a));
+        self::assertNotContains('Signed agreement', AssociateKyc::missingForPayout($a));
+        $page = $this->call('GET', '/associates/' . $id)['body'];
+        self::assertStringContainsString('data-agreement-round', $page);
+        self::assertStringContainsString('Current agreement — a later one is being signed', $page);
+        $_SESSION = ['_associate_portal_id' => $id];
+        $profile = $this->call('GET', '/associate/profile')['body'];
+        self::assertStringContainsString('href="/associate/agreement/to-sign"', $profile);
+        self::assertStringContainsString('data-agreement-current', $profile);
+        AssociateDocumentRepository::add($id, 'agreement', $file('signed-2.pdf'), null, null, true, null);
+        self::assertSame('pending', AssociateKyc::agreementStatus(AssociateRepository::find($id))['status']);
+        $second = $file('signed-by-both-2.pdf');
+        self::assertNull(AssociateKyc::countersign(AssociateRepository::find($id), $second, $this->md));
+        $a = AssociateRepository::find($id);
+        self::assertSame('accepted', AssociateKyc::agreementStatus($a)['status']);
+        self::assertSame($second, (int) $a['agreement_file_id']);
+        self::assertSame(2, (int) $pdo->query("SELECT COUNT(*) FROM associate_agreement_finals WHERE associate_id = {$id}")->fetchColumn());
+
+        // Yes 1: the MD / ED replace a wrong copy signed by both; the old one is kept with the reason.
+        self::assertSame('Say why the copy is replaced (10 to 300 characters).', AssociateKyc::replaceFinal($a, $file('x.pdf'), 'short', $this->md));
+        $third = $file('signed-by-both-3.pdf');
+        self::assertNull(AssociateKyc::replaceFinal($a, $third, 'The scan missed page 7 of the agreement', $this->md));
+        self::assertSame($third, (int) AssociateRepository::find($id)['agreement_file_id']);
+        self::assertSame('The scan missed page 7 of the agreement', $pdo->query("SELECT replaced_reason FROM associate_agreement_finals WHERE associate_id = {$id} AND file_id = {$second}")->fetchColumn());
+        self::assertSame('ASSOCIATE_AGREEMENT_FINAL_REPLACED', $pdo->query("SELECT action_type FROM audit_log WHERE entity_id = {$id} AND action_type LIKE 'ASSOCIATE_AGREEMENT_%' ORDER BY id DESC LIMIT 1")->fetchColumn());
+        self::assertStringContainsString('We replaced your copy', (string) $pdo->query("SELECT message FROM associate_events WHERE associate_id = {$id} AND event = 'agreement_signed_both' ORDER BY id DESC LIMIT 1")->fetchColumn());
+        $_SESSION = ['_auth_user_id' => $this->md, '_session_version' => AuthService::sessionVersion() ?? 0];
+        $page = $this->call('GET', '/associates/' . $id)['body'];
+        self::assertStringContainsString('Earlier agreement', $page);
+        self::assertStringContainsString('The scan missed page 7 of the agreement', $page);
+        self::assertStringContainsString('data-agreement-replace', $page);
+        // Rename it: the agreements-register card on the associate page.
+        self::assertStringContainsString('Other agreements (e.g. NDA)', $page);
+        self::assertStringContainsString('data-other-agreements-help', $page);
+    }
+
     public function testACodeOfAnAssociateNotActiveYetIsNotApplied(): void
     {
         $a = $this->invited();

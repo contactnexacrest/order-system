@@ -7158,3 +7158,19 @@ CREATE TABLE IF NOT EXISTS outside_remembered_devices (
   UNIQUE KEY uq_outside_devices_selector (selector),
   KEY idx_outside_devices_party (party, party_id)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
+-- 2026-12-04g — Every associate agreement signed by both parties is kept (D-476).
+CREATE TABLE IF NOT EXISTS associate_agreement_finals (
+  id              BIGINT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
+  associate_id    BIGINT UNSIGNED NOT NULL,
+  file_id         BIGINT UNSIGNED NOT NULL,
+  agreement_no    VARCHAR(40) NULL,
+  agreement_document_id BIGINT UNSIGNED NULL,          -- the copy made available that this signed copy closes (D-476)
+  uploaded_by     BIGINT UNSIGNED NULL,
+  uploaded_at     DATETIME NOT NULL,
+  replaced_at     DATETIME NULL,
+  replaced_by     BIGINT UNSIGNED NULL,
+  replaced_reason VARCHAR(300) NULL,
+  KEY idx_agreement_finals_associate (associate_id, id),
+  CONSTRAINT fk_agreement_finals_associate FOREIGN KEY (associate_id) REFERENCES associates(id),
+  CONSTRAINT fk_agreement_finals_file FOREIGN KEY (file_id) REFERENCES file_store(id)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;

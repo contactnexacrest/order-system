@@ -13,11 +13,14 @@ if (($__canManage || \App\Controllers\AgreementController::can('view_agreements'
 ?>
 <div class="card" id="agreements">
   <div class="page-header-row">
-    <h2 style="margin:0">Agreements</h2>
+    <h2 style="margin:0"><?= $__partyType === 'associate' ? 'Other agreements (e.g. NDA)' : 'Agreements' ?></h2>
     <?php if ($__canManage): ?><a class="btn-sm" href="/agreements/new?party_type=<?= htmlspecialchars($__partyType) ?>&amp;party_id=<?= (int) $__partyId ?>">Add agreement</a><?php endif; ?>
   </div>
+  <?php if ($__partyType === 'associate'): // D-476 (owner 4 Dec 2026: "rename it … put some info text") ?>
+  <p class="muted small" data-other-agreements-help>For any other agreement with this associate — for example an NDA — kept in the company agreements register (Operations › Agreements), with a reminder before it expires. His associate agreement (commission) is not added here: it is in <a href="#agreement-copies">Commission &amp; agreement › Agreement</a>.</p>
+  <?php endif; ?>
   <?php if ($__rows === []): ?>
-    <p class="muted">No agreement on record yet.</p>
+    <p class="muted"><?= $__partyType === 'associate' ? 'No other agreement on record.' : 'No agreement on record yet.' ?></p>
   <?php else: ?>
     <table class="list">
       <tr><th>Agreement</th><th>Signed</th><th>Expires</th><th>Status</th><th></th></tr>

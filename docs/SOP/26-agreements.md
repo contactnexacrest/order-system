@@ -57,6 +57,9 @@ Two agreements already had their own place in the system and stay there:
   upload, renew and force-expire it on the **client's page**, as before;
 - the **associate agreement** (Commission Structure and Associate Agreement) — on the
   **associate's page**, as before.
+  On the associate's page this register's card is called **"Other agreements (e.g. NDA)"**
+  (D-476), with a line saying what it is for; his associate agreement is in Commission &
+  agreement › Agreement.
 
 The register lists both, marked "Managed on the client page" / "Managed on the associate
 page", so it is complete, and the reminders cover them too (the client agreement had no

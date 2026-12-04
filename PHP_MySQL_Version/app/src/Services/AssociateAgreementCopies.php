@@ -24,7 +24,7 @@ final class AssociateAgreementCopies
         return $stmt->fetchAll();
     }
 
-    /** @return array<string,mixed>|null the copy signed by both (associates.agreement_file_id) */
+    /** @return array<string,mixed>|null the current copy signed by both (associates.agreement_file_id) */
     public static function final(array $a): ?array
     {
         if (empty($a['agreement_file_id'])) {
@@ -36,44 +36,54 @@ final class AssociateAgreementCopies
         return $row === false ? ['id' => (int) $a['agreement_file_id'], 'uploaded_at' => null, 'by_name' => null] : $row;
     }
 
+    /** D-476: every copy signed by both (current, replaced, earlier agreements), newest first. @return list<array<string,mixed>> */
+    public static function finals(int $associateId): array
+    {
+        $stmt = Database::connection()->prepare('SELECT x.*, u.name AS by_name, r.name AS replaced_by_name FROM associate_agreement_finals x
+            LEFT JOIN users u ON u.id = x.uploaded_by LEFT JOIN users r ON r.id = x.replaced_by WHERE x.associate_id = :a ORDER BY x.id DESC');
+        $stmt->execute(['a' => $associateId]);
+        return $stmt->fetchAll();
+    }
+
     /**
      * @param list<array<string,mixed>> $documents the associate's documents (AssociateDocumentRepository::forAssociate)
-     * @return array{rows: list<array<string,mixed>>, steps: list<array{label:string,detail:string,state:string}>, waiting: bool}
+     * @return array{rows: list<array<string,mixed>>, steps: list<array{label:string,detail:string,state:string}>, waiting: bool, upload: ?array, final: ?array, round: bool}
      */
     public static function forStaff(array $a, array $documents): array
     {
         $id = (int) $a['id'];
         $final = self::final($a);
+        $finals = self::finals($id);
         $gen = self::generated($id);
         $uploads = array_values(array_filter($documents, static fn (array $d): bool => $d['kind'] === 'agreement'));
-        $status = AssociateKyc::agreementStatus($a, $documents)['status'];
-        $latestUpload = null;
-        foreach ($uploads as $u) {
-            if ($u['status'] !== 'removed') {
-                $latestUpload = $u;
-                break;
-            }
-        }
-        $latestSent = null;
-        foreach ($gen as $g) {
-            if (!empty($g['sent_to_portal_at']) && !empty($g['file_id'])) {
-                $latestSent = $g;
-                break;
-            }
-        }
+        $st = AssociateKyc::agreementStatus($a, $documents);
+        $status = $st['status'];
+        $round = $final !== null && $status !== 'accepted'; // D-476: a later agreement is being signed; he stays Active
+        $roundDoc = in_array($status, ['pending', 'rejected'], true) ? $st['doc'] : null;
+        $latestSent = $st['sent'];
         $d = static fn ($v): string => $v ? Dates::short(substr((string) $v, 0, 10)) : '—';
 
         $rows = [];
-        if ($final !== null) {
+        $listed = false;
+        foreach ($finals as $f) {
+            $isCurrent = $final !== null && (int) $f['file_id'] === (int) $final['id'] && empty($f['replaced_at']);
+            $listed = $listed || $isCurrent;
+            $rows[] = ['copy' => 'Signed by both parties', 'number' => (string) ($f['agreement_no'] ?? '—'), 'added' => $d($f['uploaded_at']), 'by' => (string) ($f['by_name'] ?? '—'),
+                'status' => !empty($f['replaced_at']) ? 'Replaced ' . $d($f['replaced_at']) . ' by ' . (string) ($f['replaced_by_name'] ?? '—') . ': ' . (string) $f['replaced_reason']
+                    : ($isCurrent ? ($round ? 'Current agreement — a later one is being signed' : 'Final copy') : 'Earlier agreement'),
+                'active' => $isCurrent && !$round, 'sees' => $isCurrent ? 'yes — his current agreement' : 'hidden from him',
+                'download' => $isCurrent ? '/associates/' . $id . '/agreement' : '/associates/' . $id . '/agreement-finals/' . (int) $f['id'] . '/download', 'make_available' => null];
+        }
+        if ($final !== null && !$listed) { // a copy from before D-476
             $rows[] = ['copy' => 'Signed by both parties', 'number' => (string) ($latestSent['agreement_no'] ?? ($gen[0]['agreement_no'] ?? '—')), 'added' => $d($final['uploaded_at']), 'by' => (string) ($final['by_name'] ?? '—'),
-                'status' => 'Final copy', 'active' => true, 'sees' => 'yes — his copy to keep', 'download' => '/associates/' . $id . '/agreement', 'make_available' => null];
+                'status' => $round ? 'Current agreement — a later one is being signed' : 'Final copy', 'active' => !$round, 'sees' => 'yes — his current agreement', 'download' => '/associates/' . $id . '/agreement', 'make_available' => null];
         }
         foreach ($uploads as $u) {
-            $st = (string) $u['status'];
-            $isActive = $final === null && $latestUpload !== null && (int) $u['id'] === (int) $latestUpload['id'] && $st === 'received';
+            $us = (string) $u['status'];
+            $isRound = $roundDoc !== null && (int) $u['id'] === (int) $roundDoc['id'];
             $rows[] = ['copy' => 'Signed by him', 'number' => (string) ($latestSent['agreement_no'] ?? '—'), 'added' => $d($u['created_at'] ?? null), 'by' => (string) $a['name'],
-                'status' => $st === 'received' && $latestUpload !== null && (int) $u['id'] !== (int) $latestUpload['id'] ? 'Replaced by his newer upload' : ['received' => "Waiting for NexaCrest's signature", 'accepted' => 'Accepted — signed by both uploaded', 'rejected' => 'Sent back: ' . (string) ($u['review_reason'] ?? ''), 'removed' => 'Removed by him'][$st] ?? $st,
-                'active' => $isActive, 'sees' => $final === null && $latestUpload !== null && (int) $u['id'] === (int) $latestUpload['id'] ? 'yes — his upload' : 'hidden from him',
+                'status' => $us === 'received' && !$isRound ? 'Replaced by his newer upload' : (['received' => "Waiting for NexaCrest's signature", 'accepted' => 'Accepted — signed by both uploaded', 'rejected' => 'Sent back: ' . (string) ($u['review_reason'] ?? '')][$us] ?? $us),
+                'active' => $isRound && $status === 'pending', 'sees' => $isRound ? 'yes — his upload' : 'hidden from him',
                 'download' => '/associates/' . $id . '/documents/' . (int) $u['id'], 'make_available' => null];
         }
         foreach ($gen as $g) {
@@ -84,23 +94,24 @@ final class AssociateAgreementCopies
                 'number' => (string) $g['agreement_no'], 'added' => $d($g['generated_at']), 'by' => (string) ($g['by_name'] ?? '—'),
                 'status' => $sent ? ($shownToSign ? 'Made available ' . $d($g['sent_to_portal_at']) . ' — to sign' : ($isTheSent ? 'Replaced by his signed copy' : 'Made available ' . $d($g['sent_to_portal_at']) . ' — replaced by a later copy'))
                     : (empty($g['file_id']) ? 'Downloaded only (no copy kept)' : 'Not made available'),
-                'active' => $final === null && $latestUpload === null && $shownToSign,
+                'active' => $shownToSign && $status === 'to_sign',
                 'sees' => $shownToSign ? 'yes — to sign' : ($sent ? 'hidden from him' : 'never shown'),
                 'download' => !empty($g['file_id']) ? '/associates/' . $id . '/agreement-documents/' . (int) $g['id'] . '/download' : null,
-                'make_available' => !empty($g['file_id']) && !$sent && $status !== 'accepted' && $status !== 'pending' ? '/associates/' . $id . '/agreement-documents/' . (int) $g['id'] . '/make-available' : null];
+                'make_available' => !empty($g['file_id']) && !$sent && $status !== 'pending' ? '/associates/' . $id . '/agreement-documents/' . (int) $g['id'] . '/make-available' : null];
         }
 
+        // The five steps are for the agreement being signed now (a later round restarts them).
+        $stepFinal = $round ? null : $final;
         $state = static fn (bool $done, bool $current): string => $done ? 'd' : ($current ? 'c' : '');
         $hasGen = $gen !== [];
-        $hasSent = $latestSent !== null;
-        $hasUpload = $latestUpload !== null && $latestUpload['status'] !== 'rejected';
+        $hasUpload = $status === 'pending' || ($stepFinal !== null);
         $steps = [
-            ['label' => '1 · Generated', 'detail' => $hasGen ? $d($gen[0]['generated_at']) . ' · ' . (string) ($gen[0]['by_name'] ?? '') : 'not yet', 'state' => $state($hasGen || $final !== null, !$hasGen && $final === null)],
-            ['label' => '2 · Made available to him', 'detail' => $hasSent ? $d($latestSent['sent_to_portal_at']) . ' · e-mailed' : 'not yet', 'state' => $state($hasSent || $final !== null, $hasGen && !$hasSent && $final === null)],
-            ['label' => '3 · Signed by him', 'detail' => $hasUpload ? 'uploaded ' . $d($latestUpload['created_at'] ?? null) : ($status === 'rejected' ? 'sent back — waiting for him' : 'waiting for him'), 'state' => $state($hasUpload || $final !== null, $hasSent && !$hasUpload && $final === null)],
-            ['label' => '4 · Signed by NexaCrest', 'detail' => $final !== null ? 'uploaded ' . $d($final['uploaded_at']) : ($status === 'pending' ? 'waiting for you — download, sign, upload' : 'after he signs'), 'state' => $state($final !== null, $status === 'pending' && $final === null)],
-            ['label' => '5 · Done', 'detail' => ($a['status'] ?? '') === 'active' ? 'he is Active' : 'he becomes Active', 'state' => $state($final !== null && ($a['status'] ?? '') === 'active', false)],
+            ['label' => '1 · Generated', 'detail' => $hasGen ? $d($gen[0]['generated_at']) . ' · ' . (string) ($gen[0]['by_name'] ?? '') : 'not yet', 'state' => $state($hasGen || $stepFinal !== null, !$hasGen && $stepFinal === null)],
+            ['label' => '2 · Made available to him', 'detail' => $latestSent !== null ? $d($latestSent['sent_to_portal_at']) . ' · e-mailed' : 'not yet', 'state' => $state($latestSent !== null || $stepFinal !== null, $hasGen && $latestSent === null && $stepFinal === null)],
+            ['label' => '3 · Signed by him', 'detail' => $status === 'pending' ? 'uploaded ' . $d($roundDoc['created_at'] ?? null) : ($stepFinal !== null ? 'done' : ($status === 'rejected' ? 'sent back — waiting for him' : 'waiting for him')), 'state' => $state($hasUpload, in_array($status, ['to_sign', 'rejected'], true))],
+            ['label' => '4 · Signed by NexaCrest', 'detail' => $stepFinal !== null ? 'uploaded ' . $d($stepFinal['uploaded_at']) : ($status === 'pending' ? 'waiting for you — download, sign, upload' : 'after he signs'), 'state' => $state($stepFinal !== null, $status === 'pending')],
+            ['label' => '5 · Done', 'detail' => ($a['status'] ?? '') === 'active' ? 'he is Active' : 'he becomes Active', 'state' => $state($stepFinal !== null && ($a['status'] ?? '') === 'active', false)],
         ];
-        return ['rows' => $rows, 'steps' => $steps, 'waiting' => $status === 'pending' && $final === null, 'upload' => $latestUpload];
+        return ['rows' => $rows, 'steps' => $steps, 'waiting' => $status === 'pending', 'upload' => $roundDoc, 'final' => $final, 'round' => $round];
     }
 }
