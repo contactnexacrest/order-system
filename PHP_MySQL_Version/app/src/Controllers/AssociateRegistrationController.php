@@ -174,7 +174,7 @@ final class AssociateRegistrationController
             View::render('associate_register/unavailable', [], 'layout/bare');
             return;
         }
-        View::render('associate_register/form', ['token' => (string) $params['token'], 'old' => [], 'errors' => [], 'brand' => self::linkBrand($link)], 'layout/bare');
+        View::render('associate_register/form', ['token' => (string) $params['token'], 'old' => [], 'errors' => [], 'brand' => self::linkBrand($link), 'wrapClass' => 'register-wrap'], 'layout/bare');
     }
 
     /** @return array{0: array<string,string>, 1: array<string,string>} [data, errors by field] */
@@ -222,7 +222,7 @@ final class AssociateRegistrationController
         }
         if (RateLimiter::tooManyRequests('associate_registration_submit', (string) ($_SERVER['REMOTE_ADDR'] ?? ''), 5, 15)) {
             http_response_code(429);
-            View::render('associate_register/form', ['token' => $token, 'old' => $_POST, 'errors' => ['form' => 'Too many attempts from this connection — please try again in 15 minutes.'], 'brand' => self::linkBrand(AssociateRegistrationRepository::usableLink($token))], 'layout/bare');
+            View::render('associate_register/form', ['token' => $token, 'old' => $_POST, 'errors' => ['form' => 'Too many attempts from this connection — please try again in 15 minutes.'], 'brand' => self::linkBrand(AssociateRegistrationRepository::usableLink($token)), 'wrapClass' => 'register-wrap'], 'layout/bare');
             return;
         }
         [$d, $errors] = self::validate($_POST);
@@ -231,7 +231,7 @@ final class AssociateRegistrationController
         }
         if ($errors !== []) {
             http_response_code(422);
-            View::render('associate_register/form', ['token' => $token, 'old' => $d + ['consent' => $_POST['consent'] ?? ''], 'errors' => $errors, 'brand' => self::linkBrand(AssociateRegistrationRepository::usableLink($token))], 'layout/bare');
+            View::render('associate_register/form', ['token' => $token, 'old' => $d + ['consent' => $_POST['consent'] ?? ''], 'errors' => $errors, 'brand' => self::linkBrand(AssociateRegistrationRepository::usableLink($token)), 'wrapClass' => 'register-wrap'], 'layout/bare');
             return;
         }
         if (!AssociateRegistrationRepository::claimLink((int) $link['id'])) {
