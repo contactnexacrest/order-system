@@ -54,7 +54,7 @@ describe('Sheet a00 — the app-wide standard (CSS)', () => {
     expect(b).toMatch(/\.related-pages a\{[^}]*border-radius:999px;[^}]*color:var\(--navy\);[^}]*text-decoration:none;/);
     expect(b).toContain('details.how-it-works,details.settings-how{');
     expect(b).toContain('p.empty-state,td.empty-state');
-    expect(b).toContain('.filter-bar input[type="search"],.filter-bar input[type="text"]{width:16rem;');
+    expect(b).toContain('.filter-bar input[type="search"],.filter-bar input[type="text"],.filter-row input[type="search"],.filter-row input[type="text"]{width:16rem;');
     expect(b).toContain('.pager{display:flex;');
     expect(b).toContain('h1{overflow-wrap:anywhere;}');
   });
