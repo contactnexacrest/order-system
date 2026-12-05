@@ -33,7 +33,7 @@ describe('Settings audit s1/s7 — menu bar look and one list style', () => {
     expect(html).toContain('<li class="section-nav-drop active">');
     expect(html).toContain('<a href="/email-templates" class="active" aria-current="page">Email templates</a>');
 
-    expect(css).toContain('.section-nav-items{order:2;flex:1 1 100%;display:flex;flex-wrap:wrap;align-items:center;gap:.3rem;list-style:none;margin:0;padding:.35rem;background:#e9eef8;border:1px solid #d3dcef;border-radius:12px;}');
+    expect(css).toContain('.section-nav-items{order:2;flex:1 1 100%;display:flex;flex-wrap:wrap;align-items:center;gap:.3rem;list-style:none;margin:0;padding:.3rem;background:#e9eef8;border:1px solid #d3dcef;border-radius:12px;}');
     expect(css).toContain('.section-nav-items > li > a.active,.section-nav-drop.active > details > summary{background:var(--navy);color:#fff;');
     expect(css).toContain('.section-nav .nav-badge{background:var(--danger);color:#fff;}');
     expect(css).toContain('a.active .nav-badge,.section-nav-drop.active > details > summary .nav-badge{background:#fff;color:var(--danger);}');

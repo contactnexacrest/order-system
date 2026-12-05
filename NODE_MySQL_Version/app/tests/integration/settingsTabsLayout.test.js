@@ -61,7 +61,10 @@ describe('Settings › Company tabs, find box and password rules (Settings redes
   it('has the one intro line, a closed How it works and a find box outside the form', async () => {
     const html = (await agent.get('/settings')).text;
     expect(html).toContain('Every value here is used when documents and e-mails are made. Every change needs a reason and is in the Audit Log.');
-    expect(html).toMatch(/<details class="small settings-how"[^>]*>\s*<summary>How it works<\/summary>[\s\S]*?Field Protection[\s\S]*?Remittance difference reasons[\s\S]*?Associate TDS[\s\S]*?Document copies clean-up[\s\S]*?SOP access[\s\S]*?<\/details>/);
+    // Owner 5 Dec 2026 ("is this really a How it works?"): the fold explains only this page; links to other pages sit in "Related pages".
+    expect(html).toMatch(/<details class="small settings-how"[^>]*>\s*<summary>How it works<\/summary>[\s\S]*?Unlock[\s\S]*?Field protection[\s\S]*?Find a setting[\s\S]*?<\/details>/);
+    expect(html.match(/<details class="small settings-how"[\s\S]*?<\/details>/)[0]).not.toMatch(/Remittance difference reasons|Associate TDS|SOP access|D-\d{3}/);
+    expect(html).toMatch(/<p class="muted small settings-related"[^>]*>Related pages: [\s\S]*?Remittance difference reasons[\s\S]*?Associate TDS[\s\S]*?Document copies clean-up[\s\S]*?SOP access[\s\S]*?Field protection/);
     expect(html).not.toMatch(/<details class="small settings-how"[^>]*\sopen/);
     expect(html).toMatch(/<input type="search"[^>]*data-settings-filter[^>]*placeholder="Find a setting — e.g. session, bank, LUT">/);
     expect(html).not.toMatch(/<input[^>]*data-settings-filter[^>]*\sname=/);

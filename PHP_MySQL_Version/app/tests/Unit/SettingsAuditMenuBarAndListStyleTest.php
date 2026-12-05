@@ -53,7 +53,7 @@ final class SettingsAuditMenuBarAndListStyleTest extends TestCase
         self::assertStringContainsString('<a href="/email-templates" class="active" aria-current="page">Email templates</a>', $html, 'its open child stays marked');
 
         $css = self::css();
-        self::assertStringContainsString('.section-nav-items{order:2;flex:1 1 100%;display:flex;flex-wrap:wrap;align-items:center;gap:.3rem;list-style:none;margin:0;padding:.35rem;background:#e9eef8;border:1px solid #d3dcef;border-radius:12px;}', $css, 'the D-472 tinted band');
+        self::assertStringContainsString('.section-nav-items{order:2;flex:1 1 100%;display:flex;flex-wrap:wrap;align-items:center;gap:.3rem;list-style:none;margin:0;padding:.3rem;background:#e9eef8;border:1px solid #d3dcef;border-radius:12px;}', $css, 'the D-472 tinted band');
         self::assertStringContainsString('.section-nav-items > li > a.active,.section-nav-drop.active > details > summary{background:var(--navy);color:#fff;', $css, 'the open item is a filled navy pill');
         self::assertStringContainsString('.section-nav .nav-badge{background:var(--danger);color:#fff;}', $css, 'red counts');
         self::assertStringContainsString('a.active .nav-badge,.section-nav-drop.active > details > summary .nav-badge{background:#fff;color:var(--danger);}', $css, 'the count stays readable on the navy pill');
