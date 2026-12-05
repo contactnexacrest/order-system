@@ -34,12 +34,17 @@ final class SettingsPlainLabelsTest extends DbTestCase
         foreach (['<summary>Zoho_books', '<summary>Rbi', '<summary>Ui '] as $old) {
             self::assertStringNotContainsString($old, $html);
         }
-        // Sections in the order of their plain titles.
-        preg_match_all('/class="collapsible-section settings-section"[^>]*>\s*<summary>([^<]+) <span/', $html, $m);
-        $titles = array_map('trim', $m[1]);
-        $sorted = $titles;
-        usort($sorted, static fn (string $a, string $b): int => strcmp(strtolower($a), strtolower($b)));
-        self::assertSame($sorted, $titles);
+        // Sections in the order of their plain titles — within each tab (Settings redesign, 5 Dec 2026).
+        $panels = preg_split('/data-page-tab-panel/', $html);
+        array_shift($panels);
+        self::assertNotEmpty($panels);
+        foreach ($panels as $panel) {
+            preg_match_all('/class="collapsible-section settings-section"[^>]*>\s*<summary>([^<]+) <span/', $panel, $m);
+            $titles = array_map('trim', $m[1]);
+            $sorted = $titles;
+            usort($sorted, static fn (string $a, string $b): int => strcmp(strtolower($a), strtolower($b)));
+            self::assertSame($sorted, $titles);
+        }
     }
 
     public function testNoHelpSentenceOnThePageIsADeveloperNote(): void

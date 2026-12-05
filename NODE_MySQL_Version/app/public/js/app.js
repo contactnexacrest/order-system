@@ -3097,23 +3097,47 @@
 // panel shows stacked. With JS only one panel shows; a link to an anchor inside a panel (e.g. /associate/profile#kyc
 // after an upload) opens that panel; a field the browser finds invalid opens its panel; [data-fill="name=value"]
 // on a link fills that field in the panel it points to (a document row's "Upload" picks the document kind).
+// Settings redesign (owner "approve all", 5 Dec 2026, mockup s2):
+// - [data-page-tab-extra="ID"] shows with tab ID only (e.g. a separate test form placed after the main form, so
+//   forms are never nested); a link to an anchor inside it (#smtp-test) opens that tab.
+// - [data-settings-filter] (a box with no name, outside the form) shows, as you type, only the [data-filter-item]
+//   rows whose [data-filter-text] (or their section's title) holds every typed word, from ALL tabs, and opens their
+//   <details> sections; clearing it gives back the tabs as they were. Rows are only hidden, never removed, so the
+//   form still sends every value; an invalid field clears the filter and opens its tab.
 (function () {
   function init() {
     var groups = document.querySelectorAll('[data-page-tabs]');
     Array.prototype.forEach.call(groups, function (group) {
       var buttons = group.querySelectorAll('[data-tab-target]');
       var panels = group.querySelectorAll('[data-page-tab-panel]');
+      var extras = group.querySelectorAll('[data-page-tab-extra]');
+      var filter = group.querySelector('[data-settings-filter]');
+      var filterStatus = group.querySelector('[data-settings-filter-status]');
+      var nav = group.querySelector('.tabs-nav');
+      var currentId = null;
+      var filtering = false;
+      var savedOpen = [];
+      // hidden + display:none: rows and the tab bar have their own display (flex), which beats [hidden] alone.
+      function setShown(el, shown) { el.hidden = !shown; el.style.display = shown ? '' : 'none'; }
       function activate(id, push) {
         var found = false;
         Array.prototype.forEach.call(panels, function (p) { if (p.id === id) { found = true; } });
         if (!found) { return false; }
+        if (filtering) { filter.value = ''; clearFilter(false); }
+        currentId = id;
         Array.prototype.forEach.call(panels, function (p) { p.hidden = p.id !== id; });
+        Array.prototype.forEach.call(extras, function (x) { x.hidden = x.getAttribute('data-page-tab-extra') !== id; });
         Array.prototype.forEach.call(buttons, function (b) { b.setAttribute('aria-selected', String(b.getAttribute('data-tab-target') === id)); });
         if (push && window.history && window.history.replaceState) { window.history.replaceState(null, '', '#' + id); }
+        if (window.CustomEvent) { group.dispatchEvent(new CustomEvent('page-tab-change', { bubbles: true, detail: { id: id } })); }
         return true;
       }
       function panelOf(el) {
-        while (el && el !== group) { if (el.hasAttribute && el.hasAttribute('data-page-tab-panel')) { return el; } el = el.parentNode; }
+        while (el && el !== group) {
+          if (el.hasAttribute && el.hasAttribute('data-page-tab-panel')) { return el; }
+          if (el.hasAttribute && el.hasAttribute('data-page-tab-extra')) { return document.getElementById(el.getAttribute('data-page-tab-extra')); }
+          el = el.parentNode;
+        }
         return null;
       }
       function openFor(hash) {
@@ -3126,14 +3150,71 @@
         if (target !== panel) { target.scrollIntoView({ block: 'start' }); }
         return true;
       }
+      function sectionTitle(details) {
+        var summary = details ? details.querySelector('summary') : null;
+        return summary && summary.firstChild ? String(summary.firstChild.textContent || '') : '';
+      }
+      function clearFilter(restoreTab) {
+        filtering = false;
+        Array.prototype.forEach.call(group.querySelectorAll('[data-filter-item]'), function (item) { setShown(item, true); });
+        Array.prototype.forEach.call(group.querySelectorAll('details'), function (d) { setShown(d, true); });
+        savedOpen.forEach(function (pair) { pair[0].open = pair[1]; });
+        savedOpen = [];
+        if (nav) { setShown(nav, true); }
+        if (filterStatus) { filterStatus.hidden = true; filterStatus.textContent = ''; }
+        if (restoreTab && currentId) { activate(currentId, false); }
+      }
+      function applyFilter() {
+        var raw = filter.value.trim();
+        if (raw === '') { if (filtering) { clearFilter(true); } return; }
+        if (!filtering) {
+          savedOpen = Array.prototype.map.call(group.querySelectorAll('details'), function (d) { return [d, d.open]; });
+          filtering = true;
+        }
+        var words = raw.toLowerCase().split(/\s+/);
+        var total = 0;
+        Array.prototype.forEach.call(panels, function (panel) {
+          var hits = 0;
+          Array.prototype.forEach.call(panel.querySelectorAll('[data-filter-item]'), function (item) {
+            var holder = item.querySelector('[data-filter-text]') || item;
+            var text = (holder.textContent + ' ' + sectionTitle(item.closest('details'))).toLowerCase();
+            var hit = words.every(function (w) { return text.indexOf(w) !== -1; });
+            setShown(item, hit);
+            if (hit) { hits++; }
+          });
+          Array.prototype.forEach.call(panel.querySelectorAll('details'), function (d) {
+            if (!d.querySelector('[data-filter-item]')) { return; }
+            var any = d.querySelector('[data-filter-item]:not([hidden])');
+            setShown(d, !!any);
+            if (any) { d.open = true; }
+          });
+          panel.hidden = hits === 0;
+          total += hits;
+        });
+        Array.prototype.forEach.call(extras, function (x) { x.hidden = true; });
+        if (nav) { setShown(nav, false); }
+        if (filterStatus) {
+          filterStatus.hidden = false;
+          filterStatus.textContent = total > 0
+            ? total + (total === 1 ? ' setting matches' : ' settings match') + ' "' + raw + '", from every tab. Clear the box to go back to the tabs.'
+            : 'No setting matches "' + raw + '". Try another word, e.g. bank, session or LUT.';
+        }
+      }
       Array.prototype.forEach.call(buttons, function (b) {
         b.addEventListener('click', function () { activate(b.getAttribute('data-tab-target'), true); });
       });
       if (!openFor(window.location.hash.replace('#', '')) && buttons.length) { activate(buttons[0].getAttribute('data-tab-target'), false); }
       window.addEventListener('hashchange', function () { openFor(window.location.hash.replace('#', '')); });
+      if (filter) {
+        filter.addEventListener('input', applyFilter);
+        filter.addEventListener('search', applyFilter);
+        filter.addEventListener('keydown', function (e) { if (e.key === 'Enter') { e.preventDefault(); } });
+      }
       document.addEventListener('invalid', function (e) {
         var panel = panelOf(e.target);
-        if (panel && panel.hidden) { activate(panel.id, false); }
+        if (!panel) { return; }
+        if (filtering) { filter.value = ''; clearFilter(false); activate(panel.id, false); return; }
+        if (panel.hidden) { activate(panel.id, false); }
       }, true);
       group.addEventListener('click', function (e) {
         var link = e.target && e.target.closest ? e.target.closest('a[href^="#"]') : null;
@@ -3153,6 +3234,62 @@
     });
   }
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init); else init();
+})();
+
+// Settings redesign (5 Dec 2026): a menu-bar link to a part of a page (/settings#settings-security) is marked as
+// the open item while that part is open, instead of the page's plain link (/settings → "Company"). Follows the
+// address: on load, on hashchange and when a page tab is picked (page-tab-change).
+(function () {
+  function sync() {
+    var links = document.querySelectorAll('.section-nav a[href]');
+    if (!links.length) { return; }
+    var path = window.location.pathname;
+    var here = path + window.location.hash;
+    var exact = null;
+    Array.prototype.forEach.call(links, function (a) {
+      if (!a.hasAttribute('data-nav-server-active')) { a.setAttribute('data-nav-server-active', a.classList.contains('active') ? '1' : '0'); }
+      if (window.location.hash && a.getAttribute('href') === here) { exact = a; }
+    });
+    Array.prototype.forEach.call(links, function (a) {
+      var href = a.getAttribute('href');
+      var on;
+      if (exact) {
+        on = a === exact || (a.getAttribute('data-nav-server-active') === '1' && href !== path && href.split('#')[0] !== path);
+      } else {
+        on = a.getAttribute('data-nav-server-active') === '1' && href.indexOf('#') === -1;
+      }
+      a.classList.toggle('active', on);
+      if (on) { a.setAttribute('aria-current', 'page'); } else { a.removeAttribute('aria-current'); }
+    });
+  }
+  function init() {
+    sync();
+    window.addEventListener('hashchange', sync);
+    document.addEventListener('page-tab-change', function () { setTimeout(sync, 0); });
+  }
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init); else init();
+})();
+
+// Settings redesign (5 Dec 2026): [data-json-flags] shows a stored JSON object of true/false rules (e.g. Password
+// rules) as tick-boxes ([data-flag="rule"]). A change writes the same object, with the ticked values, back into
+// the hidden [data-json-flags-value] field; when every box is back as it was, the stored text goes back unchanged.
+(function () {
+  document.addEventListener('change', function (e) {
+    var box = e.target && e.target.closest ? e.target.closest('[data-json-flags]') : null;
+    if (!box || !e.target.hasAttribute('data-flag')) { return; }
+    var hidden = box.querySelector('[data-json-flags-value]');
+    if (!hidden) { return; }
+    if (!hidden.hasAttribute('data-original')) { hidden.setAttribute('data-original', hidden.value); }
+    var original = hidden.getAttribute('data-original');
+    var flags = box.querySelectorAll('input[type=checkbox][data-flag]');
+    var unchanged = Array.prototype.every.call(flags, function (c) { return c.checked === c.defaultChecked; });
+    if (unchanged) { hidden.value = original; return; }
+    var obj;
+    try { obj = JSON.parse(original || '{}'); } catch (err) { return; }
+    if (!obj || typeof obj !== 'object' || Array.isArray(obj)) { return; }
+    Array.prototype.forEach.call(flags, function (c) { obj[c.getAttribute('data-flag')] = c.checked; });
+    hidden.value = JSON.stringify(obj);
+  });
 })();
 
 // D-477 (owner 4 Dec 2026): after "Generate agreement" the page comes back (so the button does not stay on

@@ -4,14 +4,30 @@
   <?php if ($uploadLimitWarning): ?>
     <div class="alert alert-warning">&#9888; <?= htmlspecialchars($uploadLimitWarning) ?></div>
   <?php endif; ?>
-  <p class="muted">Every value here is what document templates actually read at generation time — nothing is hardcoded in a template. Fields marked <span class="badge badge-sensitive">sensitive</span> affect banking/RBI-facing documents; double-check before saving.</p>
-  <p class="muted small">Every change here is kept in the Audit Log (who, when, which setting, the old and new value and the reason). It cannot be undone on this screen; only a further change sets a value back. The small grey name under each setting is its technical name, for support.</p>
-  <p class="muted small">&#128274; <strong>Protected</strong> fields are locked against accidental edits — click <em>Unlock</em> on a row before you can change it. Protecting or unprotecting a field itself is a separate, peer-approved request: see <a href="/admin/field-protection">Field Protection</a>.</p>
-  <p class="muted small">&#9776; <a href="/settings/remittance-reasons">Remittance difference reasons</a> — the list behind "Why is it different?" when a buyer remittance differs from what is due (bank charges, buyer paid less, buyer paid more).</p>
-  <p class="muted small">&#8377; <a href="/settings/associate-tds">Associate TDS</a> — section, rate, threshold, rate without PAN and the rules for associates abroad used to work out TDS on associate commission (D-235).</p>
-  <p class="muted small">&#128465; <a href="/settings/document-cleanup">Document copies clean-up</a> — remove draft and other un-needed copies of generated documents to save storage (off until switched on).</p>
-  <p class="muted small">&#128214; <a href="/admin/sop-access">SOP access</a> — the SOP library on or off, which chapters each role sees, and chapters switched off for everyone (D-266).</p>
-  <p class="muted small"><strong>Super Admin only</strong> fields (the mail CC list) can only be changed by a Super Admin — everyone else sees them read-only, with no unlock option.</p>
+  <?php /* Settings redesign (owner "approve all", 5 Dec 2026, mockup s2): one short line; the rules behind "How it works" (D-465). */ ?>
+  <p class="muted">Every value here is used when documents and e-mails are made. Every change needs a reason and is in the Audit Log.</p>
+  <details class="small settings-how" style="margin-bottom:12px">
+    <summary>How it works</summary>
+    <p class="muted small">Every value here is what document templates actually read at generation time — nothing is hardcoded in a template. Fields marked <span class="badge badge-sensitive">sensitive</span> affect banking/RBI-facing documents; double-check before saving.</p>
+    <p class="muted small">Every change here is kept in the Audit Log (who, when, which setting, the old and new value and the reason). It cannot be undone on this screen; only a further change sets a value back. The small grey name under each setting is its technical name, for support.</p>
+    <p class="muted small">&#128274; <strong>Protected</strong> fields are locked against accidental edits — click <em>Unlock</em> on a row before you can change it. Protecting or unprotecting a field itself is a separate, peer-approved request: see <a href="/admin/field-protection">Field Protection</a>.</p>
+    <p class="muted small"><strong>Super Admin only</strong> fields (the mail CC list) can only be changed by a Super Admin — everyone else sees them read-only, with no unlock option.</p>
+    <p class="muted small">&#9776; <a href="/settings/remittance-reasons">Remittance difference reasons</a> — the list behind "Why is it different?" when a buyer remittance differs from what is due (bank charges, buyer paid less, buyer paid more).</p>
+    <p class="muted small">&#8377; <a href="/settings/associate-tds">Associate TDS</a> — section, rate, threshold, rate without PAN and the rules for associates abroad used to work out TDS on associate commission (D-235).</p>
+    <p class="muted small">&#128465; <a href="/settings/document-cleanup">Document copies clean-up</a> — remove draft and other un-needed copies of generated documents to save storage (off until switched on).</p>
+    <p class="muted small">&#128214; <a href="/admin/sop-access">SOP access</a> — the SOP library on or off, which chapters each role sees, and chapters switched off for everyone (D-266).</p>
+    <p class="muted small">Typing in "Find a setting" shows the matching settings from every tab; clear the box to go back to the tabs. Saving always sends every tab, so a change in one tab never touches the others.</p>
+  </details>
+
+  <div data-page-tabs id="settings-tabs">
+  <?php /* Not part of the settings form and has no name: it only filters the screen (app.js [data-settings-filter]). */ ?>
+  <input type="search" class="settings-find" style="width:100%;margin-bottom:0.6rem" data-settings-filter autocomplete="off" aria-label="Find a setting" placeholder="Find a setting — e.g. session, bank, LUT">
+  <p class="muted small settings-find-status" data-settings-filter-status hidden></p>
+  <div class="tabs-nav" role="tablist">
+    <?php foreach ($tabs as $__i => $__tab): ?>
+      <button type="button" class="tab-btn" data-tab-target="<?= htmlspecialchars($__tab['id']) ?>" aria-selected="<?= $__i === 0 ? 'true' : 'false' ?>"><?= htmlspecialchars($__tab['title']) ?></button>
+    <?php endforeach; ?>
+  </div>
 
   <form method="post" action="/settings/update" onsubmit="return confirmSettingsSave(this);">
     <?= Csrf::field() ?>
@@ -19,15 +35,24 @@
       <button type="button" class="btn-sm" onclick="toggleAllSettingsSections(true)">Expand all</button>
       <button type="button" class="btn-sm" onclick="toggleAllSettingsSections(false)">Collapse all</button>
     </div>
-    <?php foreach ($grouped as $category => $rows): ?>
-      <?php // D-320: the id lets Settings › Security / Zoho open their section ?>
-      <details class="collapsible-section settings-section" data-category="<?= htmlspecialchars($category) ?>" id="settings-<?= htmlspecialchars($category) ?>">
-      <summary><?= htmlspecialchars(\App\Helpers\SettingLabels::sectionTitle((string) $category)) ?> <span class="muted small settings-section-count">(<?= count($rows) ?>)</span></summary>
+    <?php foreach ($tabs as $__tab): ?>
+    <?php /* Panels are only hidden: every input stays in this one form, so Save sends every tab. */ ?>
+    <div class="tab-panel" id="<?= htmlspecialchars($__tab['id']) ?>" data-page-tab-panel role="tabpanel">
+    <?php if ($__tab['sections'] === []): ?><p class="muted">No settings in this tab.</p><?php endif; ?>
+    <?php foreach ($__tab['sections'] as $category => $rows): ?>
+      <?php // D-320: Settings › Security / Zoho now open their tab (#settings-security, #settings-zoho); each section keeps its own id ?>
+      <details class="collapsible-section settings-section" data-category="<?= htmlspecialchars($category) ?>" id="settings-section-<?= htmlspecialchars($category) ?>">
+      <summary><?= htmlspecialchars(\App\Helpers\SettingLabels::sectionTitle((string) $category)) ?> <span class="muted small settings-section-count"><?= count($rows) ?> <?= count($rows) === 1 ? 'setting' : 'settings' ?></span></summary>
       <fieldset>
         <?php foreach ($rows as $row): ?>
           <?php $lockedToSuperAdmin = $row['requires_super_admin'] && !$isSuperAdmin; ?>
-          <label class="setting-row<?= $row['is_protected'] ? ' protected-row' : '' ?>">
-            <span class="setting-label">
+          <?php $passwordRules = $row['setting_key'] === 'password_complexity_json' ? \App\Helpers\SettingLabels::passwordRuleFields($row['setting_value'] ?? null) : null; ?>
+          <?php if ($passwordRules !== null): // tick-boxes carry their own labels (no label inside a label) ?>
+          <div class="setting-row<?= $row['is_protected'] ? ' protected-row' : '' ?>" data-filter-item>
+          <?php else: ?>
+          <label class="setting-row<?= $row['is_protected'] ? ' protected-row' : '' ?>" data-filter-item>
+          <?php endif; ?>
+            <span class="setting-label" data-filter-text>
               <?php if ($row['is_protected']): ?><span class="lock-icon" title="Protected — unlock to edit">&#128274;</span><?php endif; ?>
               <?php /* D-332: the plain name; the technical key only as small grey text (for support). */ ?>
               <span class="setting-name" title="Technical name: <?= htmlspecialchars($row['setting_key']) ?>"><?= htmlspecialchars(\App\Helpers\SettingLabels::label((string) $row['setting_key'])) ?></span>
@@ -103,6 +128,18 @@
                 <option value="days" <?= $currentValue === 'days' ? 'selected' : '' ?>>Days</option>
                 <option value="weeks" <?= $currentValue === 'weeks' ? 'selected' : '' ?>>Weeks</option>
               </select>
+            <?php elseif ($passwordRules !== null): ?>
+              <?php /* Settings redesign (5 Dec 2026): tick-boxes instead of code text. app.js [data-json-flags] writes the
+                 same JSON object back into the hidden field; untouched, the stored text is sent back exactly as it was. */ ?>
+              <span class="password-rules" data-json-flags>
+                <input type="hidden" name="settings[<?= htmlspecialchars($row['setting_key']) ?>]" value="<?= htmlspecialchars((string) $row['setting_value']) ?>" data-json-flags-value>
+                <?php foreach ($passwordRules as $__rule): ?>
+                  <label class="password-rule"><input type="checkbox" value="1" data-flag="<?= htmlspecialchars($__rule['rule']) ?>"
+                    data-key="<?= htmlspecialchars($row['setting_key']) ?>" <?= $__rule['checked'] ? 'checked' : '' ?>
+                    data-sensitive="<?= $row['is_sensitive'] ? '1' : '0' ?>" data-protected="<?= $row['is_protected'] ? '1' : '0' ?>"
+                    <?= ($row['is_protected'] || $lockedToSuperAdmin) ? 'disabled' : '' ?>> <?= htmlspecialchars($__rule['label']) ?></label>
+                <?php endforeach; ?>
+              </span>
             <?php elseif ($row['value_type'] === 'boolean'): ?>
               <input type="hidden" name="settings[<?= htmlspecialchars($row['setting_key']) ?>]" value="<?= $row['setting_value'] === '1' ? '1' : '0' ?>">
               <input
@@ -157,17 +194,27 @@
               <input type="hidden" name="unlocked[<?= htmlspecialchars($row['setting_key']) ?>]" value="0" class="unlock-flag">
               <button type="button" class="btn-sm unlock-btn" onclick="unlockRow(this)">Unlock</button>
             <?php endif; ?>
-          </label>
+          <?php if ($passwordRules !== null): ?></div><?php else: ?></label><?php endif; ?>
         <?php endforeach; ?>
       </fieldset>
       </details>
     <?php endforeach; ?>
-    <label>Reason for this change * <small class="muted">(mandatory — recorded in the audit log against every field you change below)</small>
-      <textarea name="reason" id="settings-reason" rows="2" required placeholder="At least 10 characters — say why"></textarea>
-    </label>
-    <button type="submit">Save changes</button>
+    <?php if ($__tab['id'] === 'settings-layout'): ?>
+      <p><a href="/ui-templates">UI templates (Standard / Kanban look) &rarr;</a></p>
+    <?php endif; ?>
+    </div>
+    <?php endforeach; ?>
+    <?php /* Stays visible at the bottom while scrolling (.settings-save-bar). */ ?>
+    <div class="settings-save-bar">
+      <label>Reason for this change * <small class="muted">(mandatory — recorded in the audit log against every field you change, in every tab)</small>
+        <textarea name="reason" id="settings-reason" rows="2" required placeholder="At least 10 characters — say why"></textarea>
+      </label>
+      <button type="submit">Save changes</button>
+    </div>
   </form>
 
+  <?php /* Separate forms (never inside the settings form): shown with their tab (app.js [data-page-tab-extra]). */ ?>
+  <div data-page-tab-extra="settings-email">
   <div class="section" id="smtp-test">
     <h2>Test SMTP Mail Connection</h2>
     <p class="muted">Sends a real email straight through the SMTP server configured in <code>.env</code> (SMTP_HOST etc. — not editable from this screen) so you can confirm those credentials actually work.</p>
@@ -177,7 +224,9 @@
       <button type="submit" class="btn-sm">Send Test Email</button>
     </form>
   </div>
+  </div>
 
+  <div data-page-tab-extra="settings-zoho">
   <?php if (isset($grouped['zoho'])): ?>
   <div class="section">
     <h2>Test Zoho Mail Connection</h2>
@@ -207,6 +256,8 @@
     </form>
   </div>
   <?php endif; ?>
+  </div>
+  </div>
 </div>
 <script>
 /* 90-item backlog #27: ~20 settings categories as plain <details>/<summary>
@@ -229,11 +280,14 @@ function toggleAllSettingsSections(open) {
 }
 function unlockRow(btn) {
   var label = btn.closest('.setting-row');
-  var field = label.querySelector('input[type=text][data-key], input[type=checkbox][data-key], textarea[data-key], select[data-key]');
+  var fields = label.querySelectorAll('input[type=text][data-key], input[type=checkbox][data-key], textarea[data-key], select[data-key]');
+  var field = fields[0];
   var flag = label.querySelector('.unlock-flag');
   var reason = promptForReason('Why are you unlocking this protected field? (required)');
   if (!reason) { return; }
-  if (field.type === 'checkbox' || field.tagName === 'SELECT') { field.disabled = false; } else { field.removeAttribute('readonly'); }
+  Array.prototype.forEach.call(fields, function (f) {
+    if (f.type === 'checkbox' || f.tagName === 'SELECT') { f.disabled = false; } else { f.removeAttribute('readonly'); }
+  });
   field.focus();
   flag.value = '1';
   var icon = label.querySelector('.lock-icon');

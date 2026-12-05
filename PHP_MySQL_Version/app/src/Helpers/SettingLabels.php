@@ -297,4 +297,84 @@ final class SettingLabels
         uksort($grouped, static fn (string $a, string $b): int => strcmp(strtolower(self::sectionTitle($a)), strtolower(self::sectionTitle($b))));
         return $grouped;
     }
+
+    /**
+     * Settings redesign (owner "approve all", 5 Dec 2026, mockup s2): the sections are grouped in
+     * tabs (sitewide D-472 tab style). tab panel id => [tab title, categories]. A category not
+     * listed here lands in "Documents & orders". Same map in settingLabels.js.
+     */
+    public const TABS = [
+        'settings-company' => ['Company & bank', ['company', 'bank', 'capexil', 'rbi']],
+        'settings-documents' => ['Documents & orders', ['documents', 'defaults', 'order_defaults', 'orders', 'formats', 'shipping', 'workflow', 'tolerances', 'disputes', 'prospects', 'products', 'system']],
+        'settings-email' => ['E-mail', ['mail', 'mail_redirect']],
+        'settings-security' => ['Security', ['security', 'clients']],
+        'settings-zoho' => ['Zoho', ['zoho', 'zoho_books']],
+        'settings-export' => ['Export & tax', ['compliance', 'lut', 'alerts']],
+        'settings-layout' => ['Screen layout', ['ui']],
+    ];
+    public const FALLBACK_TAB = 'settings-documents';
+
+    /** Password rules (password_complexity_json): the tick-box wording for each rule PasswordPolicyService checks. */
+    public const PASSWORD_RULES = [
+        'require_upper' => 'At least one capital letter (A–Z)',
+        'require_number' => 'At least one number (0–9)',
+        'require_symbol' => 'At least one symbol (e.g. ! @ #)',
+    ];
+
+    /**
+     * The "Password rules" setting as tick-boxes instead of code text. The stored value stays the same
+     * JSON object; null when it is not a plain {"rule": true/false} object (the screen then shows the text as before).
+     *
+     * @return list<array{rule: string, label: string, checked: bool}>|null
+     */
+    public static function passwordRuleFields(?string $json): ?array
+    {
+        $json = trim((string) $json);
+        if ($json === '' || $json[0] !== '{') {
+            return null;
+        }
+        $decoded = json_decode($json, true);
+        if (!is_array($decoded)) {
+            return null;
+        }
+        foreach ($decoded as $value) {
+            if (!is_bool($value)) {
+                return null;
+            }
+        }
+        $fields = [];
+        foreach (self::PASSWORD_RULES as $rule => $text) {
+            $fields[] = ['rule' => $rule, 'label' => $text, 'checked' => !empty($decoded[$rule])];
+        }
+        foreach ($decoded as $rule => $value) {
+            if (!isset(self::PASSWORD_RULES[$rule])) {
+                $fields[] = ['rule' => (string) $rule, 'label' => self::humanise((string) $rule), 'checked' => $value];
+            }
+        }
+        return $fields;
+    }
+
+    /**
+     * The (already sorted) sections split into the tabs, each tab keeping the A-Z order.
+     *
+     * @param array<string, list<array<string, mixed>>> $grouped
+     * @return list<array{id: string, title: string, sections: array<string, list<array<string, mixed>>>}>
+     */
+    public static function tabs(array $grouped): array
+    {
+        $tabOf = [];
+        foreach (self::TABS as $id => [, $categories]) {
+            foreach ($categories as $category) {
+                $tabOf[$category] = $id;
+            }
+        }
+        $out = [];
+        foreach (self::TABS as $id => [$title]) {
+            $out[$id] = ['id' => $id, 'title' => $title, 'sections' => []];
+        }
+        foreach ($grouped as $category => $rows) {
+            $out[$tabOf[(string) $category] ?? self::FALLBACK_TAB]['sections'][$category] = $rows;
+        }
+        return array_values($out);
+    }
 }
