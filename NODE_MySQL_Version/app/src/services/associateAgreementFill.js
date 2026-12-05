@@ -409,12 +409,12 @@ async function putImages(zip, images) {
     if (!ext) return `The uploaded ${IMAGE_LABELS[kind].slice(4)} is not a PNG, JPEG, WebP or GIF picture — upload it again.`;
     const partExt = part.split('.').pop().toLowerCase();
     if ((partExt === 'jpeg' ? 'jpg' : partExt) === ext) {
-      zip.file(part, data);
+      zip.file(part, data, { createFolders: false });
       continue;
     }
     const newPart = part.slice(0, -partExt.length) + ext;
     zip.remove(part);
-    zip.file(newPart, data);
+    zip.file(newPart, data, { createFolders: false });
     const oldT = part.slice('word/'.length);
     const newT = newPart.slice('word/'.length);
     for (const n of Object.keys(rels)) rels[n] = rels[n].split(`Target="${oldT}"`).join(`Target="${newT}"`);

@@ -54,7 +54,9 @@ the same links, filters and actions, and switch to each other.
    1. the **document** — the Agreement (for his option: Option 1 the ladder, Option 2 the per-client rate card),
    or the **Addendum** for an Option 1 associate who signed the earlier agreement; 2. **NexaCrest's signature** —
    **wet ink** (the file has a signature line and "(Company seal)" / "(Director seal)" boxes and no seal or
-   signature image at all) or **seal and signature images printed** (the MD or the ED only); 3. the **file** —
+   signature image at all) or **seal and signature images printed** (the MD or the ED only — the app prints the company seal
+   uploaded in Settings › Documents › Assets and the Managing Director's signature and designation seal uploaded in
+   Signatories › People & signatures; if one is missing it makes no file and says which to upload, D-510); 3. the **file** —
    PDF to print or e-mail, Word if a clause must be edited. Check the **agreement number** (given by the app,
    next in the series; he keeps it if you generate again), **Agreement starts on** and **Place of signing**, then
    **Generate**. Every field is filled in — company details, his details and ID, his rates or ladder — so nothing is
