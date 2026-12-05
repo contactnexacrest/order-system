@@ -15,7 +15,18 @@
       <p class="small" style="margin:4px 0 0">When ON, e-mails to buyers and suppliers are not sent (the screen says so and shows the link to copy). Staff and associate e-mails, and every MUST e-mail, still go out.</p>
     </div>
 
+    {# Settings redesign (s6, 5 Dec 2026): one tab per section; still ONE form with one reason, so the
+       switches in the closed tabs are posted with the rest, exactly as before. #}
+    {% set tabs = { A: ['email-login', 'Log-in &amp; access'], B: ['email-orders', 'Orders &amp; documents'], C: ['email-associates', 'Associates'], D: ['email-staff', 'Staff'], E: ['email-alerts', 'Alerts &amp; targets'] } %}
+    <div data-page-tabs>
+      <div class="tabs-nav" role="tablist">
+        {% for key in ['A', 'B', 'C', 'D', 'E'] %}
+          <button type="button" class="tab-btn" data-tab-target="{{ tabs[key][0] }}" aria-selected="{{ 'true' if loop.first else 'false' }}">{{ tabs[key][1] | safe }}</button>
+        {% endfor %}
+      </div>
+
     {% for g in groups %}
+      <div class="tab-panel" id="{{ tabs[g.key][0] }}" data-page-tab-panel>
       <h2>{{ g.key }}. {{ g.title }}</h2>
       <div class="table-scroll">
       <table class="list email-settings-table">
@@ -38,9 +49,15 @@
         {% endfor %}
       </table>
       </div>
+      {% if g.key == 'B' %}
+        <p class="muted small">Associate column for documents = a copy of the buyer's document e-mail to the introducing associate (only when their access level shows order documents).</p>
+      {% elif g.key == 'D' %}
+        <p class="muted small">Staff e-mails about an order go only to the people of the relevant department on that order (its department owner and the department's assignees). With nobody from that department on the order, the department's manager is e-mailed with an "assign someone" note; with no manager, the Managing Director. The Managing Director, Executive Director and Order Coordinator see routine events in the app only.</p>
+      {% endif %}
+      </div>
     {% endfor %}
-    <p class="muted small">Staff e-mails about an order go only to the people of the relevant department on that order (its department owner and the department's assignees). With nobody from that department on the order, the department's manager is e-mailed with an "assign someone" note; with no manager, the Managing Director. The Managing Director, Executive Director and Order Coordinator see routine events in the app only. Associate column for documents = a copy of the buyer's document e-mail to the introducing associate (only when their access level shows order documents).</p>
 
+    <div class="tab-panel" id="email-alerts" data-page-tab-panel>
     <h2>E. Company compliance alerts — who is told</h2>
     <p class="muted small">Company-level alerts (not about one order) go by e-mail to the responsible person and the backup (for leave). Not set: the department's manager, then the Managing Director. Everyone who saw these alerts before still sees them in the app.</p>
     <div class="table-scroll">
@@ -57,14 +74,31 @@
           {% endfor %}
         </tr>
       {% endfor %}
-      {# Owner decision D-378: the sales target alerts — tick who is told (nobody ticked: the MD). #}
+    </table>
+    </div>
+
+    <h3>Sales target alerts — who is told</h3>
+    <div class="table-scroll">
+    <table class="list">
+      <tr><th>Alert</th><th>Goes to</th></tr>
+      {# Owner decision D-378: the sales target alerts — tick who is told (nobody ticked: the MD). Chips show who is ticked; "Change" opens the full list for that one alert. #}
       {% for ta in targetAlertRows %}
+        {% set ticked = targetAlerts[ta.kind] or [] %}
         <tr id="target-alert-{{ ta.kind }}">
           <td>{{ ta.label }}</td>
-          <td colspan="2">
-            {% for u in staff %}
-              <label style="display:inline-block;margin-right:12px"><input type="checkbox" name="target_alerts[{{ ta.kind }}][]" value="{{ u.id }}"{{ ' checked' if (u.id | int) in (targetAlerts[ta.kind] or []) }}> {{ u.name }}</label>
-            {% endfor %}
+          <td>
+            <div class="target-alert-chips" data-testid="target-alert-chips-{{ ta.kind }}">
+              {% for name in ta.tickedNames %}<span class="chip chip-info">{{ name }}</span>
+              {% else %}<span class="chip chip-grey">Nobody ticked — the Managing Director</span>{% endfor %}
+            </div>
+            <details class="target-alert-change" style="margin-top:6px">
+              <summary class="btn-sm btn-secondary">Change</summary>
+              <div style="margin-top:6px">
+                {% for u in staff %}
+                  <label style="display:inline-block;margin-right:12px"><input type="checkbox" name="target_alerts[{{ ta.kind }}][]" value="{{ u.id }}"{{ ' checked' if (u.id | int) in ticked }}> {{ u.name }}</label>
+                {% endfor %}
+              </div>
+            </details>
           </td>
         </tr>
       {% endfor %}
@@ -72,6 +106,8 @@
     </div>
     <input type="hidden" name="target_alerts_present" value="1">
     <p class="muted small">Sales target alerts: not changed here, the defaults are the MD and the ED (the company is behind; a target is due for review) and the MD and the Sales/Export Manager (a confirmed order has no salesperson). Nobody ticked: the MD.</p>
+    </div>
+    </div>
 
     <label>Reason for this change *<input type="text" name="reason" required minlength="10" maxlength="500" placeholder="e.g. Testing finished — buyer e-mails on again"></label>
     <button type="submit" data-testid="email-settings-save">Save</button>

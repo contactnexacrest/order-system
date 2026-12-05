@@ -1,10 +1,23 @@
 <?php use App\Helpers\Csrf; ?>
 <div class="card page-wide">
   <h1>Signatories &amp; Designations</h1>
-  <p class="muted">Who signs a document, in what capacity, and with which seal — resolved in this order every time a document is generated: a one-off choice made at generation time, then a per-document-type default set here, then the global default below. The company seal itself is a single shared asset managed on the <a href="/company-assets">Assets</a> screen and is unaffected by anything on this page.</p>
+  <p class="muted">Who signs each document, in what capacity and with which seal. Order used: a choice made when generating &rarr; the default for that document &rarr; the default signatory.</p>
+  <details class="small" style="margin-bottom:12px">
+    <summary>How it works</summary>
+    <p class="muted">Who signs a document, in what capacity, and with which seal — resolved in this order every time a document is generated: a one-off choice made at generation time, then the default for that document (Per document tab), then the default signatory (Default signatory tab). The company seal itself is a single shared asset managed on the <a href="/company-assets">Assets</a> screen and is unaffected by anything on this page.</p>
+  </details>
 
-  <div class="section">
+  <div data-page-tabs>
+    <div class="tabs-nav" role="tablist">
+      <button type="button" class="tab-btn" data-tab-target="sig-designations" aria-selected="true">Designations</button>
+      <button type="button" class="tab-btn" data-tab-target="sig-default" aria-selected="false">Default signatory</button>
+      <button type="button" class="tab-btn" data-tab-target="sig-per-doc" aria-selected="false">Per document</button>
+      <button type="button" class="tab-btn" data-tab-target="sig-people" aria-selected="false">People &amp; signatures</button>
+    </div>
+
+  <div class="tab-panel" id="sig-designations" data-page-tab-panel>
     <h2>Designations</h2>
+    <div class="table-scroll">
     <table class="list">
       <tr><th>Title</th><th>Status</th><th>Action</th></tr>
       <?php foreach ($designations as $d): ?>
@@ -38,6 +51,7 @@
       </tr>
       <?php endforeach; ?>
     </table>
+    </div>
     <form method="post" action="/signatories/designations" style="margin-top:8px">
       <?= Csrf::field() ?>
       <input type="text" name="title" placeholder="New designation (e.g. Director)" required style="width:240px" aria-label="New designation">
@@ -45,54 +59,57 @@
     </form>
   </div>
 
-  <div class="section">
-    <h2>Global Default Signatory</h2>
-    <p class="muted small">Used whenever a document type has no specific default configured below.</p>
+  <div class="tab-panel" id="sig-default" data-page-tab-panel>
+    <h2>Default signatory</h2>
+    <p class="muted small">Used whenever a document has no default of its own on the Per document tab.</p>
     <form method="post" action="/signatories/global-default">
       <?= Csrf::field() ?>
-      <select name="user_id" aria-label="Signatory">
+      <select name="user_id" aria-label="Signatory" style="min-width:240px">
         <?php foreach ($eligible as $e): ?>
           <option value="<?= (int) $e['id'] ?>" <?= (int) $globalDefaultUserId === (int) $e['id'] ? 'selected' : '' ?>>
             <?= htmlspecialchars($e['name']) ?><?= $e['designation_title'] ? ' — ' . htmlspecialchars($e['designation_title']) : '' ?>
           </option>
         <?php endforeach; ?>
       </select>
-      <button type="submit" class="btn-sm btn-success">Save</button>
+      <button type="submit" class="btn-sm">Save</button>
     </form>
     <?php if (empty($eligible)): ?>
-      <p class="muted small">No signatory-eligible users yet — mark someone eligible below first.</p>
+      <p class="muted small">No signatory-eligible users yet — mark someone eligible on the People &amp; signatures tab first.</p>
     <?php endif; ?>
   </div>
 
-  <div class="section">
-    <h2>Per-Document-Type Default</h2>
+  <div class="tab-panel" id="sig-per-doc" data-page-tab-panel>
+    <h2>Default signatory for each document</h2>
+    <p class="muted small">Leave a document on "Default signatory" to use the one on the Default signatory tab. Without "Designation seal" the company seal is used.</p>
+    <div class="table-scroll">
     <table class="list">
-      <tr><th>Document Type</th><th>Signatory</th><th>Seal Used</th><th>Change</th></tr>
+      <tr><th>Document</th><th>Signatory and seal</th></tr>
       <?php foreach ($documentTypeSignatories as $row): ?>
       <tr>
-        <td><?= htmlspecialchars($row['code']) ?> — <?= htmlspecialchars($row['name']) ?></td>
-        <td><?= $row['signatory_name'] ? htmlspecialchars($row['signatory_name']) : '(global default)' ?></td>
-        <td><?= $row['user_id'] ? ((int) $row['use_designation_seal'] ? 'Designation seal' : 'Company seal') : '—' ?></td>
+        <td><?= htmlspecialchars($row['name']) ?><br><span class="muted small"><?= htmlspecialchars($row['code']) ?></span></td>
         <td>
-          <form method="post" action="/signatories/document-types/<?= (int) $row['document_type_id'] ?>" style="display:flex;gap:4px;align-items:center">
+          <form method="post" action="/signatories/document-types/<?= (int) $row['document_type_id'] ?>" style="display:flex;flex-wrap:wrap;gap:8px;align-items:center">
             <?= Csrf::field() ?>
-            <select name="user_id" aria-label="Signatory" style="max-width:160px">
-              <option value="">(global default)</option>
+            <select name="user_id" aria-label="Signatory" style="min-width:240px">
+              <option value="">Default signatory</option>
               <?php foreach ($eligible as $e): ?>
-                <option value="<?= (int) $e['id'] ?>" <?= (int) ($row['user_id'] ?? 0) === (int) $e['id'] ? 'selected' : '' ?>><?= htmlspecialchars($e['name']) ?></option>
+                <option value="<?= (int) $e['id'] ?>" <?= (int) ($row['user_id'] ?? 0) === (int) $e['id'] ? 'selected' : '' ?>><?= htmlspecialchars($e['name']) ?><?= $e['designation_title'] ? ' — ' . htmlspecialchars($e['designation_title']) : '' ?></option>
               <?php endforeach; ?>
             </select>
-            <label class="muted small"><input type="checkbox" name="use_designation_seal" value="1" <?= (int) $row['use_designation_seal'] ? 'checked' : '' ?>> Designation seal</label>
+            <label style="white-space:nowrap"><input type="checkbox" name="use_designation_seal" value="1" <?= (int) $row['use_designation_seal'] ? 'checked' : '' ?>> Designation seal</label>
             <button type="submit" class="btn-sm">Save</button>
           </form>
         </td>
       </tr>
       <?php endforeach; ?>
     </table>
+    </div>
   </div>
 
-  <div class="section">
-    <h2>Signatory-Eligible Users</h2>
+  <div class="tab-panel" id="sig-people" data-page-tab-panel>
+    <h2>People &amp; signatures</h2>
+    <p class="muted small">Grant a person signatory rights with a designation, then upload their signature and, if they have one, their designation seal.</p>
+    <div class="table-scroll">
     <table class="list">
       <tr><th>Name</th><th>Designation &amp; Eligibility</th><th>Signature / Designation Seal</th></tr>
       <?php foreach ($users as $u): ?>
@@ -151,5 +168,7 @@
       </tr>
       <?php endforeach; ?>
     </table>
+    </div>
+  </div>
   </div>
 </div>

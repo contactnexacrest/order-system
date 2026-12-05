@@ -33,6 +33,7 @@ async function index(req, res) {
   }));
   const owners = await staffRouting.companyOwners();
   const items = Object.entries(staffRouting.COMPANY_ITEMS).map(([item, [label]]) => ({ item, label, owner: owners[item] }));
+  const targetAlerts = await require('../services/salesTargetService').alertRecipientsForForm();
   res.renderView('settings/email_settings', {
     groups,
     audiences: Object.values(emailPolicy.AUDIENCES),
@@ -40,8 +41,13 @@ async function index(req, res) {
     items,
     staff,
     // Owner decision D-378: who is told about the 3 sales target alerts.
-    targetAlerts: await require('../services/salesTargetService').alertRecipientsForForm(),
-    targetAlertRows: Object.entries(require('../services/salesTargetService').ALERTS).map(([kind, [, label]]) => ({ kind, label })),
+    targetAlerts,
+    // Settings redesign (s6): the names shown as chips — the ticked people, in the order of the staff list.
+    targetAlertRows: Object.entries(require('../services/salesTargetService').ALERTS).map(([kind, [, label]]) => ({
+      kind,
+      label,
+      tickedNames: staff.filter((u) => (targetAlerts[kind] || []).map(Number).includes(Number(u.id))).map((u) => u.name),
+    })),
   });
 }
 
