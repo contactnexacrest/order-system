@@ -20,7 +20,20 @@ use App\Services\StaffRouting;
       <p class="small" style="margin:4px 0 0">When ON, e-mails to buyers and suppliers are not sent (the screen says so and shows the link to copy). Staff and associate e-mails, and every MUST e-mail, still go out.</p>
     </div>
 
+    <?php
+    // Settings redesign (s6, 5 Dec 2026): one tab per section; still ONE form with one reason, so the
+    // switches in the closed tabs are posted with the rest, exactly as before.
+    $__tabs = ['A' => ['email-login', 'Log-in &amp; access'], 'B' => ['email-orders', 'Orders &amp; documents'], 'C' => ['email-associates', 'Associates'], 'D' => ['email-staff', 'Staff'], 'E' => ['email-alerts', 'Alerts &amp; targets']];
+    ?>
+    <div data-page-tabs>
+      <div class="tabs-nav" role="tablist">
+        <?php $__first = true; foreach ($__tabs as [$__id, $__name]): ?>
+          <button type="button" class="tab-btn" data-tab-target="<?= $__id ?>" aria-selected="<?= $__first ? 'true' : 'false' ?>"><?= $__name ?></button>
+        <?php $__first = false; endforeach; ?>
+      </div>
+
     <?php foreach (EmailPolicy::GROUPS as $group => $groupTitle): ?>
+      <div class="tab-panel" id="<?= $__tabs[$group][0] ?>" data-page-tab-panel>
       <h2><?= htmlspecialchars($group . '. ' . $groupTitle) ?></h2>
       <div class="table-scroll">
       <table class="list email-settings-table">
@@ -44,9 +57,15 @@ use App\Services\StaffRouting;
         <?php endforeach; ?>
       </table>
       </div>
+      <?php if ($group === 'B'): ?>
+        <p class="muted small">Associate column for documents = a copy of the buyer's document e-mail to the introducing associate (only when their access level shows order documents).</p>
+      <?php elseif ($group === 'D'): ?>
+        <p class="muted small">Staff e-mails about an order go only to the people of the relevant department on that order (its department owner and the department's assignees). With nobody from that department on the order, the department's manager is e-mailed with an "assign someone" note; with no manager, the Managing Director. The Managing Director, Executive Director and Order Coordinator see routine events in the app only.</p>
+      <?php endif; ?>
+      </div>
     <?php endforeach; ?>
-    <p class="muted small">Staff e-mails about an order go only to the people of the relevant department on that order (its department owner and the department's assignees). With nobody from that department on the order, the department's manager is e-mailed with an "assign someone" note; with no manager, the Managing Director. The Managing Director, Executive Director and Order Coordinator see routine events in the app only. Associate column for documents = a copy of the buyer's document e-mail to the introducing associate (only when their access level shows order documents).</p>
 
+    <div class="tab-panel" id="email-alerts" data-page-tab-panel>
     <h2>E. Company compliance alerts — who is told</h2>
     <p class="muted small">Company-level alerts (not about one order) go by e-mail to the responsible person and the backup (for leave). Not set: the department's manager, then the Managing Director. Everyone who saw these alerts before still sees them in the app.</p>
     <div class="table-scroll">
@@ -63,14 +82,32 @@ use App\Services\StaffRouting;
           <?php endforeach; ?>
         </tr>
       <?php endforeach; ?>
-      <?php // Owner decision D-378: the sales target alerts — tick who is told (nobody ticked: the MD). ?>
-      <?php foreach (\App\Services\SalesTargetService::ALERTS as $__kind => [, $__label]): ?>
+    </table>
+    </div>
+
+    <h3>Sales target alerts — who is told</h3>
+    <div class="table-scroll">
+    <table class="list">
+      <tr><th>Alert</th><th>Goes to</th></tr>
+      <?php // Owner decision D-378: the sales target alerts — tick who is told (nobody ticked: the MD). Chips show who is ticked; "Change" opens the full list for that one alert. ?>
+      <?php foreach (\App\Services\SalesTargetService::ALERTS as $__kind => [, $__label]): $__ticked = $targetAlerts[$__kind] ?? []; ?>
         <tr id="target-alert-<?= htmlspecialchars($__kind) ?>">
           <td><?= htmlspecialchars($__label) ?></td>
-          <td colspan="2">
-            <?php foreach ($staff as $u): ?>
-              <label style="display:inline-block;margin-right:12px"><input type="checkbox" name="target_alerts[<?= htmlspecialchars($__kind) ?>][]" value="<?= (int) $u['id'] ?>"<?= in_array((int) $u['id'], $targetAlerts[$__kind] ?? [], true) ? ' checked' : '' ?>> <?= htmlspecialchars((string) $u['name']) ?></label>
-            <?php endforeach; ?>
+          <td>
+            <div class="target-alert-chips" data-testid="target-alert-chips-<?= htmlspecialchars($__kind) ?>">
+              <?php $__shown = 0; foreach ($staff as $u): if (!in_array((int) $u['id'], $__ticked, true)) { continue; } $__shown++; ?>
+                <span class="chip chip-info"><?= htmlspecialchars((string) $u['name']) ?></span>
+              <?php endforeach; ?>
+              <?php if ($__shown === 0): ?><span class="chip chip-grey">Nobody ticked — the Managing Director</span><?php endif; ?>
+            </div>
+            <details class="target-alert-change" style="margin-top:6px">
+              <summary class="btn-sm btn-secondary">Change</summary>
+              <div style="margin-top:6px">
+                <?php foreach ($staff as $u): ?>
+                  <label style="display:inline-block;margin-right:12px"><input type="checkbox" name="target_alerts[<?= htmlspecialchars($__kind) ?>][]" value="<?= (int) $u['id'] ?>"<?= in_array((int) $u['id'], $__ticked, true) ? ' checked' : '' ?>> <?= htmlspecialchars((string) $u['name']) ?></label>
+                <?php endforeach; ?>
+              </div>
+            </details>
           </td>
         </tr>
       <?php endforeach; ?>
@@ -78,6 +115,8 @@ use App\Services\StaffRouting;
     </div>
     <input type="hidden" name="target_alerts_present" value="1">
     <p class="muted small">Sales target alerts: not changed here, the defaults are the MD and the ED (the company is behind; a target is due for review) and the MD and the Sales/Export Manager (a confirmed order has no salesperson). Nobody ticked: the MD.</p>
+    </div>
+    </div>
 
     <label>Reason for this change *<input type="text" name="reason" required minlength="10" maxlength="500" placeholder="e.g. Testing finished — buyer e-mails on again"></label>
     <button type="submit" data-testid="email-settings-save">Save</button>

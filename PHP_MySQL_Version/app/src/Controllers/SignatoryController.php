@@ -51,7 +51,7 @@ final class SignatoryController
         $title = trim((string) ($_POST['title'] ?? ''));
         if ($title === '') {
             Flash::set('error', 'Designation title is required.');
-            header('Location: /signatories');
+            header('Location: /signatories#sig-designations');
             return;
         }
         $designationId = SignatoryRepository::createDesignation($title, (int) $user['id']);
@@ -59,7 +59,7 @@ final class SignatoryController
         // log, so it never notified anyone either.
         AuditLogRepository::log((int) $user['id'], 'SIGNATORY_DESIGNATION_CREATED', 'designations', $designationId, null, null, $title);
         Flash::set('success', "Designation \"{$title}\" added.");
-        header('Location: /signatories');
+        header('Location: /signatories#sig-designations');
     }
 
     public function toggleDesignation(array $params): void
@@ -74,7 +74,7 @@ final class SignatoryController
         $user = AuthService::currentUser();
         AuditLogRepository::log($user ? (int) $user['id'] : null, 'SIGNATORY_DESIGNATION_TOGGLED', 'designations', $id, null, null, null);
         Flash::set('success', 'Designation updated.');
-        header('Location: /signatories');
+        header('Location: /signatories#sig-designations');
     }
 
     public function updateDesignation(array $params): void
@@ -83,18 +83,18 @@ final class SignatoryController
         $designation = SignatoryRepository::findDesignation($id);
         if (!$designation) {
             Flash::set('error', 'Designation not found.');
-            header('Location: /signatories');
+            header('Location: /signatories#sig-designations');
             return;
         }
         $title = trim((string) ($_POST['title'] ?? ''));
         if ($title === '') {
             Flash::set('error', 'Designation title is required.');
-            header('Location: /signatories');
+            header('Location: /signatories#sig-designations');
             return;
         }
         if ($title !== $designation['title'] && SignatoryRepository::designationAssignedToProtectedAccount($id)) {
             Flash::set('error', 'This designation is assigned to a protected founder account — its title can never be changed through the application.');
-            header('Location: /signatories');
+            header('Location: /signatories#sig-designations');
             return;
         }
         SignatoryRepository::updateDesignationTitle($id, $title);
@@ -103,7 +103,7 @@ final class SignatoryController
         $user = AuthService::currentUser();
         AuditLogRepository::log($user ? (int) $user['id'] : null, 'SIGNATORY_DESIGNATION_RENAMED', 'designations', $id, 'title', $designation['title'], $title);
         Flash::set('success', "Designation renamed to \"{$title}\".");
-        header('Location: /signatories');
+        header('Location: /signatories#sig-designations');
     }
 
     public function deleteDesignation(array $params): void
@@ -112,13 +112,13 @@ final class SignatoryController
         $designation = SignatoryRepository::findDesignation($id);
         if (!$designation) {
             Flash::set('error', 'Designation not found.');
-            header('Location: /signatories');
+            header('Location: /signatories#sig-designations');
             return;
         }
         $usage = SignatoryRepository::designationUsageCount($id);
         if ($usage > 0) {
             Flash::set('error', "Can't delete \"{$designation['title']}\" — {$usage} user(s) currently carry it. Reassign them first.");
-            header('Location: /signatories');
+            header('Location: /signatories#sig-designations');
             return;
         }
         SignatoryRepository::deleteDesignation($id);
@@ -127,7 +127,7 @@ final class SignatoryController
         $user = AuthService::currentUser();
         AuditLogRepository::log($user ? (int) $user['id'] : null, 'SIGNATORY_DESIGNATION_DELETED', 'designations', $id, null, $designation['title'], null);
         Flash::set('success', "Designation \"{$designation['title']}\" deleted.");
-        header('Location: /signatories');
+        header('Location: /signatories#sig-designations');
     }
 
     public function setEligibility(array $params): void
@@ -143,19 +143,19 @@ final class SignatoryController
         $target = UserRepository::findById($userId);
         if ($target && (int) $target['is_protected_account'] === 1) {
             Flash::set('error', 'This is a protected founder account — their signatory eligibility and designation can never be changed through the application.');
-            header('Location: /signatories');
+            header('Location: /signatories#sig-people');
             return;
         }
 
         if ($eligible && $designationId === null) {
             Flash::set('error', 'Pick a designation before marking this person signatory-eligible.');
-            header('Location: /signatories');
+            header('Location: /signatories#sig-people');
             return;
         }
 
         SignatoryRepository::setEligibility($userId, $eligible, $designationId, (int) $user['id']);
         Flash::set('success', 'Signatory eligibility updated.');
-        header('Location: /signatories');
+        header('Location: /signatories#sig-people');
     }
 
     public function uploadUserAsset(array $params): void
@@ -167,20 +167,20 @@ final class SignatoryController
 
         if (!in_array($kind, ['signature', 'designation_seal'], true)) {
             Flash::set('error', 'Unknown asset kind.');
-            header('Location: /signatories');
+            header('Location: /signatories#sig-people');
             return;
         }
 
         if (!isset($_FILES['file']) || $_FILES['file']['error'] !== UPLOAD_ERR_OK) {
             Flash::set('error', \App\Services\FileUploadService::missingFileMessage('file')); // QA R11-N13: Node's wording for a file under another field
-            header('Location: /signatories');
+            header('Location: /signatories#sig-people');
             return;
         }
 
         $file = $_FILES['file'];
         if ($file['size'] > self::MAX_BYTES) {
             Flash::set('error', 'File too large (max 5MB).');
-            header('Location: /signatories');
+            header('Location: /signatories#sig-people');
             return;
         }
 
@@ -190,7 +190,7 @@ final class SignatoryController
 
         if (!isset(self::ALLOWED_MIME[$mime])) {
             Flash::set('error', 'Unsupported file type. Use PNG, JPG, WEBP, or SVG.');
-            header('Location: /signatories');
+            header('Location: /signatories#sig-people');
             return;
         }
 
@@ -207,7 +207,7 @@ final class SignatoryController
 
         if (!move_uploaded_file($file['tmp_name'], $targetPath)) {
             Flash::set('error', 'Could not save the uploaded file.');
-            header('Location: /signatories');
+            header('Location: /signatories#sig-people');
             return;
         }
 
@@ -216,7 +216,7 @@ final class SignatoryController
         // log, so it never notified anyone either.
         AuditLogRepository::log((int) $user['id'], 'SIGNATORY_USER_ASSET_UPLOADED', 'user_signature_assets', $assetId, null, null, $kind);
         Flash::set('success', ucfirst(str_replace('_', ' ', $kind)) . ' uploaded.');
-        header('Location: /signatories');
+        header('Location: /signatories#sig-people');
     }
 
     public function deactivateUserAsset(array $params): void
@@ -231,7 +231,7 @@ final class SignatoryController
         $user = AuthService::currentUser();
         AuditLogRepository::log($user ? (int) $user['id'] : null, 'SIGNATORY_USER_ASSET_DEACTIVATED', 'user_signature_assets', $id, null, null, null);
         Flash::set('success', 'Asset removed.');
-        header('Location: /signatories');
+        header('Location: /signatories#sig-people');
     }
 
     /** Thumbnail preview for one user's signature/designation-seal asset — same pattern as AssetController::preview(). */
@@ -253,12 +253,12 @@ final class SignatoryController
         $userId = (int) ($_POST['user_id'] ?? 0);
         if ($userId <= 0) {
             Flash::set('error', 'Pick a signatory.');
-            header('Location: /signatories');
+            header('Location: /signatories#sig-default');
             return;
         }
         SignatoryRepository::setGlobalDefaultSignatory($userId, (int) $user['id']);
         Flash::set('success', 'Global default signatory updated.');
-        header('Location: /signatories');
+        header('Location: /signatories#sig-default');
     }
 
     public function setDocumentTypeDefault(array $params): void
@@ -273,6 +273,6 @@ final class SignatoryController
 
         SignatoryRepository::setDocumentTypeSignatory($documentTypeId, $userId, $useDesignationSeal, (int) $user['id']);
         Flash::set('success', 'Document-type signatory default updated.');
-        header('Location: /signatories');
+        header('Location: /signatories#sig-per-doc');
     }
 }
