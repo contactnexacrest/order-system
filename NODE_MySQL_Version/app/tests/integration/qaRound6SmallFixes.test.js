@@ -213,7 +213,7 @@ describe('QA Round 6 — smaller fixes', () => {
       if (r.is_active) fields.push(`is_active%5B${r.id}%5D=1`);
     }
     const res = await admin.post('/admin/dropdown-options/unit/update').set('Content-Type', 'application/x-www-form-urlencoded').send(fields.join('&'));
-    expect((await flashAfter(admin, res)).message).toBe('unit updated.');
+    expect((await flashAfter(admin, res)).message).toBe('Unit of measure updated.'); // Settings audit s4: the list's plain name
     expect((await db.queryOne('SELECT option_value FROM dropdown_options WHERE id = :id', { id: target.id })).option_value).toBe(`${target.option_value} (renamed)`);
     for (const r of rows.filter((x) => x.id !== target.id)) {
       expect((await db.queryOne('SELECT option_value FROM dropdown_options WHERE id = :id', { id: r.id })).option_value).toBe(r.option_value);

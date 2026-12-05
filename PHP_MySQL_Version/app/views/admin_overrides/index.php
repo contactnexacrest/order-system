@@ -1,37 +1,45 @@
 <?php use App\Helpers\Csrf; ?>
 <div class="card page-wide">
-  <h1>Admin Field Overrides</h1>
-  <p class="muted">Spec Section 13 — every edit below requires a reason and a confirmation click, and is logged (who, when, field, old value, new value, reason). Nothing here can be undone through this screen — only a further edit changes a value back.</p>
+  <h1>Admin overrides</h1>
+  <p class="muted">Changes the reference numbers and the standard wording of documents. Every edit below needs a reason and a confirmation click, and is logged in the Audit Log (who, when, field, old value, new value, reason). Nothing here can be undone through this screen — only a further edit changes a value back.</p>
   <p class="muted small">&#128274; <strong>Protected</strong> items are locked against accidental edits — click <em>Unlock</em> before changing them. Protecting or unprotecting an item is a separate, peer-approved request: see <a href="/admin/field-protection">Field Protection</a>.</p>
 
-  <details class="collapsible-section" data-category="admin-overrides-document-types" open>
-    <summary><h2>Document Reference Formats</h2></summary>
+  <?php // D-472 (5 Dec 2026, Settings audit s3): one tab per subject — no stacked sections. ?>
+  <div class="staff-tabs" data-page-tabs>
+    <div class="tabs-nav" role="tablist" aria-label="Admin overrides">
+      <button type="button" class="tab-btn" data-tab-target="tab-reference-numbers" aria-selected="true">Reference numbers</button>
+      <button type="button" class="tab-btn" data-tab-target="tab-terms" aria-selected="false">Terms, legal terms &amp; definitions</button>
+      <button type="button" class="tab-btn" data-tab-target="tab-payment-presets" aria-selected="false">Payment presets</button>
+    </div>
+
+    <div id="tab-reference-numbers" data-page-tab-panel>
+    <h2>Reference numbers</h2>
     <p class="muted small">Changing a format only affects references minted <em>after</em> the change — already-generated documents keep the reference they were given.</p>
     <form method="post" action="/admin/overrides/document-types" onsubmit="return confirmOverride(this, 'document reference formats');">
       <?= Csrf::field() ?>
       <table class="list">
-        <tr><th>Code</th><th>Name</th><th>Reference Format</th><th>Min Reviewers</th></tr>
+        <tr><th>Document</th><th>Reference format</th><th>Reviewers needed</th></tr>
         <?php foreach ($documentTypes as $dt): ?>
         <tr>
-          <td><?= htmlspecialchars($dt['code']) ?></td>
-          <td><?= htmlspecialchars($dt['name']) ?></td>
-          <td><input type="text" name="ref_format[<?= (int) $dt['id'] ?>]" value="<?= htmlspecialchars($dt['ref_format'] ?? '') ?>" placeholder="(none)" aria-label="Ref format" maxlength="100"></td>
-          <td><input type="text" name="min_reviewers[<?= (int) $dt['id'] ?>]" value="<?= (int) $dt['min_reviewers_default'] ?>" placeholder="e.g., 2" style="width:4rem" aria-label="Min reviewers"></td>
+          <td><?= htmlspecialchars($dt['name']) ?><br><small class="muted"><?= htmlspecialchars($dt['code']) ?></small></td>
+          <td><input type="text" name="ref_format[<?= (int) $dt['id'] ?>]" value="<?= htmlspecialchars($dt['ref_format'] ?? '') ?>" placeholder="(none)" aria-label="Reference format" maxlength="100"></td>
+          <td><input type="text" name="min_reviewers[<?= (int) $dt['id'] ?>]" value="<?= (int) $dt['min_reviewers_default'] ?>" placeholder="e.g., 2" style="width:4rem" aria-label="Reviewers needed"></td>
         </tr>
         <?php endforeach; ?>
       </table>
       <label>Reason for this change * <textarea name="reason" class="override-reason" rows="2" placeholder="e.g., Correcting a data-entry typo" required></textarea></label>
-      <button type="submit" class="btn-sm">Save Document Type Changes</button>
+      <button type="submit" class="btn-sm">Save reference numbers</button>
     </form>
-  </details>
+    </div>
 
-  <details class="collapsible-section" data-category="admin-overrides-tc-clauses" open>
-    <summary><h2>Terms &amp; Conditions, Legal Terms &amp; Definitions</h2></summary>
-    <p class="muted small">All three groups are saved together below, but shown separately since each prints in a different place on buyer-facing documents: the ordinary numbered Terms &amp; Conditions list, the red Legal Terms box, and the blue Definitions box.</p>
+    <div id="tab-terms" data-page-tab-panel>
+    <h2>Terms, legal terms &amp; definitions</h2>
+    <p class="muted small">The three groups are one form and are saved together with one reason. Each prints in a different place on buyer-facing documents: the numbered Terms &amp; Conditions list, the red Legal Terms box and the blue Definitions box.</p>
+    <p class="small">Go to: <a href="#tc-standard">Terms &amp; Conditions</a> · <a href="#tc-legal-terms">Legal terms</a> · <a href="#tc-definitions">Definitions</a></p>
     <form method="post" action="/admin/overrides/tc-clauses" onsubmit="return confirmOverride(this, 'T&amp;C clause text');">
       <?= Csrf::field() ?>
 
-      <h3>Terms &amp; Conditions <span class="muted small">(numbered list)</span></h3>
+      <h3 id="tc-standard">Terms &amp; Conditions <span class="muted small">(numbered list)</span></h3>
       <?php foreach ($tcClausesStandard as $c): ?>
         <fieldset class="<?= $c['is_protected'] ? 'protected-row' : '' ?>">
           <legend>
@@ -62,7 +70,7 @@
         </fieldset>
       <?php endforeach; ?>
 
-      <h3>Legal Terms</h3>
+      <h3 id="tc-legal-terms">Legal terms</h3>
       <p class="muted small">Printed in the red Legal Terms box — which document types it appears on is set per clause below (Legal Terms is a buyer-facing section, so only customer-facing document types are offered).</p>
       <?php foreach ($tcClausesLegalTerms as $c): ?>
         <fieldset class="<?= $c['is_protected'] ? 'protected-row' : '' ?>">
@@ -102,7 +110,7 @@
         </fieldset>
       <?php endforeach; ?>
 
-      <h3>Definitions</h3>
+      <h3 id="tc-definitions">Definitions</h3>
       <p class="muted small">Printed in the blue Definitions box on the same documents.</p>
       <?php foreach ($tcClausesDefinitions as $c): ?>
         <fieldset class="<?= $c['is_protected'] ? 'protected-row' : '' ?>">
@@ -134,12 +142,13 @@
       <?php endforeach; ?>
 
       <label>Reason for this change * <textarea name="reason" class="override-reason" rows="2" placeholder="e.g., Correcting a data-entry typo" required></textarea></label>
-      <button type="submit" class="btn-sm">Save T&amp;C Clause Changes</button>
+      <button type="submit" class="btn-sm">Save terms, legal terms &amp; definitions</button>
     </form>
-  </details>
+    </div>
 
-  <details class="collapsible-section" data-category="admin-overrides-payment-presets" open>
-    <summary><h2>Payment Presets</h2></summary>
+    <div id="tab-payment-presets" data-page-tab-panel>
+    <h2>Payment presets</h2>
+    <p class="muted small">Change the % and trigger values of an existing preset here, with a reason (logged field by field). To add a preset, rename it, switch it off or change its other settings, use <?php if (!empty($canManagePresets)): ?><a href="/payment-presets">Lists › Payment presets</a><?php else: ?>Lists › Payment presets<?php endif; ?>.</p>
     <form method="post" action="/admin/overrides/payment-presets" onsubmit="return confirmOverride(this, 'payment preset values');">
       <?= Csrf::field() ?>
       <?php foreach ($paymentPresets as $p): ?>
@@ -177,9 +186,10 @@
       <?php endforeach; ?>
       <p class="muted small">Warning: every order still pointing at this preset (i.e. with no activated amendment overriding it) reads these values live at document-generation time — editing a preset here changes terms for every one of those orders immediately, not just new ones. To change ONE order's terms without touching this shared preset, use that order's Payment Terms Amendment (SC/AMD) workflow instead.</p>
       <label>Reason for this change * <textarea name="reason" class="override-reason" rows="2" placeholder="e.g., Correcting a data-entry typo" required></textarea></label>
-      <button type="submit" class="btn-sm">Save Payment Preset Changes</button>
+      <button type="submit" class="btn-sm">Save payment presets</button>
     </form>
-  </details>
+    </div>
+  </div>
 </div>
 <script>
 // 90-item backlog Phase 5: wraps the textarea's current selection in

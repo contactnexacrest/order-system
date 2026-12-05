@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Controllers;
 
+use App\Helpers\DropdownListLabels;
 use App\Helpers\Flash;
 use App\Helpers\View;
 use App\Repositories\AuditLogRepository;
@@ -27,8 +28,14 @@ final class DropdownOptionController
         // the box shown after a save that renamed a finish.
         $finishSaved = $_SESSION['_finish_saved'] ?? null;
         unset($_SESSION['_finish_saved']);
+        // Settings audit s4 (5 Dec 2026): a list picker with plain names; ?list=<key> picks the list
+        // shown on the right (an unknown or missing key shows the first list).
+        $grouped = DropdownListLabels::sortLists(DropdownOptionRepository::allGrouped(true));
+        $wanted = is_string($_GET['list'] ?? null) ? (string) $_GET['list'] : '';
+        $selectedKey = isset($grouped[$wanted]) ? $wanted : (string) (array_key_first($grouped) ?? '');
         View::render('dropdown_options/index', [
-            'grouped' => DropdownOptionRepository::allGrouped(true),
+            'grouped' => $grouped,
+            'selectedKey' => $selectedKey,
             'finishPrices' => SurfaceFinishList::priceColumn(),
             // D-383 (18 Nov 2026): which forms of stone each finish is offered for.
             'productForms' => \App\Services\ProductForms::forms(),
@@ -50,7 +57,7 @@ final class DropdownOptionController
         $value = trim((string) ($_POST['option_value'] ?? ''));
         if ($value === '') {
             Flash::set('error', 'A value is required.');
-            header('Location: /admin/dropdown-options');
+            header('Location: ' . self::listUrl($listKey));
             return;
         }
 
@@ -58,7 +65,7 @@ final class DropdownOptionController
         // D-357: a finish name is also the option name in Pricing › Specifications (up to 80 characters, once).
         if ($listKey === SurfaceFinishList::LIST_KEY && ($error = self::finishNameError([$value], array_column($existing, 'option_value'))) !== null) {
             Flash::set('error', $error);
-            header('Location: /admin/dropdown-options');
+            header('Location: ' . self::listUrl($listKey));
             return;
         }
         $nextSortOrder = count($existing) > 0 ? max(array_column($existing, 'sort_order')) + 1 : 1;
@@ -68,11 +75,11 @@ final class DropdownOptionController
         AuditLogRepository::log((int) $user['id'], 'DROPDOWN_OPTION_ADDED', 'dropdown_options', $id, null, null, "{$listKey}: {$value}");
         if ($listKey === SurfaceFinishList::LIST_KEY) {
             SurfaceFinishList::sync([], (int) $user['id']);
-            Flash::set('success', "\"{$value}\" added to {$listKey} — it is in Pick from Products and Pricing › Specifications now, with no price change; set its price in Pricing › Specifications.");
+            Flash::set('success', "\"{$value}\" added to " . DropdownListLabels::name($listKey) . " — it is in Pick from Products and Pricing › Specifications now, with no price change; set its price in Pricing › Specifications.");
         } else {
-            Flash::set('success', "\"{$value}\" added to {$listKey}.");
+            Flash::set('success', "\"{$value}\" added to " . DropdownListLabels::name($listKey) . '.');
         }
-        header('Location: /admin/dropdown-options');
+        header('Location: ' . self::listUrl($listKey));
     }
 
     public function update(array $params): void
@@ -100,7 +107,7 @@ final class DropdownOptionController
                 || trim((string) ($valueInput[$id] ?? $row['option_value'])) === ''
                 || !preg_match('/^\d+$/', trim((string) ($sortOrderInput[$id] ?? $row['sort_order'])))) {
                 Flash::set('error', 'Every option needs a name and a sort order that is a whole number (0 or more) — nothing was saved.');
-                header('Location: /admin/dropdown-options');
+                header('Location: ' . self::listUrl($listKey));
                 return;
             }
         }
@@ -111,7 +118,7 @@ final class DropdownOptionController
             }
             if (($error = self::finishNameError($names, [])) !== null) {
                 Flash::set('error', $error . ' Nothing was saved.');
-                header('Location: /admin/dropdown-options');
+                header('Location: ' . self::listUrl($listKey));
                 return;
             }
         }
@@ -134,7 +141,7 @@ final class DropdownOptionController
             }
             if ($finishFormChanges !== [] && ($reasonError = \App\Helpers\ReasonValidator::check((string) ($_POST['reason'] ?? ''))) !== null) {
                 Flash::set('error', 'Offered for forms: ' . $reasonError);
-                header('Location: /admin/dropdown-options#list-' . $listKey);
+                header('Location: ' . self::listUrl($listKey) . '#list-' . rawurlencode($listKey));
                 return;
             }
         }
@@ -209,13 +216,19 @@ final class DropdownOptionController
             }
             if ($box['messages'] !== []) {
                 $_SESSION['_finish_saved'] = $box;
-                header('Location: /admin/dropdown-options#list-' . $listKey);
+                header('Location: ' . self::listUrl($listKey) . '#list-' . rawurlencode($listKey));
                 return;
             }
         }
 
-        Flash::set('success', $changedCount > 0 ? "{$listKey} updated." : 'No changes were made.');
-        header('Location: /admin/dropdown-options');
+        Flash::set('success', $changedCount > 0 ? DropdownListLabels::name($listKey) . ' updated.' : 'No changes were made.');
+        header('Location: ' . self::listUrl($listKey));
+    }
+
+    /** Settings audit s4: after a save or an add the page comes back on the same list. */
+    private static function listUrl(string $listKey): string
+    {
+        return '/admin/dropdown-options?list=' . rawurlencode($listKey);
     }
 
     /**

@@ -362,7 +362,9 @@ final class ProductFormsD382Test extends DbTestCase
         self::assertSame(['Flamed', 'Roughly trimmed'], array_column(ProductForms::finishesForForm($raw) ?? [], 'name'), 'in the list order');
         self::assertSame(self::REASON, self::value("SELECT reason FROM audit_log WHERE action_type = 'FINISH_FORMS_CHANGED' AND entity_id = {$flamed} ORDER BY id DESC LIMIT 1"));
 
+        $_GET['list'] = 'surface_finish'; // Settings audit s4: the page shows one list at a time
         $page = $this->capture(fn () => (new DropdownOptionController())->index([]));
+        unset($_GET['list']);
         self::assertStringContainsString('Offered for forms', $page);
         self::assertStringContainsString('name="finish_forms[' . $flamed . '][' . $raw . ']" value="1" checked', $page);
     }

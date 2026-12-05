@@ -44,29 +44,14 @@ describe('Sitewide collapsible sections (90-item backlog "sitewide collapsible s
     await db.pool.end();
   });
 
-  it('each Admin Overrides section is wrapped in a collapsible <details> section', async () => {
+  // Settings audit s3 (5 Dec 2026, D-472): Admin Overrides has since moved from three stacked
+  // <details> sections to page tabs (adminOverridesTabs.test.js) — no collapsible section is left,
+  // and each form still renders inside its own tab panel.
+  it('Admin Overrides now uses tabs instead of collapsible sections', async () => {
     const res = await agent.get('/admin/overrides');
     expect(res.status).toBe(200);
-
-    const cases = [
-      ['admin-overrides-document-types', 'Document Reference Formats'],
-      ['admin-overrides-tc-clauses', 'Terms &amp; Conditions, Legal Terms &amp; Definitions'],
-      ['admin-overrides-payment-presets', 'Payment Presets'],
-    ];
-    for (const [category, heading] of cases) {
-      const re = new RegExp(
-        `<details class="collapsible-section" data-category="${category}"\\s+open>\\s*<summary><h2>${heading}</h2></summary>`,
-        's'
-      );
-      expect(res.text).toMatch(re);
-    }
-  });
-
-  it('fields and forms still render inside the details section', async () => {
-    const res = await agent.get('/admin/overrides');
-
-    const re = /<details class="collapsible-section" data-category="admin-overrides-document-types"[^>]*>[\s\S]*?<form[^>]*action="\/admin\/overrides\/document-types"[^>]*>[\s\S]*?name="ref_format\[/;
-    expect(res.text).toMatch(re);
+    expect(res.text).not.toContain('<details class="collapsible-section" data-category="admin-overrides-');
+    expect(res.text).toMatch(/<div id="tab-reference-numbers" data-page-tab-panel>[\s\S]*?<form[^>]*action="\/admin\/overrides\/document-types"[^>]*>[\s\S]*?name="ref_format\[/);
   });
 
   it('the shared collapsible-section script is loaded from the sitewide layout', async () => {

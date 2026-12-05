@@ -1,6 +1,7 @@
 'use strict';
 
 const flash = require('../helpers/flash');
+const dropdownListLabels = require('../helpers/dropdownListLabels');
 const auditLogRepository = require('../repositories/auditLogRepository');
 const dropdownOptionRepository = require('../repositories/dropdownOptionRepository');
 const surfaceFinishList = require('../services/surfaceFinishList');
@@ -19,8 +20,16 @@ async function index(req, res) {
   // the box shown after a save that renamed a finish.
   const finishSaved = req.session ? req.session._finishSaved : null;
   if (req.session) delete req.session._finishSaved;
+  // Settings audit s4 (5 Dec 2026): a list picker with plain names; ?list=<key> picks the list
+  // shown on the right (an unknown or missing key shows the first list).
+  const grouped = dropdownListLabels.sortLists(await dropdownOptionRepository.allGrouped(true));
+  const wanted = typeof (req.query && req.query.list) === 'string' ? req.query.list : '';
+  const selectedKey = Object.prototype.hasOwnProperty.call(grouped, wanted) ? wanted : (Object.keys(grouped)[0] || '');
   res.renderView('dropdown_options/index', {
-    grouped: await dropdownOptionRepository.allGrouped(true),
+    grouped,
+    selectedKey,
+    listNames: Object.fromEntries(Object.keys(grouped).map((k) => [k, dropdownListLabels.name(k)])),
+    addPlaceholder: dropdownListLabels.addPlaceholder(selectedKey),
     finishPrices: await surfaceFinishList.priceColumn(),
     // D-383 (18 Nov 2026): which forms of stone each finish is offered for.
     productForms: await require('../services/productForms').forms(),
@@ -31,6 +40,11 @@ async function index(req, res) {
     // R10-N09 (QA Round 10): the "Forms of stone" link only for people who can open that page.
     canOpenForms: !!(req.permissions && (req.permissions.view_price_buildup || req.permissions.manage_pricing)),
   }, 'layout/base');
+}
+
+/** Settings audit s4: after a save or an add the page comes back on the same list. */
+function listUrl(listKey) {
+  return `/admin/dropdown-options?list=${encodeURIComponent(listKey)}`;
 }
 
 /**
@@ -56,7 +70,7 @@ async function create(req, res) {
   const value = String(req.body.option_value || '').trim();
   if (value === '') {
     flash.set(req, 'error', 'A value is required.');
-    res.redirect('/admin/dropdown-options');
+    res.redirect(listUrl(listKey));
     return;
   }
 
@@ -66,7 +80,7 @@ async function create(req, res) {
     const error = finishNameError([value], existing.map((o) => o.option_value));
     if (error !== null) {
       flash.set(req, 'error', error);
-      res.redirect('/admin/dropdown-options');
+      res.redirect(listUrl(listKey));
       return;
     }
   }
@@ -76,11 +90,11 @@ async function create(req, res) {
   await auditLogRepository.log(req.user.id, 'DROPDOWN_OPTION_ADDED', 'dropdown_options', id, null, null, `${listKey}: ${value}`);
   if (listKey === surfaceFinishList.LIST_KEY) {
     await surfaceFinishList.sync([], req.user.id);
-    flash.set(req, 'success', `"${value}" added to ${listKey} — it is in Pick from Products and Pricing › Specifications now, with no price change; set its price in Pricing › Specifications.`);
+    flash.set(req, 'success', `"${value}" added to ${dropdownListLabels.name(listKey)} — it is in Pick from Products and Pricing › Specifications now, with no price change; set its price in Pricing › Specifications.`);
   } else {
-    flash.set(req, 'success', `"${value}" added to ${listKey}.`);
+    flash.set(req, 'success', `"${value}" added to ${dropdownListLabels.name(listKey)}.`);
   }
-  res.redirect('/admin/dropdown-options');
+  res.redirect(listUrl(listKey));
 }
 
 async function update(req, res) {
@@ -106,7 +120,7 @@ async function update(req, res) {
       || String(valueInput[id] ?? row.option_value).trim() === ''
       || !/^\d+$/.test(String(sortOrderInput[id] ?? row.sort_order).trim())) {
       flash.set(req, 'error', 'Every option needs a name and a sort order that is a whole number (0 or more) — nothing was saved.');
-      res.redirect('/admin/dropdown-options');
+      res.redirect(listUrl(listKey));
       return;
     }
   }
@@ -114,7 +128,7 @@ async function update(req, res) {
     const error = finishNameError(rows.map((row) => String(valueInput[row.id] ?? row.option_value).trim()), []);
     if (error !== null) {
       flash.set(req, 'error', `${error} Nothing was saved.`);
-      res.redirect('/admin/dropdown-options');
+      res.redirect(listUrl(listKey));
       return;
     }
   }
@@ -137,7 +151,7 @@ async function update(req, res) {
     const reasonError = finishFormChanges.length ? require('../helpers/reasonValidator').check(String(req.body.reason ?? '')) : null;
     if (reasonError !== null) {
       flash.set(req, 'error', `Offered for forms: ${reasonError}`);
-      res.redirect(`/admin/dropdown-options#list-${listKey}`);
+      res.redirect(`${listUrl(listKey)}#list-${encodeURIComponent(listKey)}`);
       return;
     }
   }
@@ -202,13 +216,13 @@ async function update(req, res) {
     }
     if (box.messages.length) {
       req.session._finishSaved = box;
-      res.redirect(`/admin/dropdown-options#list-${listKey}`);
+      res.redirect(`${listUrl(listKey)}#list-${encodeURIComponent(listKey)}`);
       return;
     }
   }
 
-  flash.set(req, 'success', changedCount > 0 ? `${listKey} updated.` : 'No changes were made.');
-  res.redirect('/admin/dropdown-options');
+  flash.set(req, 'success', changedCount > 0 ? `${dropdownListLabels.name(listKey)} updated.` : 'No changes were made.');
+  res.redirect(listUrl(listKey));
 }
 
 module.exports = { index, create, update };
