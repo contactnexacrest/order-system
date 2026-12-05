@@ -111,6 +111,8 @@ final class AssociateRegistrationD504Test extends DbTestCase
         self::assertStringContainsString('name="tax_id"', $html);
         self::assertStringNotContainsString('name="pan"', $html);
         self::assertStringNotContainsString('name="id_kind"', $html, 'abroad: an ID document, no Aadhaar choice');
+        self::assertStringNotContainsString('Aadhaar', $html, 'abroad: no Aadhaar hint either');
+        self::assertStringContainsString('Your bank details and a short video KYC come later', $html);
         unset($abroad);
     }
 

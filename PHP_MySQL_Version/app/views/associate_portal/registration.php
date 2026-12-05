@@ -52,7 +52,7 @@ $__status = static fn (array $d): string => $d['status'] === 'accepted' ? 'accep
           <?php endif; ?>
           <label>Type of ID document<?= $__india ? '' : ' *' ?><select name="id_doc_type"<?= $__india ? ' data-required-if="id_kind=identity" data-required-if-message="Choose the type of ID document: Passport, National ID card, Residence permit or Driving licence."' : ' required' ?>><option value="">Choose…</option>
             <?php foreach (AssociateKyc::ID_DOC_TYPES as $__t => $__tl): ?><option value="<?= htmlspecialchars($__t) ?>"><?= htmlspecialchars($__tl) ?></option><?php endforeach; ?></select></label>
-          <label>Number on the document (if it has one)<input type="text" name="id_reference" maxlength="40" placeholder="e.g. Z1234567 — Aadhaar: last 4 digits only" autocomplete="off"></label>
+          <label>Number on the document (if it has one)<input type="text" name="id_reference" maxlength="40" placeholder="<?= $__india ? 'e.g. Z1234567 — Aadhaar: last 4 digits only' : 'e.g. Z1234567' ?>" autocomplete="off"></label>
           <label>ID proof file *<input type="file" name="id_file" required accept=".pdf,.jpg,.jpeg,.png"></label>
         </div>
       <?php endif; ?>
@@ -64,7 +64,7 @@ $__status = static fn (array $d): string => $d['status'] === 'accepted' ? 'accep
           <?php if ($idDoc === null): ?><label class="checkbox"><input type="checkbox" name="id_shows_address" value="1"> My ID proof also shows my address</label><?php endif; ?>
         </div>
       <?php endif; ?>
-      <p class="portal-help">Bank details, a short video KYC<?= $__india ? ', your PAN card and your GST certificate (if registered)' : '' ?> come later — before your first payment. You will see them on your Home page.</p>
+      <p class="portal-help">Your bank details<?= $__india ? ', a short video KYC, your PAN card and your GST certificate (if registered)' : ' and a short video KYC' ?> come later — before your first payment. You will see them on your Home page.</p>
     </div>
 
     <p><button type="submit" class="btn-sm">Send for checking</button>

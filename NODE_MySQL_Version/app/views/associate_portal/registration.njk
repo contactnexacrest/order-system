@@ -39,7 +39,7 @@
           {% endif %}
           <label>Type of ID document{{ '' if india else ' *' }}<select name="id_doc_type"{% if india %} data-required-if="id_kind=identity" data-required-if-message="Choose the type of ID document: Passport, National ID card, Residence permit or Driving licence."{% else %} required{% endif %}><option value="">Choose…</option>
             {% for k, l in idDocTypes %}<option value="{{ k }}">{{ l }}</option>{% endfor %}</select></label>
-          <label>Number on the document (if it has one)<input type="text" name="id_reference" maxlength="40" placeholder="e.g. Z1234567 — Aadhaar: last 4 digits only" autocomplete="off"></label>
+          <label>Number on the document (if it has one)<input type="text" name="id_reference" maxlength="40" placeholder="{{ 'e.g. Z1234567 — Aadhaar: last 4 digits only' if india else 'e.g. Z1234567' }}" autocomplete="off"></label>
           <label>ID proof file *<input type="file" name="id_file" required accept=".pdf,.jpg,.jpeg,.png"></label>
         </div>
       {% endif %}
@@ -51,7 +51,7 @@
           {% if not idDoc %}<label class="checkbox"><input type="checkbox" name="id_shows_address" value="1"> My ID proof also shows my address</label>{% endif %}
         </div>
       {% endif %}
-      <p class="portal-help">Bank details, a short video KYC{{ ', your PAN card and your GST certificate (if registered)' if india }} come later — before your first payment. You will see them on your Home page.</p>
+      <p class="portal-help">Your bank details{{ ', a short video KYC, your PAN card and your GST certificate (if registered)' if india else ' and a short video KYC' }} come later — before your first payment. You will see them on your Home page.</p>
     </div>
 
     <p><button type="submit" class="btn-sm">Send for checking</button>

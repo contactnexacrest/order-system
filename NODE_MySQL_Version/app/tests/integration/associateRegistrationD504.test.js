@@ -95,6 +95,8 @@ describe('D-504 associate registration (light start)', () => {
     expect(page).toContain('name="tax_id"');
     expect(page).not.toContain('name="pan"');
     expect(page).not.toContain('name="id_kind"');
+    expect(page).not.toContain('Aadhaar'); // abroad: no Aadhaar hint either
+    expect(page).toContain('Your bank details and a short video KYC come later');
     const r = await agent.post('/associate/registration').field('_csrf', csrfOf(page)).field('phone', '+31-0000000000').field('address', '1 Demo Straat, 1000 AA City, Netherlands')
       .field('tax_id', 'NL123456789B01').field('id_doc_type', 'national_id').field('id_reference', 'n.123#45')
       .attach('id_file', PDF, { filename: 'id.pdf', contentType: 'application/pdf' }).attach('address_file', PDF, { filename: 'bill.pdf', contentType: 'application/pdf' });
