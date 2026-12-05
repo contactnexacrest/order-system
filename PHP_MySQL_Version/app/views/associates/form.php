@@ -24,7 +24,8 @@ $__pct = static fn ($r): string => rtrim(rtrim(number_format((float) $r, 2), '0'
       <label>Reports to <small class="muted">(their sales manager — for information)</small><select name="relationship_manager_id"><option value="">— none —</option>
         <?php foreach ($users as $u): ?><option value="<?= (int) $u['id'] ?>"<?= (int) ($__a['relationship_manager_id'] ?? 0) === (int) $u['id'] ? ' selected' : '' ?>><?= htmlspecialchars((string) $u['name']) ?></option><?php endforeach; ?>
       </select></label>
-      <label style="grid-column:1/-1">Address *<textarea name="address" required minlength="10" maxlength="1000" rows="2" placeholder="House / flat no., street, city, postal code, country"><?= $__v('address') ?></textarea></label>
+      <?php $__addrReq = trim((string) ($__a['address'] ?? '')) !== ''; // D-505: optional when adding him; once saved it stays required ?>
+      <label style="grid-column:1/-1">Address<?= $__addrReq ? ' *' : ' <small class="muted">(if you know it — he completes it at registration)</small>' ?><textarea name="address"<?= $__addrReq ? ' required' : '' ?> minlength="10" maxlength="1000" rows="2" placeholder="House / flat no., street, city, postal code, country"><?= $__v('address') ?></textarea></label>
       <?php $__paper = !empty($__a['agreement_file_id']) || trim((string) ($__a['agreement_signed_on'] ?? '')) !== '' || trim((string) ($__a['agreement_ends_on'] ?? '')) !== ''; ?>
       <details class="paper-agreement" style="grid-column:1/-1"<?= $__paper ? ' open' : '' ?> data-paper-agreement><summary>Already signed a paper agreement before the app? <small class="muted">(signed on, ends on, signed copy — new associates get theirs through Generate agreement, D-504)</small></summary>
       <div class="field-grid">
