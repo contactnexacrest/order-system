@@ -23,7 +23,7 @@
       {% set addrReq = (a0.address or '') | trim | length > 0 %}{# D-505: optional when adding him; once saved it stays required #}
       <label style="grid-column:1/-1">Address{% if addrReq %} *{% else %} <small class="muted">(if you know it — he completes it at registration)</small>{% endif %}<textarea name="address"{% if addrReq %} required{% endif %} minlength="10" maxlength="1000" rows="2" placeholder="House / flat no., street, city, postal code, country">{{ a0.address }}</textarea></label>
       {% set __paper = a0.agreement_file_id or a0.agreement_signed_on or a0.agreement_ends_on %}
-      <details class="paper-agreement" style="grid-column:1/-1"{{ ' open' if __paper }} data-paper-agreement><summary>Already signed a paper agreement before the app? <small class="muted">(signed on, ends on, signed copy — new associates get theirs through Generate agreement, D-504)</small></summary>
+      <details class="paper-agreement" style="grid-column:1/-1"{{ ' open' if __paper }} data-paper-agreement><summary>Already signed a paper agreement before the app? <small class="muted">(signed on, ends on, signed copy — new associates get theirs through Generate agreement)</small></summary>
       <div class="field-grid">
       <label>Agreement signed on<input type="date" name="agreement_signed_on" max="{{ today() }}" value="{{ a0.agreement_signed_on }}"{% if a0.agreement_file_id %} required{% else %} data-required-if="agreement_file" data-required-if-message="Enter the date the agreement was signed."{% endif %}></label>
       <label>Agreement ends on<input type="date" name="agreement_ends_on" value="{{ a0.agreement_ends_on }}"></label>
@@ -31,19 +31,20 @@
       </div>
       </details>
     </div>
-    <fieldset><legend>Commission (a % of the FOB value of the goods on the orders of the clients introduced, paid once the buyer has paid in full — which orders earn it depends on how the commission is set below)</legend>
+    <fieldset><legend>Commission</legend>
+      <p class="help-line" data-commission-help>A % of the FOB value of the goods on the orders of the clients he introduces, paid once the buyer has paid in full. Which orders earn it depends on how the commission is set below.</p>
       <p class="muted small">The rate comes from how the commission is set below — Option 2 (per-client rate card), Option 1 (the ladder) or a fixed level. When commission is paid, GST and the registration period: <a href="/associates/ladder">Commission settings</a>.</p>
       <label class="checkbox"><input type="checkbox" name="no_commission" value="1"{{ ' checked' if a0.no_commission == 1 else '' }}> No commission for this associate (introductions only)</label>
     </fieldset>
     {# Owner decision D-245 (4 Nov 2026): a fixed commission level or the ladder (Admin → Pricing → Commission levels). Used for commission from phase P3. #}
-    <fieldset><legend>Commission level (D-245)</legend>
+    <fieldset><legend>Commission level</legend>
       {% set cmode = a0.commission_mode or defaultMode or '' %}{# D-450: Option 2 by default #}{% set clid = (a0.commission_level_id or '') | string %}
       {% if a0.id %}{# D-291: an existing associate's rule is changed on their page, with a reason #}
         <p class="muted small">Commission rule: change it on the associate's page (Commission — the MD, the ED or people with "Manage associate rules", with a reason; new orders only).</p>
       {% elif canPricing %}
         <div class="field-grid">
-          <label>How the commission is set *
-            <select name="commission_mode" required>
+          <label style="grid-column:1/-1">How the commission is set *
+            <select name="commission_mode" required style="width:100%;max-width:44rem">
               <option value="">Choose…</option>
               <option value="rate_card"{{ ' selected' if cmode == 'rate_card' }}>Option 2 — per-client rate card (a % on each client's first order and on his repeat orders)</option>
               <option value="ladder"{{ ' selected' if cmode == 'ladder' }}>Option 1 — standard ladder (moves up with counting orders)</option>

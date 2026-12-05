@@ -37,12 +37,10 @@
       {# D-361: Configure / Edit pricing (the base price and the three levels). #}
       <a class="btn-sm btn-primary" href="/products/{{ product.id }}/configure">{{ "Edit pricing" if productConfigured else "Configure" }}</a>
       <a class="btn-sm" href="/products/{{ product.id }}/edit">Edit details</a>
-      {# Owner decision D-358 (13 Nov 2026): a copy of this product, Inactive until checked. #}
-      <a class="btn-sm btn-secondary" href="/products/{{ product.id }}/duplicate" data-duplicate-link>Duplicate</a>
       {% if product.is_active %}
         <form method="post" action="/products/{{ product.id }}/deactivate" style="display:inline" data-confirm="Deactivate &quot;{{ product.name }}&quot;? It is hidden from the active list and cannot be picked on new order lines. Orders that already use it are not changed. You can reactivate it at any time.">
           <input type="hidden" name="_csrf" value="{{ csrfToken }}">
-          <button type="submit" class="btn-sm btn-secondary">Deactivate</button>
+          <button type="submit" class="btn-sm btn-danger-outline">Deactivate</button>
         </form>
       {% else %}
         <form method="post" action="/products/{{ product.id }}/reactivate" style="display:inline">
@@ -52,13 +50,15 @@
         {% if deleteRefusal === null %}
           <form method="post" action="/products/{{ product.id }}/delete" style="display:inline" data-confirm="Delete &quot;{{ product.name }}&quot;? It is not used anywhere. Its supplier prices, images and price history are deleted too. This cannot be undone.">
             <input type="hidden" name="_csrf" value="{{ csrfToken }}">
-            <button type="submit" class="btn-sm btn-danger">Delete…</button>
+            <button type="submit" class="btn-sm btn-danger-outline">Delete…</button>
           </form>
         {% else %}
           <button type="button" class="btn-sm btn-secondary" disabled title="{{ deleteRefusal }}">Delete</button>
           <span class="muted small">{{ deleteRefusal }}</span>
         {% endif %}
       {% endif %}
+      {# Owner decision D-358 (13 Nov 2026): a copy of this product, Inactive until checked. #}
+      <a class="btn-sm btn-secondary" href="/products/{{ product.id }}/duplicate" data-duplicate-link>Duplicate</a>
     </p>
   {% endif %}
 

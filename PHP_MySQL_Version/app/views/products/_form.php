@@ -16,11 +16,11 @@ $action = $isEdit ? '/products/' . (int) $product['id'] . '/update' : '/products
     <label class="full">Specifications *<textarea name="specifications" rows="4" placeholder="e.g., Material, size, finish, and packing details" required><?= View::e($product['specifications'] ?? '') ?></textarea></label>
     <?php // D-302 (point 11): picked from the HS Code Master List, pre-filled with the category's default. ?>
     <?php // D-384 (18 Nov 2026): an order line's HS code comes from its Sold as; this one is the fallback for a line without one. ?>
-    <label>HS Code (fallback) * <small class="muted">(from the HS Code Master List)</small><input type="text" name="hs_code" list="product_hs_codes" autocomplete="off" maxlength="8"
+    <label>HS code (fallback) * <small class="muted">(from the HS Code Master List)</small><input type="text" name="hs_code" list="product_hs_codes" autocomplete="off" maxlength="8"
       data-in-list="product_hs_codes" data-in-list-message="Pick a code from the HS Code Master List<?= !empty($canManageHs) ? ' — or add it with &quot;+ Add a new HS code&quot;' : '' ?>."
       value="<?= View::e($product['hs_code'] ?? ($categoryDefaultHs ?? '')) ?>" placeholder="e.g. 68022310 — type the code or words" required>
       <?php if (!$isEdit && ($categoryDefaultHs ?? '') !== ''): ?><small class="muted">Pre-filled with the default of <?= View::e((string) $categoryName) ?>.</small><?php endif; ?>
-      <small class="muted help-line">Used only on an order line without a "Sold as" — a line's Sold as sets its HS code (Products › Specifications (HS)).</small></label>
+      <small class="muted help-line">Used only on an order line without a "Sold as" — a line's Sold as sets its HS code (Products › Specifications (HS)).<?php if (!empty($canManageHs)): ?> <a class="btn-sm btn-secondary" href="#add-hs-code" data-add-hs-link>+ Add a new HS code</a><?php endif; ?></small></label>
     <datalist id="product_hs_codes"><?php foreach ($hsCodes ?? [] as $__h): ?><option value="<?= View::e((string) $__h['code']) ?>"><?= View::e((string) $__h['description']) ?><?= (string) $__h['code'] === (string) ($categoryDefaultHs ?? '') ? ' · category default' : '' ?></option><?php endforeach; ?></datalist>
     <label>Origin<input type="text" name="origin" value="<?= View::e($product['origin'] ?? '') ?>" placeholder="e.g., Rajasthan, India" maxlength="150"></label>
   </div>
@@ -32,7 +32,8 @@ $action = $isEdit ? '/products/' . (int) $product['id'] . '/update' : '/products
   $__packV = ($product['default_packing_cost'] ?? null) !== null || ($product['default_loading_cost'] ?? null) !== null
       ? number_format((float) ($product['default_packing_cost'] ?? 0) + (float) ($product['default_loading_cost'] ?? 0), 2, '.', '') : ''; ?>
   <fieldset id="costs-to-fob">
-    <legend>Costs to FOB <small class="muted">(added to every supplier price of this product — the only place for CHA and transport)</small></legend>
+    <legend>Costs to FOB</legend>
+    <p class="help-line">Added to every supplier price of this product — the only place for CHA and transport.</p>
     <div class="field-grid">
       <label>CHA + transport per container (₹)<input type="text" inputmode="decimal" name="cha_transport_per_container" data-max-decimals="2" data-min-value="0" data-max-value="9999999999.99" value="<?= View::e(($product['cha_transport_per_container'] ?? null) !== null ? (string) $product['cha_transport_per_container'] : '') ?>" placeholder="e.g. 80000.00">
         <?php if ($__fit !== null): ?><small class="muted">÷ <?= View::e(\App\Services\ThicknessPrices::fmt(round((float) $__fit['fits_cbm'], 2))) ?> CBM per container<?= $__fit['per_cbm'] !== null ? ' = ₹' . \App\Helpers\MoneyFormat::indian((float) $__fit['per_cbm'], 2) . ' per CBM' : '' ?><?= $__fit['by_weight'] ? ' (the weight limit is reached first)' : '' ?></small><?php endif; ?></label>
@@ -72,7 +73,8 @@ $action = $isEdit ? '/products/' . (int) $product['id'] . '/update' : '/products
 
   <?php // Owner decision D-245 P2: the product's selling unit (filled into an order line). Prices come from Products → pricing. ?>
   <fieldset>
-    <legend>Selling Unit <small class="muted">(filled into an order line when this product is picked; the price comes from the product's price build-up)</small></legend>
+    <legend>Selling unit</legend>
+    <p class="help-line">Filled into an order line when this product is picked; the price comes from the product's price build-up.</p>
     <div class="field-grid">
       <label>Per (unit)
         <select name="reference_unit">
@@ -90,14 +92,14 @@ $action = $isEdit ? '/products/' . (int) $product['id'] . '/update' : '/products
   <button type="submit"><?= $isEdit ? 'Save Changes' : 'Add Product' ?></button>
 </form>
 <?php if (!empty($canManageHs)): // D-302: "+ Add a new HS code" — straight into the master list, back to this form. ?>
-<details class="quick-add">
-  <summary class="btn-sm">+ Add a new HS code to the master list…</summary>
+<details class="quick-add" id="add-hs-code">
+  <summary class="btn-sm btn-secondary">+ Add a new HS code to the master list…</summary>
   <form method="post" action="/hs-codes" class="field-grid card-nested">
     <?= Csrf::field() ?>
     <input type="hidden" name="return_to" value="<?= $isEdit ? '/products/' . (int) $product['id'] . '/edit' : '/products/create' ?>">
     <label>HS code *<input type="text" name="code" required pattern="\d{6}|\d{8}" maxlength="8" data-pattern-message="6 or 8 digits, no dots." placeholder="e.g. 68029300"></label>
     <label>Description *<input type="text" name="description" required maxlength="255" placeholder="e.g. Granite, other (polished, worked)"></label>
-    <div><button type="submit" class="btn-sm btn-accent">Add HS code</button></div>
+    <div><button type="submit" class="btn-sm">Add HS code</button></div>
   </form>
 </details>
 <?php endif; ?>

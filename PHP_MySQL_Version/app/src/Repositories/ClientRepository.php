@@ -14,7 +14,10 @@ final class ClientRepository
     {
         return Database::connection()
             ->query(
-                'SELECT c.*, (SELECT COUNT(*) FROM orders o WHERE o.client_id = c.id AND o.is_archived = 0' . \App\Services\DivisionService::sql('o.division_id') . ') AS order_count
+                // App audit 5 Dec 2026 (mockup a04): the list's "Open orders" and "Last order" columns.
+                'SELECT c.*, (SELECT COUNT(*) FROM orders o WHERE o.client_id = c.id AND o.is_archived = 0' . \App\Services\DivisionService::sql('o.division_id') . ') AS order_count,
+                        (SELECT COUNT(*) FROM orders o WHERE o.client_id = c.id AND o.is_archived = 0 AND o.status = \'active\'' . \App\Services\DivisionService::sql('o.division_id') . ') AS open_order_count,
+                        (SELECT MAX(o.created_at) FROM orders o WHERE o.client_id = c.id AND o.is_archived = 0' . \App\Services\DivisionService::sql('o.division_id') . ') AS last_order_at
                  FROM clients c WHERE c.is_active = 1' . \App\Services\DivisionService::clientSql('c') . ' ORDER BY c.company_legal_name'
             )
             ->fetchAll();

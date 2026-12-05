@@ -13,15 +13,15 @@ $__extra = static function (array $q) use ($find, $type): string {
 };
 ?>
 <?php if (empty($ownOnly)): ?>
-<nav class="tabs-nav my-tasks-tabs" aria-label="Whose tasks">
+<div class="tabs-nav my-tasks-tabs" role="navigation" aria-label="Whose tasks">
   <a class="tab-btn" aria-selected="<?= $mine ? 'false' : 'true' ?>" href="/my-tasks<?= $__extra(!empty($listView) ? ['view' => 'list'] : []) ?>">My department <span class="nav-badge"><?= (int) $counts['department'] ?></span></a>
   <a class="tab-btn" aria-selected="<?= $mine ? 'true' : 'false' ?>" href="/my-tasks<?= $__extra(['show' => 'mine'] + (!empty($listView) ? ['view' => 'list'] : [])) ?>">Only orders I own <span class="nav-badge"><?= (int) $counts['mine'] ?></span></a>
-</nav>
+</div>
 <?php endif; ?>
 <form method="get" action="/my-tasks" class="filter-row my-tasks-find" role="search">
   <?php if ($mine && empty($ownOnly)): ?><input type="hidden" name="show" value="mine"><?php endif; ?>
   <?php if (!empty($listView)): ?><input type="hidden" name="view" value="list"><?php endif; ?>
-  <input type="search" name="q" value="<?= htmlspecialchars($find) ?>" placeholder="Find an order or task, e.g. 0412030 or purchase" aria-label="Find an order or task" maxlength="100">
+  <input type="search" name="q" value="<?= htmlspecialchars($find) ?>" placeholder="Order or task, e.g. 0412030" aria-label="Find an order or task" maxlength="100">
   <select name="type" aria-label="Task type">
     <option value="">All task types</option>
     <?php foreach ($typeOptions as $__k => $__title): ?>

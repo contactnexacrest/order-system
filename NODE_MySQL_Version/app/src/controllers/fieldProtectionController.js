@@ -11,14 +11,40 @@ const superAdminService = require('../services/superAdminService');
 // controller only ever creates/resolves *requests*; the flag itself is
 // flipped exclusively inside fieldProtectionRepository.approve().
 
+/** App redesign (5 Dec 2026, mockup a11): the plain name of each area (one tab each). */
+const AREAS = { company_settings: 'Company settings', tc_clauses: 'T&C clauses', payment_presets: 'Payment presets' };
+
+/**
+ * Bug fix (app redesign, 5 Dec 2026): the page printed the raw database key ("legal_name") as the field name.
+ * A company setting now shows its plain name from settingLabels (the key stays as small grey text); clause and
+ * preset labels are already words. PHP twin: FieldProtectionController::plainLabel().
+ */
+function plainLabel(tableName, label) {
+  return tableName === 'company_settings' ? require('../helpers/settingLabels').label(String(label)) : String(label);
+}
+
+/** The tab a request on this table comes back to (#fp-company-settings …). */
+function tabFor(tableName) {
+  return Object.prototype.hasOwnProperty.call(AREAS, tableName) ? `#fp-${tableName.replace(/_/g, '-')}` : '';
+}
+
+function withPlain(rows) {
+  return rows.map((r) => ({ ...r, plain: plainLabel(r.table_name, r.record_label), area: AREAS[r.table_name] || r.table_name }));
+}
+
 async function index(req, res) {
   const [protectable, pending, resolved] = await Promise.all([
     fieldProtectionRepository.listProtectable(),
     fieldProtectionRepository.pendingRequests(),
     fieldProtectionRepository.recentResolved(),
   ]);
+  for (const [tableName, rows] of Object.entries(protectable)) {
+    rows.forEach((row) => { row.plain = plainLabel(tableName, row.label); });
+  }
   const isSuperAdmin = await superAdminService.isEffective(req.user.id);
-  res.renderView('field_protection/index', { protectable, pending, resolved, currentUserId: req.user.id, isSuperAdmin }, 'layout/base');
+  res.renderView('field_protection/index', {
+    protectable, areas: AREAS, pending: withPlain(pending), resolved: withPlain(resolved), currentUserId: req.user.id, isSuperAdmin,
+  }, 'layout/base');
 }
 
 async function createRequest(req, res) {
@@ -31,25 +57,25 @@ async function createRequest(req, res) {
 
   if (!Object.prototype.hasOwnProperty.call(fieldProtectionRepository.PROTECTABLE_TABLES, tableName) || !recordId) {
     flash.set(req, 'error', 'Unrecognized field — nothing was submitted.');
-    res.redirect('/admin/field-protection');
+    res.redirect(`/admin/field-protection${tabFor(tableName)}`);
     return;
   }
   if (!['lock', 'unlock'].includes(action)) {
     flash.set(req, 'error', 'Invalid action.');
-    res.redirect('/admin/field-protection');
+    res.redirect(`/admin/field-protection${tabFor(tableName)}`);
     return;
   }
   const reasonError = reasonValidator.check(reason);
   if (reasonError) {
     flash.set(req, 'error', reasonError);
-    res.redirect('/admin/field-protection');
+    res.redirect(`/admin/field-protection${tabFor(tableName)}`);
     return;
   }
 
   const existing = await fieldProtectionRepository.findPendingForRecord(tableName, recordId);
   if (existing) {
     flash.set(req, 'error', `There is already a pending ${existing.requested_action} request for this field — resolve that one first.`);
-    res.redirect('/admin/field-protection');
+    res.redirect(`/admin/field-protection${tabFor(tableName)}`);
     return;
   }
 
@@ -59,7 +85,7 @@ async function createRequest(req, res) {
   await auditLogRepository.log(user.id, 'PROTECTION_FLAG_REQUESTED', tableName, recordId, 'is_protected', null, action, reason);
 
   flash.set(req, 'success', `Request submitted (#${requestId}) — a different privileged user must approve it before anything changes.`);
-  res.redirect('/admin/field-protection');
+  res.redirect('/admin/field-protection#fp-pending');
 }
 
 async function approve(req, res) {
@@ -78,7 +104,7 @@ async function approve(req, res) {
   } catch (e) {
     flash.setErrorFromException(req, e, 'Could not approve this request.');
   }
-  res.redirect('/admin/field-protection');
+  res.redirect('/admin/field-protection#fp-pending');
 }
 
 async function reject(req, res) {
@@ -96,7 +122,7 @@ async function reject(req, res) {
   } catch (e) {
     flash.setErrorFromException(req, e, 'Could not reject this request.');
   }
-  res.redirect('/admin/field-protection');
+  res.redirect('/admin/field-protection#fp-pending');
 }
 
-module.exports = { index, createRequest, approve, reject };
+module.exports = { plainLabel, index, createRequest, approve, reject };

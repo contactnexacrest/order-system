@@ -6,7 +6,6 @@ $canViewOrders = \App\Services\PermissionService::can((int) $__caReconUser['id']
     || \App\Services\PermissionService::can((int) $__caReconUser['id'], $__caReconRoleId, 'view_orders');
 ?>
 <div class="card page-wide">
-  <p class="muted small" style="margin-top:0;"><a href="/ca">&larr; CA / Accounting</a></p>
   <h1>Reconciliation Summary</h1>
   <p class="muted">All-time totals — how much of the recorded revenue and imported expenses has actually been matched against the real bank statement. <a href="/ca/bank-statement">Bank statement &amp; matching &rarr;</a></p>
 

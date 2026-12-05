@@ -54,7 +54,7 @@ test.describe.serial('Associate: invite → buyer registers → accepted → por
     await page.goto(associatePath);
     await page.locator('#change-status select[name="status"]').selectOption('active');
     await page.locator('#change-status input[name="reason"]').fill('KYC, agreement and bank checked.');
-    await page.getByRole('button', { name: 'Change status' }).click();
+    await page.getByRole('button', { name: 'Save status' }).click();
     await expect(page.locator('.alert-success')).toContainText('Status changed to Active.');
 
     // D-282: "Send set-password link"; the flash says truthfully whether it was e-mailed, and always shows the link with Copy.

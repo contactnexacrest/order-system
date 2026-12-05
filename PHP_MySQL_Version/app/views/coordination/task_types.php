@@ -4,6 +4,7 @@
   <p class="muted">Each kind of department task is due this many days after the step before it was done; after the escalation days more, it is shown to management as escalated.</p>
   <form method="post" action="/admin/task-types">
     <?= Csrf::field() ?>
+    <div class="table-scroll">
     <table class="list">
       <tr><th>Department</th><th>Task</th><th>Due after (days)</th><th>Escalate after a further (days)</th></tr>
       <?php foreach ($types as $t): ?>
@@ -15,6 +16,7 @@
       </tr>
       <?php endforeach; ?>
     </table>
-    <div class="btn-row"><button type="submit" class="btn-sm btn-success">Save</button></div>
+    </div>
+    <div class="btn-row"><button type="submit" class="btn-sm">Save</button></div>
   </form>
 </div>

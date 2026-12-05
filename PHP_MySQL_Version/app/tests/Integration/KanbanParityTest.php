@@ -82,7 +82,8 @@ final class KanbanParityTest extends DbTestCase
         return [
             'records' => self::all('#href="(/(?:orders|clients|reorder-requests|procurement|associates|agreements)/\d+)(?:[?"/])#', $html),
             'actions' => self::all('#<form method="post" action="([^"]+)"#', $html),
-            'filters' => array_merge(self::all('#class="filter-chip[^"]*" href="[^"]*">([^<(]+)#', $html), self::all('#<option value="([a-z_]*)"[^>]*>#', $html)),
+            // App audit 5 Dec 2026: link tabs (D-472 look, <a class="tab-btn" … href>) count as filters like the chips they replaced.
+            'filters' => array_merge(self::all('#class="filter-chip[^"]*" href="[^"]*">([^<(]+)#', $html), self::all('#<a class="tab-btn"[^>]*href="[^"]*">([^<(]+)#', $html), self::all('#<option value="([a-z_]*)"[^>]*>#', $html)),
         ];
     }
 

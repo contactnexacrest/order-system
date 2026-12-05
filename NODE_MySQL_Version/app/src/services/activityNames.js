@@ -9,16 +9,16 @@
 const db = require('../config/db');
 const auditWords = require('../helpers/auditWords');
 
-/** Routine sign-ins and sign-outs — left out of the dashboard feed. Failed sign-ins stay (they matter). */
+/** Routine sign-ins and sign-outs (and the department picked while signing in) — left out of the dashboard feed. Failed sign-ins stay (they matter). */
 const SIGN_IN_ACTIONS = [
   'LOGIN_SUCCESS', 'LOGIN_SUCCESS_2FA', 'LOGIN_SUCCESS_BACKUP_CODE', 'LOGIN_SUCCESS_REMEMBERED_BROWSER',
-  'LOGOUT', 'CLIENT_LOGIN_SUCCESS', 'CLIENT_LOGOUT', 'ASSOCIATE_LOGIN',
+  'LOGOUT', 'CLIENT_LOGIN_SUCCESS', 'CLIENT_LOGOUT', 'ASSOCIATE_LOGIN', 'DEPARTMENT_SELECTED',
 ];
 
 /** Records named by a column of their own table. */
 const NAMED = {
   users: 'SELECT id, name AS label FROM users',
-  user_department_memberships: 'SELECT m.id, u.name AS label FROM user_department_memberships m JOIN users u ON u.id = m.user_id',
+  user_department_memberships: 'SELECT m.id, CONCAT(u.name, IFNULL(CONCAT(' · ', dd.title, ' · ', d.name), '')) AS label FROM user_department_memberships m JOIN users u ON u.id = m.user_id LEFT JOIN department_designations dd ON dd.id = m.designation_id LEFT JOIN departments d ON d.id = dd.department_id',
   orders: 'SELECT id, order_reference AS label FROM orders',
   clients: 'SELECT id, company_legal_name AS label FROM clients',
   associates: 'SELECT id, name AS label FROM associates',

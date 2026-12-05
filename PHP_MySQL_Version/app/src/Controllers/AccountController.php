@@ -66,7 +66,7 @@ final class AccountController
         // log, so it never notified anyone either.
         AuditLogRepository::log($userId, 'ACCOUNT_SIGNATURE_UPDATED', 'users', $userId, 'email_signature', null, null);
         Flash::set('success', 'Signature saved — it will be used on every email you send through the system from now on.');
-        header('Location: /account');
+        header('Location: /account#account-signature');
     }
 
     /** User-reported batch item 20 — the per-user opt-in/out for action-notification emails. */
@@ -79,7 +79,7 @@ final class AccountController
         // log, so it never notified anyone either.
         AuditLogRepository::log($userId, 'ACCOUNT_NOTIFICATION_PREFERENCE_UPDATED', 'users', $userId, 'email_action_notifications_enabled', null, (string) (int) $enabled);
         Flash::set('success', 'Notification preference saved.');
-        header('Location: /account');
+        header('Location: /account#account-notifications');
     }
 
     /** docs/schema.sql Section BQ — self-service pick of which UI template to see; empty value clears the preference back to "follow the company default." */
@@ -93,20 +93,20 @@ final class AccountController
             // audit log, so it never notified anyone either.
             AuditLogRepository::log($userId, 'ACCOUNT_UI_TEMPLATE_PREFERENCE_UPDATED', 'users', $userId, 'ui_template_preference_id', null, null);
             Flash::set('success', 'UI template preference cleared — you will now follow the company default.');
-            header('Location: /account');
+            header('Location: /account#account-look');
             return;
         }
         $templateId = (int) $raw;
         $template = UiTemplateRepository::findById($templateId);
         if (!$template || (int) $template['is_active'] !== 1) {
             Flash::set('error', 'That template is not available. Nothing was saved.');
-            header('Location: /account');
+            header('Location: /account#account-look');
             return;
         }
         UserRepository::updateUiTemplatePreference($userId, $templateId);
         AuditLogRepository::log($userId, 'ACCOUNT_UI_TEMPLATE_PREFERENCE_UPDATED', 'users', $userId, 'ui_template_preference_id', null, (string) $templateId);
         Flash::set('success', 'UI template preference saved.');
-        header('Location: /account');
+        header('Location: /account#account-look');
     }
 
     /**
@@ -128,23 +128,23 @@ final class AccountController
         $user = UserRepository::findById($userId);
         if (!$user || !password_verify($current, $user['password_hash'])) {
             Flash::set('error', 'Current password is incorrect.');
-            header('Location: /account');
+            header('Location: /account#change-password');
             return;
         }
         $policyError = PasswordPolicyService::validate($new);
         if ($policyError !== null) {
             Flash::set('error', $policyError);
-            header('Location: /account');
+            header('Location: /account#change-password');
             return;
         }
         if ($new !== $confirm) {
             Flash::set('error', 'New passwords do not match.');
-            header('Location: /account');
+            header('Location: /account#change-password');
             return;
         }
 
         AuthService::changePassword($userId, $new);
         Flash::set('success', 'Password updated.');
-        header('Location: /account');
+        header('Location: /account#change-password');
     }
 }

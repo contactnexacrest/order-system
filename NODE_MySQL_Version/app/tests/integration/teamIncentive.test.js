@@ -369,7 +369,7 @@ describe('Team incentive program and associates', () => {
     await agent.post('/login').type('form').send({ _csrf: login.text.match(/name="_csrf"\s+value="([^"]+)"/)[1], email: TEST_ADMIN_EMAIL, password: TEST_ADMIN_PASSWORD });
     expect((await agent.get('/incentives/settings')).text).toContain('Incentive roles and their usual shares');
     expect((await agent.get('/incentives/ready')).text).toContain('Ready to lock');
-    expect((await agent.get('/associates')).text).toContain('Add an associate');
+    expect((await agent.get('/associates')).text).toContain('+ Add associate');
     const payoutsPage = (await agent.get(`/incentives/payouts?month=${month}`)).text;
     expect(payoutsPage).toContain(`${incentiveService.monthLabel(month)} payout run`);
     expect(payoutsPage.replace(/<[^>]*>/g, '').toLowerCase()).not.toContain('profit'); // Accounts never sees profit

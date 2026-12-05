@@ -80,7 +80,7 @@ $__row = static function (array $p) use ($products, $linePricing, $sees, $seesPr
           <form method="post" action="/orders/<?= (int) $order['id'] ?>/products/<?= (int) $p['id'] ?>/delete" class="inline-form" data-confirm="Remove line <?= (int) $p['line_no'] ?>?">
             <?= \App\Helpers\Csrf::field() ?>
             <?php if ($__productReasonRequired): ?><input type="text" name="reason" placeholder="Reason (required)" required minlength="10" aria-label="Reason"><?php endif; ?>
-            <button type="submit" class="btn-sm btn-danger">Delete</button>
+            <button type="submit" class="btn-sm btn-danger-outline">Delete</button>
           </form>
         </td>
       <?php endif; ?>
@@ -94,7 +94,7 @@ $__head = static function (string $first) use ($sees, $canEditProducts, $order):
 };
 ?>
 <div class="products-head">
-  <h3>Products (<?= count($__goods) ?> line<?= count($__goods) === 1 ? '' : 's' ?>)</h3>
+  <h3>Goods (<?= count($__goods) ?> line<?= count($__goods) === 1 ? '' : 's' ?>)</h3>
   <?php if ($canEditProducts): ?><button type="button" class="btn-primary" data-open-panel="line-panel-new">+ Add product</button><?php endif; ?>
 </div>
 <?php // D-305 (point 19): on an order from an associate's client, staff see this order's figures — never the associate's name, level or %. ?>

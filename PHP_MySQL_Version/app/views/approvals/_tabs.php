@@ -4,9 +4,9 @@
 $__q = !empty($listView) ? '&amp;view=list' : '';
 $__n = static fn (int $n): string => $n > 0 ? ' <span class="nav-badge">' . $n . '</span>' : '';
 ?>
-<nav class="tabs-nav approvals-tabs" aria-label="Approval types">
+<div class="tabs-nav approvals-tabs" role="navigation" aria-label="Approval types">
   <a class="tab-btn" aria-selected="<?= $tab === 'all' ? 'true' : 'false' ?>" href="/approvals?tab=all<?= $__q ?>">All<?= $__n((int) $counts['all']) ?></a>
   <?php foreach ($tabs as $__key => $__label): ?>
   <a class="tab-btn" aria-selected="<?= $tab === $__key ? 'true' : 'false' ?>" href="/approvals?tab=<?= htmlspecialchars($__key) ?><?= $__q ?>"><?= htmlspecialchars($__label) ?><?= $__n((int) $counts[$__key]) ?></a>
   <?php endforeach; ?>
-</nav>
+</div>

@@ -1,7 +1,6 @@
 <div class="card page-wide">
-  <p class="muted small" style="margin-top:0;"><a href="/ca">&larr; CA / Accounting</a></p>
   <h1>GST refunds (LUT)</h1>
-  <p class="muted">NexaCrest exports under LUT and sells nothing in India, so the GST paid on purchases comes back as a refund, claimed for a whole period (form RFD-01), not order by order. Each order's cost keeps its GST (it left the bank). Record each claim here, then what the bank actually credited. A credit goes to Zoho Books at the next sync (hourly, or Sync Now) as a journal: the bank account received, <em>GST Refund Receivable</em> reduced.</p>
+  <p class="muted">NexaCrest exports under LUT and sells nothing in India, so the GST paid on purchases comes back as a refund, claimed for a whole period (form RFD-01), not order by order. Each order's cost keeps its GST (it left the bank). Record each claim here, then what the bank actually credited. A credit goes to Zoho Books at the next sync (hourly, or Sync now) as a journal: the bank account received, <em>GST Refund Receivable</em> reduced.</p>
 
   <div class="kv-grid">
     <div><span class="k">Claimed</span><span class="v">&#8377;{{ totals.claimed | inr }}</span></div>
@@ -59,7 +58,7 @@
       {% endif %}
       {% endfor %}
     </table>
-    <p class="muted small">Each credit goes to Zoho Books with a description built from its facts (rule D-212), e.g. <em>GST refund under LUT, Oct–Dec 2026, claim AA2701260012345 · provisional · ₹185,400.00 credited 12 Feb 2027 · bank ref RFD05-AA270226004411</em>.</p>
+    <p class="muted small">Each credit goes to Zoho Books with a description built from its facts, e.g. <em>GST refund under LUT, Oct–Dec 2026, claim AA2701260012345 · provisional · ₹185,400.00 credited 12 Feb 2027 · bank ref RFD05-AA270226004411</em>.</p>
     {% endif %}
   </div>
 

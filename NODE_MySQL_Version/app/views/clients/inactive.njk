@@ -1,30 +1,35 @@
+{# App audit 5 Dec 2026 (mockup a04): the Deactivated tab of Clients (its own page, same tab bar and Find box);
+   Reactivate a secondary button, not green. #}
+{% set activeTab = 'inactive' %}
 <div class="card page-wide">
-  <h1>Deactivated Clients</h1>
-  <p class="muted">Deactivating only removes a client from the main Clients list — nothing is ever deleted, and their orders are untouched. Reactivate any time to bring them back.</p>
-  <div class="btn-row"><a class="btn-sm btn-secondary" href="/clients">Back to Clients</a></div>
+  <h1>Clients</h1>
+  <p class="muted">Deactivating only hides a client from the Clients list — nothing is deleted and their orders are untouched. Reactivate any time to bring them back.</p>
+
+  {% include "clients/_list_tabs.njk" %}
 
   {% if not clients or clients.length == 0 %}
-    <p class="muted">No deactivated clients.</p>
+    <p class="muted empty-line">{% if search %}No deactivated client matches this search.{% else %}No deactivated clients. A client deactivated from its page (or a quick-quote prospect that expired) appears here.{% endif %}</p>
   {% else %}
   {# Owner decision D-394 (mockup 8): an expired prospect shows its badge and why it was closed. #}
+  <div class="table-scroll">
   <table class="list">
-    <tr><th>Buyer Inquiry Ref</th><th>Company</th><th>Contact</th><th>Country</th><th>Why</th><th></th></tr>
+    <tr><th>Client</th><th>Country</th><th>Why</th><th></th></tr>
     {% for c in clients %}
     <tr>
-      <td>{{ c.client_unique_number }}</td>
-      <td>{{ c.company_legal_name }}{% if c.is_prospect == 1 %} <span class="tag tag-gold" data-testid="prospect-badge">Prospect</span>{% endif %}</td>
-      <td>{{ c.contact_person or '—' }}</td>
+      <td><a href="/clients/{{ c.id }}"><strong>{{ c.company_legal_name }}</strong></a>{% if c.is_prospect == 1 %} <span class="tag tag-gold" data-testid="prospect-badge">Prospect</span>{% endif %}
+        <span class="cell-sub">{{ c.client_unique_number }}{% if c.contact_person and c.contact_person | trim %} · {{ c.contact_person }}{% endif %}</span></td>
       <td>{{ c.country_of_destination or '—' }}</td>
       <td>{{ c.prospect_expired_reason or '—' }}</td>
-      <td>
-        <a href="/clients/{{ c.id }}">View</a>
+      <td class="row-actions nowrap">
+        <a class="btn-sm btn-secondary" href="/clients/{{ c.id }}">Open</a>
         <form method="post" action="/clients/{{ c.id }}/toggle-active" style="display:inline" data-confirm="Reactivate {{ c.company_legal_name }}?">
           <input type="hidden" name="_csrf" value="{{ csrfToken }}">
-          <button type="submit" class="btn-sm btn-success">{{ ('Reactivate (fresh ' + prospectExpiryDays + ' days)') if c.is_prospect == 1 else 'Reactivate' }}</button>
+          <button type="submit" class="btn-sm btn-secondary">{{ ('Reactivate (fresh ' + prospectExpiryDays + ' days)') if c.is_prospect == 1 else 'Reactivate' }}</button>
         </form>
       </td>
     </tr>
     {% endfor %}
   </table>
+  </div>
   {% endif %}
 </div>

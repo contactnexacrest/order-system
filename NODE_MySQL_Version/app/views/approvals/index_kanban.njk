@@ -3,13 +3,13 @@
   <div class="page-header-row">
     <div>
       <h1>Approvals waiting for you ({{ counts.all }}) — Kanban Board</h1>
-      <p class="muted" style="margin:0;">One column per kind of approval. Each card opens the place where it is approved.</p>
     </div>
     <div class="btn-row" style="margin-top:0;">
       <a class="btn-sm btn-secondary" href="/approvals?tab={{ tab }}&amp;view=list">Switch to list view</a>
     </div>
   </div>
   {{ ap.tabsRow(tabs, counts, tab, false) }}
+  {{ ap.intro() }}
   <div class="kanban-board">
     {% for col in columns %}
     <div class="kanban-column">
@@ -32,5 +32,4 @@
     </div>
     {% endfor %}
   </div>
-  {{ ap.footer(canEmail) }}
 </div>

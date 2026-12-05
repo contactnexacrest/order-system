@@ -1,33 +1,52 @@
+{# App redesign (owner "approve all", 5 Dec 2026, mockup a08): one-line intro, a status line (connected / last run /
+   errors) and a "Next step" line from data already on the page; plain words, setting keys only small and grey;
+   the rules in How it works. PHP twin: zoho_sync.php. #}
+{% macro dt(v) %}{% if v %}{{ v | shortDate }}, {{ v | timeHm }}{% endif %}{% endmacro %}
+{% set pendingAll = pendingCount + purchasesPendingCount + benefitsPendingCount %}
+{% if not isEnabled %}{% set nextStep = 'ask an admin to fill in the Zoho Books settings and switch Zoho Books on (Admin → Settings → Zoho Books).' %}
+{% elif not startDate %}{% set nextStep = 'set the go-live date (Admin → Settings → Zoho Books); nothing is sent on the live server until it is set.' %}
+{% elif syncStatus.errors24h > 0 %}{% set nextStep = 'read the errors in the sync log below, correct the record named there, then click Sync now.' %}
+{% elif pendingAll > 0 %}{% set nextStep = 'click Sync now, or wait for the hourly sync, to send the ' ~ pendingAll ~ ' waiting record' ~ ('' if pendingAll == 1 else 's') ~ '.' %}
+{% else %}{% set nextStep = 'nothing to do — everything due has been sent.' %}{% endif %}
 <div class="card page-wide">
-  <p class="muted small" style="margin-top:0;"><a href="/ca">&larr; CA / Accounting</a></p>
-  <h1>Zoho Books Sync</h1>
-  <p class="muted">Two independent, one-way directions: approved Commercial Invoices and Debit Notes are sent to Zoho Books as export invoices, settlement legs with a recorded INR actual are pushed as customer payments and applied to them (the advance is held until the Commercial Invoice is there), suppliers' and logistics partners' tax invoices, the payments made to them, the order expenses and the real paid order costs are sent as bills, vendor payments and expenses, the money paid under an LC as a customer payment, received export benefits as journals, and expenses recorded in Zoho Books are imported here (see <a href="/ca/expenses">Expenses</a>). Runs on demand here, or hourly via the scheduled job (see README's background-jobs section). If Zoho Books isn't configured, this is a routine no-op — nothing else in the app depends on it.</p>
+  <h1>Zoho Books sync</h1>
+  <p class="muted">Sends the app's invoices, payments, bills, expenses and export benefits to Zoho Books, and brings in the expenses recorded there.</p>
+  <p class="zoho-sync-status" data-zoho-status>
+    {% if isEnabled %}<span class="badge badge-success">Connected</span>{% else %}<span class="badge badge-muted">Not set up</span>{% endif %}
+    <span class="muted">Last run {{ dt(syncStatus.lastRun) if syncStatus.lastRun else 'never' }} · {{ syncStatus.errors24h }} error{{ '' if syncStatus.errors24h == 1 else 's' }} in the last 24 hours</span>
+  </p>
+  <p class="zoho-next-step"><strong>Next step:</strong> {{ nextStep }}</p>
+  <details class="how-it-works">
+    <summary>How it works</summary>
+    <ul class="muted small">
+      <li>One way, app → Zoho Books: approved Commercial Invoices and Debit Notes go as export invoices; settlement legs with a recorded INR actual go as customer payments and are applied to them (the advance is held until the Commercial Invoice is there); suppliers' and logistics partners' tax invoices, the payments made to them, the order expenses and the real paid order costs go as bills, vendor payments and expenses; money paid under an LC goes as a customer payment; received export benefits go as journals.</li>
+      <li>One way, Zoho Books → app: expenses recorded in Zoho Books are brought in here (see <a href="/ca/expenses">Expenses</a>).</li>
+      <li>It runs when you click <strong>Sync now</strong>, and every hour by itself. If Zoho Books is not set up, nothing is sent and the rest of the app works as usual.</li>
+      <li>Only records dated on or after the go-live date go to Zoho Books; the CA books everything earlier as the opening position.</li>
+    </ul>
+  </details>
 
   <div class="section">
     <h2>Status</h2>
     <div class="kv-grid">
-      <div><span class="k">Zoho Books</span><span class="v">{% if isEnabled %}<span style="color:var(--success)">Enabled</span>{% else %}<span class="muted">Not configured</span>{% endif %}</span></div>
-      <div><span class="k">Go-live Date</span><span class="v">{% if startDateLabel %}{{ startDateLabel }}{% else %}<span class="muted">Not set</span>{% endif %}</span></div>
-      <div><span class="k">Legs Pending Sync</span><span class="v">{{ pendingCount }}</span></div>
-      <div><span class="k">Payments Held (not yet applied to an invoice)</span><span class="v">{{ heldCount }}</span></div>
-      <div><span class="k">Bills, Vendor Payments, Order Expenses &amp; Costs Pending</span><span class="v">{{ purchasesPendingCount }}</span></div>
-      <div><span class="k">Export Benefits Pending</span><span class="v">{{ benefitsPendingCount }}</span></div>
+      <div><span class="k">Zoho Books</span><span class="v">{% if isEnabled %}<span class="badge badge-success">Connected</span>{% else %}<span class="badge badge-muted">Not set up</span>{% endif %}</span></div>
+      <div><span class="k">Go-live date</span><span class="v">{% if startDateLabel %}{{ startDateLabel }}{% else %}<span class="muted">Not set</span>{% endif %}<span class="cell-sub">Admin → Settings → Zoho Books · zoho_books_sync_start_date</span></span></div>
+      <div><span class="k">Payments waiting to be sent</span><span class="v">{{ pendingCount }}</span></div>
+      <div><span class="k">Payments held (not yet applied to an invoice)</span><span class="v">{{ heldCount }}</span></div>
+      <div><span class="k">Bills, vendor payments, order expenses and costs waiting</span><span class="v">{{ purchasesPendingCount }}</span></div>
+      <div><span class="k">Export benefits waiting</span><span class="v">{{ benefitsPendingCount }}</span></div>
       {% if apiUsage %}{# D-239: this app's share of the Zoho API calls #}
       <div><span class="k">Zoho API calls (this app)</span><span class="v zoho-api-usage">Zoho calls today: {{ apiUsage.today }} of {{ apiUsage.daily_limit }} · this minute: {{ apiUsage.minute }} of {{ apiUsage.minute_limit }}{% if apiUsage.exhausted %} <span class="badge badge-danger">Paused: daily allowance used — resumes tomorrow</span>{% endif %} <span class="muted small">({{ apiUsage.environment }} organisation; limits in Settings → Zoho Books; other Zoho apps of the company share Zoho's own limit)</span></span></div>
       {% endif %}
       {% if waiting and waiting.enabled %}{# D-233 #}
-      <div><span class="k">Waiting for Zoho (all records)</span><span class="v"><span class="badge {{ 'badge-success' if waiting.total == 0 else 'badge-warning' }} zoho-waiting" data-zoho-waiting="{{ waiting.total }}">Waiting for Zoho: {{ waiting.total }}</span>{% if waiting.total > 0 %} <span class="muted small">{{ zohoWaitingSummary(waiting.by_type) }} — {{ zohoPausedText or 'sent at the next sync (hourly, or Sync Now)' }}.</span>{% endif %}</span></div>
+      <div><span class="k">Waiting for Zoho (all records)</span><span class="v"><span class="badge {{ 'badge-success' if waiting.total == 0 else 'badge-warning' }} zoho-waiting" data-zoho-waiting="{{ waiting.total }}">Waiting for Zoho: {{ waiting.total }}</span>{% if waiting.total > 0 %} <span class="muted small">{{ zohoWaitingSummary(waiting.by_type) }} — {{ zohoPausedText or 'sent at the next sync (hourly, or Sync now)' }}.</span>{% endif %}</span></div>
       {% endif %}
     </div>
-    <p class="muted small">Only records dated on or after the go-live date go to Zoho Books; the CA books everything earlier as the opening position. Set it under Admin &rarr; Settings (<code>zoho_books_sync_start_date</code>). On the live server nothing is sent until it is set.</p>
-    {% if not isEnabled %}
-      <p class="muted small">Fill in every <code>zoho_books_*</code> setting and set <code>zoho_books_enabled</code> to on, under Admin &rarr; Settings, to start syncing.</p>
-    {% endif %}
     <form method="post" action="/ca/zoho-sync/run" style="margin-top:10px;">
       <input type="hidden" name="_csrf" value="{{ csrfToken }}">
-      <button type="submit" class="btn-sm">Sync Now</button>
+      <button type="submit" class="btn-sm">Sync now</button>
     </form>
-    <p class="muted small" style="margin-top:10px;">Clients to Zoho: <strong>{{ 'on' if syncClientsOn else 'off' }}</strong> &middot; Products to Zoho: <strong>{{ 'on' if syncProductsOn else 'off' }}</strong> (Admin &rarr; Settings &rarr; Zoho Books: <code>zoho_sync_clients</code>, <code>zoho_sync_products</code>). One way, app &rarr; Zoho: new or changed clients and products go at the next sync; anything no longer active is marked inactive in Zoho, never deleted. A client goes once its first order has set its currency; products go with rate 0 &mdash; costs are never sent.</p>
+    <p class="muted small" style="margin-top:10px;">Clients to Zoho: <strong>{{ 'on' if syncClientsOn else 'off' }}</strong> &middot; Products to Zoho: <strong>{{ 'on' if syncProductsOn else 'off' }}</strong> (Admin &rarr; Settings &rarr; Zoho Books <span class="cell-sub" style="display:inline">zoho_sync_clients · zoho_sync_products</span>). One way, app &rarr; Zoho: new or changed clients and products go at the next sync; anything no longer active is marked inactive in Zoho, never deleted. A client goes once its first order has set its currency; products go with rate 0 &mdash; costs are never sent.</p>
     {% if syncClientsOn or syncProductsOn %}
     <form method="post" action="/ca/zoho-sync/repush-master-data" onsubmit="return confirm('Send every client and product to Zoho Books again at the next sync? Edits made directly in Zoho are overwritten with the app\'s values.');">
       <input type="hidden" name="_csrf" value="{{ csrfToken }}">
@@ -51,17 +70,17 @@
   </div>
 
   <div class="section">
-    <h2>Sync Log</h2>
-    <p class="muted small">Independent of the main system audit log — every sync attempt (manual or scheduled), success or failure, is one row here.</p>
+    <h2>Sync log</h2>
+    <p class="muted small">Every sync attempt (Sync now or the hourly run), success or failure, is one row here — separate from the Audit Log.</p>
     {% if log.length == 0 %}
-      <p class="muted">No sync attempts yet.</p>
+      <p class="muted">No sync attempts yet — they appear here after the first Sync now or hourly run.</p>
     {% else %}
-      <table class="list">
-        <tr><th>When</th><th>Trigger</th><th>Leg</th><th>Status</th><th>Zoho Reference</th><th>Message</th></tr>
+      <div class="table-scroll"><table class="list">
+        <tr><th>When</th><th>Started by</th><th>Record</th><th>Status</th><th>Zoho reference</th><th>Message</th></tr>
         {% for row in log %}
         <tr>
-          <td>{{ row.created_at }}</td>
-          <td>{{ row.triggered_by }}{% if row.triggered_by_name %} ({{ row.triggered_by_name }}){% endif %}</td>
+          <td>{{ dt(row.created_at) }}</td>
+          <td>{{ row.triggered_by | capitalize }}{% if row.triggered_by_name %} ({{ row.triggered_by_name }}){% endif %}</td>
           <td>
             {# Only rows about an order link to it; an imported expense (entity ca_expenses) is an expense, not an order. #}
             {% if row.entity_id and row.entity_type == 'ca_expenses' %}
@@ -78,18 +97,18 @@
           </td>
           <td>
             {% if row.status == 'success' %}
-              <span style="color:var(--success)">Success</span>
+              <span class="badge badge-success">Success</span>
             {% elif row.status == 'error' %}
-              <span style="color:var(--danger)">Error</span>
+              <span class="badge badge-danger">Error</span>
             {% else %}
-              <span class="muted">Skipped</span>
+              <span class="badge badge-muted">Skipped</span>
             {% endif %}
           </td>
           <td>{{ row.zoho_reference or '—' }}</td>
           <td class="muted small">{{ row.message or '' }}</td>
         </tr>
         {% endfor %}
-      </table>
+      </table></div>
     {% endif %}
   </div>
 </div>

@@ -3,7 +3,7 @@
   <div class="page-header-row">
     <div>
       <h1>Complaints — Kanban Board</h1>
-      <p class="muted" style="margin:0;">A process issue or flaw the client flagged for us to fix next time — not a Dispute. {{ shownCount }} shown.</p>
+      <p class="muted" style="margin:0;">Process issues clients flagged on any order for us to fix next time (not disputes) · {{ shownCount }} shown.</p>
     </div>
     <div class="btn-row" style="margin-top:0;">
       <a class="btn-sm btn-secondary" href="/complaints?view=list{{ ('&amp;status=' + (statusFilter | urlencode)) | safe if statusFilter else '' }}">Switch to list view</a>
@@ -20,7 +20,7 @@
           <span class="kanban-column-count">{{ complaints.length }}</span>
         </div>
         {% if not complaints.length %}
-          <p class="kanban-column-empty">No complaints here</p>
+          <p class="kanban-column-empty">No complaints with this status.</p>
         {% else %}
           {% for c in complaints %}{% set kanbanCard = true %}{% include "complaints/_card.njk" %}{% endfor %}
         {% endif %}

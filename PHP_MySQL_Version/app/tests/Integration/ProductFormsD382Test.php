@@ -326,7 +326,7 @@ final class ProductFormsD382Test extends DbTestCase
         // The product edit form calls the product's HS code the fallback.
         $_GET = [];
         $edit = $this->capture(fn () => (new ProductController())->edit(['id' => (string) $product]));
-        self::assertStringContainsString('HS Code (fallback) *', $edit);
+        self::assertStringContainsString('HS code (fallback) *', $edit);
     }
 
     // ------------------------------------------------------------------ finishes per form

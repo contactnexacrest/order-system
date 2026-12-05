@@ -1,5 +1,7 @@
 {# Associates register — Standard list.
-   Expects: rows (associates, each with clients[], pending_bank, personal_code, no_commission, commission_mode, commission_level_name), status, q, counts, statuses, canManage, canBank, pendingBank, kanbanUser. #}
+   Expects: rows (associates, each with clients[], pending_bank, personal_code, no_commission, commission_mode, commission_level_name), status, q, counts, statuses, canManage, canBank, pendingBank, kanbanUser.
+   Whole-app redesign (owner "approve all", 5 Dec 2026, mockup a05): one navy "+ Add associate", status link tabs, fewer columns —
+   brand, code, e-mail and the bank check fold into the name cell. Kanban twin: index_kanban.njk (same fields). PHP twin: index.php. #}
 {% set listOfBoard = kanbanUser %}
 <div class="card page-wide">
   <div class="page-header-row">
@@ -9,25 +11,26 @@
     </div>
     <div class="btn-row" style="margin-top:0">
       {% if kanbanUser %}<a class="btn-sm btn-secondary" href="/associates">Switch to board view</a>{% endif %}
-      {% if canManage %}<a class="btn-sm" href="/associates/new">Add an associate</a> <a class="btn-sm btn-secondary" href="/associates/registrations">Registrations{% if pendingRegistrations %} ({{ pendingRegistrations }} waiting){% endif %}</a> <a class="btn-sm btn-secondary" href="/associates/ladder">Commission settings</a> <a class="btn-sm btn-secondary" href="/associates/access-levels">Access levels</a>{% endif %}{# D-255 #}{% if permissions.view_price_buildup or permissions.manage_pricing %} <a class="btn-sm btn-secondary" href="/associates/price-requests">Price requests{% if pendingPriceRequests %} ({{ pendingPriceRequests }} to price){% endif %}</a>{% endif %}{% if canManage %} <a class="btn-sm btn-secondary" href="/reports/associates">Report</a>{% endif %}
+      {% if canManage %}<a class="btn-sm" href="/associates/new">+ Add associate</a>{% endif %}
     </div>
   </div>
   {% include "associates/_filters.njk" %}
-  <table class="list">
-    <tr><th>Associate</th>{% if brands and brands.length %}<th>Brand</th>{% endif %}{# D-431 #}<th>Status</th><th>Based in</th><th>Personal code</th><th>Clients</th>{% if canRules %}<th>Commission rule</th>{% endif %}{# D-292 #}{% if canManage or canBank %}<th>Bank</th>{% endif %}<th></th></tr>
+  <div class="table-scroll"><table class="list" data-associates-list>
+    <tr><th>Associate</th><th>Status</th><th>Based in</th><th>Clients</th>{% if canRules %}<th>Commission rule</th>{% endif %}{# D-292 #}<th></th></tr>
     {% for a in rows %}
       <tr>
-        <td><a href="/associates/{{ a.id }}">{{ a.name }}</a>{% if a.email %}<br><small class="muted">{{ a.email }}</small>{% endif %}</td>
-        {% if brands and brands.length %}<td data-brand-cell>{{ (brandNames[a.brand_id] or '—') if a.brand_id else 'NexaCrest' }}</td>{% endif %}
+        <td><a href="/associates/{{ a.id }}">{{ a.name }}</a>
+          {% if (canManage or canBank) and a.pending_bank > 0 %} <span class="badge badge-pending">Bank change to check</span>{% endif %}
+          {% if (canManage or canBank) and a.awaiting_bank > 0 %} <span class="badge badge-inactive">Bank: waiting for the associate to confirm</span>{% endif %}
+          <span class="cell-sub">{% if a.email %}{{ a.email }} · {% endif %}Code {{ a.personal_code or '—' }}</span>
+          {% if brands and brands.length %}<span class="cell-sub" data-brand-cell>Brand: {{ (brandNames[a.brand_id] or '—') if a.brand_id else 'NexaCrest' }}</span>{% endif %}{# D-431 #}</td>
         <td>{% set __st = a.status %}{% include "associates/_status_badge.njk" %}</td>
         <td>{% if a.based_in == 'india' %}India{% else %}Abroad{% if a.country %} — {{ a.country }}{% endif %}{% endif %}</td>
-        <td>{{ a.personal_code or '—' }}</td>
-        <td>{{ a.clients.length }}{% for c in a.clients.slice(0, 3) %}<br><small><a href="/clients/{{ c.id }}">{{ c.company_legal_name }}</a></small>{% endfor %}</td>
+        <td>{{ a.clients.length }}{% for c in a.clients.slice(0, 3) %}<span class="cell-sub"><a href="/clients/{{ c.id }}">{{ c.company_legal_name }}</a></span>{% endfor %}</td>
         {% if canRules %}<td>{% if a.no_commission == 1 %}No commission{% elif a.commission_mode == 'fixed' %}Fixed %: {{ a.commission_level_name or '?' }}{% elif a.commission_mode == 'own_ladder' %}Own ladder{% elif a.commission_mode == 'rate_card' %}Option 2 — per-client rate card{% else %}Standard ladder{% endif %}</td>{% endif %}
-        {% if canManage or canBank %}<td>{% if a.pending_bank > 0 %}<span class="badge badge-pending">Change to check</span>{% endif %}{% if a.awaiting_bank > 0 %} <span class="badge badge-inactive">Waiting for the associate to confirm</span>{% endif %}</td>{% endif %}
-        <td><a class="btn-sm" href="/associates/{{ a.id }}">Open</a></td>
+        <td><a class="btn-sm btn-secondary" href="/associates/{{ a.id }}">Open</a></td>
       </tr>
     {% endfor %}
-    {% if rows.length == 0 %}<tr><td colspan="{{ 9 if (brands and brands.length) else 8 }}" class="muted">No associates match.</td></tr>{% endif %}
-  </table>
+    {% if rows.length == 0 %}<tr><td colspan="6" class="muted">No associates match. Clear the search or add one with "+ Add associate".</td></tr>{% endif %}
+  </table></div>
 </div>

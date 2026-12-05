@@ -20,10 +20,10 @@
     <p class="muted empty-state">{{ 'No task matches — clear the search to see the whole queue.' if filtered else 'Nothing to do right now. A task appears here when the step before it on one of your orders is done.' }}</p>
   {% else %}
   {% for g in groups %}
-  <details class="task-fold" data-due-group="{{ g.key }}"{% if (g.key == 'overdue' or g.key == firstOpen or filtered) and g.rows.length %} open{% endif %}>
-    <summary><span class="task-fold-title">{{ g.label }}</span> <span class="muted small">{{ g.rows.length }} task{{ '' if g.rows.length == 1 else 's' }}</span></summary>
+  <details class="task-fold settings-section" data-due-group="{{ g.key }}"{% if (g.key == 'overdue' or g.key == firstOpen or filtered) and g.rows.length %} open{% endif %}>
+    <summary><span class="task-fold-title">{{ g.label }}</span> <span class="muted small task-fold-count" style="margin-left:auto;font-weight:400">{{ g.rows.length }} task{{ '' if g.rows.length == 1 else 's' }}</span></summary>
     {% if not g.rows.length %}
-      <p class="muted small">Nothing here.</p>
+      <p class="muted small" style="padding:0 1.25rem">Nothing here.</p>
     {% else %}
     <div class="table-scroll">
     <table class="list my-tasks-table">

@@ -22,7 +22,7 @@
       </table>
       {# D-442 (owner 2 Dec 2026): the top rate and the new clients — only once the associate has a ladder. #}
       {% if topRate and (rule.mode == 'ladder' or rule.mode == 'own_ladder') %}
-        <h3 id="top-rate">Top rate and new clients (D-442)</h3>
+        <h3 id="top-rate">Top rate and new clients</h3>
         <table class="kv" data-top-rate>
           {% if not topRate.reached %}
             <tr><th>Top rate</th><td>{{ topRate.top_rate }} from order {{ topRate.top_from }} — not reached yet. From then on: {{ topRate.target }} new clients a year ({{ topRate.target_from }}).</td></tr>

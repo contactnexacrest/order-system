@@ -50,7 +50,7 @@
       <form method="post" action="/orders/{{ order.id }}/products/{{ p.id }}/delete" class="inline-form" data-confirm="Remove line {{ p.line_no }}?">
         <input type="hidden" name="_csrf" value="{{ csrfToken }}">
         {% if productReasonRequired %}<input type="text" name="reason" placeholder="Reason (required)" required minlength="10" aria-label="Reason">{% endif %}
-        <button type="submit" class="btn-sm btn-danger">Delete</button>
+        <button type="submit" class="btn-sm btn-danger-outline">Delete</button>
       </form>
     </td>
   {% endif %}

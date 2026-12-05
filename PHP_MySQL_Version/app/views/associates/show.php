@@ -15,7 +15,7 @@ $__sourceLabel = ['link' => 'buyer registration link', 'code' => 'personal code'
 <div class="card page-wide">
   <div class="page-header-row sticky-actions" data-testid="associate-actions"><?php // D-320 (point 26): name and main buttons stay at the top while scrolling ?>
     <div>
-      <h1><?= htmlspecialchars((string) $a['name']) ?> <small class="muted" data-associate-no title="Associate number (D-410) — used on payment advices">A<?= sprintf('%04d', (int) $a['id']) ?></small> <?php $__st = (string) $a['status']; require __DIR__ . '/_status_badge.php'; ?></h1>
+      <h1><?= htmlspecialchars((string) $a['name']) ?> <small class="muted" data-associate-no title="Associate number — used on payment advices">A<?= sprintf('%04d', (int) $a['id']) ?></small> <?php $__st = (string) $a['status']; require __DIR__ . '/_status_badge.php'; ?></h1>
       <p class="muted" style="margin:0"><?= $a['based_in'] === 'india' ? 'India' : htmlspecialchars('Abroad' . ($a['country'] ? ' — ' . $a['country'] : '')) ?>
         · paid in <?= htmlspecialchars((string) $a['currency_code']) ?><?php if (!empty($a['personal_code'])): ?> · personal code <b><?= htmlspecialchars((string) $a['personal_code']) ?></b><?php endif; ?>
         <?php if (!empty($a['status_reason'])): ?> · <?= htmlspecialchars((string) $a['status_reason']) ?><?php endif; ?></p>
@@ -90,11 +90,11 @@ $__sourceLabel = ['link' => 'buyer registration link', 'code' => 'personal code'
     </table>
     <form method="post" action="/associates/<?= $id ?>/status" class="inline-form" id="change-status">
       <?= Csrf::field() ?>
-      <label>Change status <select name="status" required><option value="">Choose…</option>
+      <label>New status <select name="status" required><option value="">Choose…</option>
         <?php foreach (AssociateRepository::STATUSES as $k => $l): if ($k === 'inactive' || $k === $a['status']) { continue; } ?><option value="<?= $k ?>"><?= htmlspecialchars($l) ?></option><?php endforeach; ?>
       </select></label>
       <label>Reason <input type="text" name="reason" required minlength="10" maxlength="300" placeholder="At least 10 characters — say why"></label>
-      <button type="submit" class="btn-sm">Change status</button>
+      <button type="submit" class="btn-sm">Save status</button>
     </form>
   </div>
     <div class="portal-box" data-waiting-for-you>
@@ -180,6 +180,8 @@ $__sourceLabel = ['link' => 'buyer registration link', 'code' => 'personal code'
   <?php if ($canManage) { require __DIR__ . '/_agreement_copies.php'; } // D-475 ?>
   <?php require __DIR__ . '/_commission_rule.php'; // D-291 / D-292 ?>
   <?php if (!empty($canPricing) && $canManage): require __DIR__ . '/_generate_agreement.php'; endif; // D-451 ?>
+  <?php // Whole-app redesign (5 Dec 2026): "Other agreements (e.g. NDA)" sits in this tab, not below the page. ?>
+  <?php $__partyType = "associate"; $__partyId = (int) $a["id"]; require __DIR__ . "/../agreements/_party_card.php"; ?>
   </div>
   <div class="tab-panel" id="tab-clients" data-page-tab-panel>
   <?php if ($full && $canManage && isset($buyerLinks)) { require __DIR__ . '/_buyer_links.php'; } // D-483: at the top ?>
@@ -247,7 +249,7 @@ $__sourceLabel = ['link' => 'buyer registration link', 'code' => 'personal code'
   <div class="section" id="commission">
     <h2>Orders and commission</h2>
     <div class="table-scroll"><table class="list">
-      <tr><th>Order</th><th>Client</th><th>Stage</th><th>FOB value</th><th>Buyer paid in full</th><?php $__ladderCol = $rule !== null && $rule['mode'] !== 'rate_card'; // D-450: Option 2 has no ladder steps ?><?php if ($rule !== null): ?><th>Level</th><?php endif; ?><?php if ($__ladderCol): ?><th>Ladder step <span class="help" title="Which ladder step this order is (D-410). Orders of the same client within the group days share one step; orders below the minimum do not count.">ℹ</span></th><?php endif; ?><th>Associate commission</th></tr>
+      <tr><th>Order</th><th>Client</th><th>Stage</th><th>FOB value</th><th>Buyer paid in full</th><?php $__ladderCol = $rule !== null && $rule['mode'] !== 'rate_card'; // D-450: Option 2 has no ladder steps ?><?php if ($rule !== null): ?><th>Level</th><?php endif; ?><?php if ($__ladderCol): ?><th>Ladder step <span class="help" title="Which ladder step this order is. Orders of the same client within the group days share one step; orders below the minimum do not count.">ℹ</span></th><?php endif; ?><th>Associate commission</th></tr>
       <?php foreach ($orders as $o): $cm = $o['commission']; ?>
         <tr><td><a href="/orders/<?= (int) $o['id'] ?>"><?= htmlspecialchars((string) $o['order_reference']) ?></a></td><td><?= htmlspecialchars((string) $o['company_legal_name']) ?></td><td><?= htmlspecialchars((string) $o['stage']) ?></td>
           <td><?= htmlspecialchars((string) $o['currency_code']) ?> <?= $__money($o['fob_value']) ?></td><td><?= $o['buyer_paid_in_full'] ? 'Yes' : 'No' ?></td>
@@ -341,4 +343,3 @@ $__sourceLabel = ['link' => 'buyer registration link', 'code' => 'personal code'
   </div>
 </div>
 
-<?php $__partyType = "associate"; $__partyId = (int) $a["id"]; require __DIR__ . "/../agreements/_party_card.php"; ?>

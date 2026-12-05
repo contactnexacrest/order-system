@@ -276,7 +276,7 @@ describe('Forms of stone, Specifications (HS), Sold as and the option order (D-3
     expect((await agent.get(listUrl)).text).toContain('Sold as: Raw block, Gangsaw slab');
     expect((await agent.get(page)).text).toContain('id="sold-as"');
     // The product edit form calls the product's HS code the fallback.
-    expect((await agent.get(`/products/${pid}/edit`)).text).toContain('HS Code (fallback) *');
+    expect((await agent.get(`/products/${pid}/edit`)).text).toContain('HS code (fallback) *');
   });
 
   // ------------------------------------------------------------------ finishes per form

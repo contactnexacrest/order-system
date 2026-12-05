@@ -149,9 +149,39 @@ async function index(req, res) {
   // D-395 (20 Nov 2026): "Needs attention" boxes, register summary and quick filters.
   const summary = caOverviewService.registerSummary(settlements);
   const show = caOverviewService.normaliseFilter(typeof (req.query || {}).show === 'string' ? req.query.show : null);
+  // App redesign (owner "approve all", 5 Dec 2026, mockup a08): the register gets a Find box (order ref, client,
+  // FIRC ref), a financial-year select (by the cleared-on date) and 30 rows per page. Totals above stay whole.
+  let rows = caOverviewService.filterRegister(settlements, show);
+  const q = String((req.query || {}).q || '').trim();
+  let fy = String((req.query || {}).fy || '').trim();
+  const fyOptions = financialYear.labelsPresentIn(settlements.map((r) => String(r.cleared_at || '').slice(0, 10)).filter((d) => d !== ''));
+  if (!fyOptions.includes(fy)) fy = '';
+  if (fy) rows = rows.filter((r) => r.cleared_at && financialYear.label(String(r.cleared_at).slice(0, 10)) === fy);
+  if (q) {
+    const needle = q.toLowerCase();
+    rows = rows.filter((r) => [r.buyer_inquiry_ref, r.company_legal_name, r.firc_reference].map((x) => String(x || '')).join(' ').toLowerCase().includes(needle));
+  }
+  const perPage = 30;
+  const total = rows.length;
+  const pages = Math.max(1, Math.ceil(total / perPage));
+  const page = Math.min(pages, Math.max(1, parseInt((req.query || {}).page, 10) || 1));
   res.renderView('ca/index', {
     canOpenOrder: await orderAccessService.orderLinkChecker(req.user && req.user.id, req.permissions),
-    settlements: caOverviewService.filterRegister(settlements, show),
+    settlements: rows.slice((page - 1) * perPage, page * perPage),
+    registerQ: q,
+    registerFy: fy,
+    fyOptions,
+    paging: {
+      page, pages, total, from: total === 0 ? 0 : (page - 1) * perPage + 1, to: Math.min(total, page * perPage),
+      href: (n) => {
+        const p = new URLSearchParams();
+        if (show !== 'all') p.set('show', show);
+        if (q) p.set('q', q);
+        if (fy) p.set('fy', fy);
+        if (n > 1) p.set('page', String(n));
+        return `/ca${p.toString() ? `?${p.toString()}` : ''}#register`;
+      },
+    },
     summary,
     show,
     attention: await caOverviewService.attention(
@@ -219,7 +249,15 @@ async function reports(req, res) {
 async function zohoSync(req, res) {
   const startDate = await zohoBooksService.syncStartDate();
   const lcReceipts = await orderLcDetailRepository.receiptsForZohoSync();
+  const log = await zohoSyncLogRepository.recent(100);
+  // App redesign (5 Dec 2026, mockup a08): the one-line status — last run and the errors of the last 24 hours, from the log already read.
+  const since = require('../helpers/dbDateTime').formatForDb(new Date(Date.now() - 86400000));
+  const syncStatus = {
+    lastRun: log.length ? log[0].created_at : null,
+    errors24h: log.filter((r) => r.status === 'error' && String(r.created_at) >= since).length,
+  };
   res.renderView('ca/zoho_sync', {
+    syncStatus,
     startDate,
     startDateLabel: startDate ? new Date(`${startDate}T00:00:00`).toLocaleDateString('en-GB', { day: '2-digit', month: 'short', year: 'numeric' }) : null,
     canOpenOrder: await orderAccessService.orderLinkChecker(req.user && req.user.id, req.permissions),
@@ -237,7 +275,7 @@ async function zohoSync(req, res) {
     syncClientsOn: await require('../services/zohoMasterDataSync').clientsOn(),
     syncProductsOn: await require('../services/zohoMasterDataSync').productsOn(),
     zohoWaitingSummary: require('../services/zohoPendingService').summary,
-    log: await zohoSyncLogRepository.recent(100),
+    log,
     // Owner decision 2 Nov 2026 (D-239): this app's Zoho API calls today / this minute.
     apiUsage: await require('../services/zohoApiBudget').usage(),
     zohoPausedText: await require('../services/zohoPendingService').pausedText(),

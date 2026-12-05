@@ -13,8 +13,16 @@ $__filters = ['active' => 'Active', 'inactive' => 'Inactive', 'all' => 'All', 'n
 $__money = static fn (float $v): string => '₹' . \App\Helpers\MoneyFormat::indian($v, 2);
 ?>
 <div class="card page-wide">
-  <h1>Product Catalog</h1>
-  <p class="muted">One row per product, built from the suppliers' products — specifications, HS code, suppliers and the configured base price. Products are picked on order lines and used for price checks. The prices here are internal and are never shown to buyers; an associate sees only their own price list.</p>
+  <h1>Products</h1>
+  <p class="muted">Every product you sell, with its category, HS code and price check.</p>
+  <?php if (!empty($canPriceRules) || !empty($canPricingSettings) || !empty($canGoSuppliers)): ?><p class="related-pages">Related pages: <?php if (!empty($canPriceRules)): ?><a href="/products/price-rules">Category price rules →</a> <?php endif; ?><?php if (!empty($canPricingSettings)): ?><a href="/pricing/settings">Global pricing settings →</a> <?php endif; ?><?php if (!empty($canGoSuppliers)): ?><a href="/suppliers">Suppliers →</a><?php endif; ?></p><?php endif; ?>
+  <details class="how-it-works"><summary>How it works</summary>
+    <p>One row per product, built from the suppliers' products — specifications, HS code, suppliers and the configured base price. Products are picked on order lines and used for price checks. The prices here are internal and are never shown to buyers; an associate sees only their own price list.</p>
+    <p>New products are added from <b>Procurement › Suppliers › + Add product</b>; they then appear here to configure.</p>
+    <p>"Supplier prices" are the active suppliers' lowest – highest prices, quoted the same way as the base price. The <b>configured base price</b> is fixed when the product is configured (default = the highest supplier price) and never changes by itself; all USD columns are worked out from it. A product that is not configured, or has no active supplier, is not offered on orders. <span class="badge badge-danger">No supplier yet</span> = a product from before suppliers were linked: it keeps working until a supplier is linked.</p>
+    <?php if (!empty($canBuildup)): ?><p>Supplier prices are in ₹; every other price is in USD per the product's unit, FOB, worked out from the configured base price. Yellow badge = this product overrides a pricing value; a supplier price older than the "stale" setting or past its valid-until date is marked.</p>
+    <p><b>Cost</b> = the configured base price + CHA &amp; transport + other costs, in USD — what the stone really costs us at the port. <b>Min price</b> = cost + the minimum margin — never quote below it. "Show all columns" adds Associate lowest and the Latest supplier quote.</p><?php endif; ?>
+  </details>
 
   <?php if ($everCount === 0 && !$searched): ?>
     <div class="empty-state" data-testid="products-empty">
@@ -24,8 +32,8 @@ $__money = static fn (float $v): string => '₹' . \App\Helpers\MoneyFormat::ind
     </div>
   <?php else: ?>
 
-  <form method="get" action="/products" class="catalog-search">
-    <input type="text" name="q" value="<?= View::e($query) ?>" placeholder="Search by name, HS code, specification or supplier…" aria-label="Search by name, HS code, specification or supplier">
+  <form method="get" action="/products" class="catalog-search filter-bar">
+    <input type="text" name="q" value="<?= View::e($query) ?>" placeholder="Find: name, HS code, specification or supplier (e.g. 6802)" aria-label="Search by name, HS code, specification or supplier">
     <?php if ($status !== 'active'): ?><input type="hidden" name="status" value="<?= View::e($status) ?>"><?php endif; ?>
     <?php // D-435: brand and category (a main category includes its sub-categories). ?>
     <select name="brand" aria-label="Brand">
@@ -42,28 +50,19 @@ $__money = static fn (float $v): string => '₹' . \App\Helpers\MoneyFormat::ind
   </form>
   <?php // Owner (12 Nov 2026): Active · Inactive · All; D-361: Not configured · No active supplier · No supplier yet. ?>
   <?php if ($statusCounts !== null): ?>
-    <div class="filter-chip-row" aria-label="Show products by status">
+    <nav class="tabs-nav" aria-label="Show products by status">
       <?php foreach ($__filters as $__k => $__label): ?>
         <?php if (in_array($__k, ['active', 'inactive', 'all'], true) || (int) $statusCounts[$__k] > 0 || $status === $__k): ?>
-        <a class="filter-chip<?= $status === $__k ? ' active' : '' ?>" href="/products?status=<?= $__k ?><?= $searched ? '&amp;q=' . View::e(rawurlencode($query)) : '' ?><?= View::e($catalogFilter['qs']) ?>" data-filter="<?= $__k ?>"><?= $__label ?> (<?= (int) $statusCounts[$__k] ?>)</a>
+        <a class="tab-btn" aria-selected="<?= $status === $__k ? 'true' : 'false' ?>" href="/products?status=<?= $__k ?><?= $searched ? '&amp;q=' . View::e(rawurlencode($query)) : '' ?><?= View::e($catalogFilter['qs']) ?>" data-filter="<?= $__k ?>"><?= $__label ?> (<?= (int) $statusCounts[$__k] ?>)</a>
         <?php endif; ?>
       <?php endforeach; ?>
-    </div>
+    </nav>
     <?php if ($status !== 'active'): ?><p class="muted small">An inactive product cannot be picked on new order lines. "Used on" shows where it is still used: only a product that is not used anywhere can be deleted.</p><?php endif; ?>
   <?php endif; ?>
 
   <?php // D-304 (point 14): the pricing rate, explained — price build-up viewers only. ?>
   <?php if (!empty($canBuildup) && !empty($fx)): include __DIR__ . '/../pricing/_fx_rate_line.php'; endif; ?>
-  <?php if (!empty($canBuildup)): ?><p class="muted small">Supplier prices are in ₹; every other price is in USD per the product's unit, FOB, worked out from the configured base price. Yellow badge = this product overrides a pricing value; a supplier price older than the "stale" setting or past its valid-until date is marked.</p><?php endif; ?>
-  <p>
-    <?php if ($canManage): ?><a class="btn-sm" href="/products/categories">Categories</a><?php endif; ?>
-    <?php if (!empty($canPriceRules)): ?><a class="btn-sm" href="/products/price-rules">Category price rules</a><?php endif; ?>
-    <?php if (!empty($canPricingSettings)): ?><a class="btn-sm" href="/pricing/settings">Global pricing settings</a><?php endif; ?>
-    <?php if (!empty($canFixHs)): ?><a class="btn-sm btn-secondary" href="/products/fix-hs-codes">Fix HS codes</a><?php endif; ?>
-    <?php if (!empty($canLinkPrices) && $unlinkedCount > 0): ?><a class="btn-sm btn-secondary" href="/products/link-prices" data-testid="link-these-prices">Link these prices (<?= (int) $unlinkedCount ?>)</a><?php endif; ?>
-    <?php if (!empty($canGoSuppliers)): ?><a class="btn-sm btn-secondary" href="/suppliers">Go to Suppliers</a><?php endif; ?>
-  </p>
-  <p class="muted small">New products are added from <b>Procurement › Suppliers › + Add product</b>; they then appear here to configure.</p>
+  <?php if (!empty($canLinkPrices) && $unlinkedCount > 0): ?><div class="btn-row"><a class="btn-sm" href="/products/link-prices" data-testid="link-these-prices">Link these prices (<?= (int) $unlinkedCount ?>)</a></div><?php endif; ?>
 
   <?php if (!$canBrowse && !$searched): ?>
     <p class="muted">Enter a search term above to find a product. You do not have permission to browse the full catalog list.</p>
@@ -161,7 +160,7 @@ $__money = static fn (float $v): string => '₹' . \App\Helpers\MoneyFormat::ind
                 <button type="button" class="btn-sm btn-secondary" disabled title="<?= View::e((string) $__st['reason']) ?>">Reactivate</button>
               <?php endif; ?>
               <?php if ($p['delete_refusal'] === null): ?>
-                <form method="post" action="/products/<?= (int) $p['id'] ?>/delete" class="inline-form" style="display:inline" data-confirm="Delete &quot;<?= View::e($p['name']) ?>&quot;? It is not used anywhere. Its supplier prices, images and price history are deleted too. This cannot be undone."><?= Csrf::field() ?><button type="submit" class="btn-sm btn-danger">Delete…</button></form>
+                <form method="post" action="/products/<?= (int) $p['id'] ?>/delete" class="inline-form" style="display:inline" data-confirm="Delete &quot;<?= View::e($p['name']) ?>&quot;? It is not used anywhere. Its supplier prices, images and price history are deleted too. This cannot be undone."><?= Csrf::field() ?><button type="submit" class="btn-sm btn-danger-outline">Delete…</button></form>
               <?php else: ?>
                 <button type="button" class="btn-sm btn-secondary" disabled title="<?= View::e($p['delete_refusal']) ?>">Delete</button>
               <?php endif; ?>
@@ -172,7 +171,7 @@ $__money = static fn (float $v): string => '₹' . \App\Helpers\MoneyFormat::ind
       <?php endforeach; ?>
     </table>
     <?php if ($canManage && $products !== []): // D-435 ?>
-    <form method="post" action="/products/move-category" id="move-category-form" class="field-grid" data-move-category>
+    <form method="post" action="/products/move-category" id="move-category-form" class="filter-bar" data-move-category style="align-items:flex-end">
       <?= Csrf::field() ?>
       <input type="hidden" name="return_to" value="<?= View::e('/products?status=' . $status . ($searched ? '&q=' . rawurlencode($query) : '') . $catalogFilter['qs']) ?>">
       <label>Move the ticked products to *<select name="category_id" required data-category-select>
@@ -181,15 +180,13 @@ $__money = static fn (float $v): string => '₹' . \App\Helpers\MoneyFormat::ind
       </select></label>
       <?php if (\App\Services\AssociateBrands::userBrandId() === null): // D-495 ?>
       <label>Reason <small class="muted">(only when a ticked product goes to another brand · Audit Log)</small><input type="text" name="move_reason" maxlength="300" minlength="10" data-required-if-brand-changed="category_id" data-required-if-brand-changed-message="Give a reason for moving products to another brand (at least 10 characters)." placeholder="e.g. Created under the wrong brand; they are TextileCrest products"></label>
-      <p class="notice notice-warning full" data-brand-warning hidden></p>
+      <p class="notice notice-warning full" data-brand-warning hidden style="flex-basis:100%"></p>
       <?php endif; ?>
-      <div class="btn-row"><button type="submit" class="btn-sm">Move to category</button></div>
-      <p class="muted small">Within the same brand freely; to another brand only by staff who see all brands, with a reason (D-495). Their documents print from the new category's settings for orders priced from now on; orders already priced keep theirs.</p>
+      <button type="submit" class="btn-sm">Move to category</button>
+      <p class="muted small" style="flex-basis:100%;margin:0">Within the same brand freely; to another brand only by staff who see all brands, with a reason. Their documents print from the new category's settings for orders priced from now on; orders already priced keep theirs.</p>
     </form>
     <?php endif; ?>
     </div>
-    <?php if (!empty($canBuildup)): ?><p class="muted small"><b>Cost</b> = the configured base price + CHA &amp; transport + other costs, in USD — what the stone really costs us at the port. <b>Min price</b> = cost + the minimum margin — never quote below it. "Show all columns" adds Associate lowest and the Latest supplier quote.</p><?php endif; ?>
-    <p class="muted small">"Supplier prices" are the active suppliers' lowest – highest prices, quoted the same way as the base price. The <b>configured base price</b> is fixed when the product is configured (default = the highest supplier price) and never changes by itself; all USD columns are worked out from it. A product that is not configured, or has no active supplier, is not offered on orders. <span class="badge badge-danger">No supplier yet</span> = a product from before suppliers were linked: it keeps working until a supplier is linked.</p>
   <?php endif; ?>
   <?php endif; ?>
 </div>

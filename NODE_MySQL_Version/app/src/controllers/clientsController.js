@@ -30,10 +30,34 @@ const { short } = require('../helpers/dates');
 
 // Port of App\Controllers\ClientController.
 
+/** App audit 5 Dec 2026 (mockup a04): 30 clients per page. */
+const CLIENTS_PER_PAGE = 30;
+
+function clientSearch(req) {
+  return String((req.query || {}).q || '').trim().slice(0, 100);
+}
+
+/**
+ * App audit 5 Dec 2026 (mockup a04): the Clients Find box — company name, Buyer Inquiry Ref, contact, country and
+ * (only for someone who may see the full e-mail) the e-mail.
+ */
+function searchClients(rows, search, fullEmail) {
+  const needle = String(search || '').trim().toLowerCase();
+  if (needle === '') return rows;
+  return rows.filter((c) => {
+    const fields = [c.company_legal_name, c.client_unique_number, c.contact_person, c.country_of_destination, c.billing_country];
+    if (fullEmail) fields.push(c.email);
+    return fields.some((f) => f !== null && f !== undefined && f !== '' && String(f).toLowerCase().includes(needle));
+  });
+}
+
 async function index(req, res) {
   // Owner decision D-394: "Show: All · Clients · Prospects" (counts from the whole list), the badge and the expiry line.
+  // App audit 5 Dec 2026 (mockup a04): Find (name, ref, country, e-mail), tabs Active / Deactivated, 30 per page.
   const remindDays = await prospectService.reminderDays();
-  const all = (await clientRepository.all()).map((c) => (Number(c.is_prospect || 0) === 1
+  const search = clientSearch(req);
+  const active = await clientRepository.all();
+  const all = searchClients(active, search, !!(req.permissions || {}).view_client_email_full).map((c) => (Number(c.is_prospect || 0) === 1
     ? { ...c, prospect_line: prospectService.clientExpiryLine(c.prospect_expires_on), prospect_urgent: prospectService.isUrgent(c.prospect_expires_on, remindDays) }
     : c));
   let show = String(req.query.show || 'all');
@@ -41,13 +65,33 @@ async function index(req, res) {
   const prospects = all.filter((c) => Number(c.is_prospect || 0) === 1);
   const counts = { all: all.length, clients: all.length - prospects.length, prospects: prospects.length };
   const clients = show === 'prospects' ? prospects : (show === 'clients' ? all.filter((c) => Number(c.is_prospect || 0) !== 1) : all);
+  const total = clients.length;
+  const totalPages = Math.max(1, Math.ceil(total / CLIENTS_PER_PAGE));
+  const page = Math.max(1, Math.min(totalPages, parseInt(req.query.page, 10) || 1));
   const quotationFormLink = `${env.get('APP_URL', '').replace(/\/+$/, '')}/quotation-details`;
-  res.renderView('clients/index', { clients, show, counts, quotationFormLink }, 'layout/base');
+  res.renderView('clients/index', {
+    clients: clients.slice((page - 1) * CLIENTS_PER_PAGE, page * CLIENTS_PER_PAGE),
+    show,
+    counts,
+    search,
+    page,
+    totalPages,
+    total,
+    perPage: CLIENTS_PER_PAGE,
+    tabCounts: { active: active.length, inactive: (await clientRepository.allInactive()).length },
+    quotationFormLink,
+  }, 'layout/base');
 }
 
 async function inactiveIndex(req, res) {
-  const clients = await clientRepository.allInactive();
-  res.renderView('clients/inactive', { clients, prospectExpiryDays: await prospectService.expiryDays() }, 'layout/base');
+  const search = clientSearch(req);
+  const inactive = await clientRepository.allInactive();
+  res.renderView('clients/inactive', {
+    clients: searchClients(inactive, search, !!(req.permissions || {}).view_client_email_full),
+    search,
+    tabCounts: { active: (await clientRepository.all()).length, inactive: inactive.length },
+    prospectExpiryDays: await prospectService.expiryDays(),
+  }, 'layout/base');
 }
 
 async function create(req, res) {

@@ -1,6 +1,6 @@
 <?php
 /** Owner hard rule 2026-11-01: every field, link and action of the Standard list (associates/index.php), as cards by status. */
-$renderKanbanCard = static function (array $a) use ($canManage, $canBank, $canRules): string {
+$renderKanbanCard = static function (array $a) use ($canManage, $canBank, $canRules, $brands, $brandNames): string {
     ob_start();
     ?>
     <div class="entity-card kanban-card">
@@ -10,9 +10,9 @@ $renderKanbanCard = static function (array $a) use ($canManage, $canBank, $canRu
       <div class="entity-card-sub"><?= $a['based_in'] === 'india' ? 'India' : htmlspecialchars('Abroad' . ($a['country'] ? ' — ' . $a['country'] : '')) ?> · Code <?= htmlspecialchars((string) ($a['personal_code'] ?? '—')) ?></div>
       <div class="small">Clients: <?= count($a['clients']) ?><?php foreach (array_slice($a['clients'], 0, 3) as $c): ?><br><a href="/clients/<?= (int) $c['id'] ?>"><?= htmlspecialchars((string) $c['company_legal_name']) ?></a><?php endforeach; ?></div>
       <?php if ($canRules): // D-292 ?><div class="muted small"><?= (int) $a['no_commission'] === 1 ? 'No commission' : (($a['commission_mode'] ?? 'ladder') === 'fixed' ? 'Fixed %: ' . htmlspecialchars((string) ($a['commission_level_name'] ?? '?')) : (($a['commission_mode'] ?? 'ladder') === 'own_ladder' ? 'Own ladder' : (($a['commission_mode'] ?? 'ladder') === 'rate_card' ? 'Option 2 — per-client rate card' : 'Standard ladder'))) ?></div><?php endif; ?>
-      <?php if (($canManage || $canBank) && $a['pending_bank'] > 0): ?><span class="badge badge-pending">Change to check</span><?php endif; ?>
-      <?php if (($canManage || $canBank) && $a['awaiting_bank'] > 0): // D-293 ?><span class="badge badge-inactive">Waiting for the associate to confirm</span><?php endif; ?>
-      <div class="entity-card-footer"><a class="btn-sm" href="/associates/<?= (int) $a['id'] ?>">Open</a></div>
+      <?php if (($canManage || $canBank) && $a['pending_bank'] > 0): ?><span class="badge badge-pending">Bank change to check</span><?php endif; ?>
+      <?php if (($canManage || $canBank) && $a['awaiting_bank'] > 0): // D-293 ?><span class="badge badge-inactive">Bank: waiting for the associate to confirm</span><?php endif; ?>
+      <div class="entity-card-footer"><a class="btn-sm btn-secondary" href="/associates/<?= (int) $a['id'] ?>">Open</a></div>
     </div>
     <?php
     return (string) ob_get_clean();
@@ -27,7 +27,7 @@ $columns = $status === 'all' ? array_diff_key(\App\Repositories\AssociateReposit
     </div>
     <div class="btn-row" style="margin-top:0">
       <a class="btn-sm btn-secondary" href="/associates?view=list">Switch to list view</a>
-      <?php if ($canManage): ?><a class="btn-sm" href="/associates/new">Add an associate</a> <a class="btn-sm btn-secondary" href="/associates/registrations">Registrations<?php $__pendingReg = \App\Repositories\AssociateRegistrationRepository::pendingCount(); if ($__pendingReg > 0): ?> (<?= $__pendingReg ?> waiting)<?php endif; ?></a> <a class="btn-sm btn-secondary" href="/associates/ladder">Commission settings</a> <a class="btn-sm btn-secondary" href="/associates/access-levels">Access levels</a><?php endif; ?><?php /* D-255 */ $__pu = \App\Services\AuthService::currentUser(); $__pr = $__pu !== null && $__pu['role_id'] !== null ? (int) $__pu['role_id'] : null; if ($__pu !== null && (\App\Services\PermissionService::can((int) $__pu['id'], $__pr, 'view_price_buildup') || \App\Services\PermissionService::can((int) $__pu['id'], $__pr, 'manage_pricing'))): ?> <a class="btn-sm btn-secondary" href="/associates/price-requests">Price requests<?php $__pendPr = \App\Services\PriceRequestService::pendingCount(); if ($__pendPr > 0): ?> (<?= $__pendPr ?> to price)<?php endif; ?></a><?php endif; ?><?php if ($canManage): ?> <a class="btn-sm btn-secondary" href="/reports/associates">Report</a><?php endif; ?>
+      <?php if ($canManage): ?><a class="btn-sm" href="/associates/new">+ Add associate</a><?php endif; ?>
     </div>
   </div>
   <?php require __DIR__ . '/_filters.php'; ?>

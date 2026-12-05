@@ -1,7 +1,19 @@
+{# App redesign (owner "approve all", 5 Dec 2026, mockup a08): two tabs — Needs attention (the D-395 boxes and the
+   link cards) and Register (summary, Find + financial year + show selects, 30 rows a page, 8 columns: the client
+   under the order, FIRC and Zoho as badges in one Status column; dates as "04 Dec 2026"). PHP twin: index.php. #}
+{% set attnCount = 0 %}{% for b in attention %}{% if b.tone != 'ok' %}{% set attnCount = attnCount + 1 %}{% endif %}{% endfor %}
+{% macro dt(v) %}{% if v %}{{ v | shortDate }}{% set t = v | timeHm %}{% if t and t != '00:00' %}, {{ t }}{% endif %}{% endif %}{% endmacro %}
 <div class="card page-wide">
   <h1>CA / Accounting</h1>
-  <p class="muted">The accounting side of the business — separate from order stages. Nothing here moves an order forward, and nothing in the order reports feeds this.</p>
+  <p class="muted">The accounting side of the business — separate from order stages; nothing here moves an order forward.</p>
 
+  <div class="staff-tabs" data-page-tabs>
+  <div class="tabs-nav" role="tablist">
+    <button type="button" class="tab-btn" data-tab-target="ca-attention" aria-selected="true">Needs attention <span class="nav-badge">{{ attnCount }}</span></button>
+    <button type="button" class="tab-btn" data-tab-target="register" aria-selected="false">Register <span class="nav-badge">{{ summary.legs }}</span></button>
+  </div>
+
+  <div id="ca-attention" data-page-tab-panel>
   {# D-395 (20 Nov 2026, Option B): what needs doing first. Each box shows only to a person who may open the page it leads to. #}
   <div class="ca-attention" data-ca-attention>
     <h2>Needs attention</h2>
@@ -59,10 +71,19 @@
     </div>
     {% endif %}
   </div>
+  </div>
 
-  <div class="section" id="register">
-    <h2>INR Settlement Register</h2>
-    <p class="muted small">Every advance/balance/freight leg that has been marked cleared in the order pipeline: the actual INR amount credited, the forex gain/(loss) against the order's assumed exchange rate, and its FIRC/eBRC realization proof. Recorded from the order's own Payment Status section by whoever holds the "Add/edit INR actual" permission.</p>
+  <div class="section" id="register" data-page-tab-panel>
+    <h2>INR settlement register</h2>
+    <p class="muted small">Every advance, balance or freight leg marked cleared on an order: the INR actually credited, the forex gain or loss against the order's assumed rate, and its FIRC / eBRC proof.</p>
+    <details class="how-it-works">
+      <summary>How it works</summary>
+      <ul class="muted small">
+        <li>A leg appears here once it is marked cleared in the order's Payment Status section. The INR actually credited is recorded there by whoever holds the "Add/edit INR actual" permission.</li>
+        <li>Until the INR credited is recorded, the amount at the recorded rate is shown as an estimate.</li>
+        <li>The figures in the summary are for the whole register, whatever is chosen below.</li>
+      </ul>
+    </details>
     <div class="ca-summary" data-ca-summary>
       <div><strong>{{ summary.legs }}</strong>legs cleared</div>
       <div><strong>&#8377;{{ summary.inr_credited | inr }}</strong>INR credited</div>
@@ -70,73 +91,87 @@
       <div><strong class="{{ 'bad' if summary.firc_pending > 0 else '' }}">{{ summary.firc_pending }}</strong>FIRC / eBRC pending</div>
       <div><strong>{{ summary.not_in_zoho }}</strong>not yet in Zoho</div>
     </div>
-    <div class="btn-row ca-filters">
-      {% for f in [['all', 'All'], ['firc', 'FIRC pending (' ~ summary.firc_pending ~ ')'], ['zoho', 'Not in Zoho (' ~ summary.not_in_zoho ~ ')'], ['estimated', 'Estimated only (' ~ summary.estimated ~ ')']] %}
-        <a class="btn-sm btn-secondary{{ ' is-active' if show == f[0] else '' }}" href="{{ '/ca' if f[0] == 'all' else '/ca?show=' ~ f[0] }}#register"{% if show == f[0] %} aria-current="true"{% endif %}>{{ f[1] }}</a>
-      {% endfor %}
-    </div>
+    <form method="get" action="/ca#register" class="list-filters ca-filters" style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin:8px 0;">
+      <input type="search" name="q" value="{{ registerQ }}" placeholder="Find an order, client or FIRC — e.g. NC/SC/26" aria-label="Find an order, client or FIRC" style="width:auto;min-width:240px;">
+      <select name="fy" aria-label="Financial year" onchange="this.form.submit()" style="width:auto;">
+        <option value="">All financial years</option>
+        {% for f in fyOptions %}<option value="{{ f }}"{% if registerFy == f %} selected{% endif %}>FY {{ f }}</option>{% endfor %}
+      </select>
+      <select name="show" aria-label="Show" onchange="this.form.submit()" style="width:auto;">
+        {% for f in [['all', 'All legs (' ~ summary.legs ~ ')'], ['firc', 'FIRC pending (' ~ summary.firc_pending ~ ')'], ['zoho', 'Not in Zoho (' ~ summary.not_in_zoho ~ ')'], ['estimated', 'Estimated only (' ~ summary.estimated ~ ')']] %}
+          <option value="{{ f[0] }}"{% if show == f[0] %} selected{% endif %}>{{ f[1] }}</option>
+        {% endfor %}
+      </select>
+      <button type="submit" class="btn-sm btn-secondary">Find</button>
+      {% if show != 'all' or registerQ or registerFy %}<a class="btn-sm btn-secondary" href="/ca#register">Clear</a>{% endif %}
+    </form>
     {% if settlements.length == 0 %}
-      <p class="muted">{{ 'No settlement legs have been cleared yet.' if show == 'all' else 'No leg matches this filter.' }}</p>
+      <p class="muted">{{ 'No settlement legs have been cleared yet. A leg appears here once it is marked cleared on an order.' if (show == 'all' and not registerQ and not registerFy) else 'No leg matches this filter.' }}</p>
     {% else %}
-      <table class="list">
-        <tr><th>Order Ref</th><th>Client</th><th>Leg</th><th>Foreign Amount</th><th>Currency</th><th>Exchange Rate</th><th>Cleared On</th><th>INR Actual</th><th>Forex Gain/(Loss)</th><th>FIRC/eBRC</th><th>Zoho Books</th></tr>
+      <div class="table-scroll">
+      <table class="list" id="ca-register-table">
+        <tr><th>Order</th><th>Leg</th><th class="num">Foreign amount</th><th class="num">Exchange rate</th><th>Cleared on</th><th class="num">INR actual</th><th class="num">Forex gain/(loss)</th><th>FIRC / Zoho</th></tr>
         {% for s in settlements %}
         <tr>
-          <td>{% if canOpenOrder(s.order_id) %}<a href="/orders/{{ s.order_id }}">{{ s.buyer_inquiry_ref }}</a>{% else %}{{ s.buyer_inquiry_ref }}{% endif %}</td>
-          <td>{{ s.company_legal_name }}</td>
+          <td>{% if canOpenOrder(s.order_id) %}<a href="/orders/{{ s.order_id }}">{{ s.buyer_inquiry_ref }}</a>{% else %}{{ s.buyer_inquiry_ref }}{% endif %}
+            <span class="cell-sub">{{ s.company_legal_name }}</span></td>
           <td>{{ s.leg | legLabel }}</td>
-          <td>{{ (s.foreign_amount | money) if s.foreign_amount != null else '—' }}</td>
-          <td>{{ s.currency_code }}</td>
-          <td>{{ (s.exchange_rate | rate4) if s.exchange_rate != null else '—' }}</td>
-          <td>{{ s.cleared_at }}</td>
-          <td>
+          <td class="num">{{ (s.currency_code ~ ' ' ~ (s.foreign_amount | money)) if s.foreign_amount != null else '—' }}</td>
+          <td class="num">{{ (s.exchange_rate | rate4) if s.exchange_rate != null else '—' }}</td>
+          <td>{{ s.cleared_at | shortDate }}</td>
+          <td class="num">
             {% if s.inr_actual != null %}
               &#8377;{{ s.inr_actual | inr }}
-              <div class="muted small">
-                {% if s.inr_actual_recorded_at != null %}
-                  {{ s.inr_actual_recorded_at }}{% if s.inr_actual_recorded_by %} by {{ usersById[s.inr_actual_recorded_by] or ('User #' ~ s.inr_actual_recorded_by) }}{% endif %}
-                {% endif %}
-              </div>
+              {% if s.inr_actual_recorded_at != null %}
+                <span class="cell-sub">{{ dt(s.inr_actual_recorded_at) }}{% if s.inr_actual_recorded_by %} by {{ usersById[s.inr_actual_recorded_by] or ('User #' ~ s.inr_actual_recorded_by) }}{% endif %}</span>
+              {% endif %}
             {% elif s.inr_estimated != null %}{# D-244: INR not known yet — the amount at the recorded rate #}
               &#8377;{{ s.inr_estimated | inr }}
-              <div class="muted small">estimated at recorded rate — INR credited not recorded yet</div>
+              <span class="cell-sub">estimated at recorded rate — INR credited not recorded yet</span>
             {% else %}
               <span class="muted">Not yet recorded</span>
             {% endif %}
           </td>
-          <td>
+          <td class="num">
             {# D-244: rupees the bank kept, booked as Bank Charges #}
             {% set bankCharges = s.bank_charges_inr %}
             {% if s.forex_gain_loss != null and (bankCharges == null or (s.forex_gain_loss | abs) >= 0.005) %}
               <span>&#8377;{{ (s.forex_gain_loss | abs) | inr }} {{ 'gain' if s.forex_gain_loss >= 0 else 'loss' }}</span>
             {% endif %}
             {% if bankCharges != null %}
-              <div>&#8377;{{ bankCharges | inr }} bank charges</div>
+              <span class="cell-sub">&#8377;{{ bankCharges | inr }} bank charges</span>
             {% elif s.forex_gain_loss == null %}
               <span class="muted">—</span>
             {% endif %}
           </td>
           <td>
             {% if s.firc_reference != null %}
-              {{ s.firc_reference }}<div class="muted small">{{ s.firc_received_at }}</div>
+              <span class="badge badge-success">FIRC {{ s.firc_reference }}</span><span class="cell-sub">{{ s.firc_received_at | shortDate }}</span>
             {% elif s.firc_pending %}
-              <span class="review-banner bad" style="display:inline-flex; padding:3px 8px;">Pending — flag for follow-up</span>
+              <span class="badge badge-danger">FIRC pending — follow up</span>
             {% else %}
-              <span class="muted">Not yet recorded</span>
+              <span class="badge badge-muted">FIRC not recorded</span>
             {% endif %}
-          </td>
-          <td class="muted small">
+            <span class="cell-sub">
             {% if s.zoho_synced_at != null %}
-              Synced {{ s.zoho_synced_at }}
+              <span class="badge badge-success">In Zoho</span> {{ dt(s.zoho_synced_at) }}
             {% elif s.inr_actual != null %}
-              Pending
+              <span class="badge badge-warning">Not sent to Zoho</span>
             {% else %}
-              —
+              Zoho —
             {% endif %}
+            </span>
           </td>
         </tr>
         {% endfor %}
       </table>
+      </div>
+      {% if paging.pages > 1 %}
+      <p class="muted small ca-paging">{{ paging.from }}–{{ paging.to }} of {{ paging.total }}
+        {% if paging.page > 1 %} · <a href="{{ paging.href(paging.page - 1) }}">&lsaquo; Previous</a>{% endif %}
+        {% if paging.page < paging.pages %} · <a href="{{ paging.href(paging.page + 1) }}">Next &rsaquo;</a>{% endif %}</p>
+      {% endif %}
     {% endif %}
+  </div>
   </div>
 </div>

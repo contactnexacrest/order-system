@@ -26,6 +26,6 @@
     <p><label><?= !empty($doc['file_path']) ? 'Replace file' : 'Attach a file' ?> (optional — PDF, Word, or Excel, max 15MB)<br>
       <input type="file" name="file">
     </label></p>
-    <button type="submit" class="btn-sm btn-success">Save</button>
+    <button type="submit" class="btn-sm">Save</button>
   </form>
 </div>

@@ -1562,7 +1562,9 @@ if (PermissionService::can((int) $currentUser['id'], $currentUser['role_id'] !==
     $__next = \App\Services\OrderTopView::nextStep($currentUserStep, (string) $order['status'], $orderClosed, !empty($sees['selling']) ? count($linePricing['blocking'] ?? []) : 0); ?>
   <?php if ($__next !== null): ?>
   <div class="order-next" data-order-next>
-    <span><b>Next step — Step <?= htmlspecialchars($__next['step']) ?>: <?= htmlspecialchars($__next['title']) ?>.</b><?php if ($__next['waiting'] !== null): ?> Waiting on: <?= htmlspecialchars($__next['waiting']) ?><?php endif; ?></span>
+    <?php // App audit (5 Dec 2026, a03): one numbering — the step named here is the step card's own number; the stage line above counts 9 stages, so say which stage it belongs to.
+      $__curStage = null; foreach ($stages as $__st) { if ($__st['status'] === 'in_progress') { $__curStage = $__st; break; } } ?>
+    <span><b>Next step — Step <?= htmlspecialchars($__next['step']) ?>: <?= htmlspecialchars($__next['title']) ?>.</b><?php if ($__curStage !== null): ?> <span class="muted small" data-next-stage>(stage <?= (int) $__curStage['stage_number'] ?> of <?= count($stages) ?> on the line above: <?= htmlspecialchars((string) $__curStage['stage_name']) ?>)</span><?php endif; ?><?php if ($__next['waiting'] !== null): ?> Waiting on: <?= htmlspecialchars($__next['waiting']) ?><?php endif; ?></span>
     <span class="btn-row"><?php if ($__next['waiting'] !== null): ?><a class="btn btn-sm btn-secondary" href="#step-products">Price check</a><?php endif; ?><a class="btn btn-sm" href="#<?= htmlspecialchars($__next['anchor']) ?>">Open step <?= htmlspecialchars($__next['step']) ?></a></span>
   </div>
   <?php endif; ?>
@@ -1970,7 +1972,7 @@ if (PermissionService::can((int) $currentUser['id'], $currentUser['role_id'] !==
         <summary>Change the schedule (milestones between the advance and the balance)</summary>
         <form method="post" action="/orders/<?= (int) $order['id'] ?>/payment-schedule">
           <?= Csrf::field() ?>
-          <p class="muted small">Up to <?= \App\Repositories\PaymentMilestoneRepository::MAX_STEPS ?> milestones. Each is a share of the FOB value and says when it is due, e.g. "on shipment — within 3 Calendar Days of receiving the scanned Bill of Lading". The balance is what is left after the advance (<?= $__msPct($__msAdvPct) ?>%) and the milestones. Leave every row empty for plain advance and balance.</p>
+          <details class="how-it-works" data-step-note><summary>How it works</summary><p class="muted small">Up to <?= \App\Repositories\PaymentMilestoneRepository::MAX_STEPS ?> milestones. Each is a share of the FOB value and says when it is due, e.g. "on shipment — within 3 Calendar Days of receiving the scanned Bill of Lading". The balance is what is left after the advance (<?= $__msPct($__msAdvPct) ?>%) and the milestones. Leave every row empty for plain advance and balance.</p></details>
           <?php for ($__i = 0; $__i < \App\Repositories\PaymentMilestoneRepository::MAX_STEPS; $__i++): $__row = $__ms[$__i] ?? null; ?>
           <div class="milestone-edit-row">
             <label>Milestone <?= $__i + 2 ?> %<input type="number" name="milestone_pct[]" step="0.01" min="0.01" max="99" value="<?= $__row !== null ? $__msPct((float) $__row['pct']) : '' ?>" placeholder="e.g. 20"></label>
@@ -2073,7 +2075,7 @@ if (PermissionService::can((int) $currentUser['id'], $currentUser['role_id'] !==
     </script>
 
     <h3 style="font-size:0.95em; margin-top:18px;">Review &amp; Approval</h3>
-    <p class="muted">A document generated above starts life <strong>draft</strong> with the DRAFT watermark. Assign at least one reviewer to move it to review; once every assigned reviewer approves (minimum required per document type), it's re-watermarked as final and can be sent to the buyer. The buyer only ever receives that final watermarked PDF — never the internal DOCX, never an unwatermarked copy.</p>
+    <details class="how-it-works" data-step-note><summary>How it works</summary><p class="muted">A document generated above starts life <strong>draft</strong> with the DRAFT watermark. Assign at least one reviewer to move it to review; once every assigned reviewer approves (minimum required per document type), it's re-watermarked as final and can be sent to the buyer. The buyer only ever receives that final watermarked PDF — never the internal DOCX, never an unwatermarked copy.</p></details>
     <?php foreach ($documents as $d):
       $reviews = $reviewsByDocument[(int) $d['id']] ?? [];
       $crossVerifications = $crossVerificationsByDocument[(int) $d['id']] ?? [];
@@ -2313,7 +2315,15 @@ if (PermissionService::can((int) $currentUser['id'], $currentUser['role_id'] !==
   <?php // Owner decision (2026-10-26, t4): pinned open above the five sections — the client conversation is needed at every step. ?>
   <details class="step-card step-card-reference" id="order-updates" open>
     <summary><h2>Order Communication <small class="muted">(with the client — any time)</small><?php if ($comments): ?> <span class="phase-pill"><?= count($comments) ?> message<?= count($comments) === 1 ? '' : 's' ?></span><?php endif; ?></h2></summary>
-    <p class="muted">A running conversation with the client for this order. <?php if ($messageMailOn): ?>Anything you post here is emailed to the client immediately, with any attached images/videos (a large file becomes a secure download link instead of a raw attachment).<?php else: ?><strong>Order messages to the buyer are not e-mailed now</strong> (testing mode, or switched off in Admin › E-mail settings) — anything you post here appears in the client's portal only; the client is NOT emailed.<?php endif; ?> Anything the client posts appears here too and notifies staff — nothing from either side is ever deleted.<?php if ($canGenerateDocuments): ?> Need something more formal — a payment reminder, a one-off notice? <a href="/orders/<?= (int) $order['id'] ?>/email/compose">Compose an email from a template</a>.<?php endif; ?></p>
+    <p class="muted">A running conversation with the client for this order.<?php if (!$messageMailOn): ?> <strong>Order messages to the buyer are not e-mailed now</strong> — the client sees them in the portal only.<?php endif; ?><?php if ($canGenerateDocuments): ?> <a href="/orders/<?= (int) $order['id'] ?>/email/compose">Compose an email from a template</a><?php endif; ?></p>
+    <details class="how-it-works" data-communication-how><summary>How it works</summary>
+      <ul>
+        <?php if ($messageMailOn): ?><li>Anything you post here is emailed to the client immediately, with any attached images or videos (a large file becomes a secure download link instead of an attachment).</li>
+        <?php else: ?><li>Order messages are not e-mailed now (testing mode, or switched off in Admin › E-mail settings): anything you post appears in the client's portal only; the client is NOT emailed.</li><?php endif; ?>
+        <li>Anything the client posts appears here too and notifies staff. Nothing from either side is ever deleted.</li>
+        <?php if ($canGenerateDocuments): ?><li>For something more formal, such as a payment reminder or a one-off notice, compose an email from a template.</li><?php endif; ?>
+      </ul>
+    </details>
     <div class="chat-thread">
       <?php if (empty($comments)): ?>
         <p class="chat-empty">No updates posted yet.</p>
@@ -2454,7 +2464,7 @@ if (PermissionService::can((int) $currentUser['id'], $currentUser['role_id'] !==
 
   <details class="step-card step-card-reference" id="step-2-quotation-send"<?= $stepCardOpen('2') ?>>
     <summary><?= $stepStatusIcon($stepStates['2']) ?><span class="step-group-num">STEP 2</span><h2>Send Quotation to Client</h2></summary>
-    <p class="muted small">Sending happens through the shared <a href="#document-review-approval">Document Review &amp; Approval</a> workflow in the Documents tab &mdash; every generated document (not just the Quotation) is assigned a reviewer, approved, and dispatched from that one place, regardless of which step generated it. <?= $mailSendingEnabled ? 'Once the Quotation is approved there, use its own "Send to Buyer" action.' : 'Email sending is turned off, so the Quotation counts as sent as soon as it is approved there &mdash; send the PDF to the client yourself.' ?></p>
+    <details class="how-it-works" data-step-note><summary>How it works</summary><p class="muted small">Sending happens through the shared <a href="#document-review-approval">Document Review &amp; Approval</a> workflow in the Documents tab &mdash; every generated document (not just the Quotation) is assigned a reviewer, approved, and dispatched from that one place, regardless of which step generated it. <?= $mailSendingEnabled ? 'Once the Quotation is approved there, use its own "Send to Buyer" action.' : 'Email sending is turned off, so the Quotation counts as sent as soon as it is approved there &mdash; send the PDF to the client yourself.' ?></p></details>
   </details>
 
   <details class="step-card step-card-reference" id="step-3-quotation-accept"<?= $stepCardOpen('3') ?>>
@@ -2554,7 +2564,7 @@ $renderPaymentActionLink = function (string $leg, string $anchor) use ($order, $
     <details class="step-card" id="step-4b-buyer-po-link"<?= $subCardOpen('4', '4b') ?>>
       <summary><?= $stepStatusIcon($subStepStatus('4', '4b')) ?><h2>Step 4b &middot; Send Buyer PO Action Link <small class="muted">(optional)</small></h2></summary>
       <?php if ($stage2 && $stage2['status'] !== 'locked'): ?>
-        <p class="muted small">A no-login link for the buyer: they <strong>download the Buyer PO</strong> generated in 4a, sign it, and <strong>upload the signed copy with their PO number</strong> — Step 4 then completes by itself and you're notified. Emailed to the client when they have an email on file. If the buyer can't, attach and confirm it yourself in 4c/4d as before.</p>
+        <details class="how-it-works" data-step-note><summary>How it works</summary><p class="muted small">A no-login link for the buyer: they <strong>download the Buyer PO</strong> generated in 4a, sign it, and <strong>upload the signed copy with their PO number</strong> — Step 4 then completes by itself and you're notified. Emailed to the client when they have an email on file. If the buyer can't, attach and confirm it yourself in 4c/4d as before.</p></details>
         <?php if (!$docComplete('BUYERPO')): ?>
           <p class="review-banner warn">&#9888; The Buyer PO (4a) isn't approved<?= $mailSendingOn ? '/sent' : '' ?> yet — the buyer can't download it until it is.</p>
         <?php endif; ?>
@@ -2916,7 +2926,7 @@ $renderPaymentActionLink = function (string $leg, string $anchor) use ($order, $
 
   <details class="step-card" id="step-6b-buyer-action-link"<?= $subCardOpen('6', '6b') ?>>
     <summary><?= $stepStatusIcon($subStepStatus('6', '6b')) ?><h2>Step 6b &middot; Generate &amp; Send the OC Confirmation Link</h2></summary>
-    <p class="muted small">Once the Order Confirmation is approved, press <strong>Generate OC Confirmation Link</strong>, then copy the link and send it to the buyer — they acknowledge the Order Confirmation there (it is the same Buyer Action Link they used for their PO). This step turns green, and Step 6c opens, only after the link is generated here.</p>
+    <details class="how-it-works" data-step-note><summary>How it works</summary><p class="muted small">Once the Order Confirmation is approved, press <strong>Generate OC Confirmation Link</strong>, then copy the link and send it to the buyer — they acknowledge the Order Confirmation there (it is the same Buyer Action Link they used for their PO). This step turns green, and Step 6c opens, only after the link is generated here.</p></details>
     <?php $renderBuyerActionLink('6b', 'step-6b-buyer-action-link', true); ?>
   </details>
 
@@ -3839,7 +3849,7 @@ $renderPaymentActionLink = function (string $leg, string $anchor) use ($order, $
       <p class="muted"><?= $isFob ? 'Confirm the Supplier PO is signed first' : 'Clear the freight payment first' ?> to unlock this gate.</p>
     <?php elseif ($shipping): ?>
       <h3 style="font-size:0.95em; margin-top:0;">BL Instruction Sheet (for your CHA / shipping line)</h3>
-      <p class="muted small">Generates the shipping-booking worksheet your CHA or shipping line needs before confirming the BL booking — shipper, consignee/notify party, shipment and container details from above, cargo description from the order's products, and the mandatory BL-type instruction from Settings. Review the Shipping and Packing details above first; anything left blank there shows as "To Be Confirmed" on the sheet.</p>
+      <details class="how-it-works" data-step-note><summary>How it works</summary><p class="muted small">Generates the shipping-booking worksheet your CHA or shipping line needs before confirming the BL booking — shipper, consignee/notify party, shipment and container details from above, cargo description from the order's products, and the mandatory BL-type instruction from Settings. Review the Shipping and Packing details above first; anything left blank there shows as "To Be Confirmed" on the sheet.</p></details>
       <?php if ($canGenerateDocuments): // QA Round 5, R5-20 ?>
       <form method="post" action="/orders/<?= (int) $order['id'] ?>/documents/generate" style="display:inline" onsubmit="return confirmDocumentRegeneration(this);">
         <?= Csrf::field() ?>
@@ -3879,7 +3889,7 @@ $renderPaymentActionLink = function (string $leg, string $anchor) use ($order, $
     <?php if ($packingLocked): ?>
       <p class="muted"><?= $isFob ? 'Confirm the Supplier PO is signed first' : 'Clear the freight payment first' ?> to unlock this gate.</p>
     <?php elseif (!$blIssued): ?>
-      <p class="muted small">After sending the BL Instruction Sheet and packing list above to your CHA, log each draft BL they send back here. Approve it, or request a revision with notes — the CHA's corrected draft is then logged as the next round. At most one round can be awaiting your decision at a time.</p>
+      <details class="how-it-works" data-step-note><summary>How it works</summary><p class="muted small">After sending the BL Instruction Sheet and packing list above to your CHA, log each draft BL they send back here. Approve it, or request a revision with notes — the CHA's corrected draft is then logged as the next round. At most one round can be awaiting your decision at a time.</p></details>
       <?php $latestDraftRound = $draftBlReviews[0] ?? null; ?>
       <?php if (empty($draftBlReviews)): ?>
         <p class="muted">No draft BL logged yet.</p>
@@ -4033,7 +4043,7 @@ $renderPaymentActionLink = function (string $leg, string $anchor) use ($order, $
           <?php if (!$__ciAnnex['b']['made'] && $__ciAnnex['a']['has']): // D-341; owner 12 Nov: only when the order has an Annexure A from the Quotation ?>
           <p class="ci-annexure-b-missing">Annexure B not made — Annexure A will be printed.<?php if ($canManageOrders): ?> <button type="submit" form="ci-annexure-b-copy" class="btn-link">Make Annexure B (copy of A) &rsaquo;</button><?php endif; ?></p>
           <?php endif; ?>
-          <p class="muted small">Default: Annexure B when it has been made, otherwise Annexure A. A line ticked "As per annexure" says "as per Annexure B" or "as per Annexure A" to match. "No annexure" cannot be chosen while a line says "As per annexure". The choice is saved with the order; the Packing List uses the same annexure.</p>
+          <details class="how-it-works" data-step-note><summary>How it works</summary><p class="muted small">Default: Annexure B when it has been made, otherwise Annexure A. A line ticked "As per annexure" says "as per Annexure B" or "as per Annexure A" to match. "No annexure" cannot be chosen while a line says "As per annexure". The choice is saved with the order; the Packing List uses the same annexure.</p></details>
         </fieldset>
         <label class="checkbox-row" style="display:inline-block; margin:0 6pt 0 0; font-weight:normal;"><input type="checkbox" name="generate_pdf" value="1" checked disabled> PDF</label><input type="hidden" name="generate_pdf" value="1">
         <label class="checkbox-row" style="display:inline-block; margin:0 6pt 0 0; font-weight:normal;"><input type="checkbox" name="generate_docx" value="1"> DOCX</label>
@@ -4393,7 +4403,7 @@ $renderPaymentActionLink = function (string $leg, string $anchor) use ($order, $
         <?php if ($pendingInspectionTask): ?>
         <div data-fin-cost-form="inspection">
         <h3 style="font-size:0.95em; margin-top:14px;">3rd-Party Pre-Shipment Inspection (step 8a)</h3>
-        <p class="muted small">This order has a Pre-Shipment Inspection on its Compliance Checklist (not marked not-applicable) — staff get reminded starting 7 days before the estimated shipment date (Step 8a). If NexaCrest pays the inspection fee, record it below so it's included as an order expense; if the client pays it directly, there's nothing to record.</p>
+        <details class="how-it-works" data-step-note><summary>How it works</summary><p class="muted small">This order has a Pre-Shipment Inspection on its Compliance Checklist (not marked not-applicable) — staff get reminded starting 7 days before the estimated shipment date (Step 8a). If NexaCrest pays the inspection fee, record it below so it's included as an order expense; if the client pays it directly, there's nothing to record.</p></details>
         <div class="kv-grid">
           <div><span class="k">Fee Payer</span><span class="v"><?= $orderInspectionFee ? htmlspecialchars($orderInspectionFee['fee_payer'] === 'nexacrest' ? 'NexaCrest' : 'Client') : 'Not yet recorded' ?></span></div>
           <div><span class="k">Fee Amount</span><span class="v"><?= $orderInspectionFee && $orderInspectionFee['fee_amount'] !== null ? number_format((float) $orderInspectionFee['fee_amount'], 2) : '—' ?></span></div>
@@ -4431,7 +4441,7 @@ $renderPaymentActionLink = function (string $leg, string $anchor) use ($order, $
         <?php // Only an order whose payment preset is a Letter of Credit has an LC / bank loan to record. ?>
         <?php $lcDetails = $orderLcDetails ?: ['lc_number' => null, 'lc_file_id' => null, 'bank_loan_amount' => null, 'bank_loan_interest_rate' => null, 'bank_loan_interest_paid' => null]; ?>
         <h3 style="font-size:0.95em; margin-top:0;">Letter of Credit &amp; Bank Loan</h3>
-        <p class="muted small">Export process steps 5-1a/5-2a/5-3a: only relevant if the client opted for payment by LC. Recording an interest-paid amount below automatically keeps a matching "Bank Loan Interest" row in Other Order Costs below in sync — editing it there directly isn't needed.</p>
+        <details class="how-it-works" data-step-note><summary>How it works</summary><p class="muted small">Export process steps 5-1a/5-2a/5-3a: only relevant if the client opted for payment by LC. Recording an interest-paid amount below automatically keeps a matching "Bank Loan Interest" row in Other Order Costs below in sync — editing it there directly isn't needed.</p></details>
         <div class="kv-grid">
           <div><span class="k">LC Number</span><span class="v"><?= htmlspecialchars($lcDetails['lc_number'] ?? '—') ?></span></div>
           <div><span class="k">LC Document</span><span class="v"><?php if (!empty($lcDetails['lc_file_id'])): ?><?php if (\App\Services\MoneyVisibility::canSeeFile((int) $lcDetails['lc_file_id'])): // QA R7-N06: no link that would answer 403 ?><a href="/file-store/<?= (int) $lcDetails['lc_file_id'] ?>/download" target="_blank">View LC</a><?php else: ?>View LC<?php endif; ?><?php else: ?>—<?php endif; ?></span></div>
@@ -4511,7 +4521,7 @@ $renderPaymentActionLink = function (string $leg, string $anchor) use ($order, $
 
     <details class="step-card" id="financials-12b"<?= $__finOpen('12b') ?>>
       <summary><?= $stepStatusIcon($__finIcon('12b')) ?><h2>Step 12b &middot; Export Benefit Eligibility</h2><span class="fin-sub-summary"><?= $__finPending > 0 ? $__finPending . ' still to answer' : count($__finEligible) . ' eligible' ?></span></summary>
-        <p class="muted small">Not every order qualifies for every scheme — resolve each one explicitly (never leave it "pending") so a report never has to guess whether "no claim" meant ineligible or forgotten. Marking the order fully settled (Step 13h) is blocked while any scheme here is still Pending.</p>
+        <details class="how-it-works" data-step-note><summary>How it works</summary><p class="muted small">Not every order qualifies for every scheme — resolve each one explicitly (never leave it "pending") so a report never has to guess whether "no claim" meant ineligible or forgotten. Marking the order fully settled (Step 13h) is blocked while any scheme here is still Pending.</p></details>
         <form method="post" action="/orders/<?= (int) $order['id'] ?>/export-benefit-schemes">
           <?= Csrf::field() ?>
           <table class="list">
@@ -4684,7 +4694,7 @@ $renderPaymentActionLink = function (string $leg, string $anchor) use ($order, $
     <?php if ($despatchLocked): ?>
       <p class="muted">Clear the balance payment first to unlock this gate.</p>
     <?php elseif ($canManageShipping && $shipping && $shipping['bl_originals_received_at']): ?>
-      <p class="muted small">Save these details, then generate the printable endorsement — it states who to endorse the BL to ("Pay to the order of"), the BL/vessel/voyage, both ports, the latest PI/CI references, and the authorised signatory, exactly as it should be written or stamped on the reverse of each original BL.</p>
+      <details class="how-it-works" data-step-note><summary>How it works</summary><p class="muted small">Save these details, then generate the printable endorsement — it states who to endorse the BL to ("Pay to the order of"), the BL/vessel/voyage, both ports, the latest PI/CI references, and the authorised signatory, exactly as it should be written or stamped on the reverse of each original BL.</p></details>
       <form method="post" action="/orders/<?= (int) $order['id'] ?>/bl-endorsement">
         <?= Csrf::field() ?>
         <label>BL Number<input type="text" name="bl_number" value="<?= htmlspecialchars($blEndorsement['bl_number'] ?? $shipping['bl_number'] ?? '') ?>" placeholder="e.g. MAEU123456789" maxlength="60"></label>
@@ -4859,7 +4869,7 @@ $renderPaymentActionLink = function (string $leg, string $anchor) use ($order, $
       <?php endif; ?>
       <p class="muted small"><?= $__complianceOnly ? 'Eligibility and claims are filed by Export Compliance; the money received is recorded by users with the "Manage order financials" permission.' : 'Recorded by users with the "Manage order financials" permission.' ?></p>
     <?php else: ?>
-      <p class="muted small">The government benefits usually arrive after the buyer has paid in full. One row per claim, plus an empty row for each eligible scheme not claimed yet: fill in the claim when you file it and the <strong>received amount when the money lands</strong>, then <strong>Save Benefits</strong> — or skip a scheme you will not claim (reason required). The order can be marked fully settled (13h) once every eligible scheme is received or skipped.</p>
+      <details class="how-it-works" data-step-note><summary>How it works</summary><p class="muted small">The government benefits usually arrive after the buyer has paid in full. One row per claim, plus an empty row for each eligible scheme not claimed yet: fill in the claim when you file it and the <strong>received amount when the money lands</strong>, then <strong>Save Benefits</strong> — or skip a scheme you will not claim (reason required). The order can be marked fully settled (13h) once every eligible scheme is received or skipped.</p></details>
       <?php if (!$__benefitsApplicable): ?>
         <p class="review-banner warn">&#9888; Not applicable until the order is complete and the CI (balance) remittance has been received — claims are recorded here once the documents are sent to the buyer (13f) and the balance has landed.</p>
       <?php elseif ($__finEligible === [] && $orderBenefitClaims === []): ?>
@@ -5479,7 +5489,7 @@ $renderPaymentActionLink = function (string $leg, string $anchor) use ($order, $
         // is actually current at all (optional, never-blocking
         // channels available from the very first render), so a direct
         // click always has to reach them regardless of server state.
-        var children = details.querySelectorAll(':scope > details');
+        var children = details.querySelectorAll(':scope > details:not(.how-it-works)');
         Array.prototype.forEach.call(children, function (child) { if (!child.hasAttribute("data-locked")) { child.open = true; } });
       }
       el.scrollIntoView({ block: 'start' });

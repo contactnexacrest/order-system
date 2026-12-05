@@ -670,7 +670,7 @@ describe('Associate system (owner decision 1 Nov 2026)', () => {
   it('the register and report open', async () => {
     const a = await associate();
     const agent = await staffAgent(md);
-    expect((await agent.get('/associates?view=list')).text).toContain('Add an associate');
+    expect((await agent.get('/associates?view=list')).text).toContain('+ Add associate');
     expect((await agent.get('/associates/ladder')).text).toContain('When commission is paid');
     expect((await agent.get('/reports/associates')).text).toContain('TDS register');
     expect((await agent.get(`/associates/${a.id}`)).text).toContain('Change status');

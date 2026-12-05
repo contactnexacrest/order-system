@@ -1,44 +1,46 @@
 {% macro statusLabel(status) %}{% if status == 'acknowledged' %}Acknowledged{% elif status == 'resolved' %}Resolved{% else %}Open{% endif %}{% endmacro %}
+{# App audit 5 Dec 2026: each complaint is a card (not a navy pill summary); dates "04 Dec 2026, 22:12"; sentence case. #}
 <div class="card page-wide">
-  <p class="muted small"><a href="/orders/{{ order.id }}">&larr; Back to Order</a></p>
+  <p class="muted small"><a href="/orders/{{ order.id }}">&larr; Back to order {{ order.order_reference }}</a></p>
   <h1>Complaints — {{ order.order_reference }}</h1>
   <p class="muted">{{ order.company_legal_name }}</p>
-  <p class="muted small">A process issue or flaw the client flagged for us to fix next time — separate from Disputes, and always available regardless of order status.</p>
+  <p class="muted small">A process issue the client flagged for us to fix next time — separate from disputes, and open whatever the order's status.</p>
 
   {% if canManage %}
   <div class="section">
-    <h2>Log a Complaint</h2>
+    <h2>Log a complaint</h2>
     <p class="muted small">For a complaint the client raised by phone or email instead of through the portal.</p>
     <form method="post" action="/orders/{{ order.id }}/complaints">
       <input type="hidden" name="_csrf" value="{{ csrfToken }}">
       <label class="full">Description *
         <textarea name="description" required rows="3" placeholder="Describe the issue the client raised" style="width:100%"></textarea>
       </label>
-      <button type="submit" class="btn-sm">Log Complaint</button>
+      <button type="submit" class="btn-sm">Log complaint</button>
     </form>
   </div>
   {% endif %}
 
   <div class="section">
-    <h2>Complaint Log</h2>
+    <h2>Complaint log</h2>
     {% for c in complaints %}
-      <details>
-        <summary>{{ c.created_at | humanDate }} — {{ statusLabel(c.status) }} — {{ c.description | truncate(80, true, '…') }}</summary>
+      <div class="card-nested complaint-entry" data-complaint-entry id="complaint-{{ c.id }}">
+        <div class="entity-card-header">
+          <strong>Raised {{ c.created_at | auditWhen }}</strong>
+          <span class="badge {% if c.status == 'resolved' %}badge-success{% elif c.status == 'acknowledged' %}badge-warning{% else %}badge-danger{% endif %}" data-complaint-status>{{ statusLabel(c.status) }}</span>
+        </div>
         <p>{{ c.description | nl2br }}</p>
-        {% if c.resolved_at %}<p class="muted small">Resolved: {{ c.resolved_at | humanDate }}</p>{% endif %}
+        {% if c.resolved_at %}<p class="muted small">Resolved: {{ c.resolved_at | auditWhen }}</p>{% endif %}
 
         {% if canManage %}
-        <form method="post" action="/complaints/{{ c.id }}/status">
+        <form method="post" action="/complaints/{{ c.id }}/status" class="inline-row-form">
           <input type="hidden" name="_csrf" value="{{ csrfToken }}">
-          <div class="field-grid">
-            <label>Status
+            <label style="margin:0;">Status
               <select name="status">
                 <option value="open" {{ 'selected' if c.status == 'open' }}>Open</option>
                 <option value="acknowledged" {{ 'selected' if c.status == 'acknowledged' }}>Acknowledged</option>
                 <option value="resolved" {{ 'selected' if c.status == 'resolved' }}>Resolved</option>
               </select>
             </label>
-          </div>
           <button type="submit" class="btn-sm">Update</button>
         </form>
         {% endif %}
@@ -47,7 +49,7 @@
           <h3>Conversation</h3>
           {% for r in replies[c.id] %}
             <div class="reply-item" style="border-top:1px solid var(--line, #EFE6D2);padding:0.5rem 0">
-              <p class="muted small">{{ r.staff_author_name if r.author_type == 'staff' else 'Client' }} — {{ r.created_at | humanDate }}</p>
+              <p class="muted small">{{ r.staff_author_name if r.author_type == 'staff' else 'Client' }} — {{ r.created_at | auditWhen }}</p>
               <p>{{ r.body | nl2br }}</p>
             </div>
           {% endfor %}
@@ -59,14 +61,14 @@
           <form method="post" action="/complaints/{{ c.id }}/replies">
             <input type="hidden" name="_csrf" value="{{ csrfToken }}">
             <label>Reply<textarea name="body" required rows="2" placeholder="Type your reply…" style="width:100%"></textarea></label>
-            <button type="submit" class="btn-sm">Post Reply</button>
+            <button type="submit" class="btn-sm">Post reply</button>
           </form>
           {% endif %}
         </div>
-      </details>
+      </div>
     {% endfor %}
     {% if not complaints or complaints.length == 0 %}
-      <p class="muted">No complaints on this order.</p>
+      <p class="muted empty-line">No complaints on this order. A complaint the client raises in the portal, or one you log above, appears here.</p>
     {% endif %}
   </div>
 </div>

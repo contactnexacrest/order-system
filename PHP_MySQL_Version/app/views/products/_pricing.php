@@ -65,14 +65,14 @@ $__usd = static fn (float $v): string => 'USD ' . number_format($v, 2);
       <table class="list" style="max-width:900px">
         <?php $__opt2 = \App\Services\AssociateRateCard::productRows($__p['levels'], $__rule['rule'] === 'fixed' && $__rule['pct'] !== null ? (float) $__rule['pct'] : null); // D-493 ?>
         <tr><th>Option · level</th><th>Associate's commission</th><th class="num">Associate lowest (USD)</th><th class="num">Client quote price (USD)</th><th>Paid from our margin</th></tr>
-        <tr data-option-group="1"><td colspan="5"><b>Option 1 — the ladder</b> <small class="muted">(D-410 / D-442)</small></td></tr>
+        <tr data-option-group="1"><td colspan="5"><b>Option 1 — the ladder</b></td></tr>
         <?php foreach ($__p['levels'] as $l): ?>
           <?php $__room = ($l['included_pct'] ?? null) !== null && preg_match('/^([\d.]+)%/', (string) $l['label'], $__m) && (float) $l['included_pct'] > (float) $__m[1] ? (float) $l['included_pct'] - (float) $__m[1] : 0.0; ?>
           <tr><td><?= View::e($l['name']) ?></td><td><?= View::e($l['label']) ?></td><td class="num"><?= number_format($l['floor'], 2) ?></td><td class="num"><strong><?= number_format($l['quote'], 2) ?></strong></td>
             <td><?= ($l['margin_pct'] ?? 0) > 0 ? View::e(PricingService::pct($l['margin_pct'])) : ($__room > 0 ? '— (we keep ' . View::e(PricingService::pct($__room)) . ')' : '—') ?></td></tr>
         <?php endforeach; ?>
         <?php if ($__opt2 !== []): ?>
-        <tr data-option-group="2"><td colspan="5"><b>Option 2 — per-client rate card</b> <small class="muted">(the default, D-450 · company rates; an associate's own card can differ)</small></td></tr>
+        <tr data-option-group="2"><td colspan="5"><b>Option 2 — per-client rate card</b> <small class="muted">(the default · company rates; an associate's own card can differ)</small></td></tr>
         <?php foreach ($__opt2 as $__o2): ?>
           <tr data-option2-row><td>Option 2 — <?= View::e($__o2['label']) ?></td><td><?= View::e(PricingService::pct($__o2['pct'])) ?></td><td class="num"><?= number_format($__o2['floor'], 2) ?></td><td class="num"><strong><?= number_format($__o2['quote'], 2) ?></strong></td>
             <td><?= $__o2['paid'] > 0 ? View::e(PricingService::pct($__o2['paid'])) : ($__o2['keep'] > 0 ? '— (we keep ' . View::e(PricingService::pct($__o2['keep'])) . ')' : '—') ?></td></tr>
@@ -113,7 +113,7 @@ $__usd = static fn (float $v): string => 'USD ' . number_format($v, 2);
       <tr><th></th><?php foreach (\App\Services\DestinationMarkets::markets() as $__c => $__m): if ($__c === 'standard') { continue; } ?><th><?= View::e((string) $__m['name']) ?></th><?php endforeach; ?></tr>
       <?php foreach (['price_pct' => 'Price %', 'margin_pct' => 'Margin %'] as $__k => $__lab): ?>
         <tr><td><?= $__lab ?></td><?php foreach (\App\Services\DestinationMarkets::markets() as $__c => $__m): if ($__c === 'standard') { continue; } $__v = $__own[$__c][$__k] ?? null; ?>
-          <td><input type="number" name="<?= $__k ?>[<?= View::e($__c) ?>]" step="0.01" min="<?= $__k === 'price_pct' ? '-50' : '0' ?>" max="<?= $__k === 'price_pct' ? '50' : '99.99' ?>" value="<?= $__v !== null ? View::e(rtrim(rtrim(number_format((float) $__v, 2, '.', ''), '0'), '.')) : '' ?>" placeholder="empty" aria-label="<?= View::e((string) $__m['name']) ?> <?= $__lab ?>" style="width:90px"<?= $__ro2 ?>></td>
+          <td><input type="number" name="<?= $__k ?>[<?= View::e($__c) ?>]" step="0.01" min="<?= $__k === 'price_pct' ? '-50' : '0' ?>" max="<?= $__k === 'price_pct' ? '50' : '99.99' ?>" value="<?= $__v !== null ? View::e(rtrim(rtrim(number_format((float) $__v, 2, '.', ''), '0'), '.')) : '' ?>" placeholder="empty" aria-label="<?= View::e((string) $__m['name']) ?> <?= $__lab ?>" style="width:7.5rem;min-width:7.5rem"<?= $__ro2 ?>></td>
         <?php endforeach; ?></tr>
       <?php endforeach; ?>
     </table>

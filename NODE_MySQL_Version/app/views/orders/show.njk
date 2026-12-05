@@ -903,7 +903,9 @@
   {% set nextStepBar = orderTopView.nextStep(currentUserStep, order.status, orderClosed, (linePricing.blocking.length if (sees.selling and linePricing and linePricing.blocking) else 0)) %}
   {% if nextStepBar %}
   <div class="order-next" data-order-next>
-    <span><b>Next step — Step {{ nextStepBar.step }}: {{ nextStepBar.title }}.</b>{% if nextStepBar.waiting %} Waiting on: {{ nextStepBar.waiting }}{% endif %}</span>
+    {# App audit (5 Dec 2026, a03): one numbering — the step named here is the step card's own number; the stage line above counts 9 stages, so say which stage it belongs to. #}
+    {% set curStage = orderTabsView.currentStage(stages) %}
+    <span><b>Next step — Step {{ nextStepBar.step }}: {{ nextStepBar.title }}.</b>{% if curStage %} <span class="muted small" data-next-stage>(stage {{ curStage.stage_number }} of {{ stages | length }} on the line above: {{ curStage.stage_name }})</span>{% endif %}{% if nextStepBar.waiting %} Waiting on: {{ nextStepBar.waiting }}{% endif %}</span>
     <span class="btn-row">{% if nextStepBar.waiting %}<a class="btn btn-sm btn-secondary" href="#step-products">Price check</a>{% endif %}<a class="btn btn-sm" href="#{{ nextStepBar.anchor }}">Open step {{ nextStepBar.step }}</a></span>
   </div>
   {% endif %}
@@ -954,6 +956,18 @@
   </div>
   {% endif %}
 
+  {# App audit (owner "approve all", 5 Dec 2026, mockup a03): below At a glance the page sits in the sitewide tab bar
+     (D-472). Steps keeps every step card in its order (D-473: "with step, sequentially"); the other tabs hold the panels used
+     from any step. Same cards, forms and rules as before — only where they sit. Without JavaScript every panel shows stacked
+     in the old order; a link or #anchor to anything inside a panel opens its tab. #}
+  {% set orderTabs = orderTabsView.tabs(permissions.edit_locked_data, (linePricing.blocking.length if (sees.selling and linePricing and linePricing.blocking) else 0), (docPendingActions(documents, mailSendingEnabled) | length)) %}
+  <div class="staff-tabs order-tabs" id="order-tabs" data-page-tabs data-order-tabs>
+    <nav class="tabs-nav" role="tablist" aria-label="Parts of this order">
+      {% for t in orderTabs %}<button type="button" class="tab-btn" role="tab" id="{{ t.id }}-tab" data-tab-target="{{ t.id }}" aria-controls="{{ t.id }}" aria-selected="{{ 'true' if loop.first else 'false' }}">{{ t.label }}{% if t.count > 0 %} <span class="nav-badge" data-tab-count>{{ t.count }}</span>{% endif %}</button>
+      {% endfor %}
+    </nav>
+
+  <div id="order-tab-products" data-page-tab-panel role="tabpanel"><div class="step-sequence">
   <details class="step-card" id="step-products"{{ ' open' if ((sees.selling and linePricing.blocking.length) or qualityOpen) else '' }}>
     <summary><h2>Products</h2></summary>
     {# D-441 point 4: each staff member sees what a lower price costs THEM (their own team-incentive share only). #}
@@ -1078,15 +1092,18 @@
   </details>
   {% include "orders/_product_picker_js.njk" %}
 
+  </div></div><!-- /tab panel -->
+
+  <div id="order-tab-payments" data-page-tab-panel role="tabpanel"><div class="step-sequence">
   <details class="step-card step-card-reference" id="payment-overview">
     <summary><h2>Payment Overview <small class="muted">(reference — every leg, always current)</small></h2></summary>
     <p class="muted small">Every payment leg of this order in one place, whichever step you are on.</p>
 
     <div class="tabs" data-tabs>
       <div class="tabs-nav" role="tablist">
-        <button type="button" class="tab-btn" data-tab-target="payment-overview-snapshot" aria-selected="true">Snapshot</button>
-        <button type="button" class="tab-btn" data-tab-target="payment-overview-ledger" aria-selected="false">Ledger</button>
-        <button type="button" class="tab-btn" data-tab-target="payment-overview-full-status" aria-selected="false">Full Status</button>
+        <button type="button" class="tab-btn" data-subtab-target="payment-overview-snapshot" aria-selected="true">Snapshot</button>
+        <button type="button" class="tab-btn" data-subtab-target="payment-overview-ledger" aria-selected="false">Ledger</button>
+        <button type="button" class="tab-btn" data-subtab-target="payment-overview-full-status" aria-selected="false">Full Status</button>
       </div>
 
       <div class="tab-panel" id="payment-overview-snapshot" data-tab-panel>
@@ -1281,7 +1298,7 @@
         <summary>Change the schedule (milestones between the advance and the balance)</summary>
         <form method="post" action="/orders/{{ order.id }}/payment-schedule">
           <input type="hidden" name="_csrf" value="{{ csrfToken }}">
-          <p class="muted small">Up to {{ ps.maxSteps }} milestones. Each is a share of the FOB value and says when it is due, e.g. "on shipment — within 3 Calendar Days of receiving the scanned Bill of Lading". The balance is what is left after the advance ({{ ps.advancePct }}%) and the milestones. Leave every row empty for plain advance and balance.</p>
+          <details class="how-it-works" data-step-note><summary>How it works</summary><p class="muted small">Up to {{ ps.maxSteps }} milestones. Each is a share of the FOB value and says when it is due, e.g. "on shipment — within 3 Calendar Days of receiving the scanned Bill of Lading". The balance is what is left after the advance ({{ ps.advancePct }}%) and the milestones. Leave every row empty for plain advance and balance.</p></details>
           {% for r in ps.editRows %}
           <div class="milestone-edit-row">
             <label>Milestone {{ r.seq }} %<input type="number" name="milestone_pct[]" step="0.01" min="0.01" max="99" value="{{ r.pct }}" placeholder="e.g. 20"></label>
@@ -1296,6 +1313,9 @@
     {% endif %}
   </details>
 
+  </div></div><!-- /tab panel -->
+
+  <div id="order-tab-documents" data-page-tab-panel role="tabpanel"><div class="step-sequence">
   {% set pendingDocActions = docPendingActions(documents, mailSendingEnabled) %}
   {# Owner decision (2026-10-26): opens by itself only when a document is waiting on someone; otherwise a slim bar with the count. #}
   <details class="step-card step-card-reference" id="document-review-approval"{{ ' open' if pendingDocActions.length else '' }}>
@@ -1366,7 +1386,7 @@
 
     <p class="muted small" style="margin-top:12px;" data-additional-docs-note>Free-form additional files (not one of the fixed document types above) are attached in the Steps tab, at <a href="#step-additional-documents">Step 14 &middot; Additional Documents</a>.</p>
     <h3 style="font-size:0.95em; margin-top:18px;">Review &amp; Approval</h3>
-    <p class="muted">A document generated above starts life <strong>draft</strong> with the DRAFT watermark. Assign at least one reviewer to move it to review; once every assigned reviewer approves (minimum required per document type), it's re-watermarked as final and can be sent to the buyer. The buyer only ever receives that final watermarked PDF — never the internal DOCX, never an unwatermarked copy.</p>
+    <details class="how-it-works" data-step-note><summary>How it works</summary><p class="muted">A document generated above starts life <strong>draft</strong> with the DRAFT watermark. Assign at least one reviewer to move it to review; once every assigned reviewer approves (minimum required per document type), it's re-watermarked as final and can be sent to the buyer. The buyer only ever receives that final watermarked PDF — never the internal DOCX, never an unwatermarked copy.</p></details>
     {% for d in documents %}
       {% set reviews = reviewsByDocument[d.id] or [] %}
       {% set crossVerifications = crossVerificationsByDocument[d.id] or [] %}
@@ -1590,10 +1610,21 @@
     {% endfor %}
   </details>
 
+  </div></div><!-- /tab panel -->
+
+  <div id="order-tab-communication" data-page-tab-panel role="tabpanel"><div class="step-sequence">
   {# Owner decision (2026-10-26, t4): pinned open above the five sections — the client conversation is needed at every step. #}
   <details class="step-card step-card-reference" id="order-updates" open>
     <summary><h2>Order Communication <small class="muted">(with the client — any time)</small>{% if comments.length %} <span class="phase-pill">{{ comments.length }} message{{ '' if comments.length == 1 else 's' }}</span>{% endif %}</h2></summary>
-    <p class="muted">A running conversation with the client for this order. {% if messageMailOn %}Anything you post here is emailed to the client immediately, with any attached images/videos (a large file becomes a secure download link instead of a raw attachment).{% else %}<strong>Order messages to the buyer are not e-mailed now</strong> (testing mode, or switched off in Admin › E-mail settings) — anything you post here appears in the client's portal only; the client is NOT emailed.{% endif %} Anything the client posts appears here too and notifies staff — nothing from either side is ever deleted.{% if permissions.generate_documents %} Need something more formal — a payment reminder, a one-off notice? <a href="/orders/{{ order.id }}/email/compose">Compose an email from a template</a>.{% endif %}</p>
+    <p class="muted">A running conversation with the client for this order.{% if not messageMailOn %} <strong>Order messages to the buyer are not e-mailed now</strong> — the client sees them in the portal only.{% endif %}{% if permissions.generate_documents %} <a href="/orders/{{ order.id }}/email/compose">Compose an email from a template</a>{% endif %}</p>
+    <details class="how-it-works" data-communication-how><summary>How it works</summary>
+      <ul>
+        {% if messageMailOn %}<li>Anything you post here is emailed to the client immediately, with any attached images or videos (a large file becomes a secure download link instead of an attachment).</li>
+        {% else %}<li>Order messages are not e-mailed now (testing mode, or switched off in Admin › E-mail settings): anything you post appears in the client's portal only; the client is NOT emailed.</li>{% endif %}
+        <li>Anything the client posts appears here too and notifies staff. Nothing from either side is ever deleted.</li>
+        {% if permissions.generate_documents %}<li>For something more formal, such as a payment reminder or a one-off notice, compose an email from a template.</li>{% endif %}
+      </ul>
+    </details>
     <div class="chat-thread">
       {% if comments.length == 0 %}
         <p class="chat-empty">No updates posted yet.</p>
@@ -1637,6 +1668,9 @@
     {% endif %}
   </details>
 
+  </div></div><!-- /tab panel -->
+
+  <div id="order-tab-steps" data-page-tab-panel role="tabpanel"><div class="step-sequence">
   {% set ph = flow.phase('booking') %}
   <details class="phase-group" id="phase-booking"{{ ' open' if ph.open else '' }}>
     {{ phaseSummary(ph) }}
@@ -1725,7 +1759,7 @@
 
   <details class="step-card step-card-reference" id="step-2-quotation-send"{{ stepCardOpen('s2') }}>
     <summary>{{ stepStatusIcon(stepStates['s2']) }}<span class="step-group-num">STEP 2</span><h2>Send Quotation to Client</h2></summary>
-    <p class="muted small">Sending happens through the shared <a href="#document-review-approval">Document Review &amp; Approval</a> workflow in the Documents tab &mdash; every generated document (not just the Quotation) is assigned a reviewer, approved, and dispatched from that one place, regardless of which step generated it. {{ 'Once the Quotation is approved there, use its own "Send to Buyer" action.' if mailSendingEnabled else 'Email sending is turned off, so the Quotation counts as sent as soon as it is approved there &mdash; send the PDF to the client yourself.' | safe }}</p>
+    <details class="how-it-works" data-step-note><summary>How it works</summary><p class="muted small">Sending happens through the shared <a href="#document-review-approval">Document Review &amp; Approval</a> workflow in the Documents tab &mdash; every generated document (not just the Quotation) is assigned a reviewer, approved, and dispatched from that one place, regardless of which step generated it. {{ 'Once the Quotation is approved there, use its own "Send to Buyer" action.' if mailSendingEnabled else 'Email sending is turned off, so the Quotation counts as sent as soon as it is approved there &mdash; send the PDF to the client yourself.' | safe }}</p></details>
   </details>
 
   <details class="step-card step-card-reference" id="step-3-quotation-accept"{{ stepCardOpen('s3') }}>
@@ -1806,7 +1840,7 @@
     <details class="step-card" id="step-4b-buyer-po-link"{{ flow.subCardOpen('s4', '4b') }}>
       <summary>{{ stepStatusIcon(flow.subStepStatus('s4', '4b')) }}<h2>Step 4b &middot; Send Buyer PO Action Link <small class="muted">(optional)</small></h2></summary>
       {% if stage2 and stage2.status != 'locked' %}
-        <p class="muted small">A no-login link for the buyer: they <strong>download the Buyer PO</strong> generated in 4a, sign it, and <strong>upload the signed copy with their PO number</strong> — Step 4 then completes by itself and you're notified. Emailed to the client when they have an email on file. If the buyer can't, attach and confirm it yourself in 4c/4d as before.</p>
+        <details class="how-it-works" data-step-note><summary>How it works</summary><p class="muted small">A no-login link for the buyer: they <strong>download the Buyer PO</strong> generated in 4a, sign it, and <strong>upload the signed copy with their PO number</strong> — Step 4 then completes by itself and you're notified. Emailed to the client when they have an email on file. If the buyer can't, attach and confirm it yourself in 4c/4d as before.</p></details>
         {% if not docComplete(documents, 'BUYERPO', mailSendingEnabled) %}
           <p class="review-banner warn">&#9888; The Buyer PO (4a) isn't approved{{ '/sent' if mailSendingEnabled else '' }} yet — the buyer can't download it until it is.</p>
         {% endif %}
@@ -2165,7 +2199,7 @@
 
   <details class="step-card" id="step-6b-buyer-action-link"{{ flow.subCardOpen('s6', '6b') }}>
     <summary>{{ stepStatusIcon(flow.subStepStatus('s6', '6b')) }}<h2>Step 6b &middot; Generate &amp; Send the OC Confirmation Link</h2></summary>
-      <p class="muted small">Once the Order Confirmation is approved, press <strong>Generate OC Confirmation Link</strong>, then copy the link and send it to the buyer — they acknowledge the Order Confirmation there (it is the same Buyer Action Link they used for their PO). This step turns green, and Step 6c opens, only after the link is generated here.</p>
+      <details class="how-it-works" data-step-note><summary>How it works</summary><p class="muted small">Once the Order Confirmation is approved, press <strong>Generate OC Confirmation Link</strong>, then copy the link and send it to the buyer — they acknowledge the Order Confirmation there (it is the same Buyer Action Link they used for their PO). This step turns green, and Step 6c opens, only after the link is generated here.</p></details>
       {{ buyerActionLinkWidget('6b', 'step-6b-buyer-action-link', true) }}
   </details>
 
@@ -2714,7 +2748,7 @@
     {% endif %}
     {% if pendingInspectionTask and canManageOrderFinancials %}
       <h3 style="font-size:0.95em; margin-top:14px;">3rd-Party Pre-Shipment Inspection (step 8a)</h3>
-      <p class="muted small">This order has a Pre-Shipment Inspection on its Compliance Checklist (not marked not-applicable) — staff get reminded starting 7 days before the estimated shipment date above.</p>
+      <details class="how-it-works" data-step-note><summary>How it works</summary><p class="muted small">This order has a Pre-Shipment Inspection on its Compliance Checklist (not marked not-applicable) — staff get reminded starting 7 days before the estimated shipment date above.</p></details>
       <p class="muted small">Recorded under <a href="#order-financials">Order Financials</a> (Step 12) → Costs, alongside this order's other costs.</p>
     {% endif %}
   </details>
@@ -3071,7 +3105,7 @@
       <p class="muted">{{ 'Confirm the Supplier PO is signed first' if isFob else 'Clear the freight payment first' }} to unlock this gate.</p>
     {% elif shipping %}
       <h3 style="font-size:0.95em; margin-top:14px;">BL Instruction Sheet (for your CHA / shipping line)</h3>
-      <p class="muted small">Generates the shipping-booking worksheet your CHA or shipping line needs before confirming the BL booking — shipper, consignee/notify party, shipment and container details from above, cargo description from the order's products, and the mandatory BL-type instruction from Settings. Review the Shipping and Packing details above first; anything left blank there shows as "To Be Confirmed" on the sheet.</p>
+      <details class="how-it-works" data-step-note><summary>How it works</summary><p class="muted small">Generates the shipping-booking worksheet your CHA or shipping line needs before confirming the BL booking — shipper, consignee/notify party, shipment and container details from above, cargo description from the order's products, and the mandatory BL-type instruction from Settings. Review the Shipping and Packing details above first; anything left blank there shows as "To Be Confirmed" on the sheet.</p></details>
       {% if permissions.generate_documents %}{# QA Round 5, R5-20 #}
       <form method="post" action="/orders/{{ order.id }}/documents/generate" style="display:inline" onsubmit="return confirmDocumentRegeneration(this);">
         <input type="hidden" name="_csrf" value="{{ csrfToken }}">
@@ -3112,7 +3146,7 @@
       <p class="muted">{{ 'Confirm the Supplier PO is signed first' if isFob else 'Clear the freight payment first' }} to unlock this gate.</p>
     {% else %}
       {% if not blIssued %}
-      <p class="muted small">After sending the BL Instruction Sheet and packing list above to your CHA, log each draft BL they send back here. Approve it, or request a revision with notes — the CHA's corrected draft is then logged as the next round. At most one round can be awaiting your decision at a time.</p>
+      <details class="how-it-works" data-step-note><summary>How it works</summary><p class="muted small">After sending the BL Instruction Sheet and packing list above to your CHA, log each draft BL they send back here. Approve it, or request a revision with notes — the CHA's corrected draft is then logged as the next round. At most one round can be awaiting your decision at a time.</p></details>
       {% set latestDraftRound = draftBlReviews[0] %}
       {% if draftBlReviews.length == 0 %}
         <p class="muted">No draft BL logged yet.</p>
@@ -3264,7 +3298,7 @@
           {% if not ciAnnexure.b.made and ciAnnexure.a.has %}{# D-341; owner 12 Nov: only when the order has an Annexure A from the Quotation #}
           <p class="ci-annexure-b-missing">Annexure B not made — Annexure A will be printed.{% if permissions.manage_orders %} <button type="submit" form="ci-annexure-b-copy" class="btn-link">Make Annexure B (copy of A) &rsaquo;</button>{% endif %}</p>
           {% endif %}
-          <p class="muted small">Default: Annexure B when it has been made, otherwise Annexure A. A line ticked "As per annexure" says "as per Annexure B" or "as per Annexure A" to match. "No annexure" cannot be chosen while a line says "As per annexure". The choice is saved with the order; the Packing List uses the same annexure.</p>
+          <details class="how-it-works" data-step-note><summary>How it works</summary><p class="muted small">Default: Annexure B when it has been made, otherwise Annexure A. A line ticked "As per annexure" says "as per Annexure B" or "as per Annexure A" to match. "No annexure" cannot be chosen while a line says "As per annexure". The choice is saved with the order; the Packing List uses the same annexure.</p></details>
         </fieldset>
         <label class="checkbox-row" style="display:inline-block; margin:0 6pt 0 0; font-weight:normal;"><input type="checkbox" name="generate_pdf" value="1" checked disabled> PDF</label><input type="hidden" name="generate_pdf" value="1">
         <label class="checkbox-row" style="display:inline-block; margin:0 6pt 0 0; font-weight:normal;"><input type="checkbox" name="generate_docx" value="1"> DOCX</label>
@@ -3595,7 +3629,7 @@
         {% if pendingInspectionTask %}
         <div data-fin-cost-form="inspection">
         <h3 style="font-size:0.95em; margin-top:14px;">3rd-Party Pre-Shipment Inspection (step 8a)</h3>
-        <p class="muted small">This order has a Pre-Shipment Inspection on its Compliance Checklist (not marked not-applicable) — staff get reminded starting 7 days before the estimated shipment date (Step 8a). If NexaCrest pays the inspection fee, record it below so it's included as an order expense; if the client pays it directly, there's nothing to record.</p>
+        <details class="how-it-works" data-step-note><summary>How it works</summary><p class="muted small">This order has a Pre-Shipment Inspection on its Compliance Checklist (not marked not-applicable) — staff get reminded starting 7 days before the estimated shipment date (Step 8a). If NexaCrest pays the inspection fee, record it below so it's included as an order expense; if the client pays it directly, there's nothing to record.</p></details>
         <div class="kv-grid">
           <div><span class="k">Fee Payer</span><span class="v">{{ (('NexaCrest' if orderInspectionFee.fee_payer == 'nexacrest' else 'Client')) if orderInspectionFee else 'Not yet recorded' }}</span></div>
           <div><span class="k">Fee Amount</span><span class="v">{{ orderInspectionFee.fee_amount | money if orderInspectionFee and orderInspectionFee.fee_amount != null else '—' }}</span></div>
@@ -3634,7 +3668,7 @@
         {# Only an order whose payment preset is a Letter of Credit has an LC / bank loan to record. #}
         {% set lcDetails = orderLcDetails or { lc_number: null, lc_file_id: null, bank_loan_amount: null, bank_loan_interest_rate: null, bank_loan_interest_paid: null } %}
         <h3 style="font-size:0.95em; margin-top:0;">Letter of Credit &amp; Bank Loan</h3>
-        <p class="muted small">Export process steps 5-1a/5-2a/5-3a: only relevant if the client opted for payment by LC. Recording an interest-paid amount below automatically keeps a matching "Bank Loan Interest" row in Other Order Costs below in sync — editing it there directly isn't needed.</p>
+        <details class="how-it-works" data-step-note><summary>How it works</summary><p class="muted small">Export process steps 5-1a/5-2a/5-3a: only relevant if the client opted for payment by LC. Recording an interest-paid amount below automatically keeps a matching "Bank Loan Interest" row in Other Order Costs below in sync — editing it there directly isn't needed.</p></details>
         <div class="kv-grid">
           <div><span class="k">LC Number</span><span class="v">{{ lcDetails.lc_number or '—' }}</span></div>
           <div><span class="k">LC Document</span><span class="v">{% if lcDetails.lc_file_id %}{% if fileAllowed[lcDetails.lc_file_id] !== false %}<a href="/file-store/{{ lcDetails.lc_file_id }}/download" target="_blank">View LC</a>{% else %}View LC{% endif %}{# QA R7-N06 #}{% else %}—{% endif %}</span></div>
@@ -3714,7 +3748,7 @@
 
     <details class="step-card" id="financials-12b"{{ fin.open('12b') }}>
       <summary>{{ stepStatusIcon(fin.icon('12b')) }}<h2>Step 12b &middot; Export Benefit Eligibility</h2><span class="fin-sub-summary">{{ (fin.pending ~ ' still to answer') if fin.pending > 0 else (fin.eligible.length ~ ' eligible') }}</span></summary>
-        <p class="muted small">Not every order qualifies for every scheme — resolve each one explicitly (never leave it "pending") so a report never has to guess whether "no claim" meant ineligible or forgotten. Marking the order fully settled (Step 13h) is blocked while any scheme here is still Pending.</p>
+        <details class="how-it-works" data-step-note><summary>How it works</summary><p class="muted small">Not every order qualifies for every scheme — resolve each one explicitly (never leave it "pending") so a report never has to guess whether "no claim" meant ineligible or forgotten. Marking the order fully settled (Step 13h) is blocked while any scheme here is still Pending.</p></details>
         <form method="post" action="/orders/{{ order.id }}/export-benefit-schemes">
           <input type="hidden" name="_csrf" value="{{ csrfToken }}">
           <table class="list">
@@ -3875,7 +3909,7 @@
     {% if despatchLocked %}
       <p class="muted">Clear the balance payment first to unlock this gate.</p>
     {% elif permissions.manage_shipping and shipping and shipping.bl_originals_received_at %}
-      <p class="muted small">Save these details, then generate the printable endorsement — it states who to endorse the BL to ("Pay to the order of"), the BL/vessel/voyage, both ports, the latest PI/CI references, and the authorised signatory, exactly as it should be written or stamped on the reverse of each original BL.</p>
+      <details class="how-it-works" data-step-note><summary>How it works</summary><p class="muted small">Save these details, then generate the printable endorsement — it states who to endorse the BL to ("Pay to the order of"), the BL/vessel/voyage, both ports, the latest PI/CI references, and the authorised signatory, exactly as it should be written or stamped on the reverse of each original BL.</p></details>
       <form method="post" action="/orders/{{ order.id }}/bl-endorsement">
         <input type="hidden" name="_csrf" value="{{ csrfToken }}">
         <label>BL Number<input type="text" name="bl_number" value="{{ blEndorsement.bl_number or shipping.bl_number or '' }}" placeholder="e.g. MAEU123456789" maxlength="60"></label>
@@ -4050,7 +4084,7 @@
     {% else %}
       {% set fin = financialsStep(order, exportBenefitEligibility, orderBenefitClaims, orderCostEntries, payment) %}
       {% set benefitsDisabled = '' if fin.benefitsApplicable else ' disabled' %}
-      <p class="muted small">The government benefits usually arrive after the buyer has paid in full. One row per claim, plus an empty row for each eligible scheme not claimed yet: fill in the claim when you file it and the <strong>received amount when the money lands</strong>, then <strong>Save Benefits</strong> — or skip a scheme you will not claim (reason required). The order can be marked fully settled (13h) once every eligible scheme is received or skipped.</p>
+      <details class="how-it-works" data-step-note><summary>How it works</summary><p class="muted small">The government benefits usually arrive after the buyer has paid in full. One row per claim, plus an empty row for each eligible scheme not claimed yet: fill in the claim when you file it and the <strong>received amount when the money lands</strong>, then <strong>Save Benefits</strong> — or skip a scheme you will not claim (reason required). The order can be marked fully settled (13h) once every eligible scheme is received or skipped.</p></details>
       {% if not fin.benefitsApplicable %}
         <p class="review-banner warn">&#9888; Not applicable until the order is complete and the CI (balance) remittance has been received — claims are recorded here once the documents are sent to the buyer (13f) and the balance has landed.</p>
       {% elif fin.eligible.length == 0 and orderBenefitClaims.length == 0 %}
@@ -4392,6 +4426,11 @@
 
   </details>
 
+  </div></div><!-- /tab panel -->
+
+  {% if permissions.edit_locked_data %}
+  <div id="order-tab-admin" data-page-tab-panel role="tabpanel"><div class="step-sequence">
+  {% endif %}
   {% if permissions.edit_locked_data %}
   <details class="step-card step-card-reference">
     <summary><h2>Admin Override</h2></summary>
@@ -4449,6 +4488,10 @@
     {% endif %}
   </details>
   {% endif %}
+  {% if permissions.edit_locked_data %}
+  </div></div><!-- /tab panel -->
+  {% endif %}
+  </div><!-- /order-tabs -->
 
     </div>
     <aside class="order-detail-sidebar" id="order-detail-sidebar">
@@ -4622,9 +4665,29 @@
     var panelsContainer = document.getElementById('order-panels');
     if (!panelsContainer) { return; }
 
+    // App audit (5 Dec 2026, mockup a03): the order's tab bar (Steps · Products · Payments · Documents · Communication ·
+    // Admin). A card inside a tab that is not open is reached by opening its tab first — for every in-page link, the
+    // stage dots, the Next step bar and a #anchor after a save. Done here as well as by the sitewide tab script, which
+    // only starts once the page has loaded (and only handles links inside the tab area).
+    var orderTabs = document.querySelector('[data-order-tabs]');
+    var stepsPanel = document.getElementById('order-tab-steps');
+    function showTab(panel) {
+      if (!orderTabs || !panel) { return; }
+      Array.prototype.forEach.call(orderTabs.querySelectorAll('[data-page-tab-panel]'), function (p) { p.hidden = p !== panel; });
+      Array.prototype.forEach.call(orderTabs.querySelectorAll('.tabs-nav [data-tab-target]'), function (b) {
+        b.setAttribute('aria-selected', String(b.getAttribute('data-tab-target') === panel.id));
+      });
+    }
+    function showTabOf(el) {
+      if (!orderTabs || !el || !orderTabs.contains(el)) { return; }
+      var panel = el.hasAttribute('data-page-tab-panel') ? el : el.closest('[data-page-tab-panel]');
+      if (panel && panel.hidden) { showTab(panel); }
+    }
+
     function openAndScrollTo(id) {
       var el = document.getElementById(id);
       if (!el) { return false; }
+      showTabOf(el);
       var details = el.tagName === 'DETAILS' ? el : el.closest('details');
       if (details) {
         // A card nested inside a .step-group (Step 8's 8a/8b, etc.) is
@@ -4645,7 +4708,7 @@
         // is actually current at all (optional, never-blocking
         // channels available from the very first render), so a direct
         // click always has to reach them regardless of server state.
-        var children = details.querySelectorAll(':scope > details');
+        var children = details.querySelectorAll(':scope > details:not(.how-it-works)');
         Array.prototype.forEach.call(children, function (child) { if (!child.hasAttribute("data-locked")) { child.open = true; } });
       }
       el.scrollIntoView({ block: 'start' });
@@ -4705,14 +4768,16 @@
     // the innermost one, i.e. the current sub-step card inside its step
     // group rather than the top of the group.
     var initialId = (window.location.hash || '').replace('#', '');
+    showTab(stepsPanel); // the Steps tab opens first, unless the address points into another tab (below)
     if (initialId && document.getElementById(initialId)) {
       openAndScrollTo(initialId);
     } else {
       // Inside the five sections first — a pinned reference card (Document
       // Review opens itself when something needs action) must not steal
       // the landing spot from the order's actual current step.
-      var openCards = panelsContainer.querySelectorAll('.phase-group details[open]');
-      if (!openCards.length) { openCards = panelsContainer.querySelectorAll('details[open]'); }
+      var landingArea = stepsPanel || panelsContainer;
+      var openCards = landingArea.querySelectorAll('.phase-group details[open]');
+      if (!openCards.length) { openCards = landingArea.querySelectorAll('details[open]'); }
       var current = null;
       for (var i = 0; i < openCards.length; i++) {
         if (!openCards[i].querySelector('details[open]')) { current = openCards[i]; break; }
@@ -4736,20 +4801,20 @@
   (function () {
     var tabGroups = document.querySelectorAll('[data-tabs]');
     Array.prototype.forEach.call(tabGroups, function (group) {
-      var buttons = group.querySelectorAll('.tab-btn');
+      var buttons = group.querySelectorAll('[data-subtab-target]');
       var panels = group.querySelectorAll('[data-tab-panel]');
       function activate(targetId) {
         Array.prototype.forEach.call(panels, function (panel) {
           panel.hidden = panel.id !== targetId;
         });
         Array.prototype.forEach.call(buttons, function (btn) {
-          btn.setAttribute('aria-selected', String(btn.dataset.tabTarget === targetId));
+          btn.setAttribute('aria-selected', String(btn.dataset.subtabTarget === targetId));
         });
       }
       Array.prototype.forEach.call(buttons, function (btn) {
-        btn.addEventListener('click', function () { activate(btn.dataset.tabTarget); });
+        btn.addEventListener('click', function () { activate(btn.dataset.subtabTarget); });
       });
-      if (buttons.length) { activate(buttons[0].dataset.tabTarget); }
+      if (buttons.length) { activate(buttons[0].dataset.subtabTarget); }
     });
   })();
   </script>
