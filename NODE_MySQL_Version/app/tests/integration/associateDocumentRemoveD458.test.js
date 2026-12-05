@@ -106,7 +106,7 @@ describe('D-458 an associate removes his own Pending document', () => {
     const id = Number(a.id);
     const idDoc = Number(await doc(id, 'identity', true));
     const bank = Number(await doc(id, 'bank_proof', true));
-    expect(await fill.idDocument(id)).toBeNull();
+    expect(await fill.idDocument(id)).toBe('ID document — copy provided, number not available'); // D-502: on file without a number
     expect(await fill.hasIdUpload(id)).toBe(true); // owner 4 Dec 2026: uploaded without a number
     expect((await fill.associateToDo(a)).filter((t) => t.includes('ID proof'))).toEqual([]); // not asked again — NexaCrest adds the number
     expect(await associateKyc.correctReference(a, idDoc, 'Z1234567', '', staffId)).toMatch(/^Choose the type of ID document/);

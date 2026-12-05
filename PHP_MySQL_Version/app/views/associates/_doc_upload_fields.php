@@ -3,7 +3,7 @@
 // Aadhaar: last 4 digits only) + file. Shared by the staff page and the associate portal.
 // Expects $__docKinds: list of kind keys to offer.
 // D-290 (11 Nov 2026): for an ID document the type is chosen (Passport / National ID card / Residence
-// permit / Driving licence) and the number is required (5–30 characters). An ID proof and an address
+// permit / Driving licence) and the number may be left empty or hold any signs, up to 40 characters (D-502). An ID proof and an address
 // proof are separate uploads — the same document may be uploaded under each; the app names the files.
 use App\Repositories\AssociateDocumentRepository;
 use App\Services\AssociateKyc;

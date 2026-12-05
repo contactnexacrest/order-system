@@ -100,14 +100,15 @@ final class AssociateAgreementFill
         return $stmt->fetchColumn() !== false;
     }
 
-    /** D-500 follow-up (owner 5 Dec 2026): the stand-in typed as his ID number ("NOT-AVAILABLE"…), so the message can say what to correct. */
-    public static function idStandIn(int $associateId): ?string
+    /** D-502 (owner 5 Dec 2026, confirmed twice): what is printed when a document is on file but its number is not. */
+    public const NO_NUMBER = ' — copy provided, number not available';
+
+    /** D-502: true when the associate has a document of this kind on file (not rejected or removed), with or without its number. */
+    public static function hasDocument(int $associateId, string $kind): bool
     {
-        $stmt = Database::connection()->prepare("SELECT reference FROM associate_documents WHERE associate_id = :a AND kind IN ('identity', 'aadhaar')
-            AND status <> 'rejected' AND reference IS NOT NULL AND reference <> '' ORDER BY (status = 'accepted') DESC, id DESC LIMIT 1");
-        $stmt->execute(['a' => $associateId]);
-        $ref = $stmt->fetchColumn();
-        return $ref !== false && self::isPlaceholder((string) $ref) ? trim((string) $ref) : null;
+        $stmt = Database::connection()->prepare("SELECT 1 FROM associate_documents WHERE associate_id = :a AND kind = :k AND status NOT IN ('rejected', 'removed') LIMIT 1");
+        $stmt->execute(['a' => $associateId, 'k' => $kind]);
+        return $stmt->fetchColumn() !== false;
     }
 
     /** D-500 (owner 5 Dec 2026, confirmed twice): a stand-in such as "NOT-AVAILABLE", "N/A", "None", "TBD" or "-" is not a real number. */
@@ -116,20 +117,26 @@ final class AssociateAgreementFill
         return in_array(preg_replace('/[^a-z0-9]/', '', strtolower($v)), ['', 'notavailable', 'na', 'none', 'nil', 'tbd', 'tba', 'unknown', 'null', '0'], true);
     }
 
-    /** The associate's ID document as printed: "Passport — Z1234567", "Aadhaar — XXXX XXXX 1234" (D-290: only the last 4 kept). */
+    /**
+     * The associate's ID document as printed: "Passport — Z1234567", "Aadhaar — XXXX XXXX 1234" (D-290: only the last 4 kept).
+     * D-502 (owner 5 Dec 2026, confirmed twice; changes D-500): on file without a number, or with a stand-in such as
+     * "NOT-AVAILABLE", it reads "National ID card — copy provided, number not available". Null only when no ID proof is on file.
+     */
     public static function idDocument(int $associateId): ?string
     {
         $stmt = Database::connection()->prepare("SELECT kind, reference, id_doc_type FROM associate_documents WHERE associate_id = :a AND kind IN ('identity', 'aadhaar')
-            AND status <> 'rejected' AND reference IS NOT NULL AND reference <> '' ORDER BY (status = 'accepted') DESC, id DESC LIMIT 1");
+            AND status NOT IN ('rejected', 'removed') ORDER BY (reference IS NOT NULL AND reference <> '') DESC, (status = 'accepted') DESC, id DESC LIMIT 1");
         $stmt->execute(['a' => $associateId]);
         $d = $stmt->fetch();
-        if (!$d || self::isPlaceholder((string) $d['reference'])) { // D-500: "NOT-AVAILABLE", "N/A", "TBD"… is not a number
+        if (!$d) {
             return null;
         }
-        if ($d['kind'] === 'aadhaar') {
-            return 'Aadhaar — XXXX XXXX ' . $d['reference'];
+        $label = $d['kind'] === 'aadhaar' ? 'Aadhaar' : (AssociateKyc::ID_DOC_TYPES[(string) ($d['id_doc_type'] ?? '')] ?? 'ID document');
+        $ref = trim((string) ($d['reference'] ?? ''));
+        if (self::isPlaceholder($ref)) {
+            return $label . self::NO_NUMBER;
         }
-        return (AssociateKyc::ID_DOC_TYPES[(string) ($d['id_doc_type'] ?? '')] ?? 'ID document') . ' — ' . $d['reference'];
+        return $d['kind'] === 'aadhaar' ? 'Aadhaar — XXXX XXXX ' . preg_replace('/^X{4} X{4} /', '', $ref) : $label . ' — ' . $ref;
     }
 
     /** Agreement starts on (mockup 5): Option 2 — the start of his current agreement period; Option 1 — his signed date, else today. */
@@ -218,6 +225,7 @@ final class AssociateAgreementFill
         $india = ($a['based_in'] ?? 'india') === 'india';
         $country = trim((string) ($a['country'] ?? '')) ?: ($india ? 'India' : '');
         $gstin = trim((string) ($a['gstin'] ?? ''));
+        $gstinShown = !self::isPlaceholder($gstin) ? $gstin : ($india && self::hasDocument((int) $a['id'], 'gst') ? 'GST certificate' . self::NO_NUMBER : 'Not registered');
         $settings = AssociateCommission::settings();
         $payDay = $settings['run'] === 'weekly' ? 'Every ' . AssociateCommission::WEEKDAYS[$settings['day']]
             : ($settings['last_day'] ? 'Last day of each month' : self::ordinal((int) $settings['day']) . ' of each month');
@@ -243,15 +251,14 @@ final class AssociateAgreementFill
             '[Associate full legal name as per ID]' => $need($a['name'] ?? null, "The associate's full legal name — Edit associate"),
             '[Full residential address]' => $need($a['address'] ?? null, "The associate's address — his Profile in the portal, or Edit associate"),
             '[India / Country]' => $need($country, "The associate's country — Edit associate"),
-            '[Passport / National ID / Aadhaar — number]' => $need(self::idDocument((int) $a['id']), ($standIn = self::idStandIn((int) $a['id'])) !== null
-                ? "The number of the associate's ID document reads \"{$standIn}\", which is not a real number — press \"Edit\" beside it under KYC and documents on this page and type the number on the document"
-                : (self::hasIdUpload((int) $a['id'])
-                    ? "The number of the associate's ID document — press \"Add number\" beside it under KYC and documents on this page"
-                    : "The associate's ID proof — KYC documents on this page")),
+            '[Passport / National ID / Aadhaar — number]' => $need(self::idDocument((int) $a['id']), "The associate's ID proof — KYC documents on this page"),
             // Owner 4 Dec 2026 (confirmed twice): abroad, the line reads "Tax ID: <his tax ID or None given>" (cleanXml relabels it).
-            '[PAN]' => $india ? $need($a['pan'] ?? null, "The associate's PAN — KYC documents on this page") : (trim((string) ($a['tax_id'] ?? '')) !== '' ? trim((string) $a['tax_id']) : 'None given'),
-            '[GSTIN / Not registered]' => $gstin !== '' ? $gstin : 'Not registered',
-            '[registered / not registered]' => $gstin !== '' ? 'registered' : 'not registered',
+            // D-502: a PAN card on file without its number prints "PAN card — copy provided, number not available".
+            '[PAN]' => $india ? (!self::isPlaceholder((string) ($a['pan'] ?? '')) ? trim((string) $a['pan'])
+                    : (self::hasDocument((int) $a['id'], 'pan') ? 'PAN card' . self::NO_NUMBER : $need('', "The associate's PAN — KYC documents on this page"))) : (trim((string) ($a['tax_id'] ?? '')) !== '' ? trim((string) $a['tax_id']) : 'None given'),
+            // D-502: a GST certificate on file without its number prints "GST certificate — copy provided, number not available" and he is "registered".
+            '[GSTIN / Not registered]' => $gstinShown,
+            '[registered / not registered]' => $gstinShown !== 'Not registered' ? 'registered' : 'not registered',
             '[Associate e-mail]' => $need($a['email'] ?? null, "The associate's e-mail — Edit associate"),
             '[Associate phone]' => $need($a['phone'] ?? null, "The associate's phone — Edit associate"),
             '[Code]' => $need($a['personal_code'] ?? null, "The associate's personal code — Personal code on this page"),

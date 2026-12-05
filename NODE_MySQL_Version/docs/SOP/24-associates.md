@@ -906,8 +906,13 @@ kind in the browser and on the server: PAN `ABCDE1234F`; **Aadhaar card —
 only the last 4 digits are kept, shown as "XXXX XXXX 1234"; a full Aadhaar
 number is refused**; an **ID document**: first choose its type — Passport,
 National ID card, Residence permit or Driving licence — then its number,
-5–30 letters, digits, dashes (-), slashes (/) or spaces (D-290, 11 Nov
-2026); GSTIN 15 characters; anything else up to 50 characters.
+up to 40 characters — letters, digits, spaces and signs such as - / . # ( )
+(not < or >) (D-502, 5 Dec 2026; was 5–30 under D-290); GSTIN 15 characters;
+anything else up to 50 characters. A number may be left empty: when the
+document is on file without its number (or with "NOT-AVAILABLE"), the
+agreement prints "<document> — copy provided, number not available"
+(ID document, Aadhaar, PAN card, GST certificate). Only a missing document
+stops the agreement (D-502).
 
 The **KYC checklist** on the associate's page (staff) and in the portal
 (My profile): India — PAN card, **ID proof** (Aadhaar card, passport or

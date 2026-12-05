@@ -237,11 +237,32 @@ describe('Associate agreement generator (D-451)', () => {
     expect(html).not.toContain('watermark-text');
   });
 
-  // D-500 follow-up (owner 5 Dec 2026): a stand-in ID number is refused, and the message names it and says "Edit".
-  test('a stand-in ID number is named in the message', async () => {
+  // D-502 (owner 5 Dec 2026, confirmed twice; changes D-500): a document on file without its number — or with a stand-in such
+  // as "NOT-AVAILABLE" — is printed "<document> — copy provided, number not available"; only a missing document is refused.
+  test('a document without its number is printed as copy provided', async () => {
     const a = await associate('rate_card');
-    await db.execute("UPDATE associate_documents SET reference = 'NOT-AVAILABLE' WHERE associate_id = :a AND kind = 'identity'", { a: Number(a.id) });
-    const r = await fill.build(a, 'agreement', 'wet');
-    expect(r.missing).toContain('The number of the associate\'s ID document reads "NOT-AVAILABLE", which is not a real number — press "Edit" beside it under KYC and documents on this page and type the number on the document');
+    const id = Number(a.id);
+    const docText = async (r) => {
+      expect(r.buffer).toBeDefined();
+      return (await (await JSZip.loadAsync(r.buffer)).file('word/document.xml').async('string')).replace(/<[^>]+>/g, '');
+    };
+    await db.execute("UPDATE associate_documents SET reference = 'NOT-AVAILABLE', id_doc_type = 'national_id' WHERE associate_id = :a AND kind = 'identity'", { a: id });
+    expect(await docText(await fill.build(a, 'agreement', 'wet'))).toContain('National ID card — copy provided, number not available');
+    await db.execute("UPDATE associate_documents SET reference = NULL WHERE associate_id = :a AND kind = 'identity'", { a: id });
+    expect(await docText(await fill.build(a, 'agreement', 'wet'))).toContain('National ID card — copy provided, number not available');
+    // India: a PAN card and a GST certificate on file without their numbers.
+    await db.execute('UPDATE associates SET pan = NULL, gstin = NULL WHERE id = :a', { a: id });
+    for (const kind of ['pan', 'gst']) {
+      await db.execute("INSERT INTO associate_documents (associate_id, kind, file_id, uploaded_by_associate, status) SELECT :a, :k, file_id, 1, 'accepted' FROM associate_documents WHERE associate_id = :a2 AND kind = 'identity' LIMIT 1", { a: id, k: kind, a2: id });
+    }
+    const t = await docText(await fill.build(await associateRepository.find(id), 'agreement', 'wet'));
+    expect(t).toContain('PAN card — copy provided, number not available');
+    expect(t).toContain('GST certificate — copy provided, number not available');
+    expect(t).toContain('is registered for GST');
+    // Only a missing document is refused.
+    await db.execute("DELETE FROM associate_documents WHERE associate_id = :a AND kind IN ('identity', 'aadhaar', 'pan')", { a: id });
+    const r = await fill.build(await associateRepository.find(id), 'agreement', 'wet');
+    expect(r.missing).toContain("The associate's ID proof — KYC documents on this page");
+    expect(r.missing).toContain("The associate's PAN — KYC documents on this page");
   });
 });

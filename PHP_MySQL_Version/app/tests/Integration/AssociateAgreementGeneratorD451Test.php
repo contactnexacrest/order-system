@@ -259,12 +259,40 @@ final class AssociateAgreementGeneratorD451Test extends DbTestCase
         self::assertStringNotContainsString('watermark-text', $html);
     }
 
-    /** D-500 follow-up (owner 5 Dec 2026): a stand-in ID number is refused, and the message names it and says "Edit". */
-    public function testAStandInIdNumberIsNamedInTheMessage(): void
+    /**
+     * D-502 (owner 5 Dec 2026, confirmed twice; changes D-500): a document on file without its number — or with a stand-in such
+     * as "NOT-AVAILABLE" — is printed "<document> — copy provided, number not available"; only a missing document is refused.
+     */
+    public function testADocumentWithoutItsNumberIsPrintedAsCopyProvided(): void
     {
         $a = $this->associate('rate_card');
-        Database::connection()->prepare("UPDATE associate_documents SET reference = 'NOT-AVAILABLE' WHERE associate_id = :a AND kind = 'identity'")->execute(['a' => (int) $a['id']]);
+        $pdo = Database::connection();
+        $pdo->prepare("UPDATE associate_documents SET reference = 'NOT-AVAILABLE', id_doc_type = 'national_id' WHERE associate_id = :a AND kind = 'identity'")->execute(['a' => (int) $a['id']]);
         $r = AssociateAgreementFill::build($a, 'agreement', 'wet');
-        self::assertContains('The number of the associate\'s ID document reads "NOT-AVAILABLE", which is not a real number — press "Edit" beside it under KYC and documents on this page and type the number on the document', $r['missing'] ?? []);
+        self::assertArrayHasKey('path', $r, json_encode($r) ?: '');
+        self::assertStringContainsString('National ID card — copy provided, number not available', self::text($r['path']));
+        @unlink($r['path']);
+        $pdo->prepare("UPDATE associate_documents SET reference = NULL WHERE associate_id = :a AND kind = 'identity'")->execute(['a' => (int) $a['id']]);
+        $r = AssociateAgreementFill::build($a, 'agreement', 'wet');
+        self::assertStringContainsString('National ID card — copy provided, number not available', self::text($r['path']), 'left empty');
+        @unlink($r['path']);
+        // India: a PAN card and a GST certificate on file without their numbers.
+        $pdo->prepare("UPDATE associates SET pan = NULL, gstin = NULL WHERE id = :a")->execute(['a' => (int) $a['id']]);
+        foreach (['pan', 'gst'] as $kind) {
+            $pdo->prepare("INSERT INTO associate_documents (associate_id, kind, file_id, uploaded_by_associate, status) SELECT :a, :k, file_id, 1, 'accepted' FROM associate_documents WHERE associate_id = :a2 AND kind = 'identity' LIMIT 1")
+                ->execute(['a' => (int) $a['id'], 'k' => $kind, 'a2' => (int) $a['id']]);
+        }
+        $r = AssociateAgreementFill::build(AssociateRepository::find((int) $a['id']), 'agreement', 'wet');
+        self::assertArrayHasKey('path', $r, json_encode($r) ?: '');
+        $t = self::text($r['path']);
+        self::assertStringContainsString('PAN card — copy provided, number not available', $t);
+        self::assertStringContainsString('GST certificate — copy provided, number not available', $t);
+        self::assertStringContainsString('is registered for GST', $t);
+        @unlink($r['path']);
+        // Only a missing document is refused.
+        $pdo->prepare("DELETE FROM associate_documents WHERE associate_id = :a AND kind IN ('identity', 'aadhaar', 'pan')")->execute(['a' => (int) $a['id']]);
+        $r = AssociateAgreementFill::build(AssociateRepository::find((int) $a['id']), 'agreement', 'wet');
+        self::assertContains("The associate's ID proof — KYC documents on this page", $r['missing'] ?? []);
+        self::assertContains("The associate's PAN — KYC documents on this page", $r['missing'] ?? []);
     }
 }
