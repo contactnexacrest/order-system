@@ -73,7 +73,7 @@ describe('D-257 Phase 5 — overhead sharing and the Investor role', () => {
     const page = (await (await loginAs(md)).get('/reports/order-profitability')).text;
     expect(page).not.toContain('division-profit');
     expect(page).not.toContain('Profit by division');
-    expect(page).toContain('Order Profitability');
+    expect(page).toContain('Order profitability');
   });
 
   it('shares the overhead by revenue with two divisions', async () => {
