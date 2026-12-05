@@ -10,7 +10,7 @@ if (PermittedLinks::currentUserHas('manage_report_access')):
     $__rx = ReportAccess::userExtras((int) $target['id']);
     $__gives = ReportAccess::roleGivesFor((int) $target['id'], $target['role_id'] !== null ? (int) $target['role_id'] : null);
 ?>
-<div class="card" id="report-extras" data-report-extras>
+<div class="section" id="report-extras" data-report-extras>
   <h2>Extra report access for this person</h2>
   <p class="muted small">A higher level for one report than their roles give — for example while they cover for a colleague. It only ever raises the level; the report's own permission (and money permission) still applies.</p>
   <?php if ($__rx === []): ?>

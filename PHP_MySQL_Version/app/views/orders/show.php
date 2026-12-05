@@ -296,7 +296,7 @@ $renderExchangeRateWidget = function (string $leg, string $label) use ($payment,
       <strong style="font-size:0.85em;"><?= htmlspecialchars($label) ?> Exchange Rate</strong><br>
       <?php // Owner decision (2026-10-26, t4): the rate is recorded with the remittance itself, so there is no separate "Record/Update Rate" box any more — only a collapsed, reasoned correction for a mistyped rate, for inr_actual_edit holders. ?>
       <?php if ($rate !== null): ?>
-        <span class="muted small">Received @ &#8377;<?= \App\Helpers\MoneyFormat::indian((float) $rate, 4) ?> per 1 <?= htmlspecialchars((string) ($order['currency_code'] ?? '')) ?> — set <?= htmlspecialchars((string) ($payment[$leg . '_exchange_rate_set_at'] ?? '')) ?><?= $setByName ? ' by ' . htmlspecialchars($setByName) : '' ?>. Worked out from the INR credited by the bank (D-244) — or, where the INR was not known yet, the rate typed with the remittance, used for an estimate until the INR actual is recorded.</span>
+        <span class="muted small">Received @ &#8377;<?= \App\Helpers\MoneyFormat::indian((float) $rate, 4) ?> per 1 <?= htmlspecialchars((string) ($order['currency_code'] ?? '')) ?> — set <?= htmlspecialchars((string) ($payment[$leg . '_exchange_rate_set_at'] ?? '')) ?><?= $setByName ? ' by ' . htmlspecialchars($setByName) : '' ?>. Worked out from the INR credited by the bank — or, where the INR was not known yet, the rate typed with the remittance, used for an estimate until the INR actual is recorded.</span>
       <?php else: ?>
         <span class="muted small">No exchange rate on record for this older entry.</span>
       <?php endif; ?>
@@ -1359,7 +1359,7 @@ if (PermissionService::can((int) $currentUser['id'], $currentUser['role_id'] !==
           <select name="user_id" style="margin-left:4px;">
             <?php foreach ($activeUsers as $u): ?>
               <?php if (in_array((int) $u['id'], $__assignedUserIds, true)): continue; endif; ?>
-              <option value="<?= (int) $u['id'] ?>"><?= htmlspecialchars($u['name']) ?> (<?= htmlspecialchars($u['role_name'] ?? '—') ?>)</option>
+              <option value="<?= (int) $u['id'] ?>"><?= htmlspecialchars(\App\Services\OrderTabsView::personLabel((string) $u['name'], $u['role_name'] ?? null)) ?></option>
             <?php endforeach; ?>
           </select>
         </label>
@@ -1460,7 +1460,7 @@ if (PermissionService::can((int) $currentUser['id'], $currentUser['role_id'] !==
           <form method="post" action="/orders/<?= (int) $order['id'] ?>/cancellation/<?= (int) $__approvedCancellation['id'] ?>/complete-refund" style="display:inline" onsubmit="return confirm('Mark this refund as completed? Record this only once the money has actually been sent back.');">
             <?= Csrf::field() ?>
             <label class="small">Refund paid on *<input type="date" name="refund_paid_at" required max="<?= date('Y-m-d') ?>"></label>
-            <label class="small">Bank reference of the refund * <input type="text" name="refund_reference" required minlength="4" maxlength="100" pattern="[A-Za-z0-9][A-Za-z0-9 .\/_#:\(\)\-]*" placeholder="SWIFT / UTR" style="width:200px" title="Rule D-212: lets anyone match this refund to the bank statement later"></label>
+            <label class="small">Bank reference of the refund * <input type="text" name="refund_reference" required minlength="4" maxlength="100" pattern="[A-Za-z0-9][A-Za-z0-9 .\/_#:\(\)\-]*" placeholder="SWIFT / UTR" style="width:200px" title="Lets anyone match this refund to the bank statement later"></label>
             <input type="text" name="refund_notes" placeholder="Note (optional)" style="width:200px" aria-label="Note" maxlength="500">
             <button type="submit" class="btn-sm btn-secondary">Mark Refund Completed</button>
           </form>
@@ -1616,6 +1616,18 @@ if (PermissionService::can((int) $currentUser['id'], $currentUser['role_id'] !==
   </div>
   <?php endif; ?>
 
+  <?php // App audit (owner "approve all", 5 Dec 2026, mockup a03): below At a glance the page sits in the sitewide tab bar
+    // (D-472). Steps keeps every step card in its order (D-473: "with step, sequentially"); the other tabs hold the panels used
+    // from any step. Same cards, forms and rules as before — only where they sit. Without JavaScript every panel shows stacked
+    // in the old order; a link or #anchor to anything inside a panel opens its tab. ?>
+  <?php $__orderTabs = \App\Services\OrderTabsView::tabs($canEditLockedData, !empty($sees['selling']) ? count($linePricing['blocking'] ?? []) : 0, count($docPendingActions ?? [])); ?>
+  <div class="staff-tabs order-tabs" id="order-tabs" data-page-tabs data-order-tabs>
+    <nav class="tabs-nav" role="tablist" aria-label="Parts of this order">
+      <?php foreach ($__orderTabs as $__ti => $__t): ?><button type="button" class="tab-btn" role="tab" id="<?= $__t['id'] ?>-tab" data-tab-target="<?= $__t['id'] ?>" aria-controls="<?= $__t['id'] ?>" aria-selected="<?= $__ti === 0 ? 'true' : 'false' ?>"><?= htmlspecialchars($__t['label']) ?><?php if ($__t['count'] > 0): ?> <span class="nav-badge" data-tab-count><?= (int) $__t['count'] ?></span><?php endif; ?></button>
+      <?php endforeach; ?>
+    </nav>
+
+  <div id="order-tab-products" data-page-tab-panel role="tabpanel"><div class="step-sequence">
   <details class="step-card" id="step-products"<?= (($sees['selling'] && $linePricing['blocking'] !== []) || $__qualityOpen) ? ' open' : '' ?>>
     <summary><h2>Products</h2></summary>
     <?php // D-441 point 4: each staff member sees what a lower price costs THEM (their own team-incentive share only).
@@ -1741,15 +1753,18 @@ if (PermissionService::can((int) $currentUser['id'], $currentUser['role_id'] !==
   </details>
   <?php include __DIR__ . '/_product_picker_js.php'; ?>
 
+  </div></div><!-- /tab panel -->
+
+  <div id="order-tab-payments" data-page-tab-panel role="tabpanel"><div class="step-sequence">
   <details class="step-card step-card-reference" id="payment-overview">
     <summary><h2>Payment Overview <small class="muted">(reference — every leg, always current)</small></h2></summary>
-    <p class="muted small">Pinned here at the top rather than wherever it happened to sit in the sequence, since it's referenced from every payment step below and staff need it at a glance regardless of which step they're on.</p>
+    <p class="muted small">Every payment leg of this order in one place, whichever step you are on.</p>
 
     <div class="tabs" data-tabs>
       <div class="tabs-nav" role="tablist">
-        <button type="button" class="tab-btn" data-tab-target="payment-overview-snapshot" aria-selected="true">Snapshot</button>
-        <button type="button" class="tab-btn" data-tab-target="payment-overview-ledger" aria-selected="false">Ledger</button>
-        <button type="button" class="tab-btn" data-tab-target="payment-overview-full-status" aria-selected="false">Full Status</button>
+        <button type="button" class="tab-btn" data-subtab-target="payment-overview-snapshot" aria-selected="true">Snapshot</button>
+        <button type="button" class="tab-btn" data-subtab-target="payment-overview-ledger" aria-selected="false">Ledger</button>
+        <button type="button" class="tab-btn" data-subtab-target="payment-overview-full-status" aria-selected="false">Full Status</button>
       </div>
 
       <div class="tab-panel" id="payment-overview-snapshot" data-tab-panel>
@@ -1970,7 +1985,11 @@ if (PermissionService::can((int) $currentUser['id'], $currentUser['role_id'] !==
     <?php endif; ?>
   </details>
 
+  </div></div><!-- /tab panel -->
+
+  <div id="order-tab-documents" data-page-tab-panel role="tabpanel"><div class="step-sequence">
   <?php // Owner decision (2026-10-26): opens by itself only when a document is waiting on someone; otherwise a slim bar with the count. ?>
+  <?php $__docStatusBadge = static fn (string $st): string => \App\Services\OrderTabsView::statusBadge($st); ?>
   <details class="step-card step-card-reference" id="document-review-approval"<?= $docPendingActions ? ' open' : '' ?>>
     <summary><h2>Document Review &amp; Approval <small class="muted">(reference &mdash; every document, every step)</small><?php if ($docPendingActions): ?> <span class="nav-badge doc-pending-badge"><?= count($docPendingActions) ?> need<?= count($docPendingActions) === 1 ? 's' : '' ?> action</span><?php elseif ($visibleDocuments ?? $documents): ?> <span class="phase-pill"><?= count($visibleDocuments ?? $documents) ?> document<?= count($visibleDocuments ?? $documents) === 1 ? '' : 's' ?></span><?php endif; ?></h2></summary>
     <?php if ($docPendingActions): ?>
@@ -1995,7 +2014,7 @@ if (PermissionService::can((int) $currentUser['id'], $currentUser['role_id'] !==
           <?php if ($d['status'] === 'superseded'): ?>
           <span class="badge badge-danger" title="A newer revision of this document was approved — this copy is no longer valid and is watermarked INVALID DOCUMENT.">INVALID — SUPERSEDED</span>
           <?php else: ?>
-          <?= htmlspecialchars(str_replace('_', ' ', $d['status'])) ?>
+          <?= $__docStatusBadge((string) $d['status']) ?>
           <?php endif; ?>
           <?php if (!empty($d['drift_flagged_at'])): ?>
             <br><span class="badge badge-sensitive" title="<?= htmlspecialchars($d['drift_flagged_reason'] ?? '') ?>">&#9888; DATA MAY BE STALE</span>
@@ -2022,7 +2041,7 @@ if (PermissionService::can((int) $currentUser['id'], $currentUser['role_id'] !==
       <tr><td colspan="7" class="muted">No documents generated yet.</td></tr>
       <?php endif; ?>
     </table>
-    <p class="muted small" style="margin-top:12px;">Free-form additional files (not one of the fixed document types above) are attached from <a href="#step-additional-documents">Step 14 &middot; Additional Documents</a>.</p>
+    <p class="muted small" style="margin-top:12px;" data-additional-docs-note>Free-form additional files (not one of the fixed document types above) are attached in the Steps tab, at <a href="#step-additional-documents">Step 14 &middot; Additional Documents</a>.</p>
     <script>
       function promptDeleteDraft(btn) {
         var form = btn.closest('form');
@@ -2080,6 +2099,11 @@ if (PermissionService::can((int) $currentUser['id'], $currentUser['role_id'] !==
           $reviewState = 'superseded';
       } elseif (empty($reviews) && in_array((string) $d['document_type_code'], \App\Services\ReviewWorkflowService::NO_REVIEW_TYPES, true)) {
           $reviewState = 'internal'; // D-449: the CAFIN needs no review (test run 3 Dec 2026: no "Not sent for review" warning)
+      } elseif ($d['status'] === 'approved' || $d['status'] === 'sent') {
+          // App audit 5 Dec 2026 (mockup a03): an approved (or sent) document is shown as approved even when no
+          // reviewer row exists (e.g. approved before reviews were recorded), never also "Not sent for review".
+          // Display only: who may approve, and when, is unchanged.
+          $reviewState = 'approved';
       } elseif (empty($reviews)) {
           $reviewState = 'not_sent';
       } elseif ($anyRejected && $d['status'] === 'draft') {
@@ -2105,7 +2129,7 @@ if (PermissionService::can((int) $currentUser['id'], $currentUser['role_id'] !==
     ?>
       <details>
         <summary>
-          <?= htmlspecialchars($d['document_type_code']) ?> <?= htmlspecialchars($d['document_reference'] ?? '—') ?> Rev.<?= (int) $d['revision_number'] ?> — <?= htmlspecialchars(str_replace('_', ' ', $d['status'])) ?>
+          <?= htmlspecialchars($d['document_type_code']) ?> <?= htmlspecialchars($d['document_reference'] ?? '—') ?> Rev.<?= (int) $d['revision_number'] ?>
           <?php if ($reviewState === 'superseded'): ?><span class="review-pill bad">⚠ INVALID — superseded by a newer revision</span>
           <?php elseif ($reviewState === 'not_sent'): ?><span class="review-pill warn">⚠ Not sent for review</span>
           <?php elseif ($reviewState === 'internal'): ?><span class="review-pill info">Internal — no review needed</span>
@@ -2118,11 +2142,11 @@ if (PermissionService::can((int) $currentUser['id'], $currentUser['role_id'] !==
         <div class="review-steps">
           <!-- Step 1: Assign Reviewers -->
           <div class="review-step">
-            <div class="review-step-num <?= empty($reviews) && $reviewState !== 'internal' ? 'is-warn' : 'is-done' ?>">1</div>
+            <div class="review-step-num <?= empty($reviews) && !in_array($reviewState, ['internal', 'approved'], true) ? 'is-warn' : 'is-done' ?>">1</div>
             <div class="review-step-body">
               <h3>Assign Reviewers<?php if (!empty($reviews)): ?><span class="review-pill info">Assigned</span><?php endif; ?></h3>
               <?php if (empty($reviews)): ?>
-                <?php if (in_array($d['document_type_code'], \App\Services\ReviewWorkflowService::NO_REVIEW_TYPES, true)): // D-449 ?><p class="muted small" data-no-review>Internal document — it never goes to the client and needs no review (D-449).</p><?php elseif ($canApproveDocuments): // QA Round 5, R5-20 ?>
+                <?php if (in_array($d['document_type_code'], \App\Services\ReviewWorkflowService::NO_REVIEW_TYPES, true)): // D-449 ?><p class="muted small" data-no-review>Internal document — it never goes to the client and needs no review.</p><?php elseif ($canApproveDocuments): // QA Round 5, R5-20 ?>
                 <form method="post" action="/documents/<?= (int) $d['id'] ?>/reviewers">
                   <?= Csrf::field() ?>
                   <label>Assign reviewer(s) * (minimum required: <?= (int) ($d['min_reviewers_default'] ?? 1) ?>)
@@ -2130,7 +2154,7 @@ if (PermissionService::can((int) $currentUser['id'], $currentUser['role_id'] !==
                       <?php foreach ($activeUsers as $u): ?>
                         <?php // QA Round 8, R8-N06: the generator only when the self-approval rules allow them. ?>
                         <?php $__isGen = ($d['generated_by'] ?? null) !== null && (int) $d['generated_by'] === (int) $u['id']; if ($__isGen && empty($d['generator_may_self_review'])) { continue; } ?>
-                        <option value="<?= (int) $u['id'] ?>"><?= htmlspecialchars($u['name']) ?> (<?= htmlspecialchars($u['role_name'] ?? '—') ?>)<?= $__isGen ? ' (generated it — self-review)' : '' ?></option>
+                        <option value="<?= (int) $u['id'] ?>"><?= htmlspecialchars(\App\Services\OrderTabsView::personLabel((string) $u['name'], $u['role_name'] ?? null)) ?><?= $__isGen ? ' (generated it — self-review)' : '' ?></option>
                       <?php endforeach; ?>
                     </select>
                   </label>
@@ -2142,8 +2166,8 @@ if (PermissionService::can((int) $currentUser['id'], $currentUser['role_id'] !==
                   <tr><th>Reviewer</th><th>Status</th><th>Comments</th><th>Reviewed</th></tr>
                   <?php foreach ($reviews as $r): ?>
                     <tr>
-                      <td><?= htmlspecialchars($r['reviewer_name']) ?><?php if (($d['generated_by'] ?? null) !== null && (int) $d['generated_by'] === (int) $r['reviewer_id']): ?> <span class="badge badge-pending" title="Owner decision D-221: allowed by Admin → Self-approval rules">self-review</span><?php endif; ?></td>
-                      <td><?= htmlspecialchars($r['status']) ?></td>
+                      <td><?= htmlspecialchars($r['reviewer_name']) ?><?php if (($d['generated_by'] ?? null) !== null && (int) $d['generated_by'] === (int) $r['reviewer_id']): ?> <span class="badge badge-pending" title="Allowed by Admin → Self-approval rules">self-review</span><?php endif; ?></td>
+                      <td><?= $__docStatusBadge((string) $r['status']) ?></td>
                       <td><?= htmlspecialchars($r['comments'] ?? '') ?></td>
                       <td><?= htmlspecialchars($r['reviewed_at'] ?? '—') ?></td>
                     </tr>
@@ -2161,7 +2185,7 @@ if (PermissionService::can((int) $currentUser['id'], $currentUser['role_id'] !==
               <?php if ($reviewState === 'superseded'): ?>
                 <div class="review-banner bad">✕ <span><strong>INVALID — superseded.</strong> A newer revision of this document was approved after this one, so this copy no longer counts as valid and has been re-watermarked INVALID DOCUMENT — SUPERSEDED. It can no longer be sent to the buyer; use the latest revision instead.</span></div>
               <?php elseif ($reviewState === 'internal'): ?>
-                <div class="review-banner info">ℹ <span><strong>No review needed.</strong> The CAFIN is an internal document — it never goes to the client (D-449).</span></div>
+                <div class="review-banner info">ℹ <span><strong>No review needed.</strong> The CAFIN is an internal document — it never goes to the client.</span></div>
               <?php elseif ($reviewState === 'not_sent'): ?>
                 <div class="review-banner warn">⚠ <span><strong>Not yet sent for review.</strong> This document cannot be finalized or sent to the buyer until at least one reviewer is assigned above. Assign one now, before moving on to your next task.</span></div>
               <?php elseif ($reviewState === 'under_review'): ?>
@@ -2219,7 +2243,7 @@ if (PermissionService::can((int) $currentUser['id'], $currentUser['role_id'] !==
                   <?php foreach ($emailLogs as $log): ?>
                     <tr>
                       <td><?= htmlspecialchars($log['recipient_email']) ?></td>
-                      <td><?= htmlspecialchars(str_replace('_', ' ', $log['status'])) ?></td>
+                      <td><?= htmlspecialchars(\App\Services\OrderTabsView::statusWord((string) $log['status'])) ?></td>
                       <td><?= htmlspecialchars($log['created_at']) ?></td>
                       <td>
                         <?php
@@ -2283,6 +2307,9 @@ if (PermissionService::can((int) $currentUser['id'], $currentUser['role_id'] !==
     <?php endforeach; ?>
   </details>
 
+  </div></div><!-- /tab panel -->
+
+  <div id="order-tab-communication" data-page-tab-panel role="tabpanel"><div class="step-sequence">
   <?php // Owner decision (2026-10-26, t4): pinned open above the five sections — the client conversation is needed at every step. ?>
   <details class="step-card step-card-reference" id="order-updates" open>
     <summary><h2>Order Communication <small class="muted">(with the client — any time)</small><?php if ($comments): ?> <span class="phase-pill"><?= count($comments) ?> message<?= count($comments) === 1 ? '' : 's' ?></span><?php endif; ?></h2></summary>
@@ -2333,6 +2360,9 @@ if (PermissionService::can((int) $currentUser['id'], $currentUser['role_id'] !==
     <?php endif; ?>
   </details>
 
+  </div></div><!-- /tab panel -->
+
+  <div id="order-tab-steps" data-page-tab-panel role="tabpanel"><div class="step-sequence">
   <details class="phase-group" id="phase-booking"<?= $phaseOpen('booking') ?>>
     <?= $phaseSummary('booking') ?>
 
@@ -2419,12 +2449,12 @@ if (PermissionService::can((int) $currentUser['id'], $currentUser['role_id'] !==
         <a class="btn-sm btn-secondary annexure-edit-btn" href="/orders/<?= (int) $order['id'] ?>/annexure">Edit Annexure A &rsaquo;</a>
       <?php endif; ?>
     </div>
-    <p class="muted small">Review, approval, and sending to the buyer happen in <a href="#document-review-approval">Document Review &amp; Approval</a> below, once generated.</p>
+    <p class="muted small">Review, approval, and sending to the buyer happen in <a href="#document-review-approval">Document Review &amp; Approval</a> (Documents tab), once generated.</p>
   </details>
 
   <details class="step-card step-card-reference" id="step-2-quotation-send"<?= $stepCardOpen('2') ?>>
     <summary><?= $stepStatusIcon($stepStates['2']) ?><span class="step-group-num">STEP 2</span><h2>Send Quotation to Client</h2></summary>
-    <p class="muted small">Sending happens through the shared <a href="#document-review-approval">Document Review &amp; Approval</a> workflow below &mdash; every generated document (not just the Quotation) is assigned a reviewer, approved, and dispatched from that one place, regardless of which step generated it. <?= $mailSendingEnabled ? 'Once the Quotation is approved there, use its own "Send to Buyer" action.' : 'Email sending is turned off, so the Quotation counts as sent as soon as it is approved there &mdash; send the PDF to the client yourself.' ?></p>
+    <p class="muted small">Sending happens through the shared <a href="#document-review-approval">Document Review &amp; Approval</a> workflow in the Documents tab &mdash; every generated document (not just the Quotation) is assigned a reviewer, approved, and dispatched from that one place, regardless of which step generated it. <?= $mailSendingEnabled ? 'Once the Quotation is approved there, use its own "Send to Buyer" action.' : 'Email sending is turned off, so the Quotation counts as sent as soon as it is approved there &mdash; send the PDF to the client yourself.' ?></p>
   </details>
 
   <details class="step-card step-card-reference" id="step-3-quotation-accept"<?= $stepCardOpen('3') ?>>
@@ -2753,7 +2783,7 @@ $renderPaymentActionLink = function (string $leg, string $anchor) use ($order, $
           <?php $rd = ['label' => 'Advance', 'due' => $advanceDue, 'so_far' => \App\Services\PartPaymentService::receivedTotal((int) $order['id'], 'advance'), 'currency' => (string) ($order['currency_code'] ?? ''), 'max_pct' => \App\Services\RemittanceDifference::maxBankChargesPct()]; require __DIR__ . '/_remittance_difference.php'; ?>
           <label>Received On<input type="date" name="advance_received_at" value="<?= date('Y-m-d') ?>"></label>
           <?php $ri = ['prefix' => 'advance_', 'currency' => (string) ($order['currency_code'] ?? '')]; require __DIR__ . '/_remittance_inr.php'; ?>
-          <label>Bank reference * <small class="muted">(SWIFT / UTR / reference on the bank's credit advice)</small><input type="text" name="advance_bank_reference" required minlength="4" maxlength="100" pattern="[A-Za-z0-9][A-Za-z0-9 .\/_#:\(\)\-]*" placeholder="e.g. HDFCN26304123456"><small class="muted">Rule D-212: lets anyone match this payment to the bank statement later. It goes into the payment's description here and in Zoho Books.</small></label>
+          <label>Bank reference * <small class="muted">(SWIFT / UTR / reference on the bank's credit advice)</small><input type="text" name="advance_bank_reference" required minlength="4" maxlength="100" pattern="[A-Za-z0-9][A-Za-z0-9 .\/_#:\(\)\-]*" placeholder="e.g. HDFCN26304123456"><small class="muted">Lets anyone match this payment to the bank statement later. It goes into the payment's description here and in Zoho Books.</small></label>
           <p class="muted small remit-statement" data-remit-statement data-currency="<?= htmlspecialchars($order['currency_code'] ?? '') ?>"></p>
           <?= $stepBadge('5d') ?><button type="submit" class="btn-sm"><?= $payment && $payment['advance_remittance_received_at'] !== null ? 'Record Another Advance Receipt' : 'Record Advance Remittance' ?></button>
         </form>
@@ -3618,7 +3648,7 @@ $renderPaymentActionLink = function (string $leg, string $anchor) use ($order, $
         <?php $rd = ['label' => 'Freight', 'due' => (float) (\App\Services\PartPaymentService::expected((int) $order['id'], 'freight') ?? 0.0), 'so_far' => \App\Services\PartPaymentService::receivedTotal((int) $order['id'], 'freight'), 'currency' => (string) ($order['currency_code'] ?? ''), 'max_pct' => \App\Services\RemittanceDifference::maxBankChargesPct()]; require __DIR__ . '/_remittance_difference.php'; ?>
         <label>Received On<input type="date" name="freight_received_at" value="<?= date('Y-m-d') ?>"></label>
           <?php $ri = ['prefix' => 'freight_', 'currency' => (string) ($order['currency_code'] ?? '')]; require __DIR__ . '/_remittance_inr.php'; ?>
-          <label>Bank reference * <small class="muted">(SWIFT / UTR / reference on the bank's credit advice)</small><input type="text" name="freight_bank_reference" required minlength="4" maxlength="100" pattern="[A-Za-z0-9][A-Za-z0-9 .\/_#:\(\)\-]*" placeholder="e.g. HDFCN26304123456"><small class="muted">Rule D-212: lets anyone match this payment to the bank statement later. It goes into the payment's description here and in Zoho Books.</small></label>
+          <label>Bank reference * <small class="muted">(SWIFT / UTR / reference on the bank's credit advice)</small><input type="text" name="freight_bank_reference" required minlength="4" maxlength="100" pattern="[A-Za-z0-9][A-Za-z0-9 .\/_#:\(\)\-]*" placeholder="e.g. HDFCN26304123456"><small class="muted">Lets anyone match this payment to the bank statement later. It goes into the payment's description here and in Zoho Books.</small></label>
           <p class="muted small remit-statement" data-remit-statement data-currency="<?= htmlspecialchars($order['currency_code'] ?? '') ?>"></p>
         <?= $stepBadge('9c') ?><button type="submit" class="btn-sm"><?= $payment && $payment['freight_remittance_received_at'] !== null ? 'Record Another Freight Receipt' : 'Record Freight Remittance' ?></button>
       </form>
@@ -4063,7 +4093,7 @@ $renderPaymentActionLink = function (string $leg, string $anchor) use ($order, $
         <?php $rd = ['label' => 'Balance', 'due' => (float) (\App\Services\PartPaymentService::expected((int) $order['id'], 'balance') ?? 0.0), 'so_far' => \App\Services\PartPaymentService::receivedTotal((int) $order['id'], 'balance'), 'currency' => (string) ($order['currency_code'] ?? ''), 'max_pct' => \App\Services\RemittanceDifference::maxBankChargesPct()]; require __DIR__ . '/_remittance_difference.php'; ?>
         <label>Received On<input type="date" name="balance_received_at" value="<?= date('Y-m-d') ?>"></label>
           <?php $ri = ['prefix' => 'balance_', 'currency' => (string) ($order['currency_code'] ?? '')]; require __DIR__ . '/_remittance_inr.php'; ?>
-          <label>Bank reference * <small class="muted">(SWIFT / UTR / reference on the bank's credit advice)</small><input type="text" name="balance_bank_reference" required minlength="4" maxlength="100" pattern="[A-Za-z0-9][A-Za-z0-9 .\/_#:\(\)\-]*" placeholder="e.g. HDFCN26304123456"><small class="muted">Rule D-212: lets anyone match this payment to the bank statement later. It goes into the payment's description here and in Zoho Books.</small></label>
+          <label>Bank reference * <small class="muted">(SWIFT / UTR / reference on the bank's credit advice)</small><input type="text" name="balance_bank_reference" required minlength="4" maxlength="100" pattern="[A-Za-z0-9][A-Za-z0-9 .\/_#:\(\)\-]*" placeholder="e.g. HDFCN26304123456"><small class="muted">Lets anyone match this payment to the bank statement later. It goes into the payment's description here and in Zoho Books.</small></label>
           <p class="muted small remit-statement" data-remit-statement data-currency="<?= htmlspecialchars($order['currency_code'] ?? '') ?>"></p>
         <?= $stepBadge('11c') ?><button type="submit" class="btn-sm"><?= $payment && $payment['balance_remittance_received_at'] !== null ? 'Record Another Balance Receipt' : 'Record Balance Remittance' ?></button>
       </form>
@@ -4291,7 +4321,7 @@ $renderPaymentActionLink = function (string $leg, string $anchor) use ($order, $
               <td><?= htmlspecialchars((string) $e['expense_date']) ?></td>
               <td><?= htmlspecialchars($e['category']) ?><?php if (!empty($e['reason'])): ?><br><small class="muted"><?= htmlspecialchars((string) $e['reason']) ?></small><?php endif; ?></td>
               <td><?= htmlspecialchars((string) ($e['vendor_name'] ?? '—')) ?></td>
-              <td class="small"><?php if (trim((string) ($e['description'] ?? '')) === ''): ?><span class="badge badge-danger" title="Rule D-212: every expense says what it was for. Add the description in Zoho Books (Purchases → Expenses), then run the Zoho sync.">No description in Zoho</span><?php else: ?><?= htmlspecialchars((string) $e['description']) ?><?php endif; ?></td>
+              <td class="small"><?php if (trim((string) ($e['description'] ?? '')) === ''): ?><span class="badge badge-danger" title="Every expense says what it was for. Add the description in Zoho Books (Purchases → Expenses), then run the Zoho sync.">No description in Zoho</span><?php else: ?><?= htmlspecialchars((string) $e['description']) ?><?php endif; ?></td>
               <td><?= number_format((float) $e['amount'], 2) ?> <?= htmlspecialchars($e['currency_code']) ?></td>
             </tr>
             <?php endforeach; ?>
@@ -4458,7 +4488,7 @@ $renderPaymentActionLink = function (string $leg, string $anchor) use ($order, $
         <label>Amount paid under the LC (<?= htmlspecialchars($__cur) ?>) *<input type="number" name="lc_received_amount" required min="0.01" step="0.01" value="<?= htmlspecialchars((string) ($orderLcDetails['lc_received_amount'] ?? '')) ?>" placeholder="e.g. 45000.00"></label>
         <label>Rupees credited (&#8377;) *<input type="number" name="lc_inr_credited" required min="0.01" step="0.01" value="<?= htmlspecialchars((string) ($orderLcDetails['lc_inr_credited'] ?? '')) ?>" placeholder="e.g. 3700000.00"><small class="muted">As on the bank's credit advice.</small></label>
         <label>Bank charges deducted (&#8377;)<input type="number" name="lc_bank_charges_inr" min="0" step="0.01" value="<?= htmlspecialchars((string) ($orderLcDetails['lc_bank_charges_inr'] ?? '0')) ?>" placeholder="e.g. 2500.00"></label>
-        <label style="grid-column:1 / -1">Bank reference of the credit * <small class="muted">(UTR / bank ref. / FIRC no. on the bank's advice)</small><input type="text" name="lc_bank_reference" required minlength="4" maxlength="100" pattern="[A-Za-z0-9][A-Za-z0-9 .\/_#:\(\)\-]*" value="<?= htmlspecialchars((string) ($orderLcDetails['lc_bank_reference'] ?? '')) ?>" placeholder="e.g. 0915-2026-778"><small class="muted">Rule D-212: it goes into this payment's description here and in Zoho Books.</small></label>
+        <label style="grid-column:1 / -1">Bank reference of the credit * <small class="muted">(UTR / bank ref. / FIRC no. on the bank's advice)</small><input type="text" name="lc_bank_reference" required minlength="4" maxlength="100" pattern="[A-Za-z0-9][A-Za-z0-9 .\/_#:\(\)\-]*" value="<?= htmlspecialchars((string) ($orderLcDetails['lc_bank_reference'] ?? '')) ?>" placeholder="e.g. 0915-2026-778"><small class="muted">It goes into this payment's description here and in Zoho Books.</small></label>
         <div><button type="submit" class="btn-sm"><?= !empty($orderLcDetails['lc_received_at']) ? 'Update LC Payment' : 'Record LC Payment' ?></button></div>
       </form>
       <?php endif; ?>
@@ -4850,7 +4880,7 @@ $renderPaymentActionLink = function (string $leg, string $anchor) use ($order, $
             <td class="fin-claim-cell">
               <input type="number" step="0.01" min="0" name="benefits[<?= $__row ?>][received_amount]" placeholder="Amount received" aria-label="<?= htmlspecialchars($b['scheme_name']) ?> received amount">
               <input type="date" name="benefits[<?= $__row ?>][received_at]" value="<?= date('Y-m-d') ?>" aria-label="<?= htmlspecialchars($b['scheme_name']) ?> received on">
-              <input type="text" name="benefits[<?= $__row ?>][received_reference]" minlength="4" maxlength="100" pattern="[A-Za-z0-9][A-Za-z0-9 .\/_#:\(\)\-]*" data-required-if="benefits[<?= $__row ?>][received_amount]" data-required-if-message="Say how it was credited (bank UTR / e-scrip no.) — rule D-212." placeholder="Credited by: UTR / e-scrip no." aria-label="<?= htmlspecialchars($b['scheme_name']) ?> credited by (bank UTR / e-scrip no.)">
+              <input type="text" name="benefits[<?= $__row ?>][received_reference]" minlength="4" maxlength="100" pattern="[A-Za-z0-9][A-Za-z0-9 .\/_#:\(\)\-]*" data-required-if="benefits[<?= $__row ?>][received_amount]" data-required-if-message="Say how it was credited (bank UTR / e-scrip no.)." placeholder="Credited by: UTR / e-scrip no." aria-label="<?= htmlspecialchars($b['scheme_name']) ?> credited by (bank UTR / e-scrip no.)">
             </td>
             <?php endif; ?>
           </tr>
@@ -4867,7 +4897,7 @@ $renderPaymentActionLink = function (string $leg, string $anchor) use ($order, $
             <td class="fin-claim-cell">
               <input type="number" step="0.01" min="0" name="benefits[<?= $__row ?>][received_amount]" placeholder="If already received" aria-label="<?= htmlspecialchars($sch['scheme_name']) ?> received amount"<?= $__benefitsDisabled ?>>
               <input type="date" name="benefits[<?= $__row ?>][received_at]" value="<?= date('Y-m-d') ?>" aria-label="<?= htmlspecialchars($sch['scheme_name']) ?> received on"<?= $__benefitsDisabled ?>>
-              <input type="text" name="benefits[<?= $__row ?>][received_reference]" minlength="4" maxlength="100" pattern="[A-Za-z0-9][A-Za-z0-9 .\/_#:\(\)\-]*" data-required-if="benefits[<?= $__row ?>][received_amount]" data-required-if-message="Say how it was credited (bank UTR / e-scrip no.) — rule D-212." placeholder="Credited by: UTR / e-scrip no." aria-label="<?= htmlspecialchars($sch['scheme_name']) ?> credited by (bank UTR / e-scrip no.)"<?= $__benefitsDisabled ?>>
+              <input type="text" name="benefits[<?= $__row ?>][received_reference]" minlength="4" maxlength="100" pattern="[A-Za-z0-9][A-Za-z0-9 .\/_#:\(\)\-]*" data-required-if="benefits[<?= $__row ?>][received_amount]" data-required-if-message="Say how it was credited (bank UTR / e-scrip no.)." placeholder="Credited by: UTR / e-scrip no." aria-label="<?= htmlspecialchars($sch['scheme_name']) ?> credited by (bank UTR / e-scrip no.)"<?= $__benefitsDisabled ?>>
             </td>
           </tr>
           <?php $__row++; endforeach; ?>
@@ -4889,7 +4919,7 @@ $renderPaymentActionLink = function (string $leg, string $anchor) use ($order, $
               <label>Claim Ref.<input type="text" name="reference_number" value="<?= htmlspecialchars((string) ($b['reference_number'] ?? '')) ?>" placeholder="e.g. REF-2026-001" maxlength="100"></label>
               <label>Received (&#8377;) <small class="muted">(empty = not received yet)</small><input type="number" step="0.01" min="0" name="received_amount" value="<?= htmlspecialchars((string) ($b['received_amount'] ?? '')) ?>" placeholder="e.g. 1500.00"></label>
               <label>Received On<input type="date" name="received_at" value="<?= htmlspecialchars((string) ($b['received_at'] ?? date('Y-m-d'))) ?>"></label>
-              <label>Credited by <small class="muted">(bank UTR / e-scrip no.; needed with a received amount)</small><input type="text" name="received_reference" minlength="4" maxlength="100" pattern="[A-Za-z0-9][A-Za-z0-9 .\/_#:\(\)\-]*" data-required-if="received_amount" data-required-if-message="Say how it was credited (bank UTR / e-scrip no.) — rule D-212." value="<?= htmlspecialchars((string) ($b['received_reference'] ?? '')) ?>" placeholder="e.g. HDFCN26304123456"></label>
+              <label>Credited by <small class="muted">(bank UTR / e-scrip no.; needed with a received amount)</small><input type="text" name="received_reference" minlength="4" maxlength="100" pattern="[A-Za-z0-9][A-Za-z0-9 .\/_#:\(\)\-]*" data-required-if="received_amount" data-required-if-message="Say how it was credited (bank UTR / e-scrip no.)." value="<?= htmlspecialchars((string) ($b['received_reference'] ?? '')) ?>" placeholder="e.g. HDFCN26304123456"></label>
               <label class="full">Reason for the correction *<input type="text" name="reason" required minlength="10" placeholder="e.g. Typed 50,000 instead of 5,000"></label>
               <div><button type="submit" class="btn-sm">Save Correction</button></div>
             </form>
@@ -5057,7 +5087,7 @@ $renderPaymentActionLink = function (string $leg, string $anchor) use ($order, $
 
   <details class="step-card" id="step-additional-documents"<?= $stepCardOpen('14') ?>>
     <summary><?= $stepStatusIcon($stepStates['14']) ?><span class="step-group-num">STEP 14</span><h2>Additional Documents</h2></summary>
-    <p class="muted small">Free-form extras that don't fit any fixed document type — e.g. a buyer-supplied certificate template, a special packing instruction sheet. Every generated document for this order is listed in the sidebar; this is only for files that were never one of the fixed types above.</p>
+    <p class="muted small">Free-form extras that do not fit a fixed document type, e.g. a buyer-supplied certificate template or a special packing instruction sheet. Every generated document for this order is listed in the Documents tab.</p>
     <table class="list">
       <tr><th>Title</th><th>Notes</th><th>File</th><th>Uploaded</th><th></th></tr>
       <?php foreach ($additionalDocuments as $ad): ?>
@@ -5071,7 +5101,7 @@ $renderPaymentActionLink = function (string $leg, string $anchor) use ($order, $
           <form method="post" action="/orders/<?= (int) $order['id'] ?>/additional-documents/<?= (int) $ad['id'] ?>/delete" style="display:inline" onsubmit="return confirmRemoveAdditionalDocument(this);">
             <?= Csrf::field() ?>
             <input type="hidden" name="reason" class="remove-additional-document-reason">
-            <button type="button" class="btn-sm btn-danger" onclick="promptRemoveAdditionalDocument(this)">Remove</button>
+            <button type="button" class="btn-sm btn-danger-outline" onclick="promptRemoveAdditionalDocument(this)">Remove</button>
           </form>
           <?php endif; ?>
         </td>
@@ -5090,7 +5120,7 @@ $renderPaymentActionLink = function (string $leg, string $anchor) use ($order, $
       <button type="submit" class="btn-sm">Attach Document</button>
     </form>
     <?php endif; ?>
-    <?php if ($canManageOrders): ?><p class="muted small" style="margin-top:8px;"><a href="/orders/<?= (int) $order['id'] ?>/additional-documents/removed">Show removed</a></p><?php endif; ?>
+    <?php if ($canManageOrders): ?><p class="muted small" style="margin-top:8px;"><a href="/orders/<?= (int) $order['id'] ?>/additional-documents/removed">Show removed documents</a></p><?php endif; ?>
   </details>
 
   <details class="step-card" id="order-feedback"<?= $stepCardOpen('16') ?>>
@@ -5157,6 +5187,11 @@ $renderPaymentActionLink = function (string $leg, string $anchor) use ($order, $
 
   </details>
 
+  </div></div><!-- /tab panel -->
+
+  <?php if ($canEditLockedData): ?>
+  <div id="order-tab-admin" data-page-tab-panel role="tabpanel"><div class="step-sequence">
+  <?php endif; ?>
   <?php if ($canEditLockedData): ?>
   <details class="step-card step-card-reference">
     <summary><h2>Admin Override</h2></summary>
@@ -5214,6 +5249,10 @@ $renderPaymentActionLink = function (string $leg, string $anchor) use ($order, $
     <?php endif; ?>
   </details>
   <?php endif; ?>
+  <?php if ($canEditLockedData): ?>
+  </div></div><!-- /tab panel -->
+  <?php endif; ?>
+  </div><!-- /order-tabs -->
 
     </div>
 
@@ -5238,7 +5277,7 @@ $renderPaymentActionLink = function (string $leg, string $anchor) use ($order, $
                 <input type="hidden" name="department_id" value="<?= (int) $__o['department_id'] ?>">
                 <select name="user_id" required aria-label="Owner for <?= htmlspecialchars((string) $__o['name']) ?>">
                   <option value="">Choose…</option>
-                  <?php foreach ($__cands as $__c): ?><option value="<?= (int) $__c['id'] ?>" <?= (int) $__c['id'] === (int) ($__o['user_id'] ?? 0) ? 'selected' : '' ?>><?= htmlspecialchars($__c['name'] . ' (' . $__c['designation_title'] . ')') ?></option><?php endforeach; ?>
+                  <?php foreach ($__cands as $__c): ?><option value="<?= (int) $__c['id'] ?>" <?= (int) $__c['id'] === (int) ($__o['user_id'] ?? 0) ? 'selected' : '' ?>><?= htmlspecialchars(\App\Services\OrderTabsView::personLabel((string) $__c['name'], $__c['designation_title'] ?? null)) ?></option><?php endforeach; ?>
                 </select>
                 <button type="submit" class="btn-sm">Set</button>
               </form>
@@ -5336,7 +5375,7 @@ $renderPaymentActionLink = function (string $leg, string $anchor) use ($order, $
             <?php foreach ($visibleDocuments as $d): ?>
               <li>
                 <?php if ($d['pdf_file_id'] && $canDownloadPdf): ?><a href="/documents/<?= (int) $d['id'] ?>/download?format=pdf"><?= htmlspecialchars($d['document_type_code']) ?> <?= htmlspecialchars($d['document_reference'] ?? '—') ?></a><?php else: ?><?= htmlspecialchars($d['document_type_code']) ?> <?= htmlspecialchars($d['document_reference'] ?? '—') ?><?php endif; ?>
-                <span class="muted small">Rev.<?= (int) $d['revision_number'] ?> &middot; <?= htmlspecialchars(str_replace('_', ' ', $d['status'])) ?></span>
+                <span class="muted small">Rev.<?= (int) $d['revision_number'] ?> &middot; <?= htmlspecialchars(\App\Services\OrderTabsView::statusWord((string) $d['status'])) ?></span>
               </li>
             <?php endforeach; ?>
           </ul>
@@ -5397,9 +5436,29 @@ $renderPaymentActionLink = function (string $leg, string $anchor) use ($order, $
     var panelsContainer = document.getElementById('order-panels');
     if (!panelsContainer) { return; }
 
+    // App audit (5 Dec 2026, mockup a03): the order's tab bar (Steps · Products · Payments · Documents · Communication ·
+    // Admin). A card inside a tab that is not open is reached by opening its tab first — for every in-page link, the
+    // stage dots, the Next step bar and a #anchor after a save. Done here as well as by the sitewide tab script, which
+    // only starts once the page has loaded (and only handles links inside the tab area).
+    var orderTabs = document.querySelector('[data-order-tabs]');
+    var stepsPanel = document.getElementById('order-tab-steps');
+    function showTab(panel) {
+      if (!orderTabs || !panel) { return; }
+      Array.prototype.forEach.call(orderTabs.querySelectorAll('[data-page-tab-panel]'), function (p) { p.hidden = p !== panel; });
+      Array.prototype.forEach.call(orderTabs.querySelectorAll('.tabs-nav [data-tab-target]'), function (b) {
+        b.setAttribute('aria-selected', String(b.getAttribute('data-tab-target') === panel.id));
+      });
+    }
+    function showTabOf(el) {
+      if (!orderTabs || !el || !orderTabs.contains(el)) { return; }
+      var panel = el.hasAttribute('data-page-tab-panel') ? el : el.closest('[data-page-tab-panel]');
+      if (panel && panel.hidden) { showTab(panel); }
+    }
+
     function openAndScrollTo(id) {
       var el = document.getElementById(id);
       if (!el) { return false; }
+      showTabOf(el);
       var details = el.tagName === 'DETAILS' ? el : el.closest('details');
       if (details) {
         // A card nested inside a .step-group (Step 7's compliance card, Step 10's 10a, etc.) is
@@ -5480,14 +5539,16 @@ $renderPaymentActionLink = function (string $leg, string $anchor) use ($order, $
     // the innermost one, i.e. the current sub-step card inside its step
     // group rather than the top of the group.
     var initialId = (window.location.hash || '').replace('#', '');
+    showTab(stepsPanel); // the Steps tab opens first, unless the address points into another tab (below)
     if (initialId && document.getElementById(initialId)) {
       openAndScrollTo(initialId);
     } else {
       // Inside the five sections first — a pinned reference card (Document
       // Review opens itself when something needs action) must not steal
       // the landing spot from the order's actual current step.
-      var openCards = panelsContainer.querySelectorAll('.phase-group details[open]');
-      if (!openCards.length) { openCards = panelsContainer.querySelectorAll('details[open]'); }
+      var landingArea = stepsPanel || panelsContainer;
+      var openCards = landingArea.querySelectorAll('.phase-group details[open]');
+      if (!openCards.length) { openCards = landingArea.querySelectorAll('details[open]'); }
       var current = null;
       for (var i = 0; i < openCards.length; i++) {
         if (!openCards[i].querySelector('details[open]')) { current = openCards[i]; break; }
@@ -5511,20 +5572,20 @@ $renderPaymentActionLink = function (string $leg, string $anchor) use ($order, $
   (function () {
     var tabGroups = document.querySelectorAll('[data-tabs]');
     Array.prototype.forEach.call(tabGroups, function (group) {
-      var buttons = group.querySelectorAll('.tab-btn');
+      var buttons = group.querySelectorAll('[data-subtab-target]');
       var panels = group.querySelectorAll('[data-tab-panel]');
       function activate(targetId) {
         Array.prototype.forEach.call(panels, function (panel) {
           panel.hidden = panel.id !== targetId;
         });
         Array.prototype.forEach.call(buttons, function (btn) {
-          btn.setAttribute('aria-selected', String(btn.dataset.tabTarget === targetId));
+          btn.setAttribute('aria-selected', String(btn.dataset.subtabTarget === targetId));
         });
       }
       Array.prototype.forEach.call(buttons, function (btn) {
-        btn.addEventListener('click', function () { activate(btn.dataset.tabTarget); });
+        btn.addEventListener('click', function () { activate(btn.dataset.subtabTarget); });
       });
-      if (buttons.length) { activate(buttons[0].dataset.tabTarget); }
+      if (buttons.length) { activate(buttons[0].dataset.subtabTarget); }
     });
   })();
   </script>

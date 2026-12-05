@@ -1,5 +1,4 @@
 <div class="card page-wide">
-  <p class="muted small"><a href="/reports">&larr; Back to Reports</a></p>
   <h1>Product / HS-Code Sales Report</h1>
   <p class="muted">Which products/HS codes actually drive FOB value, ranked highest first — filtered by order creation date.</p>
 

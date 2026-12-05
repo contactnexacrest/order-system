@@ -3,6 +3,8 @@
   <h1>Approvals waiting for you (<?= (int) $counts['all'] ?>)</h1>
   <?php if (!empty($kanbanUser)): ?><div class="btn-row"><a class="btn-sm btn-secondary" href="/approvals?tab=<?= htmlspecialchars($tab) ?>">Switch to board view</a></div><?php endif; ?>
   <?php $listView = !empty($kanbanUser); include __DIR__ . '/_tabs.php'; ?>
+  <?php include __DIR__ . '/_footer.php'; ?>
+  <div class="table-scroll">
   <table class="list approvals-table">
     <tr><th>Waiting since</th><th>What</th><th>Order / who</th><th>Details</th><th></th></tr>
     <?php foreach ($items as $__i): include __DIR__ . '/_cell.php'; ?>
@@ -15,8 +17,8 @@
     </tr>
     <?php endforeach; ?>
     <?php if ($items === []): ?>
-    <tr><td colspan="5" class="muted">Nothing is waiting for your approval<?= $tab !== 'all' ? ' here' : '' ?>.</td></tr>
+    <tr><td colspan="5" class="muted">Nothing is waiting for your approval<?= $tab !== 'all' ? ' here' : '' ?>. Items appear here when someone asks you to approve a price, a document, an e-mail or another request.</td></tr>
     <?php endif; ?>
   </table>
-  <?php include __DIR__ . '/_footer.php'; ?>
+  </div>
 </div>

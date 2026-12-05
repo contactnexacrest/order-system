@@ -28,7 +28,11 @@ $amount = $domStage !== null
       <div class="entity-card-header">
         <span class="entity-card-title"><?= htmlspecialchars($o['order_reference']) ?></span>
         <?php if ($domStage === null && !empty($o['incoterm_code'])): ?><span class="tag tag-gold"><?= htmlspecialchars($o['incoterm_code']) ?></span><?php endif; ?>
-        <?php if (!empty($seesAllOrders) && !empty($o['assignee_names'])): ?><span class="tag tag-navy"><?= htmlspecialchars($o['assignee_names']) ?></span><?php endif; ?>
+        <?php if (!empty($seesAllOrders) && !empty($o['assignee_names'])): // App audit 5 Dec 2026 (a03): at most 3 name chips, then "+N"
+            $__names = array_values(array_filter(array_map('trim', explode(',', (string) $o['assignee_names'])), static fn ($n) => $n !== ''));
+            foreach (array_slice($__names, 0, 3) as $__n): ?><span class="tag tag-navy" data-assignee-chip><?= htmlspecialchars($__n) ?></span><?php endforeach;
+            if (count($__names) > 3): ?><span class="tag tag-navy" data-assignee-more title="<?= htmlspecialchars(implode(', ', array_slice($__names, 3))) ?>">+<?= count($__names) - 3 ?></span><?php endif; ?>
+        <?php endif; ?>
         <?php $__prospect = \App\Controllers\OrderController::isProspectOrder($o); // D-394 (mockups 4/5) ?>
         <?php if ($__prospect): ?><span class="tag tag-gold" data-testid="prospect-badge">Prospect</span><?php endif; ?>
       </div>

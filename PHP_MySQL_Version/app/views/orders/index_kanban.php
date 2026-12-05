@@ -1,20 +1,16 @@
 <?php
-use App\Services\AuthService;
-use App\Services\PermissionService;
-$currentUser = AuthService::currentUser();
-$canViewArchivedOrders = $currentUser && PermissionService::can((int) $currentUser['id'], $currentUser['role_id'] !== null ? (int) $currentUser['role_id'] : null, 'view_archived_orders');
 // Owner hard rule 2026-11-01: the same filters and the same cards as the Standard list (orders/_filters.php, orders/_card.php).
+// App audit 5 Dec 2026 (mockup a03): Find box + status tabs; the Archived list is in the section menu bar.
 ?>
 <div class="card page-wide">
   <div class="page-header-row">
     <div>
       <h1>Orders — Kanban Board</h1>
-      <p class="muted" style="margin:0;"><?= (int) $counts['all'] ?> total &middot; <?= (int) $totalActive ?> active &middot; every order where it actually sits in the pipeline.</p>
+      <p class="muted" style="margin:0;"><?= (int) $counts['all'] ?> orders<?= ($search ?? '') !== '' ? ' match &ldquo;' . htmlspecialchars((string) $search) . '&rdquo;' : '' ?> &middot; <?= (int) $totalActive ?> active. New orders start from a client's page.</p>
     </div>
     <div class="btn-row" style="margin-top:0;">
-      <a class="btn btn-accent" href="/clients">Go to Clients to start a new order</a>
-      <a class="btn-sm btn-secondary" href="/orders?view=list&amp;status=<?= htmlspecialchars($statusFilter) ?>">Switch to list view</a>
-      <?php if ($canViewArchivedOrders): ?><a class="btn-sm btn-secondary" href="/orders/archived">View Archived Orders</a><?php endif; ?>
+      <a class="btn" href="/clients">Go to Clients to start a new order</a>
+      <a class="btn-sm btn-secondary" href="/orders?view=list&amp;status=<?= htmlspecialchars(urlencode($statusFilter)) ?><?= ($search ?? '') !== '' ? '&amp;q=' . htmlspecialchars(urlencode((string) $search)) : '' ?>">Switch to list view</a>
     </div>
   </div>
 

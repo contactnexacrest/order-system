@@ -1,0 +1,26 @@
+{# App audit 5 Dec 2026: the resolved quotation requests — plain status words, dates "04 Dec 2026, 22:12". Expects resolved, resolvedAll. #}
+    {% if not resolved.length %}
+      <p class="muted empty-line">No resolved requests yet. A request you accept or reject moves here.</p>
+    {% else %}
+    <div class="table-scroll">
+    <table class="list">
+      <tr><th>Company</th><th>Status</th><th>Resolved by</th><th>When</th><th>Result</th></tr>
+      {% for s in resolved %}
+      <tr>
+        <td>{{ s.company_legal_name }}</td>
+        <td>{% if s.status == 'converted' %}<span class="badge badge-success">Accepted</span>{% elif s.status == 'rejected' %}<span class="badge badge-danger">Rejected</span>{% else %}<span class="badge badge-muted">{{ s.status | replace('_', ' ') | capitalize }}</span>{% endif %}</td>
+        <td>{{ s.reviewed_by_name or '—' }}</td>
+        <td class="nowrap">{{ s.reviewed_at | auditWhen }}</td>
+        <td>
+          {% if s.status == 'converted' and s.client_unique_number %}
+            <a href="/clients/{{ s.converted_client_id }}">{{ s.client_unique_number }}</a>
+          {% elif s.status == 'rejected' %}
+            {{ s.rejection_reason or '' }}
+          {% endif %}
+        </td>
+      </tr>
+      {% endfor %}
+    </table>
+    </div>
+    {% endif %}
+    {% if not resolvedAll %}<p class="small"><a href="/client-intake?resolved=all{{ '&amp;view=list' | safe if listView else '' }}#resolved">Show all resolved requests &rsaquo;</a></p>{% endif %}

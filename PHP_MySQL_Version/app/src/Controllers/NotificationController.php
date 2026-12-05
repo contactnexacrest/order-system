@@ -28,8 +28,26 @@ final class NotificationController
             }
         }
 
+        // App audit 5 Dec 2026 (mockup a01): the kind in plain words, the order by its reference (not "Order #46"),
+        // and Unread / All tabs — "unread" = not yet read when the page was opened (opening it marks them read).
+        $refs = [];
+        $orderIds = array_values(array_unique(array_filter(array_map(static fn (array $n): int => (int) ($n['related_order_id'] ?? 0), $notifications))));
+        if ($orderIds !== []) {
+            foreach (\App\Config\Database::connection()->query('SELECT id, order_reference FROM orders WHERE id IN (' . implode(',', $orderIds) . ')')->fetchAll() as $o) {
+                $refs[(int) $o['id']] = (string) $o['order_reference'];
+            }
+        }
+        $unread = 0;
+        foreach ($notifications as $i => $n) {
+            $notifications[$i]['type_label'] = \App\Helpers\NotificationLabels::label((string) $n['type']);
+            $notifications[$i]['order_reference'] = $n['related_order_id'] ? ($refs[(int) $n['related_order_id']] ?? '') : '';
+            $notifications[$i]['unread'] = (int) ($n['is_read'] ?? 0) === 0;
+            $unread += $notifications[$i]['unread'] ? 1 : 0;
+        }
+
         View::render('notifications/index', [
             'notifications' => $notifications,
+            'unreadOnPage' => $unread,
         ], 'layout/base');
     }
 }

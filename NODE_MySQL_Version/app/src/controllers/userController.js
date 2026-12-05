@@ -395,7 +395,7 @@ async function forgetComputers(req, res) {
   const n = await require('../services/rememberBrowserService').forgetAll(userId);
   await auditLogRepository.log(req.user.id, 'LOGIN_BROWSERS_FORGOTTEN', 'users', userId, null, String(n), '0', 'By an administrator (Users › Edit)');
   flash.set(req, 'success', `${n === 1 ? '1 remembered computer' : `${n} remembered computers`} forgotten — the e-mailed login code is asked again at the next login.`);
-  res.redirect(`/users/${userId}/edit`);
+  res.redirect(`/users/${userId}/edit#user-security`);
 }
 
 module.exports = { index, create, editForm, update, toggleActive, archive, unarchive, deleteUser, forceResetPassword, forgetComputers };

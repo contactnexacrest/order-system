@@ -106,6 +106,9 @@ final class OrderController
         // deliberate click on "All" is remembered for that pageview
         // exactly like every other tab.
         $statusFilter = trim((string) ($_GET['status'] ?? '')) ?: 'active';
+        // App audit 5 Dec 2026 (mockup a03): "Find an order" — order ref, client or buyer ref; the tab counts follow the search.
+        $search = mb_substr(trim((string) ($_GET['q'] ?? '')), 0, 100);
+        $all = self::searchOrders($all, $search);
         $counts = self::statusCounts($all);
         $filtered = self::filterByStatus($all, $statusFilter);
 
@@ -129,6 +132,8 @@ final class OrderController
             'page' => $page,
             'totalPages' => $totalPages,
             'totalFiltered' => $totalFiltered,
+            'perPage' => self::ORDERS_PER_PAGE,
+            'search' => $search,
             'seesAllOrders' => $seesAllOrders,
             // Owner hard rule 2026-11-01: a Kanban user who switched to the list can switch back.
             'kanbanUser' => \App\Services\UiTemplateService::resolve($actor['ui_template_preference_id'] ?? null) === 'kanban',
@@ -154,6 +159,33 @@ final class OrderController
             }
         }
         return $counts;
+    }
+
+    /**
+     * App audit 5 Dec 2026 (mockup a03): the Find box on the Orders list and board — the order reference, the
+     * buyer's inquiry / PO reference and (only for someone who may see the client, D-214) the client's name.
+     * @param list<array<string,mixed>> $all @return list<array<string,mixed>>
+     */
+    public static function searchOrders(array $all, string $search): array
+    {
+        $search = trim($search);
+        if ($search === '') {
+            return $all;
+        }
+        $needle = mb_strtolower($search);
+        $seesClient = \App\Services\MoneyVisibility::seesClient();
+        return array_values(array_filter($all, static function (array $o) use ($needle, $seesClient): bool {
+            $fields = [$o['order_reference'] ?? '', $o['buyer_inquiry_ref'] ?? '', $o['buyers_po_ref'] ?? ''];
+            if ($seesClient) {
+                $fields[] = $o['company_legal_name'] ?? '';
+            }
+            foreach ($fields as $f) {
+                if ($f !== null && $f !== '' && str_contains(mb_strtolower((string) $f), $needle)) {
+                    return true;
+                }
+            }
+            return false;
+        }));
     }
 
     /** Owner decision D-394: an order of a prospect client that is still active (the "Prospects" chip, badge and expiry line). */
@@ -193,6 +225,8 @@ final class OrderController
         // Owner hard rule 2026-11-01: the board has the same status filters (with counts) as the list.
         // QA Round 7, R7-N08: no filter = Active, exactly as the Standard list opens; Lost and Cancelled get columns when chosen.
         $statusFilter = trim((string) ($_GET['status'] ?? '')) ?: 'active';
+        $search = mb_substr(trim((string) ($_GET['q'] ?? '')), 0, 100); // the same Find box as the list
+        $all = self::searchOrders($all, $search);
         $visible = self::filterByStatus($all, $statusFilter);
 
         $columns = [];
@@ -233,7 +267,7 @@ final class OrderController
             $columns[$key]['total'] = count($col['orders']);
             $columns[$key]['orders'] = array_slice($col['orders'], 0, $shown);
             $columns[$key]['moreUrl'] = $columns[$key]['total'] > $shown
-                ? '/orders?' . http_build_query(array_filter(['status' => $statusFilter] + array_filter($_GET, static fn ($k): bool => is_string($k) && str_starts_with($k, 'more_'), ARRAY_FILTER_USE_KEY)) + ['more_' . $key => $shown + self::ORDERS_PER_PAGE]) . '#col-' . $key
+                ? '/orders?' . http_build_query(array_filter(['status' => $statusFilter, 'q' => $search] + array_filter($_GET, static fn ($k): bool => is_string($k) && str_starts_with($k, 'more_'), ARRAY_FILTER_USE_KEY)) + ['more_' . $key => $shown + self::ORDERS_PER_PAGE]) . '#col-' . $key
                 : null;
         }
 
@@ -241,6 +275,7 @@ final class OrderController
             'columns' => $columns,
             'counts' => self::statusCounts($all),
             'statusFilter' => $statusFilter,
+            'search' => $search,
             'totalActive' => count(array_filter($all, static fn($o) => $o['status'] === 'active')),
             'seesAllOrders' => $seesAllOrders,
         ], 'layout/base');

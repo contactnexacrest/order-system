@@ -243,7 +243,7 @@ async function deleteRole(req, res) {
     await auditLogRepository.log(req.user.id, 'INCENTIVE_ROLE_DELETED', 'incentive_roles', all[key].id, 'label', all[key].label, null);
     flash.set(req, 'success', `Role "${all[key].label}" deleted.`);
   }
-  res.redirect('/incentives/settings');
+  res.redirect('/incentives/settings#incentive-roles'); // App redesign (5 Dec 2026): back to the Roles tab
 }
 
 /**
@@ -536,6 +536,12 @@ async function payouts(req, res) {
   }, 'layout/base');
 }
 
+// Whole-app redesign (5 Dec 2026): after "Mark paid", back to the tab the row was on. PHP: payoutsTab().
+function payoutsTab(req) {
+  const tab = String((req.body || {}).return_tab || '');
+  return ['payouts-associates', 'payouts-staff'].includes(tab) ? `#${tab}` : '';
+}
+
 async function markPaid(req, res) {
   const body = req.body || {};
   const month = incentiveService.isMonth(body.month) ? String(body.month) : '';
@@ -545,7 +551,7 @@ async function markPaid(req, res) {
   const paidOn = String(body.paid_on || '');
   if (!DATE_RE.test(paidOn) || paidOn > todayIso()) {
     flash.set(req, 'error', 'Enter the date it was paid (today or earlier).');
-    res.redirect(`/incentives/payouts?month=${encodeURIComponent(month)}`);
+    res.redirect(`/incentives/payouts?month=${encodeURIComponent(month)}${payoutsTab(req)}`);
     return;
   }
   // Owner rule D-212: how it was paid, with its reference (payroll month, UTR or cheque no.).
@@ -553,13 +559,13 @@ async function markPaid(req, res) {
   const paidReference = String(body.paid_reference || '').trim();
   if (!Object.prototype.hasOwnProperty.call(incentiveRepository.PAID_VIA, paidVia)) {
     flash.set(req, 'error', 'Choose how it was paid (with the salary, bank transfer or cheque).');
-    res.redirect(`/incentives/payouts?month=${encodeURIComponent(month)}`);
+    res.redirect(`/incentives/payouts?month=${encodeURIComponent(month)}${payoutsTab(req)}`);
     return;
   }
   const refError = fieldValidator.bankReference(paidReference, 'The payment reference');
   if (refError) {
     flash.set(req, 'error', refError);
-    res.redirect(`/incentives/payouts?month=${encodeURIComponent(month)}`);
+    res.redirect(`/incentives/payouts?month=${encodeURIComponent(month)}${payoutsTab(req)}`);
     return;
   }
   let count = 0;
@@ -577,7 +583,7 @@ async function markPaid(req, res) {
     if (payout.payee_kind === 'associate' && !(await associateBankRepository.usable(Number(payout.associate_id), paidOn))) {
       if (single) {
         flash.set(req, 'error', `This associate has no verified bank account usable on ${dates.short(paidOn)} — Accounts must verify their bank details first, and a new account is usable only after its waiting days.`);
-        res.redirect(`/incentives/payouts?month=${encodeURIComponent(month)}`);
+        res.redirect(`/incentives/payouts?month=${encodeURIComponent(month)}${payoutsTab(req)}`);
         return;
       }
       skipped++;
@@ -588,7 +594,7 @@ async function markPaid(req, res) {
     if (block !== null) {
       if (single) {
         flash.set(req, 'error', block);
-        res.redirect(`/incentives/payouts?month=${encodeURIComponent(month)}`);
+        res.redirect(`/incentives/payouts?month=${encodeURIComponent(month)}${payoutsTab(req)}`);
         return;
       }
       skippedDue++;
@@ -608,7 +614,7 @@ async function markPaid(req, res) {
         if (missing.length > 0) {
           if (single) {
             flash.set(req, 'error', `Before paying an associate based abroad, these must be on file: ${missing.join(', ')}. The TRC, Form 10F and no-PE declaration are accepted on the associate's Documents tab; Form 15CA${(await associateTds.settings()).cb_required ? ' and 15CB are' : ' is'} attached to this payment.`);
-            res.redirect(`/incentives/payouts?month=${encodeURIComponent(month)}`);
+            res.redirect(`/incentives/payouts?month=${encodeURIComponent(month)}${payoutsTab(req)}`);
             return;
           }
           skippedDocs++;
@@ -623,13 +629,13 @@ async function markPaid(req, res) {
         overrideReason = String(body.tds_override_reason || '').trim();
         if ([...overrideReason].length < 10) {
           flash.set(req, 'error', `The TDS worked out for this payment is ₹${require('../helpers/moneyFormat').regroup(money(tdsCalc.tds))} (${tdsCalc.reason}). To record a different TDS, give the reason (at least 10 characters), e.g. the CA's advice or a lower-deduction certificate.`);
-          res.redirect(`/incentives/payouts?month=${encodeURIComponent(month)}`);
+          res.redirect(`/incentives/payouts?month=${encodeURIComponent(month)}${payoutsTab(req)}`);
           return;
         }
       }
       if (paidInr + Number(tds || 0) > tdsCalc.gross + 0.005) {
         flash.set(req, 'error', `The amount paid plus the TDS cannot be more than the commission (₹${require('../helpers/moneyFormat').regroup(money(tdsCalc.gross))}).`);
-        res.redirect(`/incentives/payouts?month=${encodeURIComponent(month)}`);
+        res.redirect(`/incentives/payouts?month=${encodeURIComponent(month)}${payoutsTab(req)}`);
         return;
       }
     }
@@ -638,19 +644,19 @@ async function markPaid(req, res) {
     if (paidInr < 0 || (tds !== null && tds < 0) || paidInr + Number(tds || 0) <= 0
       || (!tdsCalc && tds !== null && tds > paidInr)) {
       flash.set(req, 'error', `Enter the amount paid and the TDS: neither below 0, and together above 0${!tdsCalc ? ' (TDS no more than the amount paid)' : ''}.`);
-      res.redirect(`/incentives/payouts?month=${encodeURIComponent(month)}`);
+      res.redirect(`/incentives/payouts?month=${encodeURIComponent(month)}${payoutsTab(req)}`);
       return;
     }
     // QA Round 6, R6-N10: never more than the payout, never before its month.
     if (paidInr > Number(payout.amount_inr) + 0.005) {
       flash.set(req, 'error', `The amount paid cannot be more than the payout (₹${require('../helpers/moneyFormat').regroup(Number(payout.amount_inr).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 }))}).`);
-      res.redirect(`/incentives/payouts?month=${encodeURIComponent(month)}`);
+      res.redirect(`/incentives/payouts?month=${encodeURIComponent(month)}${payoutsTab(req)}`);
       return;
     }
     const earliest = incentiveService.earliestPaidOn(String(payout.incentive_month));
     if (paidOn < earliest) {
       flash.set(req, 'error', `The date paid cannot be before ${dates.short(earliest)} for a payout of ${payout.incentive_month}.`);
-      res.redirect(`/incentives/payouts?month=${encodeURIComponent(month)}`);
+      res.redirect(`/incentives/payouts?month=${encodeURIComponent(month)}${payoutsTab(req)}`);
       return;
     }
     // D-264: what the payment really cost — abroad, the rupees the bank debited (required) and the charges;
@@ -661,7 +667,7 @@ async function markPaid(req, res) {
       const chargesRaw = single ? String(body.bank_charges_inr ?? '').trim() : '';
       if (chargesRaw !== '' && (!Number.isFinite(Number(chargesRaw)) || Number(chargesRaw) < 0 || Number(chargesRaw) > 10000000)) {
         flash.set(req, 'error', 'Enter the bank charges in rupees (0 or more), or leave them empty.');
-        res.redirect(`/incentives/payouts?month=${encodeURIComponent(month)}`);
+        res.redirect(`/incentives/payouts?month=${encodeURIComponent(month)}${payoutsTab(req)}`);
         return;
       }
       bankCharges = chargesRaw !== '' ? round2(Number(chargesRaw)) : null;
@@ -713,7 +719,7 @@ async function markPaid(req, res) {
   } else {
     flash.set(req, 'success', `${count === 1 ? 'Payment recorded.' : `${count} payments recorded.`}${skipped ? ` ${skipped} associate payout(s) skipped: no verified bank account yet.` : ''}${docsNote}${abroadNote}`);
   }
-  res.redirect(`/incentives/payouts?month=${encodeURIComponent(month)}`);
+  res.redirect(`/incentives/payouts?month=${encodeURIComponent(month)}${payoutsTab(req)}`);
 }
 
 

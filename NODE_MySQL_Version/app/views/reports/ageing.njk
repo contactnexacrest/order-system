@@ -1,12 +1,21 @@
 <div class="card page-wide">
-  <p class="muted small"><a href="/reports">&larr; Back to Reports</a></p>
-  <h1>Debtors / Receivables Ageing Report</h1>
-  <p class="muted">Every outstanding (not yet cleared) advance, balance, or freight leg, bucketed by how overdue it is. Advance and freight are counted overdue from the order's own creation date (due promptly once invoiced); balance uses its own computed due date when one is set.</p>
+  <h1>Debtors / receivables ageing</h1>
+  <p class="muted">Every payment not yet cleared — advance, balance or freight — grouped by how overdue it is.</p>
+  <details class="how-it-works">
+    <summary>How it works</summary>
+    <ul class="muted small">
+      <li>Advance and freight count as overdue from the date the order was created (they are due promptly once invoiced).</li>
+      <li>The balance uses its own due date when one is set.</li>
+    </ul>
+  </details>
+  <div class="btn-row">
+    <a class="btn-sm btn-secondary js-slow-download" data-loading-text="Exporting…" href="/reports/ageing?format=csv">Export CSV</a>
+  </div>
 
   <div class="section">
-    <h2>Summary by Bucket</h2>
-    <table class="list">
-      <tr><th>Bucket</th><th>Outstanding (by currency)</th></tr>
+    <h2>Summary by age</h2>
+    <div class="table-scroll"><table class="list">
+      <tr><th>How overdue</th><th>Outstanding (by currency)</th></tr>
       {% for bucket in buckets %}
         <tr>
           <td>{{ bucket }}</td>
@@ -21,30 +30,26 @@
           </td>
         </tr>
       {% endfor %}
-    </table>
+    </table></div>
   </div>
 
   <div class="section">
-    <h2>Outstanding Legs (oldest first)</h2>
-    <table class="list">
-      <tr><th>Order Ref</th><th>Client</th><th>Leg</th><th>Currency</th><th>Amount</th><th>Due Date</th><th>Days Overdue</th><th>Bucket</th></tr>
+    <h2>Outstanding payments (oldest first)</h2>
+    <div class="table-scroll"><table class="list">
+      <tr><th>Order</th><th>Client</th><th>Payment</th><th>Currency</th><th class="num">Amount</th><th>Due date</th><th class="num">Days overdue</th><th>How overdue</th></tr>
       {% for r in rows %}
       <tr>
         <td><a href="/orders/{{ r.order_id }}">{{ r.order_reference }}</a></td>
         <td>{{ r.company_legal_name }}</td>
-        <td>{{ r.leg }}</td>
+        <td>{{ r.leg | capitalize }}</td>
         <td>{{ r.currency_code }}</td>
-        <td>{{ r.amount | money }}</td>
-        <td>{{ r.due_date }}</td>
-        <td>{{ r.days_overdue }}</td>
+        <td class="num">{{ r.amount | money }}</td>
+        <td class="nowrap">{{ (r.due_date | shortDate) if r.due_date else '—' }}</td>
+        <td class="num">{{ r.days_overdue }}</td>
         <td>{{ r.bucket }}</td>
       </tr>
       {% endfor %}
       {% if not rows or rows.length == 0 %}<tr><td colspan="8" class="muted">Nothing outstanding — every invoiced leg has been cleared.</td></tr>{% endif %}
-    </table>
-  </div>
-
-  <div class="btn-row">
-    <a class="btn-sm btn-secondary js-slow-download" data-loading-text="Exporting…" href="/reports/ageing?format=csv">Export CSV</a>
+    </table></div>
   </div>
 </div>

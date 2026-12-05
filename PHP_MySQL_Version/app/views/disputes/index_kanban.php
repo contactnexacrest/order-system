@@ -3,7 +3,7 @@
   <div class="page-header-row">
     <div>
       <h1>Disputes — Kanban Board</h1>
-      <p class="muted" style="margin:0;"><?= (int) $totalCount ?> total &middot; every dispute by its own status.</p>
+      <p class="muted" style="margin:0;">Disputes on all orders · <?= (int) $totalCount ?> in total, by status. A dispute is raised from its order's Disputes page.</p>
     </div>
     <div class="btn-row" style="margin-top:0;">
       <a class="btn-sm btn-secondary" href="/disputes?view=list<?= $statusFilter !== null ? '&amp;status=' . urlencode($statusFilter) : '' ?>">Switch to list view</a>
@@ -20,7 +20,7 @@
           <span class="kanban-column-count"><?= count($col['disputes']) ?></span>
         </div>
         <?php if (empty($col['disputes'])): ?>
-          <p class="kanban-column-empty">No disputes here</p>
+          <p class="kanban-column-empty">No disputes with this status.</p>
         <?php else: ?>
           <?php foreach ($col['disputes'] as $d): $kanbanCard = true; include __DIR__ . '/_card.php'; endforeach; ?>
         <?php endif; ?>

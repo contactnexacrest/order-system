@@ -171,6 +171,38 @@ final class AuditLogRepository
         return self::search(null, null, $userId, null, null, null, $limit, 0);
     }
 
+    /**
+     * App audit 5 Dec 2026 (owner "approve all", mockup a01): the dashboard's Recent Activity without the
+     * routine sign-in / sign-out rows; the Audit Log page still lists them. $userId null = everyone (D-466:
+     * only with the audit-log permission). Node twin: auditLogRepository.recentWithout().
+     *
+     * @param list<string> $excludeActions
+     * @return array<int, array<string,mixed>>
+     */
+    public static function recentWithout(array $excludeActions, ?int $userId, int $limit = 10): array
+    {
+        $where = [];
+        $params = [];
+        if ($userId !== null) {
+            $where[] = 'al.user_id = :user_id';
+            $params['user_id'] = $userId;
+        }
+        if ($excludeActions !== []) {
+            $in = [];
+            foreach (array_values($excludeActions) as $i => $code) {
+                $in[] = ":x{$i}";
+                $params["x{$i}"] = $code;
+            }
+            $where[] = 'al.action_type NOT IN (' . implode(', ', $in) . ')';
+        }
+        $sql = 'SELECT al.*, u.name AS user_name FROM audit_log al LEFT JOIN users u ON u.id = al.user_id'
+            . ($where ? ' WHERE ' . implode(' AND ', $where) : '')
+            . ' ORDER BY al.created_at DESC, al.id DESC LIMIT ' . (int) $limit;
+        $stmt = Database::connection()->prepare($sql);
+        $stmt->execute($params);
+        return self::maskSecrets($stmt->fetchAll());
+    }
+
     /** @return string[] distinct action_type values, for the filter dropdown */
     public static function distinctActionTypes(): array
     {

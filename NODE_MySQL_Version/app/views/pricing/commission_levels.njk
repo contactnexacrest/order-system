@@ -9,13 +9,18 @@
       <button type="button" class="tab-btn" data-tab-target="commission-option2" aria-selected="false">Option 2 — rate cards</button>
     </div>
     <div id="commission-option1" data-page-tab-panel>
-  <p class="muted">With "A fixed %" or "Starting rate" (Pricing settings) the client's price includes that % and every associate has <strong>the same lowest price at every level</strong> (D-440); a level above it is paid from our margin, below it we keep the difference. With "Ladder rate" each level has its own price. A level used by an associate or the ladder can only be deactivated, not deleted. A change applies to new quotes only — orders with an issued Proforma Invoice keep their commission. Every change is in the audit log.</p>
-  <p class="muted" data-max-pct>A level above <b>{{ maxCommissionPct }}%</b> cannot be saved — the highest commission % allowed (Associates › Commission settings, MD only, D-442).</p>
+  <p class="muted">The commission levels associates can be on, and the ladder that moves an Option 1 associate up by counting orders.</p>
+  <p class="related-pages">Related pages: <a href="/associates/ladder">Commission settings →</a> <a href="/pricing/settings">Pricing settings →</a></p>
+  <details class="how-it-works"><summary>How it works</summary>
+    <p>With "A fixed %" or "Starting rate" (Pricing settings) the client's price includes that % and every associate has <strong>the same lowest price at every level</strong>; a level above it is paid from our margin, below it we keep the difference. With "Ladder rate" each level has its own price.</p>
+    <p>A level used by an associate or the ladder can only be deactivated, not deleted. A change applies to new quotes only — orders with an issued Proforma Invoice keep their commission. Every change is in the Audit Log.</p>
+  </details>
+  <p class="muted" data-max-pct>A level above <b>{{ maxCommissionPct }}%</b> cannot be saved — the highest commission % allowed (set by the MD in Commission settings).</p>
   {% if sample %}
     <p class="muted small">Floors shown for <strong>{{ sample.product.name }}</strong> (staff floor USD {{ sample.pricing.build.staff_floor | money }}).</p>
   {% endif %}
 
-  <table class="list">
+  <div class="table-scroll"><table class="list">
     <tr><th>Level</th><th>Commission</th>{% if sample %}<th class="num">Floor (USD)</th><th class="num">Quote price (USD)</th>{% endif %}<th>Associates on it</th><th>Status</th>{% if canManage %}<th>Actions</th>{% endif %}</tr>
     {% if not levels.length %}<tr><td colspan="7" class="muted">No levels yet.</td></tr>{% endif %}
     {% for l in levels %}
@@ -49,19 +54,19 @@
             </details>
             <form method="post" action="/pricing/commission-levels/{{ l.id }}/active" style="display:inline">
               <input type="hidden" name="_csrf" value="{{ csrfToken }}">
-              <button type="submit" class="btn-sm">{{ 'Deactivate' if l.is_active == 1 else 'Activate' }}</button>
+              <button type="submit" class="btn-sm {{ 'btn-danger-outline' if l.is_active == 1 else 'btn-secondary' }}">{{ 'Deactivate' if l.is_active == 1 else 'Activate' }}</button>
             </form>
             {% if not used %}
               <form method="post" action="/pricing/commission-levels/{{ l.id }}/delete" style="display:inline" onsubmit="return confirm('Delete this commission level?');">
                 <input type="hidden" name="_csrf" value="{{ csrfToken }}">
-                <button type="submit" class="btn-sm btn-danger">Delete</button>
+                <button type="submit" class="btn-sm btn-danger-outline">Delete</button>
               </form>
             {% else %}<span class="muted small">Delete (in use)</span>{% endif %}
           </td>
         {% endif %}
       </tr>
     {% endfor %}
-  </table>
+  </table></div>
 
   {% if canManage %}
     <h2>Add a level</h2>
@@ -75,23 +80,23 @@
           <option value="fixed_usd">Fixed USD per unit</option>
         </select></label>
       <label>Value *<input type="number" name="value" min="0.0001" step="0.0001" required placeholder="e.g. 12.00"></label>
-      <div><button type="submit" class="btn-sm btn-accent">Add level</button></div>
+      <div><button type="submit" class="btn-sm">+ Add level</button></div>
     </form>
   {% endif %}
 
   <h2 id="ladder">Ladder</h2>
-  <p class="muted">Used by associates set to "Ladder": the level for each counting order (FOB value of the goods ₹5 lakh or more on in-range lines). Steps start at order 1 and run on without gaps; leave the last step's "to" empty so it runs onward. Leave a blank row empty, or tick "Remove" to drop a step.</p>
+  <p class="muted">Used by associates set to "Ladder": the level for each counting order (FOB value of the goods <span data-counting-threshold>₹{{ countingThresholdInr | inr0 }}</span> or more on in-range lines — the minimum set in Commission settings). Steps start at order 1 and run on without gaps; leave the last step's "to" empty so it runs onward. Leave a blank row empty, or tick "Remove" to drop a step.</p>
   {% set dis = '' if canManage else ' disabled' %}
   <form method="post" action="/pricing/commission-ladder">
     <input type="hidden" name="_csrf" value="{{ csrfToken }}">
-    <table class="list">
+    <div class="table-scroll"><table class="list">
       <tr><th>From order no.</th><th>To order no.</th><th>Level</th>{% if canManage %}<th>Remove</th>{% endif %}</tr>
       {% for s in ladderRows %}
         {% set i = loop.index0 %}
         <tr>
           <td><input type="number" name="from[{{ i }}]" min="1" step="1" value="{{ s.from_order }}" aria-label="From order number, step {{ loop.index }}" placeholder="e.g. 1"{{ dis }}></td>
           <td><input type="number" name="to[{{ i }}]" min="1" step="1" value="{{ '' if s.to_order == null else s.to_order }}" aria-label="To order number, step {{ loop.index }} (empty = onward)" placeholder="empty = onward"{{ dis }}></td>
-          <td><select name="level_id[{{ i }}]" aria-label="Level, step {{ loop.index }}"{{ dis }}>
+          <td><select style="min-width:20rem" name="level_id[{{ i }}]" aria-label="Level, step {{ loop.index }}"{{ dis }}>
               <option value="">—</option>
               {% for l in levels %}
                 <option value="{{ l.id }}"{{ ' selected' if (s.level_id | string) == (l.id | string) }}>{{ l.name }} — {{ l.label }}{{ '' if l.is_active == 1 else ' (inactive)' }}</option>
@@ -100,10 +105,9 @@
           {% if canManage %}<td>{% if s.from_order != '' %}<label class="inline"><input type="checkbox" name="remove[{{ i }}]" value="1"> Remove</label>{% endif %}</td>{% endif %}
         </tr>
       {% endfor %}
-    </table>
+    </table></div>
     {% if canManage %}<button type="submit" class="btn-sm">Save ladder</button>{% endif %}
   </form>
-  <p><a class="btn-sm" href="/pricing/settings">Global pricing settings</a></p>
     </div>
     <div id="commission-option2" data-page-tab-panel>
       {% include "pricing/_commission_option2.njk" %}

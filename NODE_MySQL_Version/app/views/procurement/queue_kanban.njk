@@ -33,8 +33,8 @@
           <div class="entity-card-sub">{{ r.order_reference }} · {{ r.quantity | qtyTrim }} {{ r.unit or '' }}</div>
           {% if r.awarded_supplier_name %}<div class="muted small">{{ r.awarded_supplier_name }}</div>{% endif %}
           <div class="entity-card-footer">
-            <span class="muted small">Needed by {{ r.needed_by }}</span>
-            {% if late %}<span class="badge badge-inactive">late</span>{% endif %}
+            <span class="muted small">Needed by {{ r.needed_by | shortDate }}</span>
+            {% if late %}<span class="badge badge-danger">Late</span>{% endif %}
             <span class="muted small">{{ r.quote_count }} quote{{ '' if r.quote_count == 1 else 's' }}</span>
           </div>
         </a>

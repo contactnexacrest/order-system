@@ -14,7 +14,7 @@ $__badge = match ($d['status']) { 'Resolved' => 'badge-active', 'Escalated' => '
       <div class="entity-card-sub"><?= htmlspecialchars((string) ($d['company_legal_name'] ?? '')) ?></div>
       <div class="muted small"><?= htmlspecialchars(mb_strimwidth($d['description'], 0, 110, '…')) ?></div>
       <div class="entity-card-footer">
-        <span class="muted small">Notice: <?= htmlspecialchars($d['notice_date']) ?></span>
-        <span class="muted small">Response due: <?= htmlspecialchars($d['response_due_date'] ?? '—') ?></span>
+        <span class="muted small">Notice: <?= htmlspecialchars(\App\Helpers\Dates::short((string) $d['notice_date'])) ?></span>
+        <span class="muted small">Response due: <?= !empty($d['response_due_date']) ? htmlspecialchars(\App\Helpers\Dates::short((string) $d['response_due_date'])) : '—' ?></span>
       </div>
     </a>

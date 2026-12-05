@@ -156,7 +156,7 @@ if ($__agCanManage || \App\Controllers\AgreementController::can('view_agreements
     <?php endif; ?>
   </div>
   <div class="btn-row">
-    <?php if (!empty($showApprovalTiles)): // D-310 ?><a class="btn-sm" href="/approvals">Open my approvals (<?= (int) $approvalCounts['all'] ?>)</a><?php endif; ?>
+    <?php if (!empty($showApprovalTiles)): // D-310 ?><a class="btn-sm btn-secondary" href="/approvals">Open my approvals (<?= (int) $approvalCounts['all'] ?>)</a><?php endif; ?>
     <a class="btn-sm btn-secondary" href="/reviews">My Reviews</a>
     <?php if ($pendingEmailApprovalCount !== null): ?><a class="btn-sm btn-secondary" href="/email-approvals">Email Approvals</a><?php endif; ?>
   </div>
@@ -173,7 +173,7 @@ if ($__agCanManage || \App\Controllers\AgreementController::can('view_agreements
     </div>
     <?php endforeach; ?>
   </div>
-  <div class="btn-row"><a class="btn-sm" href="/clients">Clients</a> <a class="btn-sm btn-secondary" href="/orders">All Orders</a></div>
+  <div class="btn-row"><a class="btn-sm btn-secondary" href="/clients">Clients</a> <a class="btn-sm btn-secondary" href="/orders">All Orders</a></div>
 </div>
 
 <div class="card page-wide">
@@ -246,7 +246,7 @@ if ($__agCanManage || \App\Controllers\AgreementController::can('view_agreements
       <td class="nowrap"><?= htmlspecialchars(\App\Helpers\AuditWords::when((string) $a['created_at'])) ?></td>
       <td><?= htmlspecialchars($a['user_name'] ?? 'System') ?></td>
       <td><?= htmlspecialchars(\App\Helpers\AuditWords::action((string) $a['action_type'])) ?></td>
-      <td><?= htmlspecialchars(\App\Helpers\AuditWords::entity($a['entity_type'] ?? null, $a['entity_id'] ?? null)) ?></td>
+      <td><?php if (($a['entity_label'] ?? '') !== ''): // app audit 5 Dec 2026: the record's name, its kind in grey ?><?= htmlspecialchars((string) $a['entity_label']) ?><span class="cell-sub"><?= htmlspecialchars((string) $a['entity_kind']) ?></span><?php else: ?><?= htmlspecialchars(($a['entity_kind'] ?? '') !== '' ? (string) $a['entity_kind'] : '—') ?><?php endif; ?></td>
     </tr>
     <?php endforeach; ?>
   </table>

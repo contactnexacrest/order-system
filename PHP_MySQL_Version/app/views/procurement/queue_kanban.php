@@ -12,8 +12,8 @@ $renderKanbanCard = static function (array $r): string {
       <div class="entity-card-sub"><?= htmlspecialchars((string) $r['order_reference']) ?> · <?= htmlspecialchars(rtrim(rtrim((string) $r['quantity'], '0'), '.')) ?> <?= htmlspecialchars((string) ($r['unit'] ?? '')) ?></div>
       <?php if (!empty($r['awarded_supplier_name'])): ?><div class="muted small"><?= htmlspecialchars((string) $r['awarded_supplier_name']) ?></div><?php endif; ?>
       <div class="entity-card-footer">
-        <span class="muted small">Needed by <?= htmlspecialchars((string) $r['needed_by']) ?></span>
-        <?php if ($late): ?><span class="badge badge-inactive">late</span><?php endif; ?>
+        <span class="muted small">Needed by <?= htmlspecialchars(\App\Helpers\Dates::short((string) $r['needed_by'])) ?></span>
+        <?php if ($late): ?><span class="badge badge-danger">Late</span><?php endif; ?>
         <span class="muted small"><?= (int) $r['quote_count'] ?> quote<?= (int) $r['quote_count'] === 1 ? '' : 's' ?></span>
       </div>
     </a>

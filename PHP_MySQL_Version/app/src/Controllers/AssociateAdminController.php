@@ -1698,6 +1698,13 @@ final class AssociateAdminController
         header('Location: /associates/' . (int) $a['id'] . '#client-rates');
     }
 
+    /** Whole-app redesign (5 Dec 2026): the tab whose Save button was pressed, so the save comes back to it. */
+    private static function ladderTab(): string
+    {
+        $tab = (string) ($_POST['return_tab'] ?? '');
+        return in_array($tab, ['ladder-top-rate', 'payout-run', 'tax-zoho', 'portal-bank'], true) ? '#' . $tab : '';
+    }
+
     public function saveLadder(array $params): void
     {
         $user = self::user();
@@ -1717,12 +1724,12 @@ final class AssociateAdminController
         $people = (string) ($_POST['bank_details_check_people'] ?? \App\Services\BankDetailsCheck::people());
         if ($tds === false || $tds < 0 || $tds > 30 || $waitFirst === false || $waitFirst < 0 || $waitFirst > 90 || $waitChange === false || $waitChange < 0 || $waitChange > 90) {
             Flash::set('error', 'Enter TDS as 0–30 % and each bank waiting time as 0–90 days.');
-            header('Location: /associates/ladder');
+            header('Location: /associates/ladder' . self::ladderTab());
             return;
         }
         if (!in_array($people, ['one', 'two'], true)) {
             Flash::set('error', 'Choose who checks new bank details: one person or two people.');
-            header('Location: /associates/ladder');
+            header('Location: /associates/ladder' . self::ladderTab());
             return;
         }
         $values['associate_tds_pct'] = number_format($tds, 2, '.', '');
@@ -1766,7 +1773,7 @@ final class AssociateAdminController
             };
             if ($error !== null) {
                 Flash::set('error', $error);
-                header('Location: /associates/ladder');
+                header('Location: /associates/ladder' . self::ladderTab());
                 return;
             }
             $values['associate_commission_due_days'] = (string) $days;
@@ -1785,14 +1792,14 @@ final class AssociateAdminController
             $payoutReason = trim((string) ($_POST['payout_reason'] ?? ''));
             if ($runChanged && (mb_strlen($payoutReason) < 10 || mb_strlen($payoutReason) > 300)) {
                 Flash::set('error', 'Give the reason for changing the payment run (10 to 300 characters) — it is kept in the Audit Log.');
-                header('Location: /associates/ladder');
+                header('Location: /associates/ladder' . self::ladderTab());
                 return;
             }
             // D-410: the group days (7–45); a change of the minimum or the days needs a reason (Audit Log).
             $groupDays = filter_var($_POST['associate_group_days'] ?? \App\Services\AssociateRules::groupDays(), FILTER_VALIDATE_INT);
             if ($groupDays === false || $groupDays < \App\Services\AssociateRules::GROUP_DAYS_MIN || $groupDays > \App\Services\AssociateRules::GROUP_DAYS_MAX) {
                 Flash::set('error', 'Enter the days for one ladder step as 7 to 45.');
-                header('Location: /associates/ladder');
+                header('Location: /associates/ladder' . self::ladderTab());
                 return;
             }
             $ladderChanged = abs((float) ($current['associate_counting_threshold_inr'] ?? 1300000) - (float) $threshold) > 0.004
@@ -1802,7 +1809,7 @@ final class AssociateAdminController
             $ladderReason = trim((string) ($_POST['ladder_reason'] ?? ''));
             if ($ladderChanged && (mb_strlen($ladderReason) < 10 || mb_strlen($ladderReason) > 300)) {
                 Flash::set('error', 'Give the reason for changing the minimum order value, the days, the new clients a year or the highest % (10 to 300 characters) — it is kept in the Audit Log.');
-                header('Location: /associates/ladder');
+                header('Location: /associates/ladder' . self::ladderTab());
                 return;
             }
             $values['associate_group_days'] = (string) $groupDays;
@@ -1812,7 +1819,7 @@ final class AssociateAdminController
             $remind = filter_var($_POST['associate_new_client_reminder_months'] ?? \App\Services\AssociateTopRate::reminderMonths(), FILTER_VALIDATE_INT);
             if ($target === false || $target < 1 || $target > 50 || $remind === false || $remind < 0 || $remind > 11) {
                 Flash::set('error', 'New clients a year to keep the top rate: 1 to 50; the reminder: 0 to 11 months before the year ends.');
-                header('Location: /associates/ladder');
+                header('Location: /associates/ladder' . self::ladderTab());
                 return;
             }
             $values['associate_new_client_target'] = (string) $target;
@@ -1822,7 +1829,7 @@ final class AssociateAdminController
                 $cap = filter_var($_POST['associate_max_commission_pct'], FILTER_VALIDATE_FLOAT);
                 if ($cap === false || $cap <= 0 || $cap > 50) {
                     Flash::set('error', 'Enter the highest commission % allowed as more than 0 and up to 50.');
-                    header('Location: /associates/ladder');
+                    header('Location: /associates/ladder' . self::ladderTab());
                     return;
                 }
                 $values['associate_max_commission_pct'] = number_format((float) $cap, 2, '.', '');
@@ -1836,7 +1843,7 @@ final class AssociateAdminController
             $gstTax = trim((string) ($_POST['zoho_gst_commission_tax_id'] ?? ''));
             if ($gstTax !== '' && preg_match('/^[0-9A-Za-z_\-]{1,40}$/', $gstTax) !== 1) {
                 Flash::set('error', 'Zoho GST tax for commission: enter the tax id from Zoho Books (letters, digits, - and _ only), or leave it empty.');
-                header('Location: /associates/ladder');
+                header('Location: /associates/ladder' . self::ladderTab());
                 return;
             }
             $values['zoho_gst_commission_tax_id'] = $gstTax;
@@ -1844,7 +1851,7 @@ final class AssociateAdminController
             $costsAccount = trim((string) ($_POST['zoho_payout_costs_account_id'] ?? ''));
             if ($costsAccount !== '' && preg_match('/^[0-9A-Za-z_\-]{1,40}$/', $costsAccount) !== 1) {
                 Flash::set('error', 'Zoho account for associate payout costs: enter the account id from Zoho Books (letters, digits, - and _ only), or leave it empty.');
-                header('Location: /associates/ladder');
+                header('Location: /associates/ladder' . self::ladderTab());
                 return;
             }
             $values['zoho_payout_costs_account_id'] = $costsAccount;
@@ -1859,7 +1866,7 @@ final class AssociateAdminController
             }
         }
         Flash::set('success', 'Saved. The commission rules apply to orders whose buyer pays in full from now on; payouts already worked out keep their dates.');
-        header('Location: /associates/ladder');
+        header('Location: /associates/ladder' . self::ladderTab());
     }
 
     // ------------------------------------------------------------ report (phase D)

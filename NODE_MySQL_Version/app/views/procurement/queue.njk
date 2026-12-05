@@ -1,6 +1,6 @@
 <div class="card page-wide">
   <h1>Procurement</h1>
-  <p class="muted">Purchase requirements raised by Sales, earliest need first. Open one to record supplier quotes, compare, award, approve, and record receipt and the quality check.</p>
+  <p class="muted">Purchase requirements raised by Sales, earliest need first. Open one to record quotes, award, approve and record receipt.</p>
   {% if kanbanUser %}<div class="btn-row"><a class="btn-sm btn-secondary" href="/procurement">Switch to board view</a></div>{% endif %}
   {% set listOfBoard = kanbanUser %}{% include "procurement/_filters.njk" %}
   <div class="table-scroll">
@@ -12,13 +12,13 @@
       <td>{{ r.order_reference }}</td>
       <td>{{ r.description }}</td>
       <td>{{ r.quantity | qtyTrim }} {{ r.unit or '' }}</td>
-      <td>{{ r.needed_by }}{% if late %} <span class="badge badge-inactive">late</span>{% endif %}</td>
+      <td>{{ r.needed_by | shortDate }}{% if late %} <span class="badge badge-danger">Late</span>{% endif %}</td>
       <td>{{ r.quote_count }}</td>
-      <td>{{ statuses[r.status] or r.status }}</td>
+      <td><span class="badge badge-muted">{{ statuses[r.status] or r.status }}</span></td>
       <td><a class="btn-sm" href="/procurement/{{ r.id }}">Open</a></td>
     </tr>
     {% endfor %}
-    {% if not rows.length %}<tr><td colspan="8" class="muted">Nothing here.</td></tr>{% endif %}
+    {% if not rows.length %}<tr><td colspan="8" class="muted">{{ 'No open purchase requirements. They appear here when Sales raises one from an order page (Purchase requirements — for Procurement).' if not status else 'No purchase requirements with this status — choose "All open" to see the rest.' }}</td></tr>{% endif %}
   </table>
   </div>
 </div>

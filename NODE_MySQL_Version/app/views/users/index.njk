@@ -1,80 +1,31 @@
+{# App redesign (owner "approve all", 5 Dec 2026, mockup a11): link tabs with counts, one Find box, "+ Add user" opens the
+   create form at the top (#create-user, also the menu's "+ Add user"), Edit + Deactivate side by side, the rest under "More". #}
+{% set usersTabs = [['active', 'Active'], ['inactive', 'Inactive'], ['archived', 'Archived']] %}
 <div class="card page-wide">
-  <h1>Users</h1>
-  <p class="muted">Create logins, edit an existing one, deactivate one, or force a password reset. A temporary password is shown once when you create a user or force-reset one — hand it to them directly (never emailed) since they're forced to set their own on first login regardless.</p>
-
-  <div class="section">
-    <h2>Existing Users</h2>
-    <div class="btn-row" style="margin-bottom:0.6rem;">
-      <a class="btn-sm {{ '' if currentStatus == 'active' else 'btn-secondary' }}" href="/users?status=active">Active ({{ statusCounts.active }})</a>
-      <a class="btn-sm {{ '' if currentStatus == 'inactive' else 'btn-secondary' }}" href="/users?status=inactive">Inactive ({{ statusCounts.inactive }})</a>
-      <a class="btn-sm {{ '' if currentStatus == 'archived' else 'btn-secondary' }}" href="/users?status=archived">Archived ({{ statusCounts.archived }})</a>
-    </div>
-    <table class="list">
-      <tr><th>Name</th><th>Email</th><th>Role</th><th>Status</th><th>2FA</th><th>Last Login</th><th>Actions</th></tr>
-      {% for u in users %}
-      <tr>
-        <td>{{ u.name }}{% if u.is_protected_account %} <span class="badge badge-protected">Protected founder</span>{% endif %}</td>
-        <td>{{ u.email }}</td>
-        <td>{{ u.role_name or '—' }}</td>
-        <td>
-          {% if u.is_archived %}
-            <span class="badge badge-inactive">Archived</span><br><small class="muted">Since {{ u.archived_at }}</small>
-          {% elif u.is_active %}
-            <span class="badge badge-active">Active</span>
-          {% else %}
-            <span class="badge badge-inactive">Deactivated</span>
-          {% endif %}
-          {% if u.force_password_change %}<br><small class="muted">Must change password</small>{% endif %}
-          {% if u.locked_until %}<br><small class="muted">Locked until {{ u.locked_until }}</small>{% endif %}
-        </td>
-        <td>Required</td>
-        <td>{{ u.last_login_at or 'Never' }}</td>
-        <td>
-          {% if u.is_protected_account %}
-            <span class="muted small">Protected — cannot be edited, deactivated, archived, deleted, or password-reset by anyone else. They can recover their own login via "Forgot password" on the login screen.</span>
-          {% elif u.is_archived %}
-            <form method="post" action="/users/{{ u.id }}/unarchive" style="display:inline" data-confirm="Unarchive {{ u.name }}? They will still need to be separately reactivated to log in again.">
-              <input type="hidden" name="_csrf" value="{{ csrfToken }}">
-              <button type="submit" class="btn-sm btn-secondary">Unarchive</button>
-            </form>
-            <form method="post" action="/users/{{ u.id }}/delete" style="display:inline" data-confirm="Permanently delete {{ u.name }}? This cannot be undone, and only succeeds if they have no order/document/audit history on file.">
-              <input type="hidden" name="_csrf" value="{{ csrfToken }}">
-              <button type="submit" class="btn-sm btn-danger">Delete</button>
-            </form>
-          {% else %}
-          <a href="/users/{{ u.id }}/edit" class="btn-sm btn-secondary">Edit</a>
-          <form method="post" action="/users/{{ u.id }}/toggle-active" style="display:inline" data-confirm="{{ 'Deactivate' if u.is_active else 'Reactivate' }} {{ u.name }}?">
-            <input type="hidden" name="_csrf" value="{{ csrfToken }}">
-            <button type="submit" class="btn-sm {{ 'btn-danger' if u.is_active else 'btn-success' }}">{{ 'Deactivate' if u.is_active else 'Reactivate' }}</button>
-          </form>
-          <form method="post" action="/users/{{ u.id }}/archive" style="display:inline" data-confirm="Archive {{ u.name }}? They will no longer be able to log in, and will move out of the Active/Inactive lists into Archived.">
-            <input type="hidden" name="_csrf" value="{{ csrfToken }}">
-            <button type="submit" class="btn-sm btn-secondary">Archive</button>
-          </form>
-          <details style="margin-top:0.4rem;">
-            <summary class="muted small">Force password reset</summary>
-            <form method="post" action="/users/{{ u.id }}/force-reset-password" data-confirm-name="{{ u.name }}" onsubmit="return confirmForceReset(this);">
-              <input type="hidden" name="_csrf" value="{{ csrfToken }}">
-              <textarea class="reset-reason" name="reason" rows="2" placeholder="Reason for this reset *" required aria-label="Reason for this reset"></textarea>
-              <button type="submit" class="btn-sm btn-danger">Force Reset</button>
-            </form>
-          </details>
-          {% endif %}
-        </td>
-      </tr>
-      {% endfor %}
-      {% if (users | length) == 0 %}<tr><td colspan="7" class="muted">No users in this view.</td></tr>{% endif %}
-    </table>
+  <div class="page-header-row">
+    <h1 style="margin:0">Users</h1>
+    <a class="btn-sm" href="#create-user" data-open-create-user>+ Add user</a>
   </div>
+  <p class="muted">Staff logins: add one, edit it, deactivate it or give it a new password.</p>
+  <p class="muted small related-pages">Related pages: <a href="/admin/permissions">Roles and permissions &rarr;</a> · <a href="/admin/departments">Departments &rarr;</a></p>
+  <details class="small how-it-works" style="margin-bottom:10px">
+    <summary>How it works</summary>
+    <ul class="muted small">
+      <li>When you add a user or force a new password, a temporary password is shown once, on this page. Hand it to the person directly — it is never e-mailed. They must set their own password at the first login.</li>
+      <li>Every login also needs the 6-digit code e-mailed to the person.</li>
+      <li><strong>Deactivate</strong> stops the login; <strong>Reactivate</strong> lets them log in again. <strong>Archive</strong> (under More) moves a person out of the Active and Inactive lists. Only an archived person with no orders, documents or history can be deleted.</li>
+      <li>A <span class="badge badge-protected">Protected</span> founder login cannot be changed by anyone else. They recover their own login with "Forgot password" on the login screen.</li>
+    </ul>
+  </details>
 
-  <div class="section" id="create-user">{# D-320: Users & roles › + Add user #}
-    <h2>Create User</h2>
+  <details class="collapsible-section" id="create-user">{# D-320: Users & roles › + Add user (/users#create-user opens this fold) #}
+    <summary>+ Add user</summary>
     <form method="post" action="/users/create">
       <input type="hidden" name="_csrf" value="{{ csrfToken }}">
       <div class="kv-grid">
         <label>Name * <input type="text" name="name" placeholder="e.g., Export Executive" required></label>
         <label>Email * <input type="email" name="email" placeholder="e.g., name@example.com" required></label>
-        <label>Phone <input type="text" name="phone" placeholder="e.g., +1 555 123 4567"></label>
+        <label>Phone <input type="text" name="phone" placeholder="e.g., +91-0000000000"></label>
         <label>Role
           <select name="role_id">
             <option value="">— none —</option>
@@ -87,8 +38,79 @@
       {# D-259: the team incentive switch, on by default; only the MD changes it. #}
       {% if incentiveCanEdit %}<input type="hidden" name="incentive_eligible_present" value="1">{% endif %}
       <label><input type="checkbox" name="incentive_eligible" value="1" checked{{ '' if incentiveCanEdit else ' disabled' }}> Eligible for team incentive <small class="muted">(on by default; off keeps their share with the company{{ '' if incentiveCanEdit else ' — only the MD can change this' }})</small></label>
-      <button type="submit" class="btn-sm">Create User</button>
+      <div class="btn-row"><button type="submit" class="btn-sm">Create user</button></div>
     </form>
+  </details>
+
+  <nav class="tabs-nav" aria-label="Users by status" data-users-tabs>
+    {% for t in usersTabs %}
+      <a class="tab-btn" href="/users?status={{ t[0] }}" aria-selected="{{ 'true' if currentStatus == t[0] else 'false' }}"{{ ' aria-current="page"' | safe if currentStatus == t[0] else '' }}>{{ t[1] }} <span class="portal-count">{{ statusCounts[t[0]] }}</span></a>
+    {% endfor %}
+  </nav>
+  <div class="filter-row" style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-bottom:8px">
+    <input type="search" data-table-filter="#users-list" placeholder="Find a user — e.g. name or e-mail" aria-label="Find a user" autocomplete="off" style="max-width:320px">
+  </div>
+  <div class="table-scroll">
+  <table class="list" id="users-list">
+    <tr><th>Name</th><th>Role</th><th>Status</th><th>Last login</th><th>Actions</th></tr>
+    {% for u in users %}
+    <tr>
+      <td>{{ u.name }}<span class="cell-sub">{{ u.email }}</span></td>
+      <td>{{ u.role_name or '—' }}</td>
+      <td>
+        {% if u.is_archived %}
+          <span class="badge badge-muted">Archived</span><span class="cell-sub">Since {{ u.archived_at | shortDate }}</span>
+        {% elif u.is_active %}
+          <span class="badge badge-success">Active</span>
+        {% else %}
+          <span class="badge badge-muted">Deactivated</span>
+        {% endif %}
+        {% if u.force_password_change %}<span class="cell-sub">Must change password</span>{% endif %}
+        {% if u.locked_until %}<span class="cell-sub">Locked until {{ u.locked_until | auditWhen }}</span>{% endif %}
+      </td>
+      <td>{% if u.last_login_at %}{{ u.last_login_at | auditWhen }}{% else %}<span class="muted">Never</span>{% endif %}</td>
+      <td>
+        {% if u.is_protected_account %}
+          <span class="badge badge-protected" title="Protected founder login — nobody else can edit, deactivate, archive, delete or reset its password. They recover their own login with &quot;Forgot password&quot; on the login screen." data-protected-user>Protected</span>
+        {% elif u.is_archived %}
+          <div class="action-buttons">
+          <form method="post" action="/users/{{ u.id }}/unarchive" style="display:inline" data-confirm="Unarchive {{ u.name }}? They will still need to be separately reactivated to log in again.">
+            <input type="hidden" name="_csrf" value="{{ csrfToken }}">
+            <button type="submit" class="btn-sm btn-secondary">Unarchive</button>
+          </form>
+          <form method="post" action="/users/{{ u.id }}/delete" style="display:inline" data-confirm="Permanently delete {{ u.name }}? This cannot be undone, and only succeeds if they have no order/document/audit history on file.">
+            <input type="hidden" name="_csrf" value="{{ csrfToken }}">
+            <button type="submit" class="btn-sm btn-danger-outline">Delete</button>
+          </form>
+          </div>
+        {% else %}
+          <div class="action-buttons">
+          <a href="/users/{{ u.id }}/edit" class="btn-sm btn-secondary">Edit</a>
+          <form method="post" action="/users/{{ u.id }}/toggle-active" style="display:inline" data-confirm="{{ 'Deactivate' if u.is_active else 'Reactivate' }} {{ u.name }}?">
+            <input type="hidden" name="_csrf" value="{{ csrfToken }}">
+            <button type="submit" class="btn-sm {{ 'btn-danger-outline' if u.is_active else '' }}">{{ 'Deactivate' if u.is_active else 'Reactivate' }}</button>
+          </form>
+          <details class="row-more" style="display:inline-block;vertical-align:top">
+            <summary class="small">More &#9662;</summary>
+            <form method="post" action="/users/{{ u.id }}/archive" style="display:block;margin:6px 0" data-confirm="Archive {{ u.name }}? They will no longer be able to log in, and will move out of the Active/Inactive lists into Archived.">
+              <input type="hidden" name="_csrf" value="{{ csrfToken }}">
+              <button type="submit" class="btn-sm btn-secondary">Archive</button>
+            </form>
+            <form method="post" action="/users/{{ u.id }}/force-reset-password" style="display:block;min-width:240px" data-confirm-name="{{ u.name }}" onsubmit="return confirmForceReset(this);">
+              <input type="hidden" name="_csrf" value="{{ csrfToken }}">
+              <label class="small">Force a password reset — reason *
+                <textarea class="reset-reason" name="reason" rows="2" placeholder="e.g. Forgot the password and has no e-mail access today" required aria-label="Reason for this reset"></textarea>
+              </label>
+              <button type="submit" class="btn-sm btn-danger-outline">Force reset</button>
+            </form>
+          </details>
+          </div>
+        {% endif %}
+      </td>
+    </tr>
+    {% endfor %}
+    {% if (users | length) == 0 %}<tr><td colspan="5" class="muted">Nobody here yet. People appear here as you add, deactivate or archive users.</td></tr>{% endif %}
+  </table>
   </div>
 </div>
 <script>

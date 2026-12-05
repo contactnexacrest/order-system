@@ -34,10 +34,14 @@ async function addProductLine(requestId, lineNo, description, dimensions, finish
 
 async function find(id) {
   return db.queryOne(
-    `SELECT rr.*, c.company_legal_name, o.order_reference AS source_order_reference
+    // App audit 5 Dec 2026: who resolved it and the new order, for the read-only view of a resolved request.
+    `SELECT rr.*, c.company_legal_name, o.order_reference AS source_order_reference,
+            u.name AS reviewed_by_name, nwo.order_reference AS new_order_reference
      FROM order_reorder_requests rr
      JOIN clients c ON c.id = rr.client_id
      JOIN orders o ON o.id = rr.source_order_id
+     LEFT JOIN users u ON u.id = rr.reviewed_by
+     LEFT JOIN orders nwo ON nwo.id = rr.new_order_id
      WHERE rr.id = :id`,
     { id }
   );

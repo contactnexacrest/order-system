@@ -15,10 +15,24 @@ const logisticsPartnerRepository = require('../repositories/logisticsPartnerRepo
 
 async function index(req, res) {
   const serviceType = String(req.query.service_type || '').trim();
+  // App redesign (5 Dec 2026, mockup a07): All / Active / Inactive as link tabs with counts (a view switch only).
+  const show = ['active', 'inactive'].includes(String(req.query.show || '')) ? String(req.query.show) : 'all';
+  let partners = await logisticsPartnerRepository.all(true, serviceType || null);
+  const active = partners.filter((p) => Number(p.is_active) === 1).length;
+  const tabCounts = { all: partners.length, active, inactive: partners.length - active };
+  if (show !== 'all') partners = partners.filter((p) => (Number(p.is_active) === 1) === (show === 'active'));
   res.renderView('logistics_partners/index', {
-    partners: await logisticsPartnerRepository.all(true, serviceType || null),
+    partners,
     serviceTypes: logisticsPartnerRepository.SERVICE_TYPES,
     filterServiceType: serviceType,
+    show,
+    tabCounts,
+    tabHrefs: Object.fromEntries(['all', 'active', 'inactive'].map((v) => {
+      const q = new URLSearchParams();
+      if (serviceType) q.set('service_type', serviceType);
+      if (v !== 'all') q.set('show', v);
+      return [v, `/logistics-partners${q.toString() ? `?${q.toString()}` : ''}`];
+    })),
   }, 'layout/base');
 }
 

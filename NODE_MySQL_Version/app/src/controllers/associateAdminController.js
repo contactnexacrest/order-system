@@ -1495,6 +1495,12 @@ async function ladder(req, res) {
   }, 'layout/base');
 }
 
+// Whole-app redesign (5 Dec 2026): the tab whose Save button was pressed, so the save comes back to it. PHP: ladderTab().
+function ladderTab(req) {
+  const tab = String((req.body || {}).return_tab || '');
+  return ['ladder-top-rate', 'payout-run', 'tax-zoho', 'portal-bank'].includes(tab) ? `#${tab}` : '';
+}
+
 async function saveLadder(req, res) {
   const associateCommission = require('../services/associateCommission');
   const body = req.body || {};
@@ -1517,12 +1523,12 @@ async function saveLadder(req, res) {
   const people = String(body.bank_details_check_people ?? await bankDetailsCheck.people());
   if (tds === null || tds < 0 || tds > 30 || waitFirst === null || waitFirst < 0 || waitFirst > 90 || waitChange === null || waitChange < 0 || waitChange > 90) {
     flash.set(req, 'error', 'Enter TDS as 0–30 % and each bank waiting time as 0–90 days.');
-    res.redirect('/associates/ladder');
+    res.redirect('/associates/ladder' + ladderTab(req));
     return;
   }
   if (!['one', 'two'].includes(people)) {
     flash.set(req, 'error', 'Choose who checks new bank details: one person or two people.');
-    res.redirect('/associates/ladder');
+    res.redirect('/associates/ladder' + ladderTab(req));
     return;
   }
   values.associate_tds_pct = tds.toFixed(2);
@@ -1565,7 +1571,7 @@ async function saveLadder(req, res) {
     else if (abroadMin === null || abroadMin < 0 || abroadMin > 100000) error = 'Enter the minimum payout abroad in US dollars (0 to 100,000).';
     if (error) {
       flash.set(req, 'error', error);
-      res.redirect('/associates/ladder');
+      res.redirect('/associates/ladder' + ladderTab(req));
       return;
     }
     values.associate_commission_due_days = String(days);
@@ -1584,7 +1590,7 @@ async function saveLadder(req, res) {
     const payoutReason = String(body.payout_reason || '').trim();
     if (runChanged && (len(payoutReason) < 10 || len(payoutReason) > 300)) {
       flash.set(req, 'error', 'Give the reason for changing the payment run (10 to 300 characters) — it is kept in the Audit Log.');
-      res.redirect('/associates/ladder');
+      res.redirect('/associates/ladder' + ladderTab(req));
       return;
     }
     // D-410: the group days (7–45); a change of the minimum or the days needs a reason (Audit Log).
@@ -1592,7 +1598,7 @@ async function saveLadder(req, res) {
     const groupDays = int(body.associate_group_days ?? await rules.groupDays());
     if (groupDays === null || groupDays < rules.GROUP_DAYS_MIN || groupDays > rules.GROUP_DAYS_MAX) {
       flash.set(req, 'error', 'Enter the days for one ladder step as 7 to 45.');
-      res.redirect('/associates/ladder');
+      res.redirect('/associates/ladder' + ladderTab(req));
       return;
     }
     const topRate = require('../services/associateTopRate');
@@ -1603,7 +1609,7 @@ async function saveLadder(req, res) {
     const ladderReason = String(body.ladder_reason || '').trim();
     if (ladderChanged && (len(ladderReason) < 10 || len(ladderReason) > 300)) {
       flash.set(req, 'error', 'Give the reason for changing the minimum order value, the days, the new clients a year or the highest % (10 to 300 characters) — it is kept in the Audit Log.');
-      res.redirect('/associates/ladder');
+      res.redirect('/associates/ladder' + ladderTab(req));
       return;
     }
     values.associate_group_days = String(groupDays);
@@ -1613,7 +1619,7 @@ async function saveLadder(req, res) {
     const remind = int(body.associate_new_client_reminder_months ?? await topRate.reminderMonths());
     if (target === null || target < 1 || target > 50 || remind === null || remind < 0 || remind > 11) {
       flash.set(req, 'error', 'New clients a year to keep the top rate: 1 to 50; the reminder: 0 to 11 months before the year ends.');
-      res.redirect('/associates/ladder');
+      res.redirect('/associates/ladder' + ladderTab(req));
       return;
     }
     values.associate_new_client_target = String(target);
@@ -1624,7 +1630,7 @@ async function saveLadder(req, res) {
       const cap = /^\d+(\.\d+)?$/.test(capRaw) ? Number(capRaw) : NaN;
       if (Number.isNaN(cap) || cap <= 0 || cap > 50) {
         flash.set(req, 'error', 'Enter the highest commission % allowed as more than 0 and up to 50.');
-        res.redirect('/associates/ladder');
+        res.redirect('/associates/ladder' + ladderTab(req));
         return;
       }
       values.associate_max_commission_pct = cap.toFixed(2);
@@ -1638,7 +1644,7 @@ async function saveLadder(req, res) {
     const gstTax = String(body.zoho_gst_commission_tax_id ?? '').trim();
     if (gstTax !== '' && !/^[0-9A-Za-z_-]{1,40}$/.test(gstTax)) {
       flash.set(req, 'error', 'Zoho GST tax for commission: enter the tax id from Zoho Books (letters, digits, - and _ only), or leave it empty.');
-      res.redirect('/associates/ladder');
+      res.redirect('/associates/ladder' + ladderTab(req));
       return;
     }
     values.zoho_gst_commission_tax_id = gstTax;
@@ -1646,7 +1652,7 @@ async function saveLadder(req, res) {
     const costsAccount = String(body.zoho_payout_costs_account_id ?? '').trim();
     if (costsAccount !== '' && !/^[0-9A-Za-z_-]{1,40}$/.test(costsAccount)) {
       flash.set(req, 'error', 'Zoho account for associate payout costs: enter the account id from Zoho Books (letters, digits, - and _ only), or leave it empty.');
-      res.redirect('/associates/ladder');
+      res.redirect('/associates/ladder' + ladderTab(req));
       return;
     }
     values.zoho_payout_costs_account_id = costsAccount;
@@ -1661,7 +1667,7 @@ async function saveLadder(req, res) {
     }
   }
   flash.set(req, 'success', 'Saved. The commission rules apply to orders whose buyer pays in full from now on; payouts already worked out keep their dates.');
-  res.redirect('/associates/ladder');
+  res.redirect('/associates/ladder' + ladderTab(req));
 }
 
 // ------------------------------------------------------------ report (phase D)
@@ -1726,7 +1732,7 @@ async function report(req, res) {
       tdsRows.map((r) => [r.paid_on, r.name, r.pan, r.based_in === 'india' ? 'India' : `Abroad ${r.country || ''}`, r.order_reference, r.paid_inr, r.tds_inr, r.paid_reference]));
     return;
   }
-  res.renderView('associates/report', { year, yearEndShort: String(parseInt(year, 10) + 1).slice(2), perf, ageing, tds: tdsRows, brands, brand }, 'layout/base');
+  res.renderView('associates/report', { year, yearEndShort: String(parseInt(year, 10) + 1).slice(2), perf, ageing, tds: tdsRows, tdsTotal: tdsRows.reduce((s, r) => s + Number(r.tds_inr || 0), 0), brands, brand, statuses: associateRepository.STATUSES }, 'layout/base');
 }
 
 /**

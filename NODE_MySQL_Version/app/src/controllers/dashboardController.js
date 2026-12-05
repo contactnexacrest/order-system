@@ -73,12 +73,12 @@ async function index(req, res) {
     // app-wide feed only with the audit-log permission (Admin, MD, ED). 10 at first, "Show more" adds 10 (up to 100).
     const shown = activityShown(req.query.activity);
     data.activityAll = Boolean(permissions.view_audit_log);
-    let rows = data.activityAll
-      ? await auditLogRepository.search({ limit: shown + 1, offset: 0 })
-      : await auditLogRepository.recentOwn(user.id, shown + 1);
+    // App audit 5 Dec 2026: routine sign-ins / sign-outs are left out here (the Audit Log still lists them).
+    const activityNames = require('../services/activityNames');
+    let rows = await auditLogRepository.recentWithout(activityNames.SIGN_IN_ACTIONS, data.activityAll ? null : user.id, shown + 1);
     data.activityMore = rows.length > shown && shown < ACTIVITY_MAX ? shown + ACTIVITY_STEP : null;
     rows = rows.slice(0, shown);
-    data.recentActivity = await auditMoneyMask.maskAll(req.permissions, rows);
+    data.recentActivity = await activityNames.label(await auditMoneyMask.maskAll(req.permissions, rows));
   }
 
   data.agreementsExpiring = await require('./agreementController').expiringSoon(req);

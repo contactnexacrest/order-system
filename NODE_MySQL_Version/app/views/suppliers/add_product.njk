@@ -4,9 +4,9 @@
   green message. PHP twin: add_product.php.
 #}
 <div class="card page-wide">
-  <p class="muted small"><a href="/suppliers#supplier-{{ addProduct.supplier.id }}">&larr; Back to Suppliers</a></p>
+  {# App redesign (5 Dec 2026, mockup a07): a full-size page heading; Cancel (secondary) goes back to the list. #}
+  <h1>Add product — {{ addProduct.supplier.supplier_legal_name }}</h1>
   <div class="add-offer-panel">
-    <h1 class="add-offer-title">+ Add product — {{ addProduct.supplier.supplier_legal_name }}</h1>
     {% include "suppliers/_add_product.njk" %}
   </div>
 </div>

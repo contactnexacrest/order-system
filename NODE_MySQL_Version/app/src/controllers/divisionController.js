@@ -200,7 +200,7 @@ async function setUserDivision(req, res) {
   const parsed = await parseDivisionField(req.body.division_id);
   if (!(await divisionService.isMulti()) || !parsed.ok) {
     flash.set(req, 'error', 'Choose a division.');
-    res.redirect(`/users/${userId}/edit`);
+    res.redirect(`/users/${userId}/edit#user-division`);
     return;
   }
   // QA ACC-8: a real user; not yourself (unless Super Admin) and not a
@@ -221,13 +221,13 @@ async function setUserDivision(req, res) {
   }
   if (refusal !== null) {
     flash.set(req, 'error', refusal);
-    res.redirect(`/users/${userId}/edit`);
+    res.redirect(`/users/${userId}/edit#user-division`);
     return;
   }
   await divisionRepository.setUserDivision(userId, parsed.id);
   await auditLogRepository.log(req.user.id, 'USER_DIVISION_SET', 'users', userId, 'division_id', target.division_id === null || target.division_id === undefined ? 'company level' : String(target.division_id), parsed.id === null ? 'company level' : String(parsed.id));
   flash.set(req, 'success', 'Division saved.');
-  res.redirect(`/users/${userId}/edit`);
+  res.redirect(`/users/${userId}/edit#user-division`);
 }
 
 async function setDepartmentDivision(req, res) {

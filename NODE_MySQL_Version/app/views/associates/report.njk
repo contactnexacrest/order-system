@@ -1,26 +1,30 @@
 {# Expects: year (string), perf (rows {id, name, status, clients, orders, fob, paid, tds, waiting}),
    ageing (rows {name, order_reference, incentive_month, amount_inr, status, hold_reason, age_days}),
-   tds (rows {paid_on, name, pan, order_reference, paid_inr, tds_inr, paid_reference}). #}
+   tds (rows {paid_on, name, pan, order_reference, paid_inr, tds_inr, paid_reference}), tdsTotal, statuses.
+   Whole-app redesign bug fix (5 Dec 2026): ₹ in Indian grouping, status badges, months formatted; the TDS table is a link
+   to /associates/tds (the CSV stays). PHP twin: views/associates/report.php. #}
 {% set __next = ((year | int) + 1) % 100 %}
+{% set __q = 'fy=' ~ (year | urlencode) ~ (('&amp;brand=' ~ (brand | urlencode)) if brand else '') %}
 <div class="card page-wide">
   <h1>Associates report — FY {{ year }}–{{ ('0' if __next < 10 else '') ~ __next }}</h1>
-  <form method="get" action="/reports/associates" class="inline-form"><label>Financial year from April <input type="number" name="fy" min="2020" max="2100" required value="{{ year }}" placeholder="e.g. 2026"></label>{% if brands and brands.length %}<label>Brand <select name="brand" data-brand-filter><option value="">All brands</option><option value="none"{{ ' selected' if brand == 'none' else '' }}>NexaCrest (no brand)</option>{% for __b in brands %}<option value="{{ __b.id }}"{{ ' selected' if brand == (__b.id | string) else '' }}>{{ __b.name }}</option>{% endfor %}</select></label>{% endif %}{# D-431 #}<button type="submit" class="btn-sm">Show</button></form>
+  <p class="muted">How each associate did in the financial year, and the commission still waiting to be paid.</p>
+  <p class="related-pages">Related pages: <a href="/associates/tds">TDS register by quarter →</a> <a href="/incentives/payouts#payouts-associates">Payouts →</a></p>
+  <form method="get" action="/reports/associates" class="filter-bar"><label>Financial year from April <input type="number" name="fy" min="2020" max="2100" required value="{{ year }}" placeholder="e.g. 2026" style="width:7rem"></label>{% if brands and brands.length %}<select name="brand" data-brand-filter aria-label="Brand"><option value="">All brands</option><option value="none"{{ ' selected' if brand == 'none' else '' }}>NexaCrest (no brand)</option>{% for __b in brands %}<option value="{{ __b.id }}"{{ ' selected' if brand == (__b.id | string) else '' }}>{{ __b.name }}</option>{% endfor %}</select>{% endif %}{# D-431 #}<button type="submit" class="btn-sm">Show</button></form>
 
-  <div class="section"><h2>Performance <a class="btn-sm btn-secondary" href="/reports/associates?fy={{ year | urlencode }}{{ ('&amp;brand=' ~ (brand | urlencode)) | safe if brand else '' }}&amp;format=performance">CSV</a></h2>
-    <table class="list"><tr><th>Associate</th><th>Status</th><th>Clients</th><th>Orders in year</th><th>FOB value of orders</th><th>Paid INR</th><th>TDS INR</th><th>Waiting INR</th></tr>
-      {% for r in perf %}<tr><td><a href="/associates/{{ r.id }}">{{ r.name }}</a></td><td>{{ r.status }}</td><td>{{ r.clients }}</td><td>{{ r.orders }}</td><td>{{ r.fob | money }}</td><td>{{ r.paid | money }}</td><td>{{ r.tds | money }}</td><td>{{ r.waiting | money }}</td></tr>{% endfor %}
-      {% if perf.length == 0 %}<tr><td colspan="8" class="muted">No associates.</td></tr>{% endif %}
-    </table></div>
+  <div class="section"><h2>Performance <a class="btn-sm btn-secondary" href="/reports/associates?{{ __q | safe }}&amp;format=performance">CSV</a></h2>
+    <div class="table-scroll"><table class="list" data-report-performance><tr><th>Associate</th><th>Status</th><th class="num">Clients</th><th class="num">Orders in year</th><th class="num">FOB value of orders</th><th class="num">Paid</th><th class="num">TDS</th><th class="num">Waiting</th></tr>
+      {% for r in perf %}<tr><td><a href="/associates/{{ r.id }}">{{ r.name }}</a></td><td>{% set __st = r.status %}{% include "associates/_status_badge.njk" %}</td><td class="num">{{ r.clients }}</td><td class="num">{{ r.orders }}</td><td class="num">₹{{ r.fob | inr }}</td><td class="num">₹{{ r.paid | inr }}</td><td class="num">₹{{ r.tds | inr }}</td><td class="num">₹{{ r.waiting | inr }}</td></tr>{% endfor %}
+      {% if perf.length == 0 %}<tr><td colspan="8" class="muted">No associates yet. They appear here once added under Associates.</td></tr>{% endif %}
+    </table></div></div>
 
-  <div class="section"><h2>Commission waiting (ageing) <a class="btn-sm btn-secondary" href="/reports/associates?fy={{ year | urlencode }}{{ ('&amp;brand=' ~ (brand | urlencode)) | safe if brand else '' }}&amp;format=ageing">CSV</a></h2>
-    <table class="list"><tr><th>Associate</th><th>Order</th><th>Month</th><th>Amount INR</th><th>Status</th><th>Days</th></tr>
-      {% for r in ageing %}<tr><td>{{ r.name }}</td><td>{{ r.order_reference }}</td><td>{{ r.incentive_month }}</td><td>{{ r.amount_inr | inr }}</td><td>{{ r.status }}{% if r.hold_reason %} — {{ r.hold_reason }}{% endif %}</td><td>{{ r.age_days | int }}</td></tr>{% endfor %}
-      {% if ageing.length == 0 %}<tr><td colspan="6" class="muted">Nothing waiting.</td></tr>{% endif %}
-    </table></div>
+  <div class="section"><h2>Commission waiting (ageing) <a class="btn-sm btn-secondary" href="/reports/associates?{{ __q | safe }}&amp;format=ageing">CSV</a></h2>
+    <div class="table-scroll"><table class="list" data-report-ageing><tr><th>Associate</th><th>Order</th><th>Payout run</th><th class="num">Amount</th><th>Status</th><th class="num">Days</th></tr>
+      {% for r in ageing %}<tr><td>{{ r.name }}</td><td>{{ r.order_reference }}</td><td>{{ incentive.monthLabel(r.incentive_month) }}</td><td class="num">₹{{ r.amount_inr | inr }}</td><td>{% if r.status == 'held' %}<span class="badge badge-danger">Held</span>{% else %}<span class="badge badge-warning">Due</span>{% endif %}{% if r.hold_reason %}<span class="cell-sub">{{ r.hold_reason }}</span>{% endif %}</td><td class="num">{{ r.age_days | int }}</td></tr>{% endfor %}
+      {% if ageing.length == 0 %}<tr><td colspan="6" class="muted">Nothing waiting. Commission due or held appears here until it is paid.</td></tr>{% endif %}
+    </table></div></div>
 
-  <div class="section"><h2>TDS register <a class="btn-sm btn-secondary" href="/reports/associates?fy={{ year | urlencode }}{{ ('&amp;brand=' ~ (brand | urlencode)) | safe if brand else '' }}&amp;format=tds">CSV</a> <a class="btn-sm btn-secondary" href="/associates/tds">By quarter, with challans &rarr;</a></h2>
-    <table class="list"><tr><th>Paid on</th><th>Associate</th><th>PAN</th><th>Order</th><th>Paid INR</th><th>TDS INR</th><th>Bank reference</th></tr>
-      {% for r in tds %}<tr><td>{{ r.paid_on }}</td><td>{{ r.name }}</td><td>{{ r.pan or '' }}</td><td>{{ r.order_reference }}</td><td>{{ r.paid_inr | inr }}</td><td>{{ r.tds_inr | inr }}</td><td>{{ r.paid_reference or '' }}</td></tr>{% endfor %}
-      {% if tds.length == 0 %}<tr><td colspan="7" class="muted">No payments in this year.</td></tr>{% endif %}
-    </table></div>
+  <div class="section" data-report-tds><h2>TDS register</h2>
+    <p class="muted">{{ tds.length }} payment{{ '' if tds.length == 1 else 's' }} with TDS in this year — TDS ₹{{ tdsTotal | inr }}. The full register, by quarter with challans and Form 16A, is on its own page.</p>
+    <div class="btn-row"><a class="btn-sm" href="/associates/tds">Open the TDS register</a> <a class="btn-sm btn-secondary" href="/reports/associates?{{ __q | safe }}&amp;format=tds">CSV</a></div>
+  </div>
 </div>

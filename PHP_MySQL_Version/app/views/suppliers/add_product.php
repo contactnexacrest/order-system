@@ -9,9 +9,9 @@ use App\Helpers\View;
 $__sup = $addProduct['supplier'];
 ?>
 <div class="card page-wide">
-  <p class="muted small"><a href="/suppliers#supplier-<?= (int) $__sup['id'] ?>">&larr; Back to Suppliers</a></p>
+  <?php // App redesign (5 Dec 2026, mockup a07): a full-size page heading; Cancel (secondary) goes back to the list. ?>
+  <h1>Add product — <?= View::e((string) $__sup['supplier_legal_name']) ?></h1>
   <div class="add-offer-panel">
-    <h1 class="add-offer-title">+ Add product — <?= View::e((string) $__sup['supplier_legal_name']) ?></h1>
     <?php require __DIR__ . '/_add_product.php'; ?>
   </div>
 </div>

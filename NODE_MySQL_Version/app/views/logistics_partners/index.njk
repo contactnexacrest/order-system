@@ -1,55 +1,68 @@
+{# App redesign (owner "approve all", 5 Dec 2026, mockup a07): one-line intro + How it works; All / Active /
+   Inactive link tabs; one Find row; 6 columns (contacts and GSTIN as grey sub-lines in the name cell) so Status
+   and Actions stay on screen at 1366 px. PHP twin: index.php. #}
 <div class="card page-wide">
-  <h1>Logistics Partners — CHA &amp; Transportation</h1>
-  <p class="muted">The directory of Customs House Agent and transportation contacts staff use when placing or coordinating shipments. The same company sometimes provides both services — a partner is tagged CHA, Transportation, or both rather than entered twice.</p>
+  <h1>Logistics partners — CHA &amp; transportation</h1>
+  <p class="muted">The Customs House Agent and transport contacts staff use when placing or coordinating shipments.</p>
+  <details class="how-it-works">
+    <summary>How it works</summary>
+    <ul class="muted small">
+      <li>The same company sometimes provides both services — a partner is tagged CHA, Transportation, or both rather than entered twice.</li>
+      <li>A deactivated partner stays on record but is no longer offered; delete removes it from the directory for good.</li>
+    </ul>
+  </details>
 
   <div class="section">
-    <form method="get" action="/logistics-partners" style="display:flex;gap:8px;align-items:center;margin-bottom:8px;">
-      <label style="display:inline-block;width:auto;">Filter
-        <select name="service_type" onchange="this.form.submit()">
-          <option value="">All partners</option>
-          {% for key, label in serviceTypes %}
-            <option value="{{ key }}" {% if filterServiceType == key %}selected{% endif %}>{{ label }}</option>
-          {% endfor %}
-        </select>
-      </label>
-      {% if filterServiceType != '' %}<a href="/logistics-partners" class="btn-sm btn-secondary">Clear filter</a>{% endif %}
-      <a href="/logistics-partners/create" class="btn-sm btn-accent" style="margin-left:auto;">Add Partner</a>
+    <nav class="tabs-nav" aria-label="Show partners">
+      {% for k, l in {'all': 'All', 'active': 'Active', 'inactive': 'Inactive'} %}
+        <a href="{{ tabHrefs[k] }}" class="tab-btn" aria-selected="{{ 'true' if show == k else 'false' }}"{% if show == k %} aria-current="page"{% endif %}>{{ l }} <span class="nav-badge">{{ tabCounts[k] }}</span></a>
+      {% endfor %}
+    </nav>
+    <form method="get" action="/logistics-partners" class="list-filters" style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-bottom:8px;">
+      <input type="search" data-table-filter="#logistics-partners-table" placeholder="Find a partner — e.g. Mumbai" aria-label="Find a partner" style="width:auto;min-width:220px;">
+      <select name="service_type" onchange="this.form.submit()" aria-label="Service" style="width:auto;">
+        <option value="">All services</option>
+        {% for key, label in serviceTypes %}
+          <option value="{{ key }}" {% if filterServiceType == key %}selected{% endif %}>{{ label }}</option>
+        {% endfor %}
+      </select>
+      {% if show != 'all' %}<input type="hidden" name="show" value="{{ show }}">{% endif %}
+      {% if filterServiceType != '' or show != 'all' %}<a href="/logistics-partners" class="btn-sm btn-secondary">Clear</a>{% endif %}
+      <a href="/logistics-partners/create" class="btn-sm" style="margin-left:auto;">+ Add partner</a>
     </form>
 
-    <table class="list">
-      <tr><th>Partner</th><th>Service</th><th>Location</th><th>Phone / WhatsApp</th><th>Contact Person</th><th>GSTIN</th><th>Bank</th><th>Status</th><th>Actions</th></tr>
+    <div class="table-scroll">
+    <table class="list" id="logistics-partners-table">
+      <tr><th>Partner</th><th>Service</th><th>Location</th><th>Bank</th><th>Status</th><th>Actions</th></tr>
       {% if partners.length == 0 %}
-      <tr><td colspan="9" class="muted">No logistics partners yet — add the first one above.</td></tr>
+      <tr><td colspan="6" class="muted">{{ 'No logistics partners match this filter.' if (filterServiceType != '' or show != 'all') else 'No logistics partners yet — add the first one with "+ Add partner".' }}</td></tr>
       {% endif %}
       {% for p in partners %}
+      {% set contact = [p.email, p.phone, ('WhatsApp ' + p.whatsapp_number) if p.whatsapp_number else ''] | select | join(' · ') %}
+      {% set person = [p.contact_person_name, p.contact_person_phone] | select | join(' · ') %}
       <tr>
-        <td>{{ p.partner_name }}{% if p.email %}<br><small class="muted">{{ p.email }}</small>{% endif %}</td>
+        <td><strong>{{ p.partner_name }}</strong>
+          {% if contact %}<span class="cell-sub">{{ contact }}</span>{% endif %}
+          {% if person %}<span class="cell-sub">Contact: {{ person }}</span>{% endif %}
+          {% if p.gstin %}<span class="cell-sub">GSTIN {{ p.gstin }}</span>{% endif %}</td>
         <td>{{ serviceTypes[p.service_type] or p.service_type }}</td>
         <td>{% if p.city or p.state %}{{ p.city or '' }}{% if p.city and p.state %}, {% endif %}{{ p.state or '' }}{% else %}—{% endif %}</td>
-        <td>
-          {{ p.phone or '—' }}
-          {% if p.whatsapp_number %}<br><small class="muted">WhatsApp: {{ p.whatsapp_number }}</small>{% endif %}
-        </td>
-        <td>
-          {{ p.contact_person_name or '—' }}
-          {% if p.contact_person_phone %}<br><small class="muted">{{ p.contact_person_phone }}</small>{% endif %}
-        </td>
-        <td>{{ p.gstin or '—' }}</td>
         <td>{% if not p.bank_account_number %}<span class="muted">—</span>{% elif p.bank_verified_at %}<span class="badge good">&#10003; Verified</span>{% else %}<span class="badge warn">&#9888; Not verified</span>{% endif %}</td>
         <td><span class="badge {{ 'badge-active' if p.is_active else 'badge-inactive' }}">{{ 'Active' if p.is_active else 'Inactive' }}</span></td>
-        <td>
+        <td><div class="row-actions">
           <a href="/logistics-partners/{{ p.id }}/edit" class="btn-sm btn-secondary">Edit</a>
           <form method="post" action="/logistics-partners/{{ p.id }}/toggle" style="display:inline" data-confirm="{{ 'Deactivate' if p.is_active else 'Reactivate' }} {{ p.partner_name }}?">
             <input type="hidden" name="_csrf" value="{{ csrfToken }}">
-            <button type="submit" class="btn-sm {{ 'btn-danger' if p.is_active else 'btn-success' }}">{{ 'Deactivate' if p.is_active else 'Reactivate' }}</button>
+            <button type="submit" class="btn-sm {{ 'btn-danger-outline' if p.is_active else 'btn-secondary' }}">{{ 'Deactivate' if p.is_active else 'Reactivate' }}</button>
           </form>
           <form method="post" action="/logistics-partners/{{ p.id }}/delete" style="display:inline" data-confirm="Permanently delete {{ p.partner_name }} from the directory? This cannot be undone.">
             <input type="hidden" name="_csrf" value="{{ csrfToken }}">
-            <button type="submit" class="btn-sm btn-danger">Delete</button>
+            <button type="submit" class="btn-sm btn-danger-outline">Delete</button>
           </form>
-        </td>
+        </div></td>
       </tr>
       {% endfor %}
     </table>
+    </div>
   </div>
 </div>

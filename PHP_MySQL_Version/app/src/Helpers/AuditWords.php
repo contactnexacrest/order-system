@@ -58,6 +58,50 @@ final class AuditWords
         return $id !== null && (string) $id !== '' ? $name . ' #' . $id : $name;
     }
 
+    /**
+     * App redesign (owner "approve all", 5 Dec 2026, mockup a09): the Audit Log's "Field" in words. A field may hold
+     * several keys joined by "|" (the permissions a refused action needed). Each key: the permission's own name
+     * (permissions.name, passed in), else the Settings label, else the key read out ("acting_as" → "Acting as").
+     *
+     * @param array<string,string> $permissionNames permission_key => name
+     */
+    public static function field(?string $key, array $permissionNames = []): string
+    {
+        $key = trim((string) $key);
+        if ($key === '') {
+            return '';
+        }
+        $parts = array_map(static function (string $k) use ($permissionNames): string {
+            $k = trim($k);
+            if (isset($permissionNames[$k])) {
+                return $permissionNames[$k];
+            }
+            if (isset(SettingLabels::LABELS[$k])) {
+                return SettingLabels::LABELS[$k][0];
+            }
+            $words = strtolower(trim((string) preg_replace('/\s+/', ' ', str_replace(['_', ':'], [' ', ': '], $k))));
+            $words = (string) preg_replace_callback('/\b(' . implode('|', self::ABBREVIATIONS) . ')\b/', static fn (array $m): string => strtoupper($m[1]), $words);
+            return ucfirst($words);
+        }, explode('|', $key));
+        return implode(' or ', $parts);
+    }
+
+    /**
+     * The record an entry is about: its own name when the page looked it up ("Export Executive (user)"),
+     * else the record type in words with its number ("Order line #5").
+     *
+     * @param array<string,string> $names "table:id" => name
+     */
+    public static function on(?string $table, $id, array $names = []): string
+    {
+        $table = trim((string) $table);
+        $key = $table . ':' . (string) $id;
+        if ($table !== '' && $id !== null && isset($names[$key]) && trim($names[$key]) !== '') {
+            return $names[$key] . ' (' . strtolower(self::entity($table, null)) . ')';
+        }
+        return self::entity($table, $id);
+    }
+
     /** '2026-12-04 10:20:16' → '04 Dec 2026, 10:20'. */
     public static function when(?string $value): string
     {

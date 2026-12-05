@@ -101,6 +101,24 @@ async function recentOwn(userId, limit = 10) {
   return search({ userId: parseInt(userId, 10), limit, offset: 0 });
 }
 
+/**
+ * App audit 5 Dec 2026 (owner "approve all", mockup a01): the dashboard's Recent Activity without the
+ * routine sign-in / sign-out rows; the Audit Log page still lists them. userId null = everyone (D-466:
+ * only with the audit-log permission). PHP twin: AuditLogRepository::recentWithout().
+ */
+async function recentWithout(excludeActions, userId, limit = 10) {
+  const where = [];
+  const params = {};
+  if (userId !== null && userId !== undefined) { where.push('al.user_id = :user_id'); params.user_id = parseInt(userId, 10); }
+  if (excludeActions && excludeActions.length) {
+    where.push(`al.action_type NOT IN (${excludeActions.map((code, i) => { params[`x${i}`] = code; return `:x${i}`; }).join(', ')})`);
+  }
+  const sql = 'SELECT al.*, u.name AS user_name FROM audit_log al LEFT JOIN users u ON u.id = al.user_id'
+    + (where.length ? ` WHERE ${where.join(' AND ')}` : '')
+    + ` ORDER BY al.created_at DESC, al.id DESC LIMIT ${parseInt(limit, 10)}`;
+  return maskSecretRows(await db.query(sql, params));
+}
+
 async function distinctActionTypes() {
   const rows = await db.query('SELECT DISTINCT action_type FROM audit_log ORDER BY action_type');
   return rows.map((r) => r.action_type);
@@ -141,4 +159,4 @@ async function forOrder(orderId) {
   );
 }
 
-module.exports = { log, search, countMatching, recentOwn, distinctActionTypes, forOrder };
+module.exports = { log, search, countMatching, recentOwn, recentWithout, distinctActionTypes, forOrder };

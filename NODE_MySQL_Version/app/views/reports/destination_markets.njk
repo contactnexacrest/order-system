@@ -14,7 +14,7 @@
         <td class="num">{{ (m.win_rate + '%') if m.win_rate !== null else '—' }}</td><td class="num">{{ m.at_minimum }}</td><td class="num">{{ m.switched }}</td><td class="num">{{ m.destination_changed }}</td></tr>
     {% endfor %}
   </table></div>
-  <p class="help-line">Orders created in the period, by the market of their country of destination. Won = a Proforma Invoice issued; win rate = won ÷ (won + lost). Many lines at the minimum in a market = its % (or margin) is too low for our costs; a low win rate = it may be too high. Review monthly; full reset every July (D-441).</p>
+  <p class="help-line">Orders created in the period, by the market of their country of destination. Won = a Proforma Invoice issued; win rate = won ÷ (won + lost). Many lines at the minimum in a market = its % (or margin) is too low for our costs; a low win rate = it may be too high. Review monthly; full reset every July.</p>
   <h2>Gulf and Value orders by associate</h2>
   {% if not associates.length %}<p class="muted">No associate orders in the period.</p>{% else %}
   <div class="table-scroll"><table class="list">

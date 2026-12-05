@@ -224,7 +224,7 @@ final class IncentiveController
             AuditLogRepository::log((int) $user['id'], 'INCENTIVE_ROLE_DELETED', 'incentive_roles', $all[$key]['id'], 'label', $all[$key]['label'], null);
             Flash::set('success', 'Role "' . $all[$key]['label'] . '" deleted.');
         }
-        header('Location: /incentives/settings');
+        header('Location: /incentives/settings#incentive-roles'); // App redesign (5 Dec 2026): back to the Roles tab
     }
 
     /**
@@ -544,6 +544,13 @@ final class IncentiveController
         ], 'layout/base');
     }
 
+    /** Whole-app redesign (5 Dec 2026): after "Mark paid", back to the tab the row was on (Associates — due / Staff incentives). */
+    private static function payoutsTab(): string
+    {
+        $tab = (string) ($_POST['return_tab'] ?? '');
+        return in_array($tab, ['payouts-associates', 'payouts-staff'], true) ? '#' . $tab : '';
+    }
+
     public function markPaid(array $params): void
     {
         $user = AuthService::currentUser();
@@ -553,7 +560,7 @@ final class IncentiveController
         $paidOn = (string) ($_POST['paid_on'] ?? '');
         if (!preg_match('/^\d{4}-\d{2}-\d{2}$/', $paidOn) || $paidOn > date('Y-m-d')) {
             Flash::set('error', 'Enter the date it was paid (today or earlier).');
-            header('Location: /incentives/payouts?month=' . rawurlencode($month));
+            header('Location: /incentives/payouts?month=' . rawurlencode($month) . self::payoutsTab());
             return;
         }
         // Owner rule D-212: how it was paid, with its reference (payroll month, UTR or cheque no.).
@@ -561,12 +568,12 @@ final class IncentiveController
         $paidReference = trim((string) ($_POST['paid_reference'] ?? ''));
         if (!array_key_exists($paidVia, IncentiveRepository::PAID_VIA)) {
             Flash::set('error', 'Choose how it was paid (with the salary, bank transfer or cheque).');
-            header('Location: /incentives/payouts?month=' . rawurlencode($month));
+            header('Location: /incentives/payouts?month=' . rawurlencode($month) . self::payoutsTab());
             return;
         }
         if ($error = \App\Helpers\FieldValidator::bankReference($paidReference, 'The payment reference')) {
             Flash::set('error', $error);
-            header('Location: /incentives/payouts?month=' . rawurlencode($month));
+            header('Location: /incentives/payouts?month=' . rawurlencode($month) . self::payoutsTab());
             return;
         }
         $count = 0;
@@ -580,7 +587,7 @@ final class IncentiveController
             if ($payout['payee_kind'] === 'associate' && \App\Repositories\AssociateBankRepository::usable((int) $payout['associate_id'], $paidOn) === null) {
                 if (isset($params['payoutId'])) {
                     Flash::set('error', 'This associate has no verified bank account usable on ' . \App\Helpers\Dates::short($paidOn) . ' — Accounts must verify their bank details first, and a new account is usable only after its waiting days.');
-                    header('Location: /incentives/payouts?month=' . rawurlencode($month));
+                    header('Location: /incentives/payouts?month=' . rawurlencode($month) . self::payoutsTab());
                     return;
                 }
                 $skipped = ($skipped ?? 0) + 1;
@@ -590,7 +597,7 @@ final class IncentiveController
             if (($block = \App\Services\AssociateCommission::payBlockReason($payout, $paidOn)) !== null) {
                 if (isset($params['payoutId'])) {
                     Flash::set('error', $block);
-                    header('Location: /incentives/payouts?month=' . rawurlencode($month));
+                    header('Location: /incentives/payouts?month=' . rawurlencode($month) . self::payoutsTab());
                     return;
                 }
                 $skippedDue = ($skippedDue ?? 0) + 1;
@@ -611,7 +618,7 @@ final class IncentiveController
                         if (isset($params['payoutId'])) {
                             Flash::set('error', 'Before paying an associate based abroad, these must be on file: ' . implode(', ', $missing)
                                 . '. The TRC, Form 10F and no-PE declaration are accepted on the associate\'s Documents tab; Form 15CA' . (\App\Services\AssociateTds::settings()['cb_required'] ? ' and 15CB are' : ' is') . ' attached to this payment.');
-                            header('Location: /incentives/payouts?month=' . rawurlencode($month));
+                            header('Location: /incentives/payouts?month=' . rawurlencode($month) . self::payoutsTab());
                             return;
                         }
                         $skippedDocs = ($skippedDocs ?? 0) + 1;
@@ -626,13 +633,13 @@ final class IncentiveController
                     $overrideReason = trim((string) ($_POST['tds_override_reason'] ?? ''));
                     if (mb_strlen($overrideReason) < 10) {
                         Flash::set('error', 'The TDS worked out for this payment is ₹' . \App\Helpers\MoneyFormat::indian($tdsCalc['tds'], 2) . ' (' . $tdsCalc['reason'] . '). To record a different TDS, give the reason (at least 10 characters), e.g. the CA\'s advice or a lower-deduction certificate.');
-                        header('Location: /incentives/payouts?month=' . rawurlencode($month));
+                        header('Location: /incentives/payouts?month=' . rawurlencode($month) . self::payoutsTab());
                         return;
                     }
                 }
                 if ($paidInr + (float) ($tds ?? 0) > $tdsCalc['gross'] + 0.005) {
                     Flash::set('error', 'The amount paid plus the TDS cannot be more than the commission (₹' . \App\Helpers\MoneyFormat::indian($tdsCalc['gross'], 2) . ').');
-                    header('Location: /incentives/payouts?month=' . rawurlencode($month));
+                    header('Location: /incentives/payouts?month=' . rawurlencode($month) . self::payoutsTab());
                     return;
                 }
             }
@@ -641,19 +648,19 @@ final class IncentiveController
             if ($paidInr < 0 || ($tds !== null && $tds < 0) || $paidInr + (float) ($tds ?? 0) <= 0
                 || ($tdsCalc === null && $tds !== null && $tds > $paidInr)) {
                 Flash::set('error', 'Enter the amount paid and the TDS: neither below 0, and together above 0' . ($tdsCalc === null ? ' (TDS no more than the amount paid)' : '') . '.');
-                header('Location: /incentives/payouts?month=' . rawurlencode($month));
+                header('Location: /incentives/payouts?month=' . rawurlencode($month) . self::payoutsTab());
                 return;
             }
             // QA Round 6, R6-N10: never more than the payout, never before its month.
             if ($paidInr > (float) $payout['amount_inr'] + 0.005) {
                 Flash::set('error', 'The amount paid cannot be more than the payout (₹' . \App\Helpers\MoneyFormat::indian((float) $payout['amount_inr'], 2) . ').');
-                header('Location: /incentives/payouts?month=' . rawurlencode($month));
+                header('Location: /incentives/payouts?month=' . rawurlencode($month) . self::payoutsTab());
                 return;
             }
             $earliest = IncentiveService::earliestPaidOn((string) $payout['incentive_month']);
             if ($paidOn < $earliest) {
                 Flash::set('error', 'The date paid cannot be before ' . \App\Helpers\Dates::short($earliest) . ' for a payout of ' . $payout['incentive_month'] . '.');
-                header('Location: /incentives/payouts?month=' . rawurlencode($month));
+                header('Location: /incentives/payouts?month=' . rawurlencode($month) . self::payoutsTab());
                 return;
             }
             // D-264: what the payment really cost — abroad, the rupees the bank debited (required) and the charges;
@@ -664,7 +671,7 @@ final class IncentiveController
                 $chargesRaw = isset($params['payoutId']) ? trim((string) ($_POST['bank_charges_inr'] ?? '')) : '';
                 if ($chargesRaw !== '' && (!is_numeric($chargesRaw) || (float) $chargesRaw < 0 || (float) $chargesRaw > 10000000)) {
                     Flash::set('error', 'Enter the bank charges in rupees (0 or more), or leave them empty.');
-                    header('Location: /incentives/payouts?month=' . rawurlencode($month));
+                    header('Location: /incentives/payouts?month=' . rawurlencode($month) . self::payoutsTab());
                     return;
                 }
                 $bankCharges = $chargesRaw !== '' ? round((float) $chargesRaw, 2) : null;
@@ -718,7 +725,7 @@ final class IncentiveController
                 . (!empty($skippedDocs) ? " {$skippedDocs} payout(s) to associates abroad skipped: TRC / Form 10F / no-PE / Form 15CA" . (\App\Services\AssociateTds::settings()['cb_required'] ? '/15CB' : '') . ' not yet on file — pay them one by one.' : '')
                 . (!empty($skippedAbroad) ? " {$skippedAbroad} payout(s) to associates abroad skipped: record each one with the rupees the bank debited." : ''));
         }
-        header('Location: /incentives/payouts?month=' . rawurlencode($month));
+        header('Location: /incentives/payouts?month=' . rawurlencode($month) . self::payoutsTab());
     }
 
     /**

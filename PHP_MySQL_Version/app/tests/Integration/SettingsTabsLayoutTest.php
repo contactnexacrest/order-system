@@ -81,7 +81,9 @@ final class SettingsTabsLayoutTest extends DbTestCase
         self::assertMatchesRegularExpression('/<details class="small settings-how"[^>]*>\s*<summary>How it works<\/summary>.*?Unlock.*?Field protection.*?Find a setting.*?<\/details>/s', $html);
         preg_match('/<details class="small settings-how".*?<\/details>/s', $html, $__fold);
         self::assertDoesNotMatchRegularExpression('/Remittance difference reasons|Associate TDS|SOP access|D-\d{3}/', $__fold[0] ?? '');
-        self::assertMatchesRegularExpression('/<p class="muted small settings-related"[^>]*>Related pages: .*?Remittance difference reasons.*?Associate TDS.*?Document copies clean-up.*?SOP access.*?Field protection/s', $html);
+        self::assertMatchesRegularExpression('/<p class="related-pages settings-related">Related pages: <a href="\/settings\/remittance-reasons">Remittance difference reasons &rarr;<\/a> <a href="\/settings\/associate-tds">Associate TDS &rarr;<\/a> <a href="\/settings\/document-cleanup">Document copies clean-up &rarr;<\/a> <a href="\/admin\/sop-access">SOP access &rarr;<\/a> <a href="\/admin\/field-protection">Field protection &rarr;<\/a><\/p>/', $html);
+        // Mockup related-pages (5 Dec 2026): the Related pages chips sit ABOVE the How it works fold, not under it.
+        self::assertLessThan(strpos($html, '<details class="small settings-how"'), strpos($html, 'class="related-pages settings-related"'));
         self::assertDoesNotMatchRegularExpression('/<details class="small settings-how"[^>]*\sopen/', $html);
         self::assertMatchesRegularExpression('/<input type="search"[^>]*data-settings-filter[^>]*placeholder="Find a setting — e.g. session, bank, LUT">/', $html);
         self::assertDoesNotMatchRegularExpression('/<input[^>]*data-settings-filter[^>]*\sname=/', $html, 'the find box is never submitted');

@@ -186,6 +186,7 @@ final class Navigation
                 'target' => $item['target'] ?? null,
                 'count' => isset($item['count']) ? (int) ($counts[$item['count']] ?? 0) : 0,
                 'match' => $item['match'] ?? [],
+                'matchPattern' => $item['matchPattern'] ?? [],
                 'activeQuery' => $item['activeQuery'] ?? null,
                 'active' => false,
             ];
@@ -236,23 +237,33 @@ final class Navigation
         return $items;
     }
 
-    /** -1 = does not match; otherwise the longer the matching path, the better (a matching query adds 1000). */
+    /**
+     * -1 = does not match; otherwise the longer the matching path, the better (a matching query adds 1000).
+     * 'match' (extra prefixes) and 'matchPattern' ("/orders/*\/disputes": * = one path part) mark the item for pages
+     * outside its own link; they ignore the link's query (sheet a00 fixes, 5 Dec 2026: /orders/{id}/disputes marks
+     * "Disputes", not "Active"; /reviews still marks Approvals › Documents now that it opens /approvals?tab=documents).
+     */
     private static function score(array $leaf, string $path, array $query): int
     {
         $href = (string) $leaf['href'];
         if (str_contains($href, '#')) {
             return -1;
         }
-        $parts = explode('?', $href, 2);
-        $hrefPath = $parts[0];
-        $best = self::under($path, $hrefPath) ? strlen($hrefPath) : -1;
+        $extraBest = -1;
         foreach ($leaf['match'] ?? [] as $extra) {
             if (self::under($path, (string) $extra)) {
-                $best = max($best, strlen((string) $extra));
+                $extraBest = max($extraBest, strlen((string) $extra));
             }
         }
-        if ($best < 0) {
-            return -1;
+        foreach ($leaf['matchPattern'] ?? [] as $pattern) {
+            if (self::underPattern($path, (string) $pattern)) {
+                $extraBest = max($extraBest, strlen((string) $pattern));
+            }
+        }
+        $parts = explode('?', $href, 2);
+        $hrefPath = $parts[0];
+        if (!self::under($path, $hrefPath)) {
+            return $extraBest;
         }
         $want = [];
         if (isset($parts[1])) {
@@ -260,15 +271,34 @@ final class Navigation
         }
         foreach ($want as $k => $v) {
             if ((string) ($query[$k] ?? '') !== (string) $v) {
-                return -1;
+                return $extraBest;
             }
         }
         foreach ($leaf['activeQuery'] ?? [] as $k => $allowedValues) {
             $value = is_scalar($query[$k] ?? null) ? (string) $query[$k] : '';
             if (!in_array($value, $allowedValues, true)) {
-                return -1;
+                return $extraBest;
             }
         }
-        return $best + ($want !== [] || !empty($leaf['activeQuery']) ? 1000 : 0);
+        return max($extraBest, strlen($hrefPath) + ($want !== [] || !empty($leaf['activeQuery']) ? 1000 : 0));
+    }
+
+    /** Is the path under a pattern whose "*" parts each stand for any one path part ("/orders/*\/disputes")? */
+    private static function underPattern(string $path, string $pattern): bool
+    {
+        $want = explode('/', trim($pattern, '/'));
+        $have = explode('/', trim($path, '/'));
+        if (count($have) < count($want)) {
+            return false;
+        }
+        foreach ($want as $i => $part) {
+            if ($part !== '*' && $part !== $have[$i]) {
+                return false;
+            }
+            if ($part === '*' && $have[$i] === '') {
+                return false;
+            }
+        }
+        return true;
     }
 }

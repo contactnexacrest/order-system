@@ -21,7 +21,7 @@ final class CafinNoReviewD449Test extends TestCase
         self::assertStringContainsString('throw new \RuntimeException(self::NO_REVIEW_MESSAGE);', $service);
         $view = (string) file_get_contents($root . '/views/orders/show.php');
         self::assertStringContainsString('continue; // D-449 (QA R11-N14)', $view);
-        self::assertStringContainsString('needs no review (D-449).</p><?php elseif ($canApproveDocuments)', $view);
+        self::assertStringContainsString('needs no review.</p><?php elseif ($canApproveDocuments)', $view);
         // Test run 3 Dec 2026: its panel says "Internal — no review needed", never "Not sent for review".
         self::assertStringContainsString("\$reviewState = 'internal';", $view);
         self::assertStringContainsString('<span class="review-pill info">Internal — no review needed</span>', $view);

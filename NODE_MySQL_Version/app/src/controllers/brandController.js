@@ -277,14 +277,14 @@ async function setUserBrand(req, res) {
   else if (brands.userBrandId(req.user) !== null) refusal = 'Only staff who look after all brands can give people a brand.';
   if (refusal) {
     flash.set(req, 'error', refusal);
-    res.redirect(`/users/${userId}/edit`);
+    res.redirect(`/users/${userId}/edit#user-brand`);
     return;
   }
   const old = target.brand_id ? await repo.find(Number(target.brand_id)) : null;
   await require('../config/db').execute('UPDATE users SET brand_id = :b WHERE id = :id', { b: brand ? Number(brand.id) : null, id: userId });
   await auditLogRepository.log(req.user.id, 'USER_BRAND_SET', 'users', userId, 'brand_id', old ? String(old.name) : 'all brands', brand ? String(brand.name) : 'all brands');
   flash.set(req, 'success', brand ? `Saved: this person now looks after ${brand.name} only.` : 'Saved: this person sees all brands.');
-  res.redirect(`/users/${userId}/edit`);
+  res.redirect(`/users/${userId}/edit#user-brand`);
 }
 
 async function saveLadder(req, res) {

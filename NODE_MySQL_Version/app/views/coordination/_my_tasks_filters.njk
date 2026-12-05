@@ -1,0 +1,27 @@
+{#
+  App audit 5 Dec 2026 (owner "approve all", mockup a01): the My tasks tabs (D-472 look; server-side links, the same
+  filter as before) and the Find row — shared by the list and the board (owner hard rule 2026-11-01).
+  Expects mine, ownOnly, counts, find, type, typeOptions, listView. PHP twin: coordination/_my_tasks_filters.php.
+#}
+{% set extraQ = ('q=' + (find | urlencode) if find else '') %}
+{% set extraT = ('type=' + (type | urlencode) if type else '') %}
+{% macro qs(parts) %}{% set kept = [] %}{% for p in parts %}{% if p %}{% set kept = kept.concat([p]) %}{% endif %}{% endfor %}{% if kept.length %}?{{ kept | join('&amp;') | safe }}{% endif %}{% endmacro %}
+{% if not ownOnly %}
+<nav class="tabs-nav my-tasks-tabs" aria-label="Whose tasks">
+  <a class="tab-btn" aria-selected="{{ 'false' if mine else 'true' }}" href="/my-tasks{{ qs(['view=list' if listView else '', extraQ, extraT]) }}">My department <span class="nav-badge">{{ counts.department }}</span></a>
+  <a class="tab-btn" aria-selected="{{ 'true' if mine else 'false' }}" href="/my-tasks{{ qs(['show=mine', 'view=list' if listView else '', extraQ, extraT]) }}">Only orders I own <span class="nav-badge">{{ counts.mine }}</span></a>
+</nav>
+{% endif %}
+<form method="get" action="/my-tasks" class="filter-row my-tasks-find" role="search">
+  {% if mine and not ownOnly %}<input type="hidden" name="show" value="mine">{% endif %}
+  {% if listView %}<input type="hidden" name="view" value="list">{% endif %}
+  <input type="search" name="q" value="{{ find }}" placeholder="Find an order or task, e.g. 0412030 or purchase" aria-label="Find an order or task" maxlength="100">
+  <select name="type" aria-label="Task type">
+    <option value="">All task types</option>
+    {% for o in typeOptions %}
+    <option value="{{ o.key }}"{% if type == o.key %} selected{% endif %}>{{ o.title }}</option>
+    {% endfor %}
+  </select>
+  <button type="submit" class="btn-sm">Find</button>
+  {% if find or type %}<a class="btn-sm btn-secondary" href="/my-tasks{{ qs(['show=mine' if (mine and not ownOnly) else '', 'view=list' if listView else '']) }}">Clear</a>{% endif %}
+</form>

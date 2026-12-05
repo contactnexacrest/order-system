@@ -83,6 +83,7 @@ function visibleItems(items, can, flags, counts) {
       target: item.target || null,
       count: item.count ? Number(counts[item.count] || 0) : 0,
       match: item.match || [],
+      matchPattern: item.matchPattern || [],
       activeQuery: item.activeQuery || null,
       active: false,
     });
@@ -98,25 +99,41 @@ function firstHref(items) {
   return (sameTab || flat[0]).href;
 }
 
-/** -1 = does not match; otherwise the longer the matching path, the better (a matching query adds 1000). */
+/**
+ * -1 = does not match; otherwise the longer the matching path, the better (a matching query adds 1000).
+ * 'match' (extra prefixes) and 'matchPattern' ("/orders/*\/disputes": * = one path part) mark the item for pages
+ * outside its own link; they ignore the link's query (sheet a00 fixes, 5 Dec 2026: /orders/{id}/disputes marks
+ * "Disputes", not "Active"; /reviews still marks Approvals › Documents now that it opens /approvals?tab=documents).
+ */
 function score(leaf, p, query) {
   const href = leaf.href;
   if (href.includes('#')) return -1;
-  const [hrefPath, qs] = href.split('?', 2);
-  let best = under(p, hrefPath) ? hrefPath.length : -1;
+  let extraBest = -1;
   for (const extra of leaf.match || []) {
-    if (under(p, extra)) best = Math.max(best, extra.length);
+    if (under(p, extra)) extraBest = Math.max(extraBest, extra.length);
   }
-  if (best < 0) return -1;
+  for (const pattern of leaf.matchPattern || []) {
+    if (underPattern(p, pattern)) extraBest = Math.max(extraBest, pattern.length);
+  }
+  const [hrefPath, qs] = href.split('?', 2);
+  if (!under(p, hrefPath)) return extraBest;
   const want = qs ? Object.fromEntries(new URLSearchParams(qs)) : {};
   for (const [k, v] of Object.entries(want)) {
-    if (String(query[k] ?? '') !== String(v)) return -1;
+    if (String(query[k] ?? '') !== String(v)) return extraBest;
   }
   for (const [k, allowedValues] of Object.entries(leaf.activeQuery || {})) {
     const value = (typeof query[k] === 'string' || typeof query[k] === 'number') ? String(query[k]) : '';
-    if (!allowedValues.includes(value)) return -1;
+    if (!allowedValues.includes(value)) return extraBest;
   }
-  return best + (Object.keys(want).length > 0 || (leaf.activeQuery && Object.keys(leaf.activeQuery).length > 0) ? 1000 : 0);
+  return Math.max(extraBest, hrefPath.length + (Object.keys(want).length > 0 || (leaf.activeQuery && Object.keys(leaf.activeQuery).length > 0) ? 1000 : 0));
+}
+
+/** Is the path under a pattern whose "*" parts each stand for any one path part ("/orders/*\/disputes")? */
+function underPattern(p, pattern) {
+  const want = pattern.replace(/^\/+|\/+$/g, '').split('/');
+  const have = p.replace(/^\/+|\/+$/g, '').split('/');
+  if (have.length < want.length) return false;
+  return want.every((part, i) => (part === '*' ? have[i] !== '' : part === have[i]));
 }
 
 /** One item is marked as the page shown: the one whose link (or extra prefix) matches the path most closely. */

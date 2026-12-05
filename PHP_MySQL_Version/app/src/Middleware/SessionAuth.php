@@ -166,8 +166,7 @@ final class SessionAuth
             // D-257: a module switched off for the request's division(s) refuses its addresses.
             $requestPath = (string) parse_url($_SERVER['REQUEST_URI'] ?? '/', PHP_URL_PATH);
             if (($moduleRefusal = \App\Services\DivisionService::refusalForPath($requestPath)) !== null) {
-                http_response_code(403);
-                echo htmlspecialchars($moduleRefusal, ENT_QUOTES, 'UTF-8'); // R9-N04: the real reason
+                \App\Helpers\RefusalPage::moduleOff($moduleRefusal); // R9-N04: the real reason; sheet a00: inside the layout, still 403
                 return false;
             }
             // D-257: a client outside the request's division(s) is not available.
@@ -202,8 +201,7 @@ final class SessionAuth
                     // QA ACC-11: a module switched off in the ORDER's division refuses that order's addresses
                     // (a company-level user on "All divisions" included).
                     if (\App\Services\DivisionService::disabledModuleForPath($requestPath) !== null) {
-                        http_response_code(403);
-                        echo 'This part of the system is not in use here.';
+                        \App\Helpers\RefusalPage::moduleOff(\App\Services\DivisionService::MODULE_OFF); // sheet a00: inside the layout, still 403
                         return false;
                     }
                 }

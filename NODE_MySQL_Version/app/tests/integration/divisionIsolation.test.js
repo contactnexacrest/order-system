@@ -244,6 +244,11 @@ describe('D-257 divisions — isolation', () => {
     expect(refused.status).toBe(403);
     // R9-N04: the module is in use in Export, where this person does not work — the refusal says so.
     expect(refused.text).toContain('You do not work in the Export division — ask an administrator to add you (Admin › Divisions).');
+    // Sheet a00 fix (5 Dec 2026): the refusal is drawn inside the normal app layout (menu, a link back to the Dashboard), still 403.
+    expect(refused.text).toContain('data-testid="main-menu"');
+    expect(refused.text).toContain('id="refused-page"');
+    expect(refused.text).toContain('<h1>This part of the system is not in use here</h1>');
+    expect(refused.text).toContain('<a class="btn" href="/">&larr; Back to dashboard</a>');
     expect((await agent.get('/')).text).not.toContain('href="/procurement"');
     await db.execute('UPDATE users SET division_id = 1 WHERE id = :id', { id: proc.id });
     const expAgent = await loginAs(proc);

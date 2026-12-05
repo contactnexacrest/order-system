@@ -184,6 +184,8 @@ async function levels(req, res) {
     floors,
     canManage: can(req, 'manage_associate_rules'), // D-411: the levels and the ladder are associate rules
     maxCommissionPct: String((await require('../services/associateTopRate').maxPct()).toFixed(2)).replace(/\.?0+$/, ''), // D-442
+    // Whole-app redesign bug fix (5 Dec 2026): the ladder text shows the real minimum order value, not a fixed "₹5 lakh".
+    countingThresholdInr: Number((await require('../repositories/incentiveRepository').settings()).associate_counting_threshold_inr ?? 1300000),
   }, 'layout/base');
 }
 

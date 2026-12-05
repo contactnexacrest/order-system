@@ -798,7 +798,9 @@ function suppliersCsvRows(rows) {
 
 /** Supplier performance report — closes a real gap: supplier POs were tracked per order but never rolled up. */
 async function suppliers(req, res) {
-  const rows = await reportRepository.supplierPerformanceReport();
+  const dateFrom = String(req.query.date_from || '').trim() || null;
+  const dateTo = String(req.query.date_to || '').trim() || null;
+  const rows = await reportRepository.supplierPerformanceReport(dateFrom, dateTo);
 
   if (req.query.format === 'csv') {
     const { headers, rows: csvRows } = suppliersCsvRows(rows);
@@ -806,7 +808,7 @@ async function suppliers(req, res) {
     return;
   }
 
-  res.renderView('reports/suppliers', { rows }, 'layout/base');
+  res.renderView('reports/suppliers', { rows, filters: { dateFrom, dateTo } }, 'layout/base');
 }
 
 /**

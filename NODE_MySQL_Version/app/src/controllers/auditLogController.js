@@ -41,6 +41,15 @@ async function index(req, res) {
   const rows = await auditLogRepository.search({ ...opts, limit: PAGE_SIZE, offset: PAGE_SIZE * (page - 1) })
     .then((r) => auditMoneyMask.maskAll(req.permissions, r));
 
+  // Redesign 5 Dec 2026 (mockup a09): fields and records in words.
+  const permissionNames = await permissionNamesMap();
+  const entityNames = await entityNamesMap(rows);
+  const auditWords = require('../helpers/auditWords');
+  for (const r of rows) {
+    r.field_label = auditWords.field(r.field_name, permissionNames);
+    r.on_label = auditWords.on(r.entity_type, r.entity_id, entityNames);
+  }
+
   const filters = { q, user_id: userId, action_type: actionType, date_from: dateFrom, date_to: dateTo, entity_type: entityType, entity_id: entityId };
 
   res.renderView(
@@ -62,6 +71,41 @@ async function index(req, res) {
     },
     'layout/base'
   );
+}
+
+/** permission_key => its plain name, for the "Field" column. */
+async function permissionNamesMap() {
+  const out = {};
+  for (const r of await require('../config/db').query('SELECT permission_key, name FROM permissions', {})) out[String(r.permission_key)] = String(r.name);
+  return out;
+}
+
+const ENTITY_NAME_SQL = {
+  users: 'SELECT id, name FROM users WHERE id IN (%s)',
+  user_department_memberships: 'SELECT m.id, u.name FROM user_department_memberships m JOIN users u ON u.id = m.user_id WHERE m.id IN (%s)',
+  orders: 'SELECT id, order_reference AS name FROM orders WHERE id IN (%s)',
+  clients: 'SELECT id, company_legal_name AS name FROM clients WHERE id IN (%s)',
+  suppliers: 'SELECT id, supplier_legal_name AS name FROM suppliers WHERE id IN (%s)',
+  associates: 'SELECT id, name FROM associates WHERE id IN (%s)',
+  documents: 'SELECT id, document_reference AS name FROM documents WHERE id IN (%s)',
+};
+
+/** The names of the records on this page, one query per record type (only the cheap, common ones). "table:id" => name. */
+async function entityNamesMap(rows) {
+  const ids = {};
+  for (const r of rows) {
+    const t = String(r.entity_type || '');
+    const id = parseInt(r.entity_id, 10);
+    if (ENTITY_NAME_SQL[t] && id > 0) (ids[t] = ids[t] || new Set()).add(id);
+  }
+  const out = {};
+  for (const [t, set] of Object.entries(ids)) {
+    const list = [...set].map((v) => parseInt(v, 10)).join(',');
+    for (const r of await require('../config/db').query(ENTITY_NAME_SQL[t].replace('%s', list), {})) {
+      if (r.name !== null && r.name !== '') out[`${t}:${Number(r.id)}`] = String(r.name);
+    }
+  }
+  return out;
 }
 
 /** D-466: the "Person" picker — staff by name (not a user number). At Own / Department level only the people whose actions the viewer may see. */
@@ -122,4 +166,4 @@ function orderAuditLogCsvRows(rows) {
   }));
 }
 
-module.exports = { index, forOrder, orderAuditLogCsvRows };
+module.exports = { index, forOrder, orderAuditLogCsvRows, entityNamesMap, permissionNamesMap };

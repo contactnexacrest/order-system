@@ -1,5 +1,4 @@
 <div class="card page-wide">
-  <p class="muted small"><a href="/reports">&larr; Back to Reports</a></p>
   <h1>Today's Payments</h1>
   <p class="muted">What actually cleared/was paid on this specific day, both directions — distinct from the Payments Report, which filters orders by created date and shows their current status regardless of when a leg cleared.</p>
 

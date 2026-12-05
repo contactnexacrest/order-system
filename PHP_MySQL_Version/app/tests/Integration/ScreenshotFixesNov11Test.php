@@ -143,8 +143,9 @@ final class ScreenshotFixesNov11Test extends DbTestCase
         self::assertStringContainsString('.field-grid > fieldset.full{grid-column:1 / -1;}', $css);
         self::assertStringContainsString('.thickness-grid input.grid-price{min-width:14ch;}', $css);
         self::assertStringContainsString('legend.legend-sentence{text-transform:none;}', $css);
-        // The global legend style (capitalised short titles) is left as it is.
-        self::assertStringContainsString('legend{padding:0 0.5rem;font-weight:700;color:var(--navy);text-transform:capitalize;}', $css);
+        // Sheet a00 (owner "approve all", 5 Dec 2026): legends are sentence case everywhere — the global legend style no longer capitalises.
+        self::assertStringContainsString('legend{padding:0 0.5rem;font-weight:700;color:var(--navy);}', $css);
+        self::assertDoesNotMatchRegularExpression('/(^|\})legend\{[^}]*capitalize/m', $css);
         // D-335: the supplier price page shows the thickness prices as the price card; the add form keeps a sentence-case legend.
         self::assertStringContainsString('<legend class="legend-sentence">The price the supplier quoted — type one thickness and tick the others to work out from it. It becomes the base for orders.</legend>', self::read('app/views/products/market_prices.php'));
         self::assertStringContainsString('<legend class="legend-sentence">Base for orders</legend>', self::read('app/views/products/_price_add.php'));
@@ -222,7 +223,7 @@ final class ScreenshotFixesNov11Test extends DbTestCase
             $this->asUser($md);
             $page = $this->get('/approvals');
             self::assertSame(1, preg_match('#href="/approvals\?tab=emails">E-mails (\d+)</a>#', $page, $chip));
-            self::assertSame(1, preg_match('#<a href="/email-approvals"[^>]*>E-mails(?: <span class="nav-badge">(\d+)</span>)?</a>#', $page, $bar));
+            self::assertSame(1, preg_match('#<a href="/approvals\?tab=emails"[^>]*>E-mails(?: <span class="nav-badge">(\d+)</span>)?</a>#', $page, $bar));
             self::assertGreaterThanOrEqual(1, (int) $chip[1]);
             self::assertSame((int) $chip[1], (int) ($bar[1] ?? 0));
         } finally {

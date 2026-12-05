@@ -19,6 +19,9 @@ final class RefusalPage
     public const PILL = 'Not open to you';
     public const REPORT_TITLE = 'This report is not open to your role';
     public const PAGE_TITLE = 'This page is not open to your role';
+    /** Sheet a00 fix (5 Dec 2026): a division module that is switched off (Import, Merchant trade …). */
+    public const MODULE_OFF_PILL = 'Not in use';
+    public const MODULE_OFF_TITLE = 'This part of the system is not in use here';
 
     /** A report refusal: back to the Reports page (or the dashboard when no report opens at all). */
     public static function report(string $message, bool $toReports = true): void
@@ -32,7 +35,16 @@ final class RefusalPage
         self::send(self::PAGE_TITLE, $message, '/', 'Back to dashboard');
     }
 
-    public static function send(string $title, string $message, string $backUrl, string $backLabel): void
+    /**
+     * Sheet a00 fix (owner "fix all bugs too", 5 Dec 2026): a module switched off for the division (D-257) used to answer
+     * with a bare line of text and no menu; it is now the same page inside the layout, same wording, still 403.
+     */
+    public static function moduleOff(string $message): void
+    {
+        self::send(self::MODULE_OFF_TITLE, $message, '/', 'Back to dashboard', self::MODULE_OFF_PILL);
+    }
+
+    public static function send(string $title, string $message, string $backUrl, string $backLabel, string $pill = self::PILL): void
     {
         http_response_code(403);
         $level = ob_get_level();
@@ -43,6 +55,7 @@ final class RefusalPage
                 'message' => $message,
                 'backUrl' => $backUrl,
                 'backLabel' => $backLabel,
+                'pill' => $pill,
             ], 'layout/base');
             $html = (string) ob_get_clean();
         } catch (\Throwable $e) {

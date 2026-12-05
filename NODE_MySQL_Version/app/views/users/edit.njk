@@ -1,6 +1,27 @@
-<div class="card page-wide">
-  <p class="muted small"><a href="/users">&larr; Back to Users</a></p>
-  <h1>Edit User — {{ target.name }}</h1>
+{# App redesign (owner "approve all", 5 Dec 2026, mockup a11): one card, D-472 tabs, one job per tab. Every POST comes back
+   to its tab: the redirects point at an id inside the tab (#departments, #user-division, #user-brand, #sop-extras,
+   #report-extras, #user-security), and app.js opens the tab that holds it. A tab whose cards this person may not see
+   is left out. PHP twin: views/users/edit.php. #}
+{% set showDivision = division.multi %}{# D-257: shown only with two or more active divisions #}
+{% set showBrand = brandsAll and brandsAll.length %}{# D-432 #}
+{% set agreementsHtml %}{% include "agreements/_party_card.njk" %}{% endset %}
+{% set accessHtml %}{% include "users/_sop_extras.njk" %}{% include "users/_report_extras.njk" %}{% endset %}
+{% set userTabs = [['user-details', 'Details'], ['departments', 'Departments']] %}
+{% if showDivision or showBrand %}{% set _pushed = userTabs.push(['user-placement', 'Division & brand' if (showDivision and showBrand) else ('Division' if showDivision else 'Brand')]) %}{% endif %}
+{% if accessHtml | trim %}{% set _pushed = userTabs.push(['user-access', 'Extra access']) %}{% endif %}
+{% set _pushed = userTabs.push(['user-security', 'Security']) %}
+{% if agreementsHtml | trim %}{% set _pushed = userTabs.push(['user-agreements', 'Agreements']) %}{% endif %}
+<div class="card page-wide" data-page-tabs data-user-edit>
+  <h1>Edit user — {{ target.name }}</h1>
+  <p class="muted">{{ target.email }}{% if target.role_name %} · {{ target.role_name }}{% endif %}</p>
+
+  <div class="tabs-nav" role="tablist">
+    {% for t in userTabs %}
+      <button type="button" class="tab-btn" data-tab-target="{{ t[0] }}" aria-selected="{{ 'true' if loop.first else 'false' }}">{{ t[1] }}</button>
+    {% endfor %}
+  </div>
+
+  <div class="tab-panel" id="user-details" data-page-tab-panel role="tabpanel">
   <form method="post" action="/users/{{ target.id }}/update">
     <input type="hidden" name="_csrf" value="{{ csrfToken }}">
     <div class="field-grid">
@@ -11,7 +32,7 @@
         <input type="email" name="email" value="{{ target.email }}" placeholder="e.g., name@example.com" required>
       </label>
       <label>Phone
-        <input type="text" name="phone" value="{{ target.phone or '' }}" placeholder="e.g., +1 555 123 4567">
+        <input type="text" name="phone" value="{{ target.phone or '' }}" placeholder="e.g., +91-0000000000">
       </label>
       {# Owner decision D-378: the joining date — a new joiner's sales target builds up from it. #}
       <input type="hidden" name="joined_on_present" value="1">
@@ -36,36 +57,39 @@
         Applies to orders whose incentive is not locked yet; locked and paid orders never change.{% if not incentiveCanEdit %} <strong>Only the MD can change this.</strong>{% endif %}</p>
     </fieldset>
     <div class="btn-row">
-      <button type="submit" class="btn-sm btn-success">Save Changes</button>
+      <button type="submit" class="btn-sm">Save changes</button>
       <a href="/users" class="btn-sm btn-secondary">Cancel</a>
     </div>
   </form>
-</div>
-<div class="card page-wide" id="departments">
+  </div>
+
+  <div class="tab-panel" id="departments" data-page-tab-panel role="tabpanel">
   <h2>Departments</h2>
-  <p class="muted small">{{ target.name }} chooses one of these at "Log in as". Add or end a membership here — that is the only day-to-day change. With no department, the role above applies.</p>
+  <p class="muted small">{{ target.name }} chooses one of these at "Log in as". Add or end a membership here — that is the only day-to-day change. With no department, the role on the Details tab applies.</p>
+  <div class="table-scroll">
   <table class="list">
     <tr><th>Department</th><th>Designation (role)</th><th>From</th><th>Until</th><th></th></tr>
     {% for m in memberships %}{% set ended = m.ends_on and m.ends_on < today %}
     <tr{{ ' class="muted"' | safe if ended else '' }}>
       <td><span class="dept-tag{{ ' off' if ended else '' }}" style="--dept-color:{{ m.department_color }}">{{ m.department_name }}</span></td>
       <td>{{ m.designation_title }} <span class="muted small">({{ m.role_name }})</span>{% if m.is_default == 1 %} <span class="badge badge-active">starts here</span>{% endif %}</td>
-      <td>{{ m.starts_on }}</td>
-      <td>{{ m.ends_on if m.ends_on else '—' }}</td>
+      <td>{{ m.starts_on | shortDate }}</td>
+      <td>{{ (m.ends_on | shortDate) if m.ends_on else '—' }}</td>
       <td>
         {% if not ended %}
         <form method="post" action="/users/{{ target.id }}/memberships/{{ m.id }}/end" class="dept-end" onsubmit="return confirm('End this membership on the date given?');">
           <input type="hidden" name="_csrf" value="{{ csrfToken }}">
           <input type="hidden" name="starts_on" value="{{ m.starts_on }}">
           <input type="date" name="ends_on" value="{{ today }}" required aria-label="Last day" data-not-before="[name=starts_on]" data-not-before-message="The last day cannot be before the membership started.">
-          <button type="submit" class="btn-sm btn-danger">End</button>
+          <button type="submit" class="btn-sm btn-danger-outline">End</button>
         </form>
         {% endif %}
       </td>
     </tr>
     {% endfor %}
-    {% if not memberships.length %}<tr><td colspan="5" class="muted">No department yet — this person works with their role above.</td></tr>{% endif %}
+    {% if not memberships.length %}<tr><td colspan="5" class="muted">No department yet — this person works with the role on the Details tab. Add a membership below.</td></tr>{% endif %}
   </table>
+  </div>
   <form method="post" action="/users/{{ target.id }}/memberships" class="field-grid" style="margin-top:12px">
     <input type="hidden" name="_csrf" value="{{ csrfToken }}">
     <label>Department and designation *
@@ -79,54 +103,71 @@
     <label>From *
       <input type="date" name="starts_on" value="{{ today }}" required>
     </label>
-    <div class="btn-row"><button type="submit" class="btn-sm btn-accent">+ Add membership</button></div>
+    <div class="btn-row"><button type="submit" class="btn-sm">+ Add membership</button></div>
   </form>
-</div>
+  </div>
 
-{# Owner decision D-283 (11 Nov 2026): Admin can forget every computer remembered for this person's login code. #}
-<div class="card" data-testid="user-remembered-computers">
-  <h2>Remembered computers</h2>
-  <p class="muted">Computers where this person ticked "This is my own office computer" skip the e-mailed login code. Remembered now: <b>{{ rememberedCount }}</b>.</p>
-  <form method="post" action="/users/{{ target.id }}/forget-computers" data-confirm="Forget all computers remembered for this person? They enter the e-mailed login code again at the next login.">
-    <input type="hidden" name="_csrf" value="{{ csrfToken }}">
-    <button type="submit" class="btn-sm btn-secondary">Forget all remembered computers</button>
-  </form>
-</div>
-
-{% if division.multi %}{# D-257: shown only with two or more active divisions #}
-<div class="card" data-testid="user-division">
-  <h2>Division</h2>
-  <p class="muted">The division this person works in; they see only its orders, clients and reports. Company level: sees every division (needs "See all divisions").</p>
-  <form method="post" action="/users/{{ target.id }}/division" class="field-grid">
-    <input type="hidden" name="_csrf" value="{{ csrfToken }}">
-    <label>Division
-        <select name="division_id">
-          <option value=""{{ ' selected' if target.division_id === null else '' }}>Company level (all divisions)</option>
-          {% for d in division.all %}
-            <option value="{{ d.id }}"{{ ' selected' if target.division_id == d.id else '' }}>{{ d.name }}{{ '' if d.status == 'active' else ' (planned)' }}</option>
-          {% endfor %}
+  {% if showDivision or showBrand %}
+  <div class="tab-panel" id="user-placement" data-page-tab-panel role="tabpanel">
+  {% if showDivision %}
+  <div class="section" id="user-division" data-testid="user-division">
+    <h2>Division</h2>
+    <p class="muted">The division this person works in; they see only its orders, clients and reports. Company level: sees every division (needs "See all divisions").</p>
+    <form method="post" action="/users/{{ target.id }}/division" class="field-grid">
+      <input type="hidden" name="_csrf" value="{{ csrfToken }}">
+      <label>Division
+          <select name="division_id">
+            <option value=""{{ ' selected' if target.division_id === null else '' }}>Company level (all divisions)</option>
+            {% for d in division.all %}
+              <option value="{{ d.id }}"{{ ' selected' if target.division_id == d.id else '' }}>{{ d.name }}{{ '' if d.status == 'active' else ' (planned)' }}</option>
+            {% endfor %}
+          </select>
+      </label>
+      <div class="btn-row"><button type="submit" class="btn-sm">Save division</button></div>
+    </form>
+  </div>
+  {% endif %}
+  {% if showBrand %}
+  <div class="section" id="user-brand" data-testid="user-brand">
+    <h2>Brand</h2>
+    <p class="muted">A brand manager looks after one brand only: they see and change only that brand's associates, rules and ladder, and never company-wide settings. All brands = as today.</p>
+    <form method="post" action="/users/{{ target.id }}/brand" class="field-grid">
+      <input type="hidden" name="_csrf" value="{{ csrfToken }}">
+      <label>Brand
+        <select name="brand_id">
+          <option value="">All brands</option>
+          {% for b in brandsAll %}<option value="{{ b.id }}"{{ ' selected' if target.brand_id == b.id else '' }}>{{ b.name }}</option>{% endfor %}
         </select>
-    </label>
-    <div class="btn-row"><button type="submit" class="btn-sm btn-success">Save division</button></div>
-  </form>
+      </label>
+      <div class="btn-row"><button type="submit" class="btn-sm">Save brand</button></div>
+    </form>
+  </div>
+  {% endif %}
+  </div>
+  {% endif %}
+
+  {% if accessHtml | trim %}
+  <div class="tab-panel" id="user-access" data-page-tab-panel role="tabpanel">
+    {{ accessHtml | safe }}
+  </div>
+  {% endif %}
+
+  {# Owner decision D-283 (11 Nov 2026): Admin can forget every computer remembered for this person's login code. #}
+  <div class="tab-panel" id="user-security" data-page-tab-panel role="tabpanel">
+  <div class="section" data-testid="user-remembered-computers">
+    <h2>Remembered computers</h2>
+    <p class="muted">Computers where this person ticked "This is my own office computer" skip the e-mailed login code. Remembered now: <b>{{ rememberedCount }}</b>.</p>
+    <form method="post" action="/users/{{ target.id }}/forget-computers" data-confirm="Forget all computers remembered for this person? They enter the e-mailed login code again at the next login.">
+      <input type="hidden" name="_csrf" value="{{ csrfToken }}">
+      <button type="submit" class="btn-sm btn-secondary">Forget all remembered computers</button>
+    </form>
+    <p class="muted small" style="margin-top:10px">To give this person a new temporary password, use <strong>More &#9662; › Force reset</strong> on their row in <a href="/users">Users</a>.</p>
+  </div>
+  </div>
+
+  {% if agreementsHtml | trim %}
+  <div class="tab-panel" id="user-agreements" data-page-tab-panel role="tabpanel">
+    {{ agreementsHtml | safe }}
+  </div>
+  {% endif %}
 </div>
-{% endif %}
-{% if brandsAll and brandsAll.length %}{# D-432 #}
-<div class="card" data-testid="user-brand">
-  <h2>Brand</h2>
-  <p class="muted">A brand manager looks after one brand only: they see and change only that brand's associates, rules and ladder, and never company-wide settings. All brands = as today.</p>
-  <form method="post" action="/users/{{ target.id }}/brand" class="field-grid">
-    <input type="hidden" name="_csrf" value="{{ csrfToken }}">
-    <label>Brand
-      <select name="brand_id">
-        <option value="">All brands</option>
-        {% for b in brandsAll %}<option value="{{ b.id }}"{{ ' selected' if target.brand_id == b.id else '' }}>{{ b.name }}</option>{% endfor %}
-      </select>
-    </label>
-    <div class="btn-row"><button type="submit" class="btn-sm btn-success">Save brand</button></div>
-  </form>
-</div>
-{% endif %}
-{% include "agreements/_party_card.njk" %}
-{% include "users/_sop_extras.njk" %}{# D-266 #}
-{% include "users/_report_extras.njk" %}{# D-379 #}

@@ -53,7 +53,8 @@ final class ClientIntakeReviewController
 
         View::render('client_intake_review/index', [
             'pending' => self::withProspectMatches(ClientIntakeRepository::pending()),
-            'resolved' => ClientIntakeRepository::recentResolved(),
+            'resolved' => ClientIntakeRepository::recentResolved(self::resolvedLimit()),
+            'resolvedAll' => self::showsAllResolved(),
             // Owner hard rule 2026-11-01: a Kanban user who switched to the list can switch back.
             'kanbanUser' => UiTemplateService::resolve($actor['ui_template_preference_id'] ?? null) === 'kanban',
         ], 'layout/base');
@@ -63,7 +64,7 @@ final class ClientIntakeReviewController
     private function indexKanban(): void
     {
         $pending = self::withProspectMatches(ClientIntakeRepository::pending());
-        $resolved = ClientIntakeRepository::recentResolved();
+        $resolved = ClientIntakeRepository::recentResolved(self::resolvedLimit());
         $converted = array_values(array_filter($resolved, static fn(array $s): bool => $s['status'] === 'converted'));
         $rejected = array_values(array_filter($resolved, static fn(array $s): bool => $s['status'] === 'rejected'));
 
@@ -71,7 +72,19 @@ final class ClientIntakeReviewController
             'pending'   => $pending,
             'converted' => $converted,
             'rejected'  => $rejected,
+            'resolvedAll' => self::showsAllResolved(),
         ], 'layout/base');
+    }
+
+    /** App audit 5 Dec 2026 (mockup a03): the Resolved tab shows the last 20; "Show all" (?resolved=all) shows every one. */
+    private static function showsAllResolved(): bool
+    {
+        return ($_GET['resolved'] ?? '') === 'all';
+    }
+
+    private static function resolvedLimit(): int
+    {
+        return self::showsAllResolved() ? 100000 : 20;
     }
 
     /**

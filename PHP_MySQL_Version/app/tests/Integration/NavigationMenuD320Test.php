@@ -21,7 +21,7 @@ final class NavigationMenuD320Test extends DbTestCase
 {
     /** Every page the old left menu linked to, plus the pages it only reached through links inside other pages. */
     private const OLD_MENU_PAGES = [
-        '/approvals', '/getting-started', '/reference-docs', '/sop', '/gallery', '/reviews', '/my-tasks', '/email-approvals',
+        '/approvals', '/getting-started', '/reference-docs', '/sop', '/gallery', '/my-tasks',
         '/ca', '/ca/zoho-sync', '/products', '/clients', '/associates', '/agreements', '/orders', '/orders/archived',
         '/client-intake', '/pi-intake-review', '/reorder-requests', '/disputes', '/complaints', '/procurement', '/import', '/merchant',
         '/reports', '/reports/freight-cost', '/reports/suppliers', '/incentives/payouts', '/my-incentives', '/cockpit', '/audit-log',
@@ -58,6 +58,12 @@ final class NavigationMenuD320Test extends DbTestCase
      * from the Company page's Screen layout tab and still shows the Settings bar.
      */
     private const SETTINGS_COMPANY_LINK_ONLY = ['/ui-templates'];
+
+    /**
+     * Sheet a00 (owner "approve all", 5 Dec 2026): Approvals › Documents and E-mails open those tabs of the Approvals page;
+     * My Reviews and the e-mail approval page stay reachable from the Review buttons and still show the Approvals bar.
+     */
+    private const APPROVALS_REVIEW_BUTTON_ONLY = ['/reviews', '/email-approvals'];
 
     private const ALL_FLAGS = [
         'superAdmin' => true, 'sopOpen' => true, 'approver' => true, 'mod_supplier_purchase' => true, 'mod_import_stock' => true,
@@ -171,6 +177,10 @@ final class NavigationMenuD320Test extends DbTestCase
             self::assertNotContains($page, $linked, "{$page} was removed from the menu (D-361)");
             self::assertSame('products', Navigation::sectionKeyFor($page), "{$page} keeps Products highlighted");
         }
+        foreach (self::APPROVALS_REVIEW_BUTTON_ONLY as $page) {
+            self::assertNotContains($page, $linked, "{$page} is opened from a Review button on the Approvals page");
+            self::assertSame('approvals', Navigation::sectionKeyFor($page), "{$page} keeps the Approvals bar");
+        }
         foreach (self::SETTINGS_COMPANY_LINK_ONLY as $page) {
             self::assertNotContains($page, $linked, "{$page} is linked from the Company page, not from Documents ▾");
             self::assertSame('settings', Navigation::sectionKeyFor($page), "{$page} keeps the Settings bar");
@@ -219,7 +229,7 @@ final class NavigationMenuD320Test extends DbTestCase
 
         $nothing = Navigation::build($only(), [], [], '/', []);
         self::assertSame(['dashboard', 'approvals', 'help'], array_column($nothing['sidebar'], 'key'), 'everyone: Dashboard, Approvals (their own document reviews) and Help');
-        self::assertSame(['/', '/reviews', '/reference-docs'], array_column($nothing['sidebar'], 'href'), 'the first page that opens in the same tab');
+        self::assertSame(['/', '/approvals?tab=documents', '/reference-docs'], array_column($nothing['sidebar'], 'href'), 'the first page that opens in the same tab');
 
         $ports = Navigation::build($only('manage_ports'), [], [], '/', []);
         self::assertSame(['dashboard', 'approvals', 'help', 'settings'], array_column($ports['sidebar'], 'key'));
@@ -356,5 +366,50 @@ final class NavigationMenuD320Test extends DbTestCase
         self::assertSame(0, $find($all, 'clients')['count']);
         $sales = Navigation::build(static fn (string $p): bool => in_array($p, ['manage_orders', 'view_orders'], true), self::allFlags() + ['div_export' => true], $counts, '/', []);
         self::assertSame(7, $find($sales, 'orders')['count'], 'no dispute or complaint permission: 4 + 1 + 2 only');
+    }
+
+    /** @return list<string> the labels marked active in a section's bar for this page */
+    private static function activeLabels(string $path, array $query = []): array
+    {
+        $bar = Navigation::build(static fn (): bool => true, self::allFlags() + ['div_export' => true], [], $path, $query)['bar'];
+        $out = [];
+        foreach ($bar['items'] ?? [] as $item) {
+            foreach ($item['children'] ?? [$item] as $leaf) {
+                if (!empty($leaf['active'])) {
+                    $out[] = (string) $leaf['label'];
+                }
+            }
+        }
+        return $out;
+    }
+
+    /** Sheet a00 fixes (owner "approve all and fix all bugs too", 5 Dec 2026). */
+    public function testApprovalsDocumentsAndEmailsOpenTheirTabsAndStayMarkedOnTheReviewPages(): void
+    {
+        $leaves = array_column(array_filter(self::leaves(), static fn (array $l): bool => $l['section'] === 'approvals'), 'href', 'label');
+        self::assertSame('/approvals?tab=documents', $leaves['Documents']);
+        self::assertSame('/approvals?tab=emails', $leaves['E-mails']);
+        self::assertSame(['Documents'], self::activeLabels('/approvals', ['tab' => 'documents']));
+        self::assertSame(['E-mails'], self::activeLabels('/approvals', ['tab' => 'emails']));
+        self::assertSame(['All'], self::activeLabels('/approvals', []));
+        self::assertSame(['Documents'], self::activeLabels('/reviews'), 'My Reviews (opened from a Review button) keeps Documents marked');
+        self::assertSame(['E-mails'], self::activeLabels('/email-approvals'));
+    }
+
+    public function testAnOrdersDisputesAndComplaintsPagesMarkDisputesAndComplaintsNotActive(): void
+    {
+        self::assertSame(['Disputes'], self::activeLabels('/orders/42/disputes'));
+        self::assertSame(['Complaints'], self::activeLabels('/orders/42/complaints'));
+        self::assertSame(['Active'], self::activeLabels('/orders/42'));
+        self::assertSame(['Active'], self::activeLabels('/orders'));
+        self::assertSame(['Disputes'], self::activeLabels('/disputes'));
+    }
+
+    public function testAssociatesPayoutsOpensTheAssociatesTabOfThePayoutsPage(): void
+    {
+        $associates = array_column(array_filter(self::leaves(), static fn (array $l): bool => $l['section'] === 'associates'), 'href', 'label');
+        self::assertSame('/incentives/payouts#payouts-associates', $associates['Payouts']);
+        $finance = array_column(array_filter(self::leaves(), static fn (array $l): bool => $l['section'] === 'finance'), 'href', 'label');
+        self::assertSame('/incentives/payouts', $finance['Incentive payouts']);
     }
 }

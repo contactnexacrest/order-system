@@ -59,8 +59,8 @@ $__ref = (string) ($order['order_reference'] ?? ('#' . (int) $order['id']));
           <fieldset data-market-switch><legend>How to approve</legend>
             <label class="checkbox-label"><input type="radio" name="how" value="switch" checked> <b>Switch line <?= (int) $line['line_no'] ?> to the <?= htmlspecialchars($__sw['name']) ?> market</b> — its range (lowest <?= number_format($__sw['floor'], 2) ?> · quote <?= number_format($__sw['quote'], 2) ?> · minimum <?= number_format($__sw['minimum'], 2) ?>) holds the asked <?= number_format((float) $line['unit_price'], 2) ?>; commission and team incentive are then worked out from that market.</label>
             <input type="hidden" name="switch_market" value="<?= htmlspecialchars($__sw['code']) ?>">
-            <label class="checkbox-label"><input type="radio" name="how" value="approve"> Keep this market and approve below the lowest price (D-440: the difference comes out of the commission on this line)</label>
-            <p class="help-line">A cheaper market goes with the grade / selection actually shipped — set it in the line's specification so the documents state it as shipped (D-441).</p>
+            <label class="checkbox-label"><input type="radio" name="how" value="approve"> Keep this market and approve below the lowest price (the difference comes out of the commission on this line)</label>
+            <p class="help-line">A cheaper market goes with the grade / selection actually shipped — set it in the line's specification so the documents state it as shipped.</p>
           </fieldset>
         <?php endif; ?>
         <?php if ($__l !== null): ?>
@@ -86,7 +86,7 @@ $__ref = (string) ($order['order_reference'] ?? ('#' . (int) $order['id']));
             The price is at or above the floor, but the supplier quoted no <?= (int) ($__f['cbm_from_mm'] ?? 50) ?> mm+ price — the per-CBM price was worked out from a thinner one. Approving lets the line go on the Quotation and Proforma Invoice at USD <?= number_format((float) $line['unit_price'], 2) ?>.
           <?php else: ?>
             <?php if (!empty($effect['associate'])): ?>
-              The USD <?= number_format((float) $effect['short_per_unit'], 2) ?> per unit below the associate's lowest price comes out of the associate's commission on this line first (never below 0); only what the commission cannot cover comes out of the team incentive (D-440).
+              The USD <?= number_format((float) $effect['short_per_unit'], 2) ?> per unit below the associate's lowest price comes out of the associate's commission on this line first (never below 0); only what the commission cannot cover comes out of the team incentive.
             <?php else: ?>
               The USD <?= number_format((float) $effect['short_per_unit'], 2) ?> per unit below the floor comes out of the team incentive.
             <?php endif; ?>
@@ -101,6 +101,5 @@ $__ref = (string) ($order['order_reference'] ?? ('#' . (int) $order['id']));
     <?php else: ?>
       <p class="muted">This line does not need an approval.</p>
     <?php endif; ?>
-    <p class="muted small">Only the MD (permission "Manage pricing") sees this page.</p>
   </div>
 </div>

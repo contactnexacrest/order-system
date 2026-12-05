@@ -6,7 +6,8 @@
   <?php endif; ?>
   <?php /* Settings redesign (owner "approve all", 5 Dec 2026, mockup s2): one short line; the rules behind "How it works" (D-465). */ ?>
   <p class="muted">Every value here is used when documents and e-mails are made. Every change needs a reason and is in the Audit Log.</p>
-  <details class="small settings-how" style="margin-bottom:6px">
+  <p class="related-pages settings-related">Related pages: <a href="/settings/remittance-reasons">Remittance difference reasons &rarr;</a> <a href="/settings/associate-tds">Associate TDS &rarr;</a> <a href="/settings/document-cleanup">Document copies clean-up &rarr;</a> <a href="/admin/sop-access">SOP access &rarr;</a> <a href="/admin/field-protection">Field protection &rarr;</a></p>
+  <details class="small settings-how">
     <summary>How it works</summary>
     <ul class="muted small">
       <li>Documents and e-mails read these values when they are made: change a value here and the next document uses it. Fields marked <span class="badge badge-sensitive">sensitive</span> are printed on bank and RBI documents, so check them twice.</li>
@@ -17,7 +18,6 @@
       <li>The small grey name under a setting is its technical name: quote it when you ask for support.</li>
     </ul>
   </details>
-  <p class="muted small settings-related" style="margin-bottom:12px">Related pages: <a href="/settings/remittance-reasons">Remittance difference reasons</a> · <a href="/settings/associate-tds">Associate TDS</a> · <a href="/settings/document-cleanup">Document copies clean-up</a> · <a href="/admin/sop-access">SOP access</a> · <a href="/admin/field-protection">Field protection</a></p>
 
   <div data-page-tabs id="settings-tabs">
   <?php /* Not part of the settings form and has no name: it only filters the screen (app.js [data-settings-filter]). */ ?>
