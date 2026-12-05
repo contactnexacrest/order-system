@@ -145,6 +145,8 @@ describe('Brands for divisions (D-431)', () => {
     expect(r.message).toMatch(/^Brand Textile Division/);
     const b = await repo.findByCode(`tx${tag}`);
     expect(b.tagline).toBe(brands.DEFAULT_TAGLINE); // an empty line gets the company default
+    // 5 Dec 2026 (Settings audit): the list shows the status in words, as PHP does (was the raw "active").
+    expect((await agent.get('/admin/brands')).text).toContain(`<span class="badge badge-success">${brands.STATUSES.active}</span>`);
     expect((await post(agent, '/admin/brands', { name: `Other ${tag}`, code: `tx${tag}`, status: 'active' })).message).toContain('Another brand already uses this login address code.');
     expect((await post(agent, '/admin/brands', { name: `Other ${tag}`, code: 'code', status: 'active' })).message).toContain('login address code'); // "code" is a portal page
 
