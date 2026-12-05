@@ -359,6 +359,7 @@ describe('Zoho Books: the app and Books each own their records', () => {
 
   it('the Sync Log links an imported expense to the expenses, not to an order', () => {
     const env = new nunjucks.Environment(new nunjucks.FileSystemLoader(path.join(__dirname, '../../views')));
+    env.addFilter('shortDate', require('../../src/helpers/dates').short); // D-509: the sync page formats dates
     const html = env.render('ca/zoho_sync.njk', {
       log: [{ created_at: '2026-10-29 10:00:00', triggered_by: 'manual', triggered_by_name: 'A', entity_type: 'ca_expenses', entity_id: 98765, leg: null, status: 'success', zoho_reference: 'Z-1', message: 'Imported' }],
       isEnabled: true, pendingCount: 0, heldCount: 0, purchasesPendingCount: 0, benefitsPendingCount: 0, csrfToken: 't', canOpenOrder: () => true, legLabels: {},
