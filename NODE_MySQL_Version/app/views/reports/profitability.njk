@@ -71,12 +71,12 @@
           <span class="cell-sub">Created {{ r.created_at | shortDate }}</span>
           {% if r.actual_money_only %}<span class="badge badge-muted" data-actual-money-tag>{{ 'Lost' if r.order_status == 'lost' else 'Cancelled' }} — actual money only</span>{% endif %}</td>
         <td>{{ r.company_legal_name }}</td>
-        <td class="num">{{ r.revenue_inr | inr }}{% if r.revenue_is_estimated %}{{ est | safe }}{% endif %}</td>
+        <td class="num nowrap">{{ r.revenue_inr | inr }}{% if r.revenue_is_estimated %}{{ est | safe }}{% endif %}</td>
         {% if seeIncentives %}
-        <td class="num" data-total-cost>{{ ((r.cost_before_incentives_inr | float) + (r.commission_inr | float) + (r.incentive_inr | float)) | round_money | inr }}{% if r.commission_state == 'estimated' or r.incentive_state == 'estimated' %}{{ est | safe }}{% endif %}</td>
-        <td class="num">{{ r.profit_after_incentive_inr | inr }}</td>
-        <td class="num">{% if r.margin_after_pct != null %}{{ r.margin_after_pct | money }}%{% else %}—{% endif %}</td>
-        <td><details class="row-costs" data-row-costs><summary class="btn-sm btn-secondary">Costs &#9662;</summary>
+        <td class="num nowrap" data-total-cost>{{ ((r.cost_before_incentives_inr | float) + (r.commission_inr | float) + (r.incentive_inr | float)) | round_money | inr }}{% if r.commission_state == 'estimated' or r.incentive_state == 'estimated' %}{{ est | safe }}{% endif %}</td>
+        <td class="num nowrap">{{ r.profit_after_incentive_inr | inr }}</td>
+        <td class="num nowrap">{% if r.margin_after_pct != null %}{{ r.margin_after_pct | money }}%{% else %}—{% endif %}</td>
+        <td><details class="row-costs" data-row-costs><summary style="white-space:nowrap">Costs</summary>
           <dl class="small" style="margin:.4rem 0 0;min-width:15rem">
             <dt class="muted">Cost before commission &amp; incentive</dt><dd>₹{{ r.cost_before_incentives_inr | inr }}</dd>
             <dt class="muted">Associate commission</dt><dd>{% if r.commission_state %}₹{{ r.commission_inr | inr }} <span class="muted">· {{ profitStateLabel(r.commission_state) }}</span>{% else %}<span class="muted">No associate</span>{% endif %}</dd>
@@ -86,8 +86,8 @@
           <a class="small" href="/orders/{{ r.order_id }}">Full breakdown on the order page &rarr;</a>
         </details></td>
         {% else %}
-        <td class="num">{{ r.cost_before_incentives_inr | inr }}</td>
-        <td class="num">{{ r.profit_before_commission_inr | inr }}</td>
+        <td class="num nowrap">{{ r.cost_before_incentives_inr | inr }}</td>
+        <td class="num nowrap">{{ r.profit_before_commission_inr | inr }}</td>
         {% endif %}
       </tr>
       {% else %}

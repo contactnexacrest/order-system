@@ -14,7 +14,7 @@ $__base = $activeTab === 'inactive' ? '/clients/inactive' : '/clients';
   <form method="get" action="<?= $__base ?>" class="catalog-search list-find" role="search" data-clients-find>
     <input type="search" name="q" value="<?= htmlspecialchars($__q) ?>" placeholder="Find a client, country or e-mail — e.g. Rotterdam" aria-label="Find a client (name, ref, country or e-mail)" maxlength="100">
     <?php if ($activeTab === 'active'): // Owner decision D-394: Show All · Clients · Prospects ?>
-    <select name="show" aria-label="Show" data-testid="client-show-chips" onchange="this.form.submit()">
+    <select name="show" aria-label="Show" style="flex:0 1 auto;width:auto;min-width:9rem" data-testid="client-show-chips" onchange="this.form.submit()">
       <?php foreach (['all' => 'All', 'clients' => 'Clients', 'prospects' => 'Prospects'] as $__k => $__l): ?>
         <option value="<?= $__k ?>" <?= ($show ?? 'all') === $__k ? 'selected' : '' ?>><?= $__l ?> (<?= (int) ($counts[$__k] ?? 0) ?>)</option>
       <?php endforeach; ?>

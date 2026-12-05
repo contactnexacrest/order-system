@@ -70,7 +70,7 @@ describe('App redesign 5 Dec 2026 — Reports, Audit log, Sales targets, Help & 
     data.rows.forEach((r, i) => {
       const sum = require('../../src/helpers/money').phpRound(Number(r.cost_before_incentives_inr) + Number(r.commission_inr) + Number(r.incentive_inr), 2);
       expect(shown[i]).toBe(moneyFormat.indian(sum));
-      expect(page).toContain(`<td class="num">${moneyFormat.indian(Number(r.profit_after_incentive_inr) || 0)}</td>`);
+      expect(page).toContain(`<td class="num nowrap">${moneyFormat.indian(Number(r.profit_after_incentive_inr) || 0)}</td>`);
     });
   });
 
@@ -86,7 +86,7 @@ describe('App redesign 5 Dec 2026 — Reports, Audit log, Sales targets, Help & 
     expect(page).not.toContain('<th>Field</th>');
     const t = page.slice(page.indexOf('data-audit-table'), page.indexOf('data-audit-table') + 400);
     expect((t.match(/<th/g) || []).length).toBeLessThanOrEqual(7);
-    expect(page).toContain('placeholder="e.g. a name, approved or an order no."');
+    expect(page).toContain('placeholder="e.g. a name, approved, order no."');
   });
 
   // BUG (5 Dec 2026): "Edit a person's target" showed as a heading over nothing when the team had no rows.

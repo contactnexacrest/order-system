@@ -21,7 +21,7 @@
   {% else %}
   {% for g in groups %}
   <details class="task-fold settings-section" data-due-group="{{ g.key }}"{% if (g.key == 'overdue' or g.key == firstOpen or filtered) and g.rows.length %} open{% endif %}>
-    <summary><span class="task-fold-title">{{ g.label }}</span> <span class="muted small task-fold-count" style="margin-left:auto;font-weight:400">{{ g.rows.length }} task{{ '' if g.rows.length == 1 else 's' }}</span></summary>
+    <summary><span class="task-fold-title" style="flex:1">{{ g.label }}</span> <span class="muted small task-fold-count" style="font-weight:400">{{ g.rows.length }} task{{ '' if g.rows.length == 1 else 's' }}</span></summary>
     {% if not g.rows.length %}
       <p class="muted small" style="padding:0 1.25rem">Nothing here.</p>
     {% else %}

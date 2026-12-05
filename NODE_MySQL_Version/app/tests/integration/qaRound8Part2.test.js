@@ -107,7 +107,7 @@ describe('QA Round 8, part 2', () => {
     // The list itself: the generator is skipped unless allowed, and then labelled.
     const view = fs.readFileSync(path.join(__dirname, '../../views/orders/show.njk'), 'utf8');
     expect(view).toContain("{% set isGen = d.generated_by and (d.generated_by | int) == (u.id | int) %}\n                        {% if not isGen or d.generator_may_self_review %}");
-    expect(view).toContain("{{ u.name }} ({{ u.role_name or '—' }}){{ ' (generated it — self-review)' if isGen else '' }}</option>");
+    expect(view).toContain("{{ orderTabsView.personLabel(u.name, u.role_name) }}{{ ' (generated it — self-review)' if isGen else '' }}</option>");
   });
 
   async function personWithAReview() {

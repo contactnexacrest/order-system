@@ -45,6 +45,7 @@ describe('Order page tabs (app audit a03) and the bugs fixed with them', () => {
     expect(orderTabsView.personLabel('Executive Director', 'Executive Director')).toBe('Executive Director');
     expect(orderTabsView.personLabel('Asha', 'Export Executive')).toBe('Asha (Export Executive)');
     expect(orderTabsView.personLabel('Asha', null)).toBe('Asha');
+    expect(orderTabsView.personLabel('MM Executive Director', 'Executive Director')).toBe('MM Executive Director');
     expect(orderTabsView.currentStage([{ stage_number: 1, status: 'gate_passed' }, { stage_number: 2, status: 'in_progress' }]).stage_number).toBe(2);
   });
 

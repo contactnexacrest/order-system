@@ -6,14 +6,14 @@
   {{ ap.intro() }}
   <div class="table-scroll">
   <table class="list approvals-table">
-    <tr><th>Waiting since</th><th>What</th><th>Order / who</th><th>Details</th><th></th></tr>
+    <tr><th></th><th>Waiting since</th><th>What</th><th>Order / who</th><th>Details</th></tr>
     {% for i in items %}
     <tr id="approval-{{ i.key | replace(':', '-') }}">
+      <td>{{ ap.button(i) }}</td>
       <td>{{ i.since_label }}</td>
       <td>{{ ap.whatPart(i) }}</td>
       <td>{{ ap.whoPart(i) }}</td>
       <td>{{ i.details }}</td>
-      <td>{{ ap.button(i) }}</td>
     </tr>
     {% endfor %}
     {% if not items.length %}

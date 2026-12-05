@@ -22,7 +22,7 @@ $columns = $f['status'] === 'all' ? array_diff_key(\App\Repositories\AgreementRe
   <div class="page-header-row">
     <div>
       <h1>Agreements — Kanban Board</h1>
-      <p class="muted" style="margin:0">Every agreement signed with a client, supplier, logistics partner, associate<?= $canManage ? ' or staff member' : '' ?> — its signed copy and dates. A reminder goes out 30 and 7 days before an agreement expires, and on the day.</p>
+      <p class="muted" style="margin:0">Every agreement signed with a client, supplier, logistics partner, associate<?= $canManage ? ' or staff member' : '' ?> — its signed copy and dates. A reminder goes out 30 and 7 days before it expires, and on the day.</p>
     </div>
     <div class="btn-row" style="margin-top:0">
       <a class="btn-sm btn-secondary" href="/agreements?view=list">Switch to list view</a>

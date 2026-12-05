@@ -46,7 +46,7 @@ $__card = static function (array $row) use ($canDownload, $__when): string {
         <?= Csrf::field() ?>
         <button type="submit" class="btn-sm">Approve</button>
       </form>
-      <form method="post" action="/email-log/<?= (int) $row['id'] ?>/reject" class="email-reason-form" style="display:flex;gap:8px;flex:1 1 320px;margin:0" onsubmit="return confirm('Reject this send?');">
+      <form method="post" action="/email-log/<?= (int) $row['id'] ?>/reject" class="email-reason-form" style="display:flex;gap:8px;flex:1 1 240px;min-width:0;margin:0" onsubmit="return confirm('Reject this send?');">
         <?= Csrf::field() ?>
         <input type="text" name="reason" placeholder="Reason to reject, e.g. wrong attachment (at least 10 characters)" required minlength="10" data-reason-hint="on-error" style="flex:1;min-width:0;width:auto" aria-label="Reason to reject">
         <button type="submit" class="btn-sm btn-danger-outline">Reject</button>

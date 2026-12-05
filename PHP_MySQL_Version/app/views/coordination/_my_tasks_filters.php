@@ -22,7 +22,7 @@ $__extra = static function (array $q) use ($find, $type): string {
   <?php if ($mine && empty($ownOnly)): ?><input type="hidden" name="show" value="mine"><?php endif; ?>
   <?php if (!empty($listView)): ?><input type="hidden" name="view" value="list"><?php endif; ?>
   <input type="search" name="q" value="<?= htmlspecialchars($find) ?>" placeholder="Order or task, e.g. 0412030" aria-label="Find an order or task" maxlength="100">
-  <select name="type" aria-label="Task type">
+  <select name="type" aria-label="Task type" style="max-width:18rem">
     <option value="">All task types</option>
     <?php foreach ($typeOptions as $__k => $__title): ?>
     <option value="<?= htmlspecialchars((string) $__k) ?>"<?= $type === (string) $__k ? ' selected' : '' ?>><?= htmlspecialchars($__title) ?></option>

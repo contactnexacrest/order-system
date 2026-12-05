@@ -90,8 +90,9 @@ test.describe.serial('Client Intake -> PI Intake -> Reorder Request, one client 
 
     await login(page, 'exportExecutive');
     await page.goto('/client-intake');
-    const row = page.locator('tr', { hasText: `Intake Journey Buyer ${UNIQUE}` });
-    await row.getByRole('button', { name: 'Accept & Create Client' }).click();
+    // App audit 5 Dec 2026 (mockup a03): "Quotation requests" — each request is a card, the decision on its right.
+    const row = page.locator('[data-intake-request]', { hasText: `Intake Journey Buyer ${UNIQUE}` });
+    await row.getByRole('button', { name: 'Accept', exact: true }).click();
     await expect(page).toHaveURL(/\/clients\/\d+$/);
     await expect(page.locator('.alert')).toContainText('Client created');
     clientId = Number(page.url().match(/\/clients\/(\d+)$/)[1]);

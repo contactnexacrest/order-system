@@ -251,14 +251,13 @@ test.describe.serial('Disputes and Amendments — order lifecycle side-flows', (
       // Unscoped `page.locator('details').first()` matches the sidebar
       // nav's own <details class="nav-group"> accordions (every staff
       // page's layout) before it ever reaches the dispute log — scope to
-      // the "Dispute Log" section specifically.
-      const disputeLog = page.locator('.section', { has: page.getByRole('heading', { name: 'Dispute Log' }) });
-      const entry = disputeLog.locator('details').first();
-      await entry.locator('summary').click();
+      // the "Dispute log" section specifically. App audit 5 Dec 2026: each dispute is an open card.
+      const disputeLog = page.locator('.section', { has: page.getByRole('heading', { name: 'Dispute log' }) });
+      const entry = disputeLog.locator('[data-dispute-entry]').first();
       const replyForm = entry.locator('form[action$="/replies"]');
       disputeReplyFormAction = await replyForm.getAttribute('action');
       await replyForm.locator('textarea[name="body"]').fill('Apologies for the damage — a replacement shipment is being arranged.');
-      await replyForm.getByRole('button', { name: 'Post Reply' }).click();
+      await replyForm.getByRole('button', { name: 'Post reply' }).click();
       await expect(page.locator('body')).toContainText('replacement shipment is being arranged');
     });
 
@@ -273,14 +272,14 @@ test.describe.serial('Disputes and Amendments — order lifecycle side-flows', (
       await logout(page);
       await login(page, 'admin');
       await page.goto(`/orders/${orderId}/disputes`);
-      const disputeLog = page.locator('.section', { has: page.getByRole('heading', { name: 'Dispute Log' }) });
-      const entry = disputeLog.locator('details').first();
-      await entry.locator('summary').click();
+      const disputeLog = page.locator('.section', { has: page.getByRole('heading', { name: 'Dispute log' }) });
+      const entry = disputeLog.locator('[data-dispute-entry]').first();
+      await entry.locator('[data-dispute-manage] > summary').click(); // the update form opens from a button in the card
       const statusForm = entry.locator('form[action$="/status"]');
       await statusForm.locator('select[name="status"]').selectOption({ label: 'Resolved' });
       await statusForm.locator('input[name="resolution_notes"]').fill('Replacement shipped and accepted by the buyer.');
       await statusForm.getByRole('button', { name: 'Update' }).click();
-      await expect(entry.locator('summary')).toContainText('Resolved');
+      await expect(entry.locator('[data-dispute-status]')).toContainText('Resolved');
     });
   });
 

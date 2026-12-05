@@ -117,7 +117,7 @@ test.describe.serial('Associate: invite → buyer registers → accepted → por
   test('staff accept it on Quotation Intake and the client is the associate\'s', async ({ page }) => {
     await login(page, 'admin');
     await page.goto('/client-intake?view=list');
-    const row = page.locator('tr', { hasText: BUYER });
+    const row = page.locator('[data-intake-request]', { hasText: BUYER }); // App audit 5 Dec 2026: each request is a card
     await expect(row).toContainText(`Associate: ${ASSOCIATE_NAME} — buyer’s e-mail verified`);
     await row.getByRole('button', { name: /Accept/ }).click();
     await expect(page.locator('.alert-success')).toContainText(`Linked to associate ${ASSOCIATE_NAME} — protected until`);
