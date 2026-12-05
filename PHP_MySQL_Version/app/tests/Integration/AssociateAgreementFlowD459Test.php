@@ -152,7 +152,7 @@ final class AssociateAgreementFlowD459Test extends DbTestCase
         self::assertNull(AssociateKyc::agreementSent($id), 'kept, not shown to him');
         Database::connection()->exec("UPDATE associate_documents SET status = 'received' WHERE associate_id = {$id} AND kind = 'address'");
         $r = $this->call('POST', '/associates/' . $id . '/agreement-documents/' . $docId . '/make-available');
-        self::assertSame('Only once his KYC is complete (D-459).', $r['flash']);
+        self::assertSame('Only once his ID proof, address proof and details are in (D-459, D-504): Address proof.', $r['flash']);
         Database::connection()->exec("UPDATE associate_documents SET status = 'accepted' WHERE associate_id = {$id} AND kind = 'address'");
 
         // Made available to him (portal notice + e-mail); the copy signed by both cannot be uploaded before he signs.

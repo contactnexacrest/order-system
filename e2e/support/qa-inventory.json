@@ -33355,6 +33355,74 @@
    "cafin_route": false
   },
   {
+   "method": "GET",
+   "path": "/associate/registration",
+   "controller": "AssociatePortalController",
+   "action": "registration",
+   "requires_all": [],
+   "requires_any": [],
+   "guards": [
+    "associate_auth"
+   ],
+   "php_line": 1197,
+   "node_line": 1842,
+   "node_handler": "associatePortalController.registration",
+   "node_difference": null,
+   "sweep_coverage": [
+    "UngatedRoutes: sign-in / CSRF / unknown-id sweep"
+   ],
+   "php_file": "PHP_MySQL_Version/public_html/index.php",
+   "node_file": "NODE_MySQL_Version/app/src/server.js",
+   "public": false,
+   "actor": "associate_portal",
+   "specific_test_files": {
+    "php": [
+     "AssociateRegistrationD504Test.php"
+    ],
+    "node": [
+     "associateRegistrationD504.test.js"
+    ],
+    "e2e": []
+   },
+   "money_route": false,
+   "cafin_route": false
+  },
+  {
+   "method": "POST",
+   "path": "/associate/registration",
+   "controller": "AssociatePortalController",
+   "action": "saveRegistration",
+   "requires_all": [],
+   "requires_any": [],
+   "guards": [
+    "associate_auth",
+    "csrf"
+   ],
+   "php_line": 1198,
+   "node_line": 1843,
+   "node_handler": "associatePortalController.saveRegistration",
+   "node_difference": null,
+   "sweep_coverage": [
+    "UngatedRoutes: sign-in / CSRF / unknown-id sweep",
+    "UngatedRoutes: CSRF required"
+   ],
+   "php_file": "PHP_MySQL_Version/public_html/index.php",
+   "node_file": "NODE_MySQL_Version/app/src/server.js",
+   "public": false,
+   "actor": "associate_portal",
+   "specific_test_files": {
+    "php": [
+     "AssociateRegistrationD504Test.php"
+    ],
+    "node": [
+     "associateRegistrationD504.test.js"
+    ],
+    "e2e": []
+   },
+   "money_route": false,
+   "cafin_route": false
+  },
+  {
    "method": "POST",
    "path": "/associate/documents",
    "controller": "AssociatePortalController",

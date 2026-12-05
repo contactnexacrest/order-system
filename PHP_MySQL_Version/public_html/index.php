@@ -1194,6 +1194,8 @@ $router->get('/associate/commission', [$associatePortal, 'commission'], [Associa
 $router->get('/associate/payment-advices/{id}/{format}', [$associatePortal, 'paymentAdvice'], [AssociateAuth::required()]);
 $router->post('/associate/commission/{id}/invoice', [$associatePortal, 'uploadInvoice'], [AssociateAuth::required(), CsrfCheck::verify()]);
 $router->get('/associate/profile', [$associatePortal, 'profile'], [AssociateAuth::required()]);
+$router->get('/associate/registration', [$associatePortal, 'registration'], [AssociateAuth::required()]);                       // D-504
+$router->post('/associate/registration', [$associatePortal, 'saveRegistration'], [AssociateAuth::required(), CsrfCheck::verify()]); // D-504
 $router->post('/associate/profile', [$associatePortal, 'saveProfile'], [AssociateAuth::required(), CsrfCheck::verify()]);
 $router->post('/associate/documents', [$associatePortal, 'uploadDocument'], [AssociateAuth::required(), CsrfCheck::verify()]);
 $router->post('/associate/documents/{id}/remove', [$associatePortal, 'removeDocument'], [AssociateAuth::required(), CsrfCheck::verify()]); // D-458

@@ -168,18 +168,24 @@ final class AssociateKyc
     public static function requiredItems(array $a): array
     {
         $india = ($a['based_in'] ?? 'india') === 'india';
-        $items = $india
-            ? [['key' => 'pan', 'label' => 'PAN card', 'kinds' => ['pan']], ['key' => 'id', 'label' => 'ID proof (Aadhaar card, passport or other ID document)', 'kinds' => ['aadhaar', 'identity']]]
-            : [['key' => 'id', 'label' => 'ID proof (passport, national ID card, residence permit or driving licence)', 'kinds' => ['identity']]];
-        $items[] = ['key' => 'address', 'label' => 'Address proof', 'kinds' => ['address']];
+        // D-504 (owner 5 Dec 2026, "A"; changes D-459): 'stage' start = needed before his agreement (ID proof and address
+        // proof, at registration); payout = needed before his first payout (PAN card, GST certificate, video KYC — and the
+        // bank proof, which is outside this list, D-462).
+        $items = [$india
+            ? ['key' => 'id', 'label' => 'ID proof (Aadhaar card, passport or other ID document)', 'kinds' => ['aadhaar', 'identity'], 'stage' => 'start']
+            : ['key' => 'id', 'label' => 'ID proof (passport, national ID card, residence permit or driving licence)', 'kinds' => ['identity'], 'stage' => 'start']];
+        $items[] = ['key' => 'address', 'label' => 'Address proof', 'kinds' => ['address'], 'stage' => 'start'];
+        if ($india) {
+            $items[] = ['key' => 'pan', 'label' => 'PAN card', 'kinds' => ['pan'], 'stage' => 'payout'];
+        }
         // D-462 (owner 4 Dec 2026): bank proof is not part of KYC — he may give bank details later; payouts wait for it (missingForPayout).
         // D-459 (owner 4 Dec 2026): the signed agreement is no longer a KYC item — it comes after KYC (agreementStatus()).
         if ($india && trim((string) ($a['gstin'] ?? '')) !== '') {
-            $items[] = ['key' => 'gst', 'label' => 'GST certificate', 'kinds' => ['gst']];
+            $items[] = ['key' => 'gst', 'label' => 'GST certificate', 'kinds' => ['gst'], 'stage' => 'payout'];
         }
         // Owner decision D-417 (25 Nov 2026): a live video call in which the associate shows the ID proof and the
         // address proof clearly. Not a document: staff record that they saw it (date, who, note).
-        $items[] = ['key' => 'video', 'label' => self::VIDEO_LABEL, 'kinds' => []];
+        $items[] = ['key' => 'video', 'label' => self::VIDEO_LABEL, 'kinds' => [], 'stage' => 'payout'];
         return $items;
     }
 
@@ -226,10 +232,61 @@ final class AssociateKyc
 
     public const STATUS_LABELS = ['accepted' => 'Accepted', 'pending' => 'Pending — being checked', 'rejected' => 'Rejected', 'missing' => 'Not uploaded yet'];
 
-    /** The labels of the required items not yet accepted (empty = KYC complete). @return list<string> */
+    /** The labels of the required items not yet accepted, both stages (empty = full KYC complete). @return list<string> */
     public static function missing(array $a): array
     {
         return array_values(array_map(static fn (array $i): string => $i['label'], array_filter(self::checklist($a), static fn (array $i): bool => $i['status'] !== 'accepted')));
+    }
+
+    /** D-504: the typed details needed to start — his address, and in India his PAN (number, or a PAN card on file). */
+    public const ADDRESS_LABEL = 'Your address';
+    public const PAN_NUMBER_LABEL = 'Your PAN number';
+
+    /**
+     * D-504 (owner 5 Dec 2026): what is still needed before his agreement can be made available — the start items (ID proof,
+     * address proof) not yet accepted, plus his address and (India) his PAN. Empty = he can be sent his agreement.
+     * @return list<string>
+     */
+    public static function missingToStart(array $a, ?array $documents = null): array
+    {
+        $out = array_values(array_map(static fn (array $i): string => $i['label'],
+            array_filter(self::checklist($a, $documents), static fn (array $i): bool => ($i['stage'] ?? 'start') === 'start' && $i['status'] !== 'accepted')));
+        if (trim((string) ($a['address'] ?? '')) === '') {
+            $out[] = self::ADDRESS_LABEL;
+        }
+        if (($a['based_in'] ?? 'india') === 'india' && trim((string) ($a['pan'] ?? '')) === ''
+            && !AssociateAgreementFill::hasDocument((int) $a['id'], 'pan')) {
+            $out[] = self::PAN_NUMBER_LABEL;
+        }
+        return $out;
+    }
+
+    /**
+     * D-504 (owner 5 Dec 2026): true while he has not yet SENT what is needed to start — his address, (India) his PAN, an ID
+     * proof and an address proof on file (being checked counts as sent; a rejected or removed one does not). Staff who
+     * entered all of it for him make this false, so the registration page never shows.
+     */
+    public static function needsRegistration(array $a): bool
+    {
+        $id = (int) $a['id'];
+        $has = static function (array $kinds) use ($id): bool {
+            $in = implode(',', array_map(static fn (string $k): string => Database::connection()->quote($k), $kinds));
+            $stmt = Database::connection()->prepare("SELECT 1 FROM associate_documents WHERE associate_id = :a AND kind IN ({$in}) AND status NOT IN ('rejected', 'removed') LIMIT 1");
+            $stmt->execute(['a' => $id]);
+            return $stmt->fetchColumn() !== false;
+        };
+        $india = ($a['based_in'] ?? 'india') === 'india';
+        return trim((string) ($a['address'] ?? '')) === ''
+            || ($india && trim((string) ($a['pan'] ?? '')) === '' && !$has(['pan']))
+            || !$has($india ? ['aadhaar', 'identity'] : ['identity'])
+            || !$has(['address']);
+    }
+
+    /** D-504: the before-payout items not yet accepted (PAN card, GST certificate, video KYC). @return list<string> */
+    public static function missingBeforePayout(array $a, ?array $documents = null): array
+    {
+        return array_values(array_map(static fn (array $i): string => $i['label'],
+            array_filter(self::checklist($a, $documents), static fn (array $i): bool => ($i['stage'] ?? 'start') === 'payout' && $i['status'] !== 'accepted')));
     }
 
     /**
@@ -356,12 +413,12 @@ final class AssociateKyc
 
     // D-475: 'pending' = he signed, NexaCrest has not signed yet; 'accepted' = signed by both parties.
     public const AGREEMENT_STATUS_LABELS = ['accepted' => 'Signed by both parties', 'pending' => 'Signed by you — waiting for NexaCrest', 'rejected' => 'Signed copy not accepted — please upload it again',
-        'to_sign' => 'Ready to sign — download it, sign it and upload the signed copy', 'not_sent' => 'Not sent yet — NexaCrest sends it once your documents are accepted'];
+        'to_sign' => 'Ready to sign — download it, sign it and upload the signed copy', 'not_sent' => 'Not sent yet — NexaCrest sends it once your ID proof and address proof are accepted'];
 
-    /** D-459: true when every KYC item is accepted (no grace) — the agreement can then be sent. */
+    /** D-459, D-504: true when the start items are in (ID proof, address proof, address, PAN in India) — the agreement can then be sent. */
     public static function complete(array $a): bool
     {
-        return self::missing($a) === [];
+        return self::missingToStart($a) === [];
     }
 
     /**
@@ -371,7 +428,7 @@ final class AssociateKyc
      */
     public static function missingForActive(array $a): array
     {
-        $out = self::missing($a); // D-462: bank details are not needed to become Active
+        $out = self::missingToStart($a); // D-462: bank details, D-504: video KYC, PAN card and GST certificate are not needed to become Active
         if (!self::hasSignedAgreement($a)) { // D-476: an Active associate in a later round stays Active
             $out[] = self::AGREEMENT_LABEL;
         }
@@ -547,7 +604,7 @@ final class AssociateKyc
         if ($a === null || $a['status'] !== 'invited' || self::missingForActive($a) !== []) {
             return false;
         }
-        $reason = 'Agreement signed by both parties and KYC complete (D-459, D-462, D-475).';
+        $reason = 'Agreement signed by both parties; ID proof and address proof accepted (D-459, D-462, D-475, D-504).';
         \App\Repositories\AssociateRepository::setFields($associateId, ['status' => 'active', 'status_reason' => $reason]);
         \App\Repositories\AuditLogRepository::log($userId, 'ASSOCIATE_STATUS_CHANGED', 'associates', $associateId, 'status', 'invited', 'active', $reason);
         AssociateService::notify($a, 'status_changed', 'Your agreement is signed by both parties and your account is now active. You can now invite clients: create a link for each buyer in My clients → Invite a client.', null, null, null, $userId);

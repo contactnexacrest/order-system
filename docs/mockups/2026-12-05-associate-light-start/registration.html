@@ -1,0 +1,82 @@
+<!doctype html>
+<html><head><meta charset="utf-8"><title>Associate registration</title>
+<link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+body{font-family:Poppins,Arial,sans-serif;background:#f4f6fa;margin:0;padding:22px;color:#1f2937;font-size:13px}
+h1{font-size:19px;margin:0 0 4px} .sub{color:#555;margin:0 0 16px}
+.wrap{display:grid;grid-template-columns:1fr 1fr;gap:20px;align-items:start}
+.panel{background:#fff;border:1px solid #e3e6ee;border-radius:10px;padding:14px 16px}
+.panel h2{font-size:15px;margin:0 0 8px}
+.tag{display:inline-block;font-size:11px;font-weight:700;padding:2px 8px;border-radius:10px;margin-left:6px;vertical-align:middle}
+.tag.now{background:#fdecea;color:#b42318}.tag.after{background:#e6f4ea;color:#1e7a3c}
+.card{border:1px solid #e3e6ee;border-radius:8px;padding:10px 12px;margin:8px 0}
+.card h3{font-size:13px;margin:0 0 8px;color:#0b2a6b}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:8px 12px}
+label{display:block;font-size:11.5px;font-weight:600;color:#334}
+.in{display:block;margin-top:3px;border:1px solid #d6dbe6;border-radius:6px;padding:6px 8px;font-weight:400;color:#888;background:#fff;font-size:12px}
+.in.v{color:#1f2937}
+.full{grid-column:1/-1}
+.btn{display:inline-block;background:#0b2a8a;color:#fff;font-weight:600;font-size:12px;padding:7px 12px;border-radius:6px}
+.btn.sec{background:#fff;color:#0b2a8a;border:1px solid #0b2a8a}
+.note{font-size:11.5px;color:#555;margin-top:6px}
+.muted{color:#888;font-weight:400}
+.nav{display:flex;gap:6px;margin-bottom:8px}.nav span{background:#eef1f7;border-radius:6px;padding:5px 9px;font-size:11.5px}.nav span.on{background:#0b2a8a;color:#fff}
+.fold{border:1px dashed #b9c2d6;border-radius:8px;padding:8px 12px;color:#0b2a6b;font-weight:600;font-size:12px;margin-top:8px}
+.steps{display:flex;gap:6px;margin:4px 0 10px}.step{flex:1;border-radius:8px;padding:6px 8px;font-size:11px;background:#eef1f7}.step.c{background:#0b2a8a;color:#fff}
+.done{color:#1e7a3c;font-weight:600}
+.strike{text-decoration:line-through;color:#b42318}
+</style></head><body>
+
+<section id="r1">
+<h1>1 · Associate portal — first login: "Finish your registration"</h1>
+<p class="sub">Shown after he sets his password, until he has sent his details, ID proof and address proof.</p>
+<div class="wrap">
+<div class="panel"><h2>Now <span class="tag now">he has to find the Documents tab</span></h2>
+<div class="nav"><span class="on">Home</span><span>My clients</span><span>Orders</span><span>Commission</span><span>My profile</span></div>
+<div class="card"><h3>Welcome, G1 - Contact Person</h3><p>Your KYC is not complete. Go to <b>My profile › Documents</b> and upload each document.</p></div>
+<div class="card"><h3>My profile › Documents</h3>
+<div class="grid"><label>Document *<span class="in">Choose…</span></label><label>Type of ID document <span class="muted">(for an ID document)</span><span class="in">Choose…</span></label>
+<label>Document number / reference<span class="in">The number on the document, e.g. Z1234567</span></label><label>File *<span class="in">Choose file…</span></label></div>
+<p class="note">One document at a time, choosing its kind from a list of up to 13 kinds.</p><span class="btn sec">Upload</span></div>
+</div>
+<div class="panel"><h2>After <span class="tag after">one page, everything needed to start</span></h2>
+<div class="steps"><div class="step c">1 · Your details</div><div class="step c">2 · ID and address proof</div><div class="step">3 · We check</div><div class="step">4 · Agreement</div></div>
+<div class="card"><h3>1 · Your details <span class="muted">— check and complete</span></h3>
+<div class="grid"><label>Full name as on your ID *<span class="in v">G1 - Contact Person</span></label><label>Phone / WhatsApp *<span class="in v">+374 00 000000</span></label>
+<label class="full">Address *<span class="in">House / flat no., street, city, postal code, country</span></label>
+<label>PAN <span class="muted">(India)</span> / Tax ID <span class="muted">(abroad, if you have one)</span><span class="in">e.g. ABCDE1234F / NL123456789B01</span></label><label>GSTIN <span class="muted">(India, only if registered)</span><span class="in">e.g. 29ABCDE1234F1Z5</span></label></div></div>
+<div class="card"><h3>2 · ID proof and address proof</h3>
+<div class="grid"><label>ID proof *<span class="in">Choose file… (passport, national ID card, residence permit, driving licence<br>— India: also Aadhaar card)</span></label><label>Type and number<span class="in">National ID card · number if it has one</span></label>
+<label>Address proof *<span class="in">Choose file… (utility bill, bank statement, rental agreement…)</span></label><label>Same document as the ID proof?<span class="in v">☐ My ID proof also shows my address</span></label></div>
+<p class="note">Bank proof, video KYC (and PAN card / GST certificate in India) come later — before your first payment. You will see them on your Home page.</p></div>
+<span class="btn">Send for checking</span> <span class="muted" style="margin-left:8px">You can save and finish later.</span>
+</div>
+</div>
+</section>
+
+<section id="r2">
+<h1>2 · Staff — Associates › Add associate</h1>
+<p class="sub">Only the three agreement fields move into a closed fold; everything else stays as today.</p>
+<div class="wrap">
+<div class="panel"><h2>Now <span class="tag now">old agreement fields on every new associate</span></h2>
+<div class="grid"><label>Name *<span class="in">e.g. Full name as on the passport or ID</span></label><label>Based in *<span class="in">Choose…</span></label>
+<label>Country *<span class="in">e.g. Netherlands</span></label><label>Paid in (currency) *<span class="in v">INR — Indian rupee</span></label>
+<label>E-mail (portal login) *<span class="in">e.g. name@company.com</span></label><label>Phone *<span class="in">+[code] [number]</span></label>
+<label>PAN (India)<span class="in">e.g. ABCDE1234F</span></label><label>GSTIN (India)<span class="in">e.g. 29ABCDE1234F1Z5</span></label>
+<label>Tax ID (abroad)<span class="in">e.g. NL123456789B01</span></label><label>Reports to<span class="in">— none —</span></label>
+<label class="full">Address *<span class="in">House / flat no., street, city, postal code, country</span></label>
+<label class="strike">Agreement signed on<span class="in">dd-mm-yyyy</span></label><label class="strike">Agreement ends on<span class="in">dd-mm-yyyy</span></label>
+<label class="full strike">Signed agreement (PDF, photo or Word)<span class="in">Choose file…</span></label></div>
+<p class="note">Then the commission fieldsets (unchanged).</p></div>
+<div class="panel"><h2>After <span class="tag after">cleaner; address optional</span></h2>
+<div class="grid"><label>Name *<span class="in">e.g. Full name as on the passport or ID</span></label><label>Based in *<span class="in">Choose…</span></label>
+<label>Country *<span class="in">e.g. Netherlands</span></label><label>Paid in (currency) *<span class="in v">INR — Indian rupee</span></label>
+<label>E-mail (portal login) *<span class="in">e.g. name@company.com</span></label><label>Phone *<span class="in">+[code] [number]</span></label>
+<label>PAN (India)<span class="in">e.g. ABCDE1234F</span></label><label>GSTIN (India)<span class="in">e.g. 29ABCDE1234F1Z5</span></label>
+<label>Tax ID (abroad)<span class="in">e.g. NL123456789B01</span></label><label>Reports to<span class="in">— none —</span></label>
+<label class="full">Address <span class="muted">(if you know it — he completes it at registration)</span><span class="in">House / flat no., street, city, postal code, country</span></label></div>
+<div class="fold">▸ Already signed a paper agreement before the app? (signed on, ends on, signed copy)</div>
+<p class="note">Then the commission fieldsets (unchanged). After saving: "Invite to portal" — he finishes his registration himself.</p></div>
+</div>
+</section>
+</body></html>

@@ -874,7 +874,7 @@ final class AssociateAdminController
         $doc = self::agreementDocument((int) $a['id'], (int) ($params['docId'] ?? 0));
         $error = $doc === null || empty($doc['file_id']) ? 'That copy was not kept, so it cannot be made available — generate it again.'
             : (!empty($doc['sent_to_portal_at']) ? 'That copy is already available to him.'
-            : (!\App\Services\AssociateKyc::complete($a) ? 'Only once his KYC is complete (D-459).'
+            : (!\App\Services\AssociateKyc::complete($a) ? 'Only once his ID proof, address proof and details are in (D-459, D-504): ' . implode(', ', \App\Services\AssociateKyc::missingToStart($a)) . '.'
             : (\App\Services\AssociateKyc::agreementStatus($a)['status'] === 'pending' ? 'He has already signed a copy — upload the copy signed by both, or send his copy back first.' : null)));
         if ($error !== null) {
             Flash::set('error', $error);

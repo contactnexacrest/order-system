@@ -31,7 +31,7 @@ $__chipFor = ['accepted' => 'chip-ok', 'pending' => 'chip-wait', 'rejected' => '
 
   <?php if (!$__steps['all']): ?>
   <div class="portal-box" data-getting-started>
-    <div style="display:flex;justify-content:space-between;flex-wrap:wrap;gap:.5rem"><b>Getting started — <?= (int) $__steps['done'] ?> of <?= (int) $__steps['total'] ?> done</b><span class="portal-help" style="margin:0">Your account becomes active when steps 1–4 are done; you can invite clients from then on. Bank details can follow, before your first payment.</span></div>
+    <div style="display:flex;justify-content:space-between;flex-wrap:wrap;gap:.5rem"><b>Getting started — <?= (int) $__steps['done'] ?> of <?= (int) $__steps['total'] ?> done</b><span class="portal-help" style="margin:0">Your account becomes active when steps 1–3 are done; you can invite clients from then on. Step 4 can follow, before your first payment.</span></div>
     <div class="portal-progress"><span style="width:<?= (int) round(100 * $__steps['done'] / max(1, $__steps['total'])) ?>%"></span></div>
     <ul class="todo-list steps-list">
       <?php $__next = true; foreach ($__steps['items'] as $__n => $__s): $__cls = $__s['done'] ? 'done' : ($__next ? '' : 'later'); if (!$__s['done']) { $__next = false; } ?>
@@ -76,7 +76,10 @@ $__chipFor = ['accepted' => 'chip-ok', 'pending' => 'chip-wait', 'rejected' => '
       <?php // Owner decision D-252 (A3): the KYC checklist — NexaCrest checks each document; commission is paid once all are accepted. ?>
       <p class="portal-help">NexaCrest checks each document and marks it Accepted, or tells you what to upload again. You can remove a file while it is still being checked; once checked, it stays on your record.</p>
       <table class="list portal-stack" data-kyc-checklist><tr><th>Document</th><th>Status</th><th>What to do</th></tr>
-        <?php foreach ($kyc as $__i): $__kind = AssociatePortalView::KYC_UPLOAD_KIND[$__i['key']] ?? null; $__canPick = $__kind !== null && in_array($__kind, $__docKinds, true); ?>
+        <?php $__stage = null; foreach ($kyc as $__i): $__kind = AssociatePortalView::KYC_UPLOAD_KIND[$__i['key']] ?? null; $__canPick = $__kind !== null && in_array($__kind, $__docKinds, true); ?>
+          <?php if (($__i['stage'] ?? 'start') !== $__stage): $__stage = $__i['stage'] ?? 'start'; // D-504 ?>
+          <tr class="kyc-group" data-kyc-group="<?= $__stage ?>"><td colspan="3"><b><?= $__stage === 'start' ? 'To start — needed before your agreement' : 'Before your first payment' ?></b></td></tr>
+          <?php endif; ?>
           <tr><td><b><?= htmlspecialchars($__i['label']) ?></b><div class="portal-help" style="margin:0"><?= htmlspecialchars(AssociatePortalView::kycHelp((string) $__i['key'], $__india)) ?></div></td>
             <td><span class="chip <?= $__chipFor[$__i['status']] ?? 'chip-grey' ?>"><?= htmlspecialchars($__i['status_label'] ?? \App\Services\AssociateKyc::STATUS_LABELS[$__i['status']]) ?></span>
               <?php if ($__i['status'] === 'rejected' && !empty($__i['doc']['review_reason'])): ?><br><small><?= htmlspecialchars((string) $__i['doc']['review_reason']) ?> — please upload it again.</small><?php endif; ?></td>

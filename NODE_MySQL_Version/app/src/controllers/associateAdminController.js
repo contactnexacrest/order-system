@@ -387,6 +387,8 @@ async function show(req, res) {
       documents: docs,
       docKinds: associateDocumentRepository.KINDS,
       kyc: await associateKyc.checklist(a, docs),
+      kycToStart: await associateKyc.missingToStart(a, docs), // D-504
+      kycBeforePayout: (await associateKyc.missingBeforePayout(a, docs)).map((l) => require('../services/associateStaffView').shortLabel(l)),
       addressGrace: await associateKyc.addressGraceNote(a), // D-290
       agreementState: await associateKyc.agreementStatus(a, docs), // D-459
       activeWait: a.status === 'invited' ? await associateKyc.missingForActive(a) : null,
@@ -682,7 +684,7 @@ async function makeAgreementAvailable(req, res) {
   let error = null;
   if (!doc || !doc.file_id) error = 'That copy was not kept, so it cannot be made available — generate it again.';
   else if (doc.sent_to_portal_at) error = 'That copy is already available to him.';
-  else if (!(await associateKyc.complete(a))) error = 'Only once his KYC is complete (D-459).';
+  else if (!(await associateKyc.complete(a))) error = `Only once his ID proof, address proof and details are in (D-459, D-504): ${(await associateKyc.missingToStart(a)).join(', ')}.`;
   else if ((await associateKyc.agreementStatus(a)).status === 'pending') error = 'He has already signed a copy — upload the copy signed by both, or send his copy back first.';
   if (error) return back('error', error);
   await db.execute('UPDATE associate_agreement_documents SET sent_to_portal_at = NOW() WHERE id = :id', { id: Number(doc.id) });

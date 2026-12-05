@@ -25,9 +25,14 @@ $__pct = static fn ($r): string => rtrim(rtrim(number_format((float) $r, 2), '0'
         <?php foreach ($users as $u): ?><option value="<?= (int) $u['id'] ?>"<?= (int) ($__a['relationship_manager_id'] ?? 0) === (int) $u['id'] ? ' selected' : '' ?>><?= htmlspecialchars((string) $u['name']) ?></option><?php endforeach; ?>
       </select></label>
       <label style="grid-column:1/-1">Address *<textarea name="address" required minlength="10" maxlength="1000" rows="2" placeholder="House / flat no., street, city, postal code, country"><?= $__v('address') ?></textarea></label>
+      <?php $__paper = !empty($__a['agreement_file_id']) || trim((string) ($__a['agreement_signed_on'] ?? '')) !== '' || trim((string) ($__a['agreement_ends_on'] ?? '')) !== ''; ?>
+      <details class="paper-agreement" style="grid-column:1/-1"<?= $__paper ? ' open' : '' ?> data-paper-agreement><summary>Already signed a paper agreement before the app? <small class="muted">(signed on, ends on, signed copy — new associates get theirs through Generate agreement, D-504)</small></summary>
+      <div class="field-grid">
       <label>Agreement signed on<input type="date" name="agreement_signed_on" max="<?= date('Y-m-d') ?>" value="<?= $__v('agreement_signed_on') ?>"<?= !empty($__a['agreement_file_id']) ? ' required' : ' data-required-if="agreement_file" data-required-if-message="Enter the date the agreement was signed."' ?>></label>
       <label>Agreement ends on<input type="date" name="agreement_ends_on" value="<?= $__v('agreement_ends_on') ?>"></label>
       <label>Signed agreement (PDF, photo or Word)<?= !empty($__a['agreement_file_id']) ? ' &middot; <a href="/associates/' . (int) $__a['id'] . '/agreement">copy on file</a>, choose a file only to replace it' : '' ?><input type="file" name="agreement_file" accept=".pdf,.jpg,.jpeg,.png,.doc,.docx"<?= !empty($__a['agreement_file_id']) ? '' : ' data-required-if="agreement_signed_on" data-required-if-message="Attach the signed agreement (PDF, photo or Word) with its signing date."' ?>></label>
+      </div>
+      </details>
     </div>
     <fieldset><legend>Commission (a % of the FOB value of the goods on the orders of the clients introduced, paid once the buyer has paid in full — which orders earn it depends on how the commission is set below)</legend>
       <p class="muted small">The rate comes from how the commission is set below — Option 2 (per-client rate card), Option 1 (the ladder) or a fixed level. When commission is paid, GST and the registration period: <a href="/associates/ladder">Commission settings</a>.</p>

@@ -59,7 +59,7 @@ async function summary(a, kyc, documents, banks, usableBank, clients, orders, me
     waiting.push({ text: `Message: "${body.length > 80 ? `${body.slice(0, 79)}…` : body}"`, tab: 'messages', button: 'Reply' });
   }
   if (a.status === 'invited' && agreement.status === 'not_sent' && kycComplete) {
-    waiting.push({ text: 'KYC complete — generate the agreement and make it available to him', tab: 'agreement-copies', button: 'Open' });
+    waiting.push({ text: 'ID proof and address proof accepted — generate the agreement and make it available to him', tab: 'agreement-copies', button: 'Open' });
   }
   return { next, facts, waiting, counts: { kyc: toCheck, commission: agreement.status === 'pending' ? 1 : 0, bank: bankToVerify, history: unanswered ? 1 : 0 } };
 }

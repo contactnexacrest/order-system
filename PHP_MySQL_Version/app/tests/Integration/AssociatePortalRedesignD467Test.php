@@ -113,7 +113,7 @@ final class AssociatePortalRedesignD467Test extends DbTestCase
         }
         $html = $this->page('/associate');
         self::assertStringContainsString('data-status-chip>Active</span>', $html);
-        self::assertStringContainsString('<b>Complete your profile and documents</b>', $html);
+        self::assertStringContainsString('<b>Finish your registration</b>', $html);
         self::assertStringContainsString('href="/associate/profile#kyc">Open my documents</a>', $html);
         self::assertStringContainsString('<b>Add your bank details</b>', $html, 'active, no bank details yet');
         self::assertStringContainsString('href="/associate/clients#invite">Invite clients</a>', $html); // D-479: no code or quotation link to copy
@@ -145,7 +145,7 @@ final class AssociatePortalRedesignD467Test extends DbTestCase
     {
         $this->associate();
         $html = $this->page('/associate/profile');
-        self::assertStringContainsString('<b>Getting started — 0 of 5 done</b>', $html);
+        self::assertStringContainsString('<b>Getting started — 0 of 4 done</b>', $html);
         foreach (['contact', 'kyc', 'agreement', 'bank', 'commission'] as $panel) {
             self::assertStringContainsString('id="' . $panel . '" data-page-tab-panel', $html, $panel);
         }
