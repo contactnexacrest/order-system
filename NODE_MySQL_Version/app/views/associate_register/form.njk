@@ -6,7 +6,7 @@
   {% else %}
   <h1>Register as a NexaCrest associate</h1>
   {% endif %}
-  <p class="muted">A few details to start. Once NexaCrest accepts your registration you get your own portal, where you add the rest (PAN, bank details and documents).</p>
+  <p class="muted">A few details to start. Once NexaCrest accepts them, you get your own portal. There you finish your registration with your ID proof and address proof (and your PAN in India), and then you receive your agreement to sign. Bank details and the video KYC come later, before your first payment.</p>
   {% if errors.form %}<div class="alert alert-error">{{ errors.form }}</div>{% endif %}
   <form method="post" action="/associate-register/{{ token }}">
     <input type="hidden" name="_csrf" value="{{ csrfToken }}">

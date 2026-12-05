@@ -199,7 +199,11 @@ final class AssociateBatch2Test extends DbTestCase
         // Public form; a wrong token shows the friendly page (no error code).
         $_SESSION = [];
         self::assertStringContainsString('This link is no longer open', $this->render(fn () => (new AssociateRegistrationController())->show(['token' => 'nope' . $this->tag])));
-        self::assertStringContainsString('Register as a NexaCrest associate', $this->render(fn () => (new AssociateRegistrationController())->show(['token' => $token])));
+        $__form = $this->render(fn () => (new AssociateRegistrationController())->show(['token' => $token]));
+        self::assertStringContainsString('Register as a NexaCrest associate', $__form);
+        // D-506 (owner 5 Dec 2026): the intro follows the light start (D-504).
+        self::assertStringContainsString('There you finish your registration with your ID proof and address proof (and your PAN in India), and then you receive your agreement to sign. Bank details and the video KYC come later, before your first payment.', $__form);
+        self::assertStringNotContainsString('PAN, bank details and documents', $__form);
 
         // Validation: every field, consent.
         $_POST = ['name' => 'R', 'email' => 'bad', 'phone' => 'x', 'country' => '', 'based_in' => 'mars', 'city' => ''];
