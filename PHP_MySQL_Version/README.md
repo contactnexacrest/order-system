@@ -3243,3 +3243,9 @@ use it.
 
 **Tutorial videos.** Screens and words in the A-, B- and C-series changed (list in `tutorials/VIDEO_PROGRESS.md`); the
 videos are **not** re-recorded (on hold, owner 3 Dec 2026).
+
+**Signatures (D-510, 5 Dec 2026) — do this BEFORE copying this update to the live server:** the default MD / ED signature
+images in `storage/assets/signatures/` are now a neutral "SAMPLE SIGNATURE" line (No-PII rule). On the live site, first
+check Settings › Documents › Signatories › People & signatures: the Managing Director and the Executive Director must each
+have their real signature uploaded there. Upload any that is missing, generate one test document and check the signature,
+and only then copy the new files to the server. Never put a real signature file into the code.
