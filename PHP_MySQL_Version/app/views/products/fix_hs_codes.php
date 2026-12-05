@@ -9,10 +9,9 @@ use App\Helpers\Csrf;
 use App\Helpers\View;
 ?>
 <div class="card page-wide">
-  <p class="muted small"><a href="/products">&larr; Products</a></p>
   <h1>Fix HS codes</h1>
   <p class="muted">A product's HS code now comes only from the HS Code Master List, so an order line can always use it (the "not on the master list" refusal can no longer happen). These products still have a code typed before — choose the right code from the list.</p>
-  <table class="list">
+  <div class="table-scroll"><table class="list">
     <tr><th>Product</th><th>HS code now</th><th>Choose from the master list</th></tr>
     <?php foreach ($products as $p): ?>
       <tr>
@@ -29,17 +28,17 @@ use App\Helpers\View;
       </tr>
     <?php endforeach; ?>
     <?php if ($products === []): ?><tr><td colspan="3" class="muted">Every product's HS code is on the master list — nothing to fix.</td></tr><?php endif; ?>
-  </table>
+  </table></div>
   <datalist id="fix_hs_codes"><?php foreach ($hsCodes as $h): ?><option value="<?= View::e((string) $h['code']) ?>"><?= View::e((string) $h['description']) ?></option><?php endforeach; ?></datalist>
   <?php if ($canManageHs): ?>
     <details class="quick-add">
-      <summary class="btn-sm">+ Add a new HS code to the master list…</summary>
+      <summary class="btn-sm btn-secondary">+ Add a new HS code to the master list…</summary>
       <form method="post" action="/hs-codes" class="field-grid card-nested">
         <?= Csrf::field() ?>
         <input type="hidden" name="return_to" value="/products/fix-hs-codes">
         <label>HS code *<input type="text" name="code" required pattern="\d{6}|\d{8}" maxlength="8" data-pattern-message="6 or 8 digits, no dots." placeholder="e.g. 68029300"></label>
         <label>Description *<input type="text" name="description" required maxlength="255" placeholder="e.g. Granite, other (polished, worked)"></label>
-        <div><button type="submit" class="btn-sm btn-accent">Add HS code</button></div>
+        <div><button type="submit" class="btn-sm">Add HS code</button></div>
       </form>
     </details>
   <?php endif; ?>

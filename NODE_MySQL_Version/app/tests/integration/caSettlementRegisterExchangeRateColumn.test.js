@@ -63,8 +63,8 @@ describe('CA settlement register Exchange Rate column (backlog #56/#84)', () => 
 
     const html = await loginAndGetCaHubHtml(email);
 
-    expect(html).toContain('<th>Exchange Rate</th>');
-    const headerPos = html.indexOf('<th>Exchange Rate</th>');
+    expect(html).toContain('<th class="num">Exchange rate</th>');
+    const headerPos = html.indexOf('<th class="num">Exchange rate</th>');
     const ratePos = html.indexOf('90.5000');
     expect(ratePos).toBeGreaterThan(-1);
     expect(ratePos).toBeGreaterThan(headerPos);
@@ -80,6 +80,6 @@ describe('CA settlement register Exchange Rate column (backlog #56/#84)', () => 
 
     const html = await loginAndGetCaHubHtml(email);
 
-    expect(html).toContain('<th>Exchange Rate</th>');
+    expect(html).toContain('<th class="num">Exchange rate</th>');
   });
 });

@@ -37,6 +37,12 @@ function convert(price, unit, mm) {
   return out;
 }
 
+/** Thinnest first (whole-app redesign, 5 Dec 2026); an option without a thickness goes last, keeping its order. PHP: thinnestFirst(). */
+function thinnestFirst(choices) {
+  const noMm = (o) => o.mm === null || o.mm === undefined;
+  return [...choices].sort((a, b) => (noMm(a) - noMm(b)) || (noMm(a) ? 0 : Number(a.mm) - Number(b.mm)));
+}
+
 /**
  * The thickness options of a product as selections for pricingService.forProduct() —
  * or one "Base price" choice when it offers no Thickness specification.
@@ -45,10 +51,7 @@ async function thicknessChoices(product) {
   const productSpecs = require('./productSpecs');
   for (const s of await productSpecs.offered(product)) {
     if (s.kind !== 'thickness') continue;
-    // Thinnest first (whole-app redesign, 5 Dec 2026); an option without a thickness goes last, in its own order.
-    const noMm = (o) => o.mm === null || o.mm === undefined;
-    return s.options.map((o) => ({ label: String(o.name), mm: o.thickness_mm, selection: { [Number(s.id)]: Number(o.id) } }))
-      .sort((a, b) => (noMm(a) - noMm(b)) || (noMm(a) ? 0 : Number(a.mm) - Number(b.mm)));
+    return thinnestFirst(s.options.map((o) => ({ label: String(o.name), mm: o.thickness_mm, selection: { [Number(s.id)]: Number(o.id) } })));
   }
   return [{ label: 'Base price', mm: null, selection: null }];
 }
@@ -127,4 +130,5 @@ async function selectionThicknessMm(product, selectionJson) {
   return null;
 }
 
-module.exports = { convert, card, thicknessChoices, selectionThicknessMm };
+module.exports = {
+  thinnestFirst, convert, card, thicknessChoices, selectionThicknessMm };

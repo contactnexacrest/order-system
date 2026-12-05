@@ -13,6 +13,9 @@ const { runSql } = require('./support/db');
 // The order page's Products card opens on a click, like a person would open it.
 async function openProducts(page) {
   const card = page.locator('details#step-products');
+  // App audit (5 Dec 2026): the Products card sits in the order page's Products tab.
+  const tab = page.locator('[data-tab-target="order-tab-products"]');
+  if (await tab.count()) { await tab.click(); }
   if (!(await card.evaluate((d) => d.open))) { await card.locator(':scope > summary').click(); }
 }
 

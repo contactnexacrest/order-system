@@ -83,7 +83,8 @@ final class GettingStartedControllerTest extends DbTestCase
         $html = ob_get_clean();
 
         self::assertStringContainsString('/sop-assets/login_screen.png', $html);
-        self::assertStringContainsString('/sop-assets/staff_dashboard.png', $html);
+        // Redesign 5 Dec 2026: the old dashboard screenshot (before today's menu) is left out of this page.
+        self::assertStringNotContainsString('/sop-assets/staff_dashboard.png', $html);
         self::assertStringContainsString('/sop-assets/kanban_orders.png', $html);
     }
 

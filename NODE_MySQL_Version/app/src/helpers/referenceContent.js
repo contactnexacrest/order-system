@@ -92,4 +92,17 @@ async function substitutePlaceholders(content) {
   return result;
 }
 
-module.exports = { toHtml, substitutePlaceholders };
+/**
+ * Redesign 5 Dec 2026 (mockup a10): a document whose text starts with its own title showed that title twice —
+ * the page heading and again as the first heading. The page heading stays; the repeat goes (only when it is the
+ * very first thing and says the same, ignoring case and spaces). Mirrors PHP ReferenceContent::withoutRepeatedTitle().
+ */
+function withoutRepeatedTitle(html, title) {
+  const decode = (s) => String(s).replace(/&(amp|lt|gt|quot|#0?39|apos);/g, (m, e) => ({ amp: '&', lt: '<', gt: '>', quot: '"', '#039': "'", '#39': "'", apos: "'" })[e]);
+  const norm = (s) => decode(String(s).replace(/<[^>]*>/g, '')).replace(/\s+/gu, ' ').trim().toLowerCase();
+  const m = String(html).match(/^\s*<h2>([\s\S]*?)<\/h2>/u);
+  if (m && norm(m[1]) === norm(title)) return String(html).slice(m[0].length);
+  return html;
+}
+
+module.exports = { toHtml, substitutePlaceholders, withoutRepeatedTitle };

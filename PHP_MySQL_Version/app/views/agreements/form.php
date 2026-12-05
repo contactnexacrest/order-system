@@ -57,7 +57,7 @@ $__val = static fn (string $k): string => htmlspecialchars((string) ($v[$k] ?? '
       <textarea name="notes" maxlength="2000" rows="3" placeholder="e.g. Renewal needs 60 days' notice; exclusive for Georgia"><?= $__val('notes') ?></textarea>
     </label>
     </div>
-    <div class="btn-row"><button type="submit" class="btn">Save agreement</button> <a class="btn-sm btn-secondary" href="/agreements">Cancel</a></div>
+    <div class="btn-row"><button type="submit" class="btn-sm">Save agreement</button> <a class="btn-sm btn-secondary" href="/agreements">Cancel</a></div>
   </form>
 </div>
 <?php if (!$__isNew && empty($agreement['terminated_on'])): ?>
@@ -74,7 +74,7 @@ $__val = static fn (string $k): string => htmlspecialchars((string) ($v[$k] ?? '
       <textarea name="terminated_reason" required minlength="5" maxlength="500" rows="2" placeholder="e.g. Supplier relationship ended by mutual consent"></textarea>
     </label>
     </div>
-    <div class="btn-row"><button type="submit" class="btn-sm btn-danger">Record as ended</button></div>
+    <div class="btn-row"><button type="submit" class="btn-sm btn-danger-outline">Record as ended</button></div>
   </form>
 </div>
 <?php endif; ?>

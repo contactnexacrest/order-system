@@ -73,7 +73,7 @@ async function show(req, res) {
 
   res.renderView(
     'reference_docs/show',
-    { doc, contentHtml: content !== '' ? referenceContent.toHtml(content) : null },
+    { doc, contentHtml: content !== '' ? referenceContent.withoutRepeatedTitle(referenceContent.toHtml(content), String(doc.name)) : null },
     'layout/base'
   );
 }
@@ -192,7 +192,7 @@ async function customShow(req, res) {
   }
   res.renderView(
     'reference_docs/custom_show',
-    { doc, contentHtml: doc.content ? referenceContent.toHtml(doc.content) : null },
+    { doc, contentHtml: doc.content ? referenceContent.withoutRepeatedTitle(referenceContent.toHtml(doc.content), String(doc.title)) : null },
     'layout/base'
   );
 }

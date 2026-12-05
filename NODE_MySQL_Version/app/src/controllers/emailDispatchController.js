@@ -154,13 +154,7 @@ async function requestSendGeneric(req, res) {
 
 /** Level 2 — approval queue. Shows both awaiting-approval and already-approved-but-not-yet-sent rows, since both are still cancellable. */
 async function approvalQueue(req, res) {
-  const pending = await emailLogRepository.awaitingDispatch();
-  // App audit 5 Dec 2026 (mockup a02): the two tabs — Waiting for you / Approved, not sent yet.
-  res.renderView('email/approvals', {
-    pending,
-    waiting: pending.filter((r) => r.status === 'pending_approval'),
-    approved: pending.filter((r) => r.status === 'approved'),
-  }, 'layout/base');
+  res.renderView('email/approvals', { pending: await emailLogRepository.awaitingDispatch() }, 'layout/base');
 }
 
 async function approve(req, res) {

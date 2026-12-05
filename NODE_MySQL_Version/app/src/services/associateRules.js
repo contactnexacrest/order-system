@@ -296,7 +296,7 @@ async function rightNow(associate, level) {
   }
   const rate = Number(level.value);
   const m = marginPct(rate, inc);
-  const tail = m > 0 ? `${fmtPct(m)} comes from our margin.` : (inc > rate ? `we keep ${fmtPct(inc - rate)} (the lowest price is the same at every level, D-440).` : 'nothing comes from our margin.');
+  const tail = m > 0 ? `${fmtPct(m)} comes from our margin.` : (inc > rate ? `we keep ${fmtPct(inc - rate)} (the lowest price is the same at every level).` : 'nothing comes from our margin.');
   return `Right now for this associate: client price includes ${fmtPct(inc)} · associate is at ${fmtPct(rate)} · ${tail}`;
 }
 

@@ -171,8 +171,9 @@ describe('View-only tier for Orders/Clients (Batch 3 #13a part 2)', () => {
       const res = await agent.get('/clients');
 
       expect(res.status).toBe(200);
-      expect(res.text).not.toContain('+ New Client');
-      expect(res.text).not.toContain('entity-card-action');
+      // App audit 5 Dec 2026: "+ Add client" lives in the section menu bar (permission-gated there); each row's Edit / + New order.
+      expect(res.text).not.toContain('href="/clients/create"');
+      expect(res.text).not.toMatch(/href="\/clients\/\d+\/edit"/);
     });
 
     test('client index shows New Client and per-card Edit links for a manage_orders user', async () => {
@@ -182,8 +183,7 @@ describe('View-only tier for Orders/Clients (Batch 3 #13a part 2)', () => {
       const res = await agent.get('/clients');
 
       expect(res.status).toBe(200);
-      expect(res.text).toContain('+ New Client');
-      expect(res.text).toContain('entity-card-action');
+      expect(res.text).toMatch(/href="\/clients\/\d+\/edit"/);
     });
   });
 });

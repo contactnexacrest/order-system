@@ -441,7 +441,7 @@ describe('Order Complaint / Process Issue (Section BX)', () => {
 
       const complaintsRes = await staffAgent.get('/complaints');
       expect(complaintsRes.status).toBe(200);
-      expect(complaintsRes.text).toContain('Complaints (All Orders)');
+      expect(complaintsRes.text).toContain('<h1>Complaints</h1>');
     });
 
     it('staff order complaints page renders the conversation', async () => {

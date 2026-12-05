@@ -58,7 +58,7 @@ $__pcMoney = static fn (float $v): string => number_format($v, 2);
         <input type="hidden" name="return_to" value="<?= View::e((string) ($__pc['returnTo'] ?? '')) ?>">
         <h3>Add / update a price — <?= View::e((string) $__pcRow['supplier_name']) ?></h3>
         <?php $__af = ['grid' => $__pc['grid'], 'card' => $__pcCard, 'dateField' => 'price_quoted_on']; include __DIR__ . '/_price_add.php'; ?>
-        <div><button type="submit" class="btn-sm btn-accent">Save price</button></div>
+        <div><button type="submit" class="btn-sm">Save price</button></div>
       </form>
     </details>
     <?php endif; ?>

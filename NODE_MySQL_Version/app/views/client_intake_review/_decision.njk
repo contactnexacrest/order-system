@@ -13,7 +13,7 @@
     </form>
     <form method="post" action="/client-intake/{{ s.id }}/reject" class="reason-form" style="margin-top:.6rem;" onsubmit="return confirm('Reject this quotation request?');">
       <input type="hidden" name="_csrf" value="{{ csrfToken }}">
-      <input type="text" name="reason" class="reason-field" placeholder="Reason for rejecting — e.g. Duplicate of an earlier request" required aria-label="Reason for rejecting">
+      <input type="text" name="reason" class="reason-field" placeholder="Reason — e.g. Duplicate request" required aria-label="Reason for rejecting">
       <button type="submit" class="btn-sm btn-danger-outline">Reject&hellip;</button>
     </form>
     <form method="post" action="/client-intake/{{ s.id }}/resend-link" style="margin-top:.6rem;">

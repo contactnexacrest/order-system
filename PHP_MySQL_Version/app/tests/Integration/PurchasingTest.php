@@ -253,12 +253,26 @@ final class PurchasingTest extends DbTestCase
         }
         $approver = $this->createTestUser('Admin');
         $pdo->prepare('UPDATE users SET role_id = :r WHERE id = :u')->execute(['r' => $roleId, 'u' => $approver]);
+        // App redesign (5 Dec 2026, mockup a07): the page no longer repeats the link as a button; the section menu
+        // carries it, with the same gate (manage_purchasing).
+        $item = null;
+        foreach (\App\Services\Navigation::config()['sections'] as $section) {
+            foreach ($section['items'] ?? [] as $entry) {
+                if (($entry['href'] ?? '') === '/procurement/suppliers') {
+                    $item = $entry;
+                }
+            }
+        }
+        self::assertNotNull($item, 'the section menu has Supplier performance');
         foreach ([[$approver, false], [$this->createTestUser('Procurement Manager'), true]] as [$userId, $sees]) {
             $this->signIn($userId);
             ob_start();
             (new PurchasingController())->queue([]);
             $html = (string) ob_get_clean();
-            self::assertSame($sees, str_contains($html, 'href="/procurement/suppliers"'), $sees ? 'a buyer sees it' : 'an approver-only user does not');
+            self::assertStringNotContainsString('href="/procurement/suppliers"', $html, 'no duplicate button on the page');
+            $user = \App\Repositories\UserRepository::findById($userId);
+            $can = static fn (string $key): bool => \App\Services\PermissionService::can($userId, $user['role_id'] !== null ? (int) $user['role_id'] : null, $key);
+            self::assertSame($sees, \App\Services\Navigation::allowed($item['when'], $can, ['mod_supplier_purchase' => true]), $sees ? 'a buyer sees it' : 'an approver-only user does not');
         }
     }
 }

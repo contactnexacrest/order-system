@@ -82,7 +82,7 @@ final class PiIntakeKanbanBoardTest extends DbTestCase
 
         $output = $this->render($userId);
 
-        self::assertStringContainsString('PI Intake Review</h1>', $output);
+        self::assertStringContainsString('PI-stage details</h1>', $output);
         self::assertStringNotContainsString('Kanban Board', $output);
     }
 
@@ -93,7 +93,7 @@ final class PiIntakeKanbanBoardTest extends DbTestCase
 
         $output = $this->render($userId);
 
-        self::assertStringContainsString('PI Intake Review — Kanban Board', $output);
+        self::assertStringContainsString('PI-stage details — Kanban Board', $output);
     }
 
     public function testAPendingSubmissionAppearsInThePendingReviewColumn(): void

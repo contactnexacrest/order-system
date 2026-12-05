@@ -1,12 +1,10 @@
 <div class="card page-wide">
-  <p><a href="/reference-docs">&larr; Reference Library</a></p>
   <h1>{{ doc.title }}</h1>
-  {% if permissions.manage_company_settings %}
-    <p><a href="/reference-docs/custom/{{ doc.id }}/edit" class="btn-sm">Edit</a></p>
-  {% endif %}
-
-  {% if doc.file_path %}
-    <p><a href="/reference-docs/custom/{{ doc.id }}/download" class="btn-sm btn-secondary">Download {{ doc.file_original_name }}</a></p>
+  {% if permissions.manage_company_settings or doc.file_path %}
+    <p class="btn-row">
+      {% if doc.file_path %}<a href="/reference-docs/custom/{{ doc.id }}/download" class="btn-sm">Download {{ doc.file_original_name }}</a>{% endif %}
+      {% if permissions.manage_company_settings %}<a href="/reference-docs/custom/{{ doc.id }}/edit" class="btn-sm btn-secondary">Edit</a>{% endif %}
+    </p>
   {% endif %}
 
   {% if contentHtml == null %}
@@ -14,5 +12,5 @@
   {% else %}
     <div class="reference-doc-content">{{ contentHtml | safe }}</div>
   {% endif %}
-  <p class="muted small">Last updated: {{ doc.updated_at or '—' }}</p>
+  <p class="muted small">Last updated: {{ (doc.updated_at | auditWhen) if doc.updated_at else '—' }}</p>
 </div>

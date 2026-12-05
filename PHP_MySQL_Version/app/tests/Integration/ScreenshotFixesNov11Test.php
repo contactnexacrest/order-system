@@ -222,7 +222,8 @@ final class ScreenshotFixesNov11Test extends DbTestCase
         try {
             $this->asUser($md);
             $page = $this->get('/approvals');
-            self::assertSame(1, preg_match('#href="/approvals\?tab=emails">E-mails (\d+)</a>#', $page, $chip));
+            // App audit 5 Dec 2026: the chips are now the D-472 tab bar (count as a badge).
+            self::assertSame(1, preg_match('#<a class="tab-btn"[^>]*href="/approvals\?tab=emails">E-mails <span class="nav-badge">(\d+)</span></a>#', $page, $chip));
             self::assertSame(1, preg_match('#<a href="/approvals\?tab=emails"[^>]*>E-mails(?: <span class="nav-badge">(\d+)</span>)?</a>#', $page, $bar));
             self::assertGreaterThanOrEqual(1, (int) $chip[1]);
             self::assertSame((int) $chip[1], (int) ($bar[1] ?? 0));

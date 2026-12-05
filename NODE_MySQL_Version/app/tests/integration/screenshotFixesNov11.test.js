@@ -175,7 +175,8 @@ describe('11 Nov 2026 screenshot fixes', () => {
        VALUES (:o, 'test', 'buyer@email.com', 'Jest shots approved', 'Body', 'approved', :u, DATE_ADD(NOW(), INTERVAL 7 DAY))`, { o: orderId, u: sales.id })).insertId);
     try {
       const page = (await (await signedIn(md)).get('/approvals')).text;
-      const chip = Number(page.match(/href="\/approvals\?tab=emails">E-mails (\d+)<\/a>/)[1]);
+      // App audit 5 Dec 2026: the chips are now the D-472 tab bar (count as a badge).
+      const chip = Number(page.match(/<a class="tab-btn"[^>]*href="\/approvals\?tab=emails">E-mails <span class="nav-badge">(\d+)<\/span><\/a>/)[1]);
       const bar = page.match(/<a href="\/approvals\?tab=emails"[^>]*>E-mails(?: <span class="nav-badge">(\d+)<\/span>)?<\/a>/);
       expect(bar).not.toBeNull();
       expect(chip).toBeGreaterThanOrEqual(1);

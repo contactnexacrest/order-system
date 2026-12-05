@@ -63,7 +63,7 @@ final class ClientIntakeKanbanBoardTest extends DbTestCase
 
         $output = $this->render($userId);
 
-        self::assertStringContainsString('Quotation Intake Review</h1>', $output);
+        self::assertStringContainsString('Quotation requests</h1>', $output);
         self::assertStringNotContainsString('Kanban Board', $output);
     }
 
@@ -74,7 +74,7 @@ final class ClientIntakeKanbanBoardTest extends DbTestCase
 
         $output = $this->render($userId);
 
-        self::assertStringContainsString('Quotation Intake Review — Kanban Board', $output);
+        self::assertStringContainsString('Quotation requests — Kanban Board', $output);
     }
 
     public function testAPendingSubmissionAppearsInThePendingColumn(): void
@@ -84,7 +84,7 @@ final class ClientIntakeKanbanBoardTest extends DbTestCase
         $this->createSubmission('Pending Buyer Kanban Ltd');
 
         $output = $this->render($userId);
-        $pendingPos = strpos($output, '>Pending<');
+        $pendingPos = strpos($output, '>Waiting<');
         $cardPos = strpos($output, 'Pending Buyer Kanban Ltd');
 
         self::assertNotFalse($pendingPos);
@@ -101,7 +101,7 @@ final class ClientIntakeKanbanBoardTest extends DbTestCase
         ClientIntakeRepository::markConverted($submissionId, $clientId, $userId);
 
         $output = $this->render($userId);
-        $convertedPos = strpos($output, '>Converted<');
+        $convertedPos = strpos($output, '>Accepted<');
         $cardPos = strpos($output, 'Converted Buyer Kanban Ltd');
 
         self::assertNotFalse($convertedPos);

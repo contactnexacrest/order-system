@@ -1,7 +1,7 @@
 <?php use App\Helpers\Csrf; $locked = (int) $client['is_data_locked'] === 1; $cooTypes = $cooTypes ?? []; ?>
 <div class="card">
-  <h1>Edit Client</h1>
-  <p class="muted small"><a href="/clients/<?= (int) $client['id'] ?>">&larr; Back to Client</a></p>
+  <h1>Edit client</h1>
+  <p class="muted small"><a href="/clients/<?= (int) $client['id'] ?>">&larr; Back to <?= htmlspecialchars($client['company_legal_name']) ?></a></p>
   <p class="muted">Buyer Inquiry Ref: <strong><?= htmlspecialchars($client['client_unique_number']) ?></strong> — changed only via the Admin Override on the client's page, not here.</p>
 
   <?php if ($locked): ?>
@@ -174,50 +174,15 @@
         <legend>Super Admin Override</legend>
         <label><input type="checkbox" name="override_lock" value="1"> Override the lock for this save (staff data-entry error only)</label>
         <label>Reason (required, min. 10 characters)
-          <input type="text" name="override_reason" style="width:400px" placeholder="e.g., Staff mistyped postcode during intake — correcting to match buyer's PO">
+          <input type="text" name="override_reason" class="reason-field" style="width:100%;max-width:none" placeholder="e.g., Staff mistyped postcode during intake — correcting to match buyer's PO">
         </label>
       </fieldset>
     <?php endif; ?>
 
-    <button type="submit" <?= $locked && !$isSuperAdmin ? 'disabled' : '' ?>>Save Changes</button>
+    <button type="submit" <?= $locked && !$isSuperAdmin ? 'disabled' : '' ?>>Save changes</button>
   </form>
 
-  <!-- Batch 3 #12 — its own form/endpoint, deliberately separate from the form above:
-       this is a staff annotation of an external agreement, not a client-submitted
-       detail, so it stays editable even when the client's details are locked. -->
-  <form method="post" action="/clients/<?= (int) $client['id'] ?>/agreement-footer">
-    <?= Csrf::field() ?>
-    <fieldset>
-      <legend>Agreement</legend>
-      <label>T&amp;C Footer <small class="muted">(a clause specific to this client's own commercial agreement — shown as an extra note on every document generated for them, in addition to the standard terms. Never locked by the data lock above, since it's a staff annotation of an external agreement, not a client-submitted detail.)</small>
-        <textarea name="agreement_footer_text" rows="4" placeholder="e.g. Pre-shipment inspection by buyer's nominated agent is permitted at supplier's premises, by prior appointment."><?= htmlspecialchars($client['agreement_footer_text'] ?? '') ?></textarea>
-      </label>
-    </fieldset>
-    <button type="submit">Save Agreement Footer</button>
-  </form>
-
-  <!-- Item 2 — the actual signed agreement file + expiry date, tracked separately
-       from the footer text above (which still prints independently of this). -->
-  <form method="post" action="/clients/<?= (int) $client['id'] ?>/agreement/upload" enctype="multipart/form-data">
-    <?= Csrf::field() ?>
-    <fieldset>
-      <legend>Agreement File &amp; Expiry</legend>
-      <?php if (!empty($client['agreement_file_path'])): ?>
-        <p class="muted small">Current file: <a href="/clients/<?= (int) $client['id'] ?>/agreement/download"><?= htmlspecialchars($client['agreement_file_original_name'] ?? 'agreement file') ?></a> — uploaded <?= htmlspecialchars((string) ($client['agreement_uploaded_at'] ?? '')) ?>. Uploading a new file below replaces it and resets Force Expire.</p>
-      <?php else: ?>
-        <p class="muted small">No agreement file uploaded yet. Upload one below — the expiry date controls how long the T&amp;C footer above keeps printing on this client's documents.</p>
-      <?php endif; ?>
-      <div class="field-grid">
-        <label>Agreement File (PDF/DOC/DOCX)
-          <input type="file" name="agreement_file" required accept=".pdf,.doc,.docx">
-        </label>
-        <label>Expiry Date <small class="muted">(leave blank for no automatic expiry — only Force Expire will end it then)</small>
-          <input type="date" name="agreement_expiry_date" value="<?= htmlspecialchars((string) ($client['agreement_expiry_date'] ?? '')) ?>">
-        </label>
-      </div>
-    </fieldset>
-    <button type="submit">Upload Agreement File</button>
-  </form>
+  <p class="muted small" data-agreement-moved>The agreement T&amp;C footer and the signed agreement file are on the client page, in the <a href="/clients/<?= (int) $client['id'] ?>#client-documents">Documents &amp; agreements</a> tab.</p>
 </div>
 <script>
 (function () {

@@ -1,7 +1,7 @@
 {# Owner decision D-441 (27 Nov / 2 Dec 2026): Pricing › Destination markets. Port of PHP views/pricing/markets.php. #}
 {% set __dis = '' if canManage else ' disabled' %}
 <div class="card page-wide" data-destination-markets>
-  <h1>Pricing › Destination markets</h1>
+  <h1>Destination markets</h1>
   <p class="muted">MD / ED only. One % and one margin per market, worked from the Standard price set on each product. A price never goes below that market's minimum price (cost ÷ (1 − its margin)). The country of destination decides the market; a category or a product may set its own % and margin.
     <button type="button" class="btn-sm" data-open-dialog="market-explainer">How price % and margin % work together</button></p>
   <form method="post" action="/pricing/markets">
@@ -15,8 +15,8 @@
             <td><b>0 %</b> <small class="muted">(fixed)</small></td>
             <td><b>{{ standardMargin }} %</b> <small class="muted">(Global pricing settings)</small></td>
           {% else %}
-            <td><input type="number" name="price_pct[{{ m.code }}]" required min="-50" max="50" step="0.01" value="{{ m.price_trim }}" placeholder="e.g. {{ '10' if m.sort_order > 0 else '-5' }}" aria-label="{{ m.name }} price %"{{ __dis }}> %</td>
-            <td><input type="number" name="margin_pct[{{ m.code }}]" min="0" max="99.99" step="0.01" value="{{ m.margin_trim }}" placeholder="empty = {{ standardMargin }}" aria-label="{{ m.name }} margin %"{{ __dis }}> %</td>
+            <td><span style="display:inline-flex;align-items:center;gap:.35rem;white-space:nowrap"><input style="width:7rem" type="number" name="price_pct[{{ m.code }}]" required min="-50" max="50" step="0.01" value="{{ m.price_trim }}" placeholder="e.g. {{ '10' if m.sort_order > 0 else '-5' }}" aria-label="{{ m.name }} price %"{{ __dis }}> %</span></td>
+            <td><span style="display:inline-flex;align-items:center;gap:.35rem;white-space:nowrap"><input style="width:7rem" type="number" name="margin_pct[{{ m.code }}]" min="0" max="99.99" step="0.01" value="{{ m.margin_trim }}" placeholder="empty = {{ standardMargin }}" aria-label="{{ m.name }} margin %"{{ __dis }}> %</span></td>
           {% endif %}
           <td><a href="/pricing/markets/countries?market={{ m.code }}">{{ counts[m.code] or 0 }} countries</a></td>
         </tr>
@@ -65,7 +65,7 @@
 
   <div class="card" data-why-these>
     <h2>Why these %</h2>
-    <p>Set from the research report <b>Market price bands by country of destination</b> (27 Nov 2026), adopted by the owner as decision <b>D-441</b>:</p>
+    <p>Set from the research report <b>Market price bands by country of destination</b> (27 Nov 2026), adopted by the owner:</p>
     <ul>
       <li>Indian export prices for the same kind of product: premium markets pay about <b>15–20% above</b> the average, price-sensitive markets about <b>20–25% below</b>.</li>
       <li>The bands start at about half of that (+10 / 0 / −5 / −10), because the product price already covers colour, grade and thickness.</li>

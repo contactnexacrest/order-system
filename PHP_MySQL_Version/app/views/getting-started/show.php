@@ -86,8 +86,9 @@ body{font-size:15.5px; line-height:1.6;}
 .gs-shot img{width:100%; display:block;}
 .gs-shot-cap{font-size:12.5px; color:var(--ink-soft); text-align:center; margin-bottom:22px;}
 
-.gs-pipeline{display:flex; gap:0; overflow-x:auto; padding:6px 2px 14px; margin:18px 0 6px;}
-.gs-pstep{flex:0 0 150px; position:relative; padding:0 10px 0 0;}
+.gs-pipeline{display:flex; flex-wrap:wrap; gap:14px 0; padding:6px 2px 14px; margin:18px 0 6px;}
+.gs-pstep{flex:1 1 120px; max-width:170px; position:relative; padding:0 10px 0 0;}
+.gs-navmap .gs-bar{display:block; font-size:11.5px; color:var(--ink-soft); opacity:.85; margin-top:2px;}
 .gs-pstep:not(:last-child)::after{content:""; position:absolute; top:15px; right:0; width:10px; height:2px; background:var(--line);}
 .gs-pstep .dot{width:30px; height:30px; border-radius:50%; background:var(--navy); color:#fff; font-family:ui-monospace,Menlo,Consolas,monospace; font-weight:600; font-size:13px; display:flex; align-items:center; justify-content:center; margin-bottom:9px;}
 .gs-pstep .t{font-size:12.8px; font-weight:600; line-height:1.3; margin-bottom:4px; color:var(--ink);}
@@ -111,7 +112,8 @@ body{font-size:15.5px; line-height:1.6;}
 .gs-reftable th{text-align:left; font-family:ui-monospace,Menlo,Consolas,monospace; font-size:11px; text-transform:uppercase; letter-spacing:.05em; color:var(--ink-soft); padding:8px 12px; border-bottom:2px solid var(--line);}
 .gs-reftable td{padding:11px 12px; border-bottom:1px solid var(--line); vertical-align:top;}
 .gs-reftable tr:hover td{background:var(--navy-soft);}
-.gs-reftable .go{font-weight:600; color:var(--navy); white-space:nowrap;}
+.gs-reftable td:first-child{width:40%; min-width:14rem;}
+.gs-reftable .go{font-weight:600; color:var(--navy);}
 @media (max-width: 880px){ .gs-reftable{display:block; overflow-x:auto;} .gs-reftable td{overflow-wrap:anywhere;} } /* R7-N16 */
 
 .gs-filterbar{display:flex; flex-wrap:wrap; gap:7px; margin:14px 0 2px;}
@@ -231,21 +233,21 @@ details.gs-conv .gs-body{padding:0 16px 15px 42px; font-size:13.6px; color:var(-
       </section>
 
       <section id="navigate" class="gs-section">
-        <div class="gs-sec-head"><span class="num">03</span><div><h2>Finding Your Way Around</h2><div class="gs-sec-sub">One sidebar, every page, always in the same place</div></div></div>
-        <p>Everything lives behind the dark navy strip on the left of the main app (not this page's own rail — the real one). It's worth thirty seconds here before you click anything else.</p>
-        <div class="gs-navmap">
-          <div class="grp"><h4>Always visible</h4><ul><li>Dashboard</li><li>Reference Library</li><li>SOP / Operations Guide</li><li>My Reviews</li><li>Notifications &amp; Account</li></ul></div>
-          <div class="grp"><h4>Operations</h4><ul><li>Clients</li><li>Orders</li><li>Intake Review queues</li><li>Reorder Requests</li><li>Disputes</li><li>Complaints</li></ul></div>
-          <div class="grp"><h4>Insights</h4><ul><li>Reports</li><li>Audit Log</li></ul></div>
-          <div class="grp"><h4>Admin (if you hold it)</h4><ul><li>Company Settings</li><li>Users &amp; Permissions</li><li>UI Templates</li><li>…and more</li></ul></div>
+        <div class="gs-sec-head"><span class="num">03</span><div><h2>Finding Your Way Around</h2><div class="gs-sec-sub">One menu on the left, a menu bar on every section</div></div></div>
+        <p>Everything lives in the navy menu on the left of the main app (not this page's own rail — the real one). Each entry opens a section, and every section has a <b>menu bar</b> across the top of its pages with that section's pages. It's worth thirty seconds here before you click anything else.</p>
+        <div class="gs-navmap" data-gs-navmap>
+          <div class="grp"><h4>At the top</h4><ul><li>Dashboard</li><li>Approvals <span class="gs-bar">All · Prices · Payment terms · Documents · E-mails · Bank details · New products · Other</span></li><li>My tasks</li></ul></div>
+          <div class="grp"><h4>Work</h4><ul><li>Orders <span class="gs-bar">Active · Archived · Quotation requests · PI-stage details · Reorder requests · Disputes · Complaints</span></li><li>Clients <span class="gs-bar">All clients · Add client · Agreements</span></li><li>Associates <span class="gs-bar">All associates · Registrations · Price requests · Commission · Payouts · TDS register · Access levels · Report</span></li><li>Products <span class="gs-bar">All products · Categories · Specifications (HS) · Pricing · Price requests · HS codes</span></li><li>Procurement &amp; suppliers <span class="gs-bar">Procurement · Suppliers · Logistics partners · Supplier performance · Imports &amp; stock · Merchant trade</span></li><li>Finance &amp; accounts <span class="gs-bar">CA / Accounting · Zoho sync · Incentive payouts · My incentives · Team incentive settings</span></li></ul></div>
+          <div class="grp"><h4>Overview</h4><ul><li>Reports <span class="gs-bar">All reports · Freight cost · Supplier performance · Management cockpit · Audit log</span></li><li>Sales targets <span class="gs-bar">Sales targets · Settings</span></li></ul></div>
+          <div class="grp"><h4>Help</h4><ul><li>Help &amp; SOP <span class="gs-bar">Getting started · SOP · Reference library · Gallery</span></li></ul></div>
+          <div class="grp"><h4>Admin (if you hold it)</h4><ul><li>Users &amp; roles <span class="gs-bar">Users · Roles and permissions · Departments · Task due days · Self-approval rules · SOP access · Field protection</span></li><li>Settings <span class="gs-bar">Company · E-mail · Security · Holidays · Backups · Zoho · Documents · Lists · Divisions · and more</span></li></ul></div>
+          <div class="grp"><h4>At the bottom</h4><ul><li>Notifications</li><li>Your account (name, password, Standard or Kanban)</li></ul></div>
         </div>
         <div class="gs-callout"><p><b>You will not see all of this.</b> What's in your sidebar depends entirely on your role. If a later chapter mentions a screen you can't find, that's almost always a permission you don't hold — not something broken. Ask whoever manages Roles &amp; Permissions.</p></div>
       </section>
 
       <section id="dashboard" class="gs-section">
         <div class="gs-sec-head"><span class="num">04</span><div><h2>Your Dashboard</h2><div class="gs-sec-sub">What you land on every time — built to answer "what needs me, right now"</div></div></div>
-        <div class="gs-shot"><img alt="Staff dashboard with full sidebar" src="/sop-assets/staff_dashboard.png"></div>
-        <div class="gs-shot-cap">Dashboard — search, approvals, active orders, overdue items, recent activity</div>
         <ul style="padding-left:18px; color:var(--ink-soft); font-size:14px; line-height:1.9; margin:0;">
           <li><b style="color:var(--ink)">Search</b> — jump straight to a client or order by reference.</li>
           <li><b style="color:var(--ink)">My Approvals</b> — reviews, email sends, amendments waiting specifically on you.</li>
@@ -317,9 +319,9 @@ details.gs-conv .gs-body{padding:0 16px 15px 42px; font-size:13.6px; color:var(-
           <tr data-cat="issues"><td>Handle a process complaint (no cancel intent)</td><td class="go"><a href="/complaints">Complaints</a></td><td><a href="/sop/19-complaints">Ch. 19</a></td></tr>
           <tr data-cat="orders"><td>Change payment terms after the PI is out</td><td class="go">Amendments, from the order page</td><td><a href="/sop/10-amendments">Ch. 10</a></td></tr>
           <tr data-cat="orders"><td>Add a supplier or logistics partner bill and pay it (advance, balance)</td><td class="go"><a href="/help/supplier-logistics-payments">Step-by-step guide with screenshots</a> — Steps 7e, 10a and Logistics Partner Bills in the order</td><td><a href="/sop/05-stage5-supplier-po">Ch. 5</a></td></tr>
-          <tr data-cat="admin"><td>Run a report</td><td class="go"><a href="/reports">Insights → Reports</a></td><td><a href="/sop/14-reports">Ch. 14</a></td></tr>
-          <tr data-cat="admin"><td>Check who did what, and when</td><td class="go"><a href="/audit-log">Insights → Audit Log</a></td><td>—</td></tr>
-          <tr data-cat="admin"><td>Manage roles, users, or company settings</td><td class="go"><a href="/settings">Admin</a></td><td><a href="/sop/15-admin-settings">Ch. 15</a></td></tr>
+          <tr data-cat="admin"><td>Run a report</td><td class="go"><a href="/reports">Reports</a></td><td><a href="/sop/14-reports">Ch. 14</a></td></tr>
+          <tr data-cat="admin"><td>Check who did what, and when</td><td class="go"><a href="/audit-log">Reports › Audit log</a></td><td>—</td></tr>
+          <tr data-cat="admin"><td>Manage roles, users, or company settings</td><td class="go"><a href="/users">Users &amp; roles</a> · <a href="/settings">Settings</a></td><td><a href="/sop/15-admin-settings">Ch. 15</a></td></tr>
           <tr data-cat="admin"><td>Rehearse something without touching real data</td><td class="go">Test Mode (if you have access)</td><td><a href="/sop/16-test-mode">Ch. 16</a></td></tr>
           <tr data-cat="admin"><td>CA / Accounting work</td><td class="go"><a href="/ca">CA / Accounting</a></td><td><a href="/sop/ca-01-overview">CA Overview</a></td></tr>
         </table>

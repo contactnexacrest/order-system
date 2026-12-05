@@ -40,8 +40,8 @@ final class CaSettlementRegisterExchangeRateColumnTest extends DbTestCase
         $controller->index([]);
         $html = ob_get_clean();
 
-        self::assertStringContainsString('<th>Exchange Rate</th>', $html);
-        $headerPos = strpos($html, '<th>Exchange Rate</th>');
+        self::assertStringContainsString('<th class="num">Exchange rate</th>', $html);
+        $headerPos = strpos($html, '<th class="num">Exchange rate</th>');
         $ratePos = strpos($html, '90.5000');
         self::assertNotFalse($ratePos, 'the leg\'s own exchange rate (90.5) must be rendered, not just used internally for forex gain/loss');
         self::assertGreaterThan($headerPos, $ratePos, 'the rendered rate must come after the column header in the document');
@@ -62,6 +62,6 @@ final class CaSettlementRegisterExchangeRateColumnTest extends DbTestCase
         $controller->index([]);
         $html = ob_get_clean();
 
-        self::assertStringContainsString('<th>Exchange Rate</th>', $html);
+        self::assertStringContainsString('<th class="num">Exchange rate</th>', $html);
     }
 }

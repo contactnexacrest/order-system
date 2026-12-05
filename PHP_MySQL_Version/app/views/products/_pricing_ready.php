@@ -44,7 +44,7 @@ if ($readiness === null && $tryPrice === null) {
   <form method="get" action="/products/<?= (int) $product['id'] ?>#try-price" class="field-grid">
     <?php foreach ($tryPrice['offered'] as $__sp): ?>
       <label><?= View::e($__sp['name']) ?>
-        <select name="try[<?= (int) $__sp['id'] ?>]">
+        <select name="try[<?= (int) $__sp['id'] ?>]" style="min-width:18rem;max-width:100%">
           <?php $__chosen = isset($__p['spec']['map'][$__sp['id']]) ? (int) $__p['spec']['map'][$__sp['id']] : null; ?>
           <?php if ((int) $__sp['id'] === $tryPrice['thickSpec']): ?>
             <option value=""<?= $__chosen === null ? ' selected' : '' ?>><?= View::e($tryPrice['baseOption']) ?></option>

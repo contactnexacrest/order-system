@@ -43,9 +43,12 @@
   <label class="full">Reason *<input type="text" name="reason" required minlength="10" maxlength="500" value="{{ (old.reason or '') if useOld else '' }}" placeholder="e.g. New form for cut blocks sold per tonne"></label>
 {% endmacro %}
 <div class="card page-wide">
-  <p class="muted small"><a href="/pricing/specifications">&larr; Pricing › Specifications</a></p>
   <h1>Forms of stone</h1>
-  <p class="muted">The forms a product is sold in. Each form says which units an order line may use, the unit a new line starts on, which category specifications it uses (its group — e.g. Blocks use "Size / format", Slabs also "Thickness") and the finish a line starts with. The specifications in <a href="/products/hs-specifications">Products › Specifications (HS)</a> each belong to one form. A form a specification uses can only be switched off.</p>
+  <p class="muted">The forms a product is sold in (block, slab, tile …), with the units each is sold in.</p>
+  <p class="related-pages">Related pages: <a href="/pricing/specifications">Specifications by category →</a> <a href="/products/hs-specifications">Specifications (HS code) →</a></p>
+  <details class="how-it-works"><summary>How it works</summary>
+    <p>Each form says which units an order line may use, the unit a new line starts on, which category specifications it uses (its group — e.g. Blocks use "Size / format", Slabs also "Thickness") and the finish a line starts with. The specifications with an HS code each belong to one form. A form a specification uses can only be switched off.</p>
+  </details>
   <table class="list" data-testid="forms-table">
     <tr><th>Order</th><th>Form</th><th>Sold in</th><th>Starts on</th><th>Group</th><th>Default finish</th><th>Status</th>{% if canManage %}<th>Actions</th>{% endif %}</tr>
     {% for f in forms %}
@@ -64,7 +67,7 @@
               <form method="post" action="/pricing/forms/{{ f.id }}/delete" class="inline-form" data-confirm="Delete the form &quot;{{ f.name }}&quot;?">
                 <input type="hidden" name="_csrf" value="{{ csrfToken }}">
                 <input type="text" name="reason" required minlength="10" maxlength="500" placeholder="Reason (required)" aria-label="Reason for deleting">
-                <button type="submit" class="btn-sm btn-secondary">Delete</button>
+                <button type="submit" class="btn-sm btn-danger-outline">Delete</button>
               </form>
             {% else %}<small class="muted">used — can only be switched off</small>{% endif %}
           </td>
@@ -88,7 +91,7 @@
     <form method="post" action="/pricing/forms" class="field-grid">
       <input type="hidden" name="_csrf" value="{{ csrfToken }}">
       {{ formFields(null, units, groups, finishNames, old, oldUnits) }}
-      <div><button type="submit" class="btn-sm btn-accent">+ Add form</button></div>
+      <div><button type="submit" class="btn-sm">+ Add form</button></div>
     </form>
   {% else %}
     <p class="muted small">Changing the forms needs the "Manage pricing" permission.</p>

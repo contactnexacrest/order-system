@@ -121,7 +121,7 @@ function documentPanel(page, typeCode) {
 // default, not tied to any stage stepper dot, so every document's
 // review/approve widget needs this opened explicitly first.
 async function openDocumentReviewCard(page) {
-  await page.locator('#document-review-approval').evaluate((el) => { el.open = true; });
+  await page.locator('#document-review-approval').evaluate((el) => { const p = el.closest('[data-page-tab-panel]'); if (p && p.hidden) { document.querySelector('[data-tab-target="' + p.id + '"]').click(); } el.open = true; }) /* app audit 5 Dec 2026: it sits in the order page's Documents tab */;
 }
 
 /** Owner decision 1 Nov 2026 (A-2): a second person (the ED) reviews and approves. */

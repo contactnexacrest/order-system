@@ -15,7 +15,7 @@
     <p class="muted">{{ P.missing }} Procurement records supplier prices on the Market prices page.</p>
   {% else %}
     <table class="list" style="max-width:720px">
-      <tr><td>Supplier price ({{ P.supplier.supplier_name }}, used for pricing{% if P.price_date %}, quoted {{ P.price_date }}{% endif %})
+      <tr><td>Supplier price ({{ P.supplier.supplier_name }}, used for pricing{% if P.price_date %}, quoted {{ P.price_date | shortDate }}{% endif %})
         {% if P.staleness %} <span class="badge {{ 'badge-danger' if P.staleness == 'expired' else 'badge-warning' }}">{{ P.staleness }}</span>{% endif %}</td>
         <td class="num">&#8377;{{ (P.inr_parts.supplier if P.inr_parts else P.supplier_inr) | inr }}</td></tr>
       {# D-300 (point 12): FOB cost = supplier price + CHA and transport per unit (+ packing and loading when not included). #}
@@ -103,7 +103,7 @@
   <form method="post" action="/pricing/markets/override" data-market-overrides>
     <input type="hidden" name="_csrf" value="{{ csrfToken }}"><input type="hidden" name="scope" value="product"><input type="hidden" name="scope_id" value="{{ product.id }}">
     <h4>Destination markets for this product <small class="muted">(empty = the category's, else the company's)</small></h4>
-    <table class="list" style="max-width:640px">
+    <table class="list">
       <tr><th></th>{% for m in P.marketList %}<th>{{ m.name }}</th>{% endfor %}</tr>
       {% for k in [['price_pct', 'Price %'], ['margin_pct', 'Margin %']] %}
         <tr><td>{{ k[1] }}</td>{% for m in P.marketList %}{% set v = P.marketOwn[m.code][k[0]] if P.marketOwn[m.code] else null %}

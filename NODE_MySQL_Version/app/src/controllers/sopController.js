@@ -5,6 +5,7 @@ const path = require('path');
 const { marked } = require('marked');
 const permittedLinks = require('../helpers/permittedLinks');
 const sopAccess = require('../services/sopAccessService');
+const sopText = require('../helpers/sopText');
 
 /**
  * Port of App\Controllers\SopController — staff-facing viewer for the
@@ -45,10 +46,25 @@ function rewriteRelativeLinks(markdown) {
   return out;
 }
 
-function renderMarkdownFile(filePath, permissions, visible) {
-  const raw = fs.readFileSync(filePath, 'utf8');
+/**
+ * Redesign 5 Dec 2026 (mockup a10): the chapter as staff read it — decision numbers left out and permission keys
+ * in words (sopText; the file keeps them), tables styled as lists, every heading with an id for "On this page".
+ * Returns { html, toc }.
+ */
+async function renderMarkdownFile(filePath, permissions, visible, isIndex = false) {
+  let raw = fs.readFileSync(filePath, 'utf8');
+  if (isIndex) raw = sopText.indexMarkdown(raw);
+  raw = sopText.cleanMarkdown(raw, await permissionNames());
   // D-266: links to chapters this person cannot open become plain text.
-  return sopAccess.filterChapterLinks(permittedLinks.filterHtml(marked.parse(rewriteRelativeLinks(raw)), permissions), visible);
+  const html = sopAccess.filterChapterLinks(permittedLinks.filterHtml(marked.parse(rewriteRelativeLinks(raw)), permissions), visible);
+  return sopText.withHeadingIds(sopText.listTables(html));
+}
+
+/** permission_key => its plain name (permissions.name), for `manage_orders` in the SOP text. */
+async function permissionNames() {
+  const out = {};
+  for (const r of await require('../config/db').query('SELECT permission_key, name FROM permissions', {})) out[String(r.permission_key)] = String(r.name);
+  return out;
 }
 
 function extractTitle(filePath) {
@@ -96,7 +112,9 @@ async function chapters(req, visible) {
       const slug = f.slice(0, -3);
       const title = extractTitle(path.join(DOCS_DIR, f)) || slug;
       const category = slug.startsWith('ca-') ? 'ca' : 'main';
-      return { slug, title, category, extra: extras.has(slug) };
+      // Redesign 5 Dec 2026 (mockup a10): one numbering style, no decision numbers, grouped in folds.
+      const label = sopText.chapterLabel(slug, sopText.stripDecisionRefs(title));
+      return { slug, title, label, group: sopText.group(slug), category, extra: extras.has(slug) };
     })
     .filter((ch) => allowed.has(ch.slug));
 }
@@ -114,11 +132,12 @@ async function index(req, res) {
   }
   const visible = await visibleSlugs(req);
   const readmePath = path.join(DOCS_DIR, 'README.md');
-  const contentHtml = fs.existsSync(readmePath) ? renderMarkdownFile(readmePath, req.permissions, visible) : null;
+  const contentHtml = fs.existsSync(readmePath) ? (await renderMarkdownFile(readmePath, req.permissions, visible, true)).html : null;
   res.renderView('sop/index', {
     contentHtml,
     chapters: await chapters(req, visible),
     canManage: await sopAccess.isPrivileged(req.user.id, req.permissions),
+    groupTitles: sopText.GROUPS,
   }, 'layout/base');
 }
 
@@ -146,8 +165,11 @@ async function show(req, res) {
     return;
   }
 
+  const rendered = await renderMarkdownFile(filePath, req.permissions, visible);
   res.renderView('sop/show', {
-    contentHtml: renderMarkdownFile(filePath, req.permissions, visible),
+    contentHtml: rendered.html,
+    toc: rendered.toc,
+    groupTitles: sopText.GROUPS,
     chapters: await chapters(req, visible),
     currentSlug: slug,
   }, 'layout/base');

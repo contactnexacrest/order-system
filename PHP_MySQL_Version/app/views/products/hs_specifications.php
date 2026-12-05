@@ -40,9 +40,13 @@ $__specFields = static function (?array $s) use ($forms, $finishNames, $old): vo
 };
 ?>
 <div class="card page-wide">
-  <p class="muted small"><a href="/products">&larr; Products</a></p>
   <h1>Specifications (HS)</h1>
-  <p class="muted">What a product is sold as, and the HS code that goes with it. Tick the ones a product is sold as on its Specifications page (Sold as); an order line then picks one, and its HS code comes from it — only the MD or the ED can change a line's HS code, with a reason. Each specification belongs to one form (<a href="/pricing/forms">Forms of stone</a>), which sets the units and finishes the line offers. Changing a specification here never changes order lines already saved.</p>
+  <p class="muted">What a product is sold as, and the HS code that goes with it.</p>
+  <p class="related-pages">Related pages: <a href="/pricing/forms">Forms of stone →</a> <a href="/hs-codes">HS codes →</a></p>
+  <details class="how-it-works"><summary>How it works</summary>
+    <p>Tick the ones a product is sold as on its Specifications page (Sold as); an order line then picks one, and its HS code comes from it — only the MD or the ED can change a line's HS code, with a reason.</p>
+    <p>Each specification belongs to one form, which sets the units and finishes the line offers. Changing a specification here never changes order lines already saved. A specification ticked on a product or used on an order line can only be switched off.</p>
+  </details>
   <table class="list" data-testid="hs-specifications-table">
     <tr><th>Order</th><th>Specification</th><th>Form</th><th>Usual finish</th><th>HS code</th><th>When to use</th><th>Status</th><?php if ($canManage): ?><th>Actions</th><?php endif; ?></tr>
     <?php foreach ($specs as $s): ?>
@@ -56,13 +60,15 @@ $__specFields = static function (?array $s) use ($forms, $finishNames, $old): vo
         <td><?= (int) $s['is_active'] === 1 ? '<span class="badge badge-active">Active</span>' : '<span class="badge">Switched off</span>' ?></td>
         <?php if ($canManage): ?>
           <td>
-            <a class="btn-sm" href="/products/hs-specifications?edit=<?= (int) $s['id'] ?>#spec-<?= (int) $s['id'] ?>">Edit</a>
+            <a class="btn-sm btn-secondary" href="/products/hs-specifications?edit=<?= (int) $s['id'] ?>#spec-<?= (int) $s['id'] ?>">Edit</a>
             <?php if (!$s['used']): ?>
-              <form method="post" action="/products/hs-specifications/<?= (int) $s['id'] ?>/delete" class="inline-form" data-confirm="Delete the specification &quot;<?= View::e((string) $s['name']) ?>&quot;?">
+              <details class="row-delete" style="display:inline-block"><summary class="btn-sm btn-danger-outline">Delete…</summary>
+              <form method="post" action="/products/hs-specifications/<?= (int) $s['id'] ?>/delete" class="inline-form" style="margin-top:6px" data-confirm="Delete the specification &quot;<?= View::e((string) $s['name']) ?>&quot;?">
                 <?= Csrf::field() ?>
-                <input type="text" name="reason" required minlength="10" maxlength="500" placeholder="Reason (required)" aria-label="Reason for deleting">
-                <button type="submit" class="btn-sm btn-secondary">Delete</button>
+                <input type="text" name="reason" required minlength="10" maxlength="500" placeholder="Reason, e.g. Added twice by mistake" aria-label="Reason for deleting">
+                <button type="submit" class="btn-sm btn-danger-outline">Delete</button>
               </form>
+              </details>
             <?php else: ?><small class="muted">used — can only be switched off</small><?php endif; ?>
           </td>
         <?php endif; ?>
@@ -85,7 +91,7 @@ $__specFields = static function (?array $s) use ($forms, $finishNames, $old): vo
     <form method="post" action="/products/hs-specifications" class="field-grid">
       <?= Csrf::field() ?>
       <?php $__specFields(null); ?>
-      <div><button type="submit" class="btn-sm btn-accent">+ Add specification</button></div>
+      <div><button type="submit" class="btn-sm">+ Add specification</button></div>
     </form>
     <datalist id="hs-spec-codes"><?php foreach ($hsCodes as $__h): ?><option value="<?= View::e((string) $__h['code']) ?>"><?= View::e((string) $__h['description']) ?></option><?php endforeach; ?></datalist>
   <?php else: ?>

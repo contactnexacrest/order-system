@@ -1,20 +1,22 @@
 <div class="card page-wide">
   <h1>Gallery</h1>
-  <p class="muted">Browse screenshots and reference images straight off the server — a visual knowledgebase, view-only. Add more by uploading files into the <code>docs/gallery</code> folder; new folders become categories automatically.</p>
+  <p class="muted">Screenshots and reference pictures to look at — each folder is a category.</p>
 
+  <?php if (!empty($crumbs)): // redesign 5 Dec 2026: no lone "Gallery" link on the top level ?>
   <nav class="gallery-breadcrumb" aria-label="Breadcrumb">
     <a href="/gallery">Gallery</a>
     <?php foreach ($crumbs as $crumb): ?>
       <span aria-hidden="true"> / </span><a href="/gallery?p=<?= urlencode($crumb['path']) ?>"><?= htmlspecialchars($crumb['name']) ?></a>
     <?php endforeach; ?>
   </nav>
+  <?php endif; ?>
 
   <?php if ($parentPath !== null): ?>
     <p><a href="/gallery<?= $parentPath === '' ? '' : '?p=' . urlencode($parentPath) ?>">&larr; Up one level</a></p>
   <?php endif; ?>
 
   <?php if ($isEmpty): ?>
-    <p class="muted">This folder is empty.</p>
+    <p class="muted"><?= $parentPath === null ? 'No pictures yet. Pictures and folders your Admin adds to the gallery appear here.' : 'This folder is empty.' ?></p>
   <?php endif; ?>
 
   <?php if (!empty($folders)): ?>

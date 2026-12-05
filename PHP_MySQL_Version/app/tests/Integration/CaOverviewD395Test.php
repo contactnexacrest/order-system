@@ -163,7 +163,10 @@ final class CaOverviewD395Test extends DbTestCase
         self::assertStringContainsString('id="register"', $html);
         self::assertStringContainsString('data-ca-summary', $html);
         self::assertStringContainsString('legs cleared', $html);
-        self::assertMatchesRegularExpression('#class="btn-sm btn-secondary is-active" href="/ca\#register"#', $html, 'All is the active filter by default');
+        // App redesign (5 Dec 2026, mockup a08): the filter is a select in the register's Find row; All is chosen by default.
+        self::assertStringContainsString('<option value="all" selected>', $html, 'All is the active filter by default');
+        self::assertStringContainsString('data-tab-target="ca-attention"', $html, 'the Needs attention tab');
+        self::assertStringContainsString('data-tab-target="register"', $html, 'the Register tab');
     }
 
     public function testAFilterShowsOnlyItsLegsAndIsMarkedActive(): void
@@ -178,7 +181,7 @@ final class CaOverviewD395Test extends DbTestCase
         $ref = (string) Database::connection()->query('SELECT buyer_inquiry_ref FROM orders WHERE id = ' . $orderId)->fetchColumn();
 
         $estimated = $this->renderHub($userId, 'estimated');
-        self::assertStringContainsString('class="btn-sm btn-secondary is-active" href="/ca?show=estimated#register"', $estimated);
+        self::assertStringContainsString('<option value="estimated" selected>', $estimated);
         self::assertStringContainsString('77.7777', $estimated, 'the estimated leg is listed under Estimated only');
 
         $notInZoho = $this->renderHub($userId, 'zoho');
@@ -197,5 +200,30 @@ final class CaOverviewD395Test extends DbTestCase
         self::assertStringNotContainsString('href="/ca/fy-locks"', $html);
         self::assertStringContainsString('data-ca-box="firc"', $html);
         self::assertStringContainsString('data-ca-box="benefits"', $html);
+    }
+
+    /** App redesign (owner "approve all", 5 Dec 2026, mockup a08): the register's Find box, financial year and dates. */
+    public function testTheRegisterFindsByOrderAndYearAndShowsPlainDates(): void
+    {
+        $userId = $this->createTestUser('Managing Director');
+        $orderId = $this->createTestOrder($this->createTestClient());
+        OrderPaymentStatusRepository::initializeForOrder($orderId);
+        OrderPaymentStatusRepository::recordAdvanceReceived($orderId, 1000.00, '2026-01-10');
+        OrderPaymentStatusRepository::markAdvanceCleared($orderId, '2026-01-15', $userId);
+        OrderPaymentStatusRepository::setLegExchangeRate($orderId, 'advance', 66.6061, $userId);
+        $ref = (string) Database::connection()->query('SELECT buyer_inquiry_ref FROM orders WHERE id = ' . $orderId)->fetchColumn();
+
+        $_GET = ['q' => $ref];
+        $found = $this->renderHub($userId);
+        self::assertStringContainsString('66.6061', $found, 'the Find box finds the leg by its order reference');
+        self::assertStringContainsString('15 Jan 2026', $found, 'the cleared-on date reads "15 Jan 2026"');
+        self::assertStringNotContainsString('2026-01-15 00:00:00', $found);
+
+        $_GET = ['q' => 'no-such-order-' . bin2hex(random_bytes(3))];
+        self::assertStringNotContainsString('66.6061', $this->renderHub($userId));
+
+        $_GET = ['q' => $ref, 'fy' => '2025-26'];
+        self::assertStringContainsString('66.6061', $this->renderHub($userId), 'Jan 2026 is in FY 2025-26');
+        $_GET = [];
     }
 }

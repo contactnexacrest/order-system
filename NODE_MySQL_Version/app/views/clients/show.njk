@@ -4,7 +4,6 @@
 {% set showAdminTab = permissions.edit_locked_data or domesticActive %}
 {% set ecgcAlert = false %}{% for f in sv.facts %}{% if f.tab == 'ecgc' and f.alert %}{% set ecgcAlert = true %}{% endif %}{% endfor %}
 <div class="card page-wide">
-  <p class="muted small"><a href="/clients">&larr; Back to Clients</a></p>
   <h1>{{ client.company_legal_name }} {% if client.is_active %}<span class="chip chip-ok" data-client-status>Active</span>{% else %}<span class="chip chip-grey" data-client-status>Deactivated</span>{% endif %}{% if client.is_prospect == 1 %} <span class="tag tag-gold" data-testid="prospect-badge">Prospect</span>{% endif %}</h1>
   <p class="muted">
     {% if client.country_of_destination %}{{ client.country_of_destination }} &nbsp;&middot;&nbsp; {% endif %}Buyer Inquiry Ref: <strong>{{ client.client_unique_number }}</strong>
@@ -24,7 +23,7 @@
   {# D-379: the per-client report also needs the person's report access (and the money it shows) — canClientReport, the same answer as its route. #}
   {% if permissions.manage_orders or canClientReport %}{# D-320 (point 26): the main buttons stay at the top while scrolling; D-473: + New order first, rare ones under More #}
   <div class="btn-row sticky-actions" data-testid="client-actions">
-    {% if permissions.manage_orders %}<a class="btn btn-sm btn-success" href="/orders/create?client_id={{ client.id }}">+ New order</a>{% endif %}
+    {% if permissions.manage_orders %}<a class="btn btn-sm" href="/orders/create?client_id={{ client.id }}">+ New order</a>{% endif %}{# App audit 5 Dec 2026: navy, not green #}
     {% if permissions.manage_orders %}<a class="btn-sm btn-secondary" href="/clients/{{ client.id }}/edit">Edit</a>{% endif %}
     {% if canClientReport %}<a class="btn-sm btn-secondary" href="/reports/client/{{ client.id }}">Full report</a>{% endif %}
     {% if permissions.manage_orders %}
@@ -116,7 +115,7 @@
     </ul>
     <h3 style="margin-top:1rem">Latest orders</h3>
     {% if not orders or orders.length == 0 %}<p class="muted">No orders yet.</p>{% else %}
-    <table class="list">{% for o in orders.slice(0, 5) %}<tr><td><a href="/orders/{{ o.id }}">{{ o.order_reference }}</a></td><td>{{ o.current_stage_name or 'Quotation' }}</td><td>{{ o.status | capitalize }}</td></tr>{% endfor %}</table>
+    <div class="table-scroll"><table class="list">{% for o in orders.slice(0, 5) %}<tr><td><a href="/orders/{{ o.id }}">{{ o.order_reference }}</a></td><td>{{ o.current_stage_name or 'Quotation' }}</td><td>{{ o.status | capitalize }}</td></tr>{% endfor %}</table></div>
     {% endif %}
   </div>
   </div>
@@ -148,14 +147,20 @@
   </div>
 
   <div class="tab-panel" id="client-documents" data-page-tab-panel>
-  {% if client.agreement_footer_text or client.agreement_file_path %}
-  <div class="section">
-    <h2>Agreement T&amp;C Footer</h2>
-    <p class="muted small">Shown as an extra note on every document generated for this client, in addition to the standard terms, only while the agreement below is active. Edit the footer text from the <a href="/clients/{{ client.id }}/edit">Edit</a> page.</p>
+  {# App audit 5 Dec 2026 (mockup a04): the T&C footer form and the agreement file upload moved here from the Edit page
+     (same routes, field names and permission); every save comes back to this tab. #}
+  {% set hasAgreement = client.agreement_footer_text or client.agreement_file_path %}
+  {% if hasAgreement or permissions.manage_orders %}
+  <div class="section" data-client-agreement>
+    <h2>Agreement T&amp;C footer</h2>
+    <p class="muted small">Shown as an extra note on every document generated for this client, in addition to the standard terms, only while the agreement below is active. It stays editable even when the client's details are locked.</p>
     {% if client.agreement_footer_text %}
       <div class="client-agreement-footer-preview">{{ client.agreement_footer_text | nl2br }}</div>
+    {% elif not hasAgreement %}
+      <p class="muted">No T&amp;C footer and no agreement file yet. Add the clause and upload the signed agreement below.</p>
     {% endif %}
 
+    {% if hasAgreement %}
     <div class="kv-grid" style="margin-top:10px">
       <div><span class="k">Status</span><span class="v">
         {% if agreementForceExpired %}<span class="badge badge-inactive">Force-Expired</span>
@@ -163,23 +168,59 @@
         {% else %}<span class="badge badge-active">Active</span>
         {% endif %}
       </span></div>
-      <div><span class="k">Agreement File</span><span class="v">{% if client.agreement_file_path %}<a href="/clients/{{ client.id }}/agreement/download">{{ client.agreement_file_original_name or 'Download' }}</a>{% else %}No file uploaded{% endif %}</span></div>
-      <div><span class="k">Expiry Date</span><span class="v">{{ agreementExpiryDate or 'No automatic expiry' }}</span></div>
+      <div><span class="k">Agreement file</span><span class="v">{% if client.agreement_file_path %}<a href="/clients/{{ client.id }}/agreement/download">{{ client.agreement_file_original_name or 'Download' }}</a>{% else %}No file uploaded{% endif %}</span></div>
+      <div><span class="k">Expiry date</span><span class="v">{{ (agreementExpiryDate | shortDate) if agreementExpiryDate else 'No automatic expiry' }}</span></div>
     </div>
+    {% endif %}
 
     {% if permissions.manage_orders %}
+    <div class="btn-row" style="margin-top:10px;align-items:flex-start">
+      <details class="open-form" data-agreement-footer-form><summary>Edit T&amp;C footer</summary>
+      {# Batch 3 #12 — its own form/endpoint, separate from the client's details: a staff annotation of an external
+         agreement, not a client-submitted detail, so it stays editable even when the client's details are locked. #}
+      <form method="post" action="/clients/{{ client.id }}/agreement-footer" style="margin-top:.6rem;">
+        <input type="hidden" name="_csrf" value="{{ csrfToken }}">
+        <label>T&amp;C footer <small class="muted">(a clause from this client's own commercial agreement)</small>
+          <textarea name="agreement_footer_text" rows="4" placeholder="e.g. Pre-shipment inspection by buyer's nominated agent is permitted at supplier's premises, by prior appointment.">{{ client.agreement_footer_text or '' }}</textarea>
+        </label>
+        <button type="submit" class="btn-sm">Save T&amp;C footer</button>
+      </form>
+      </details>
+      {# Item 2 — the signed agreement file + expiry date, tracked separately from the footer text (which prints independently). #}
+      <details class="open-form" data-agreement-upload-form><summary>{{ 'Replace agreement file' if client.agreement_file_path else 'Upload agreement file' }}</summary>
+      <form method="post" action="/clients/{{ client.id }}/agreement/upload" enctype="multipart/form-data" style="margin-top:.6rem;">
+        <input type="hidden" name="_csrf" value="{{ csrfToken }}">
+        {% if client.agreement_file_path %}
+          <p class="muted small">Current file: <a href="/clients/{{ client.id }}/agreement/download">{{ client.agreement_file_original_name or 'agreement file' }}</a> — uploaded {{ client.agreement_uploaded_at | auditWhen }}. Uploading a new file replaces it and resets Force Expire.</p>
+        {% else %}
+          <p class="muted small">The expiry date controls how long the T&amp;C footer keeps printing on this client's documents.</p>
+        {% endif %}
+        <div class="field-grid">
+          <label>Agreement file (PDF/DOC/DOCX)
+            <input type="file" name="agreement_file" required accept=".pdf,.doc,.docx">
+          </label>
+          <label>Expiry date <small class="muted">(leave blank for no automatic expiry — only Force Expire will end it then)</small>
+            <input type="date" name="agreement_expiry_date" value="{{ client.agreement_expiry_date or '' }}">
+          </label>
+        </div>
+        <button type="submit" class="btn-sm">Upload agreement file</button>
+      </form>
+      </details>
+    </div>
+    {% if hasAgreement %}
     <div class="btn-row" style="margin-top:10px">
       <form method="post" action="/clients/{{ client.id }}/agreement/force-expire" style="display:inline" onsubmit="return confirm('Force-expire this agreement now? The T&amp;C footer will stop printing on new documents immediately.');">
         <input type="hidden" name="_csrf" value="{{ csrfToken }}">
-        <button type="submit" class="btn-sm btn-danger" {{ 'disabled' if (not agreementActive or not client.agreement_file_path) }}>Force Expire</button>
+        <button type="submit" class="btn-sm btn-danger-outline" {{ 'disabled' if (not agreementActive or not client.agreement_file_path) }}>Force Expire</button>
       </form>
       <form method="post" action="/clients/{{ client.id }}/agreement/renew" enctype="multipart/form-data" style="display:inline-flex;gap:6px;align-items:center">
         <input type="hidden" name="_csrf" value="{{ csrfToken }}">
         <input type="date" name="agreement_expiry_date" value="{{ agreementExpiryDate or '' }}" {{ 'disabled' if not agreementRenewEligible }} aria-label="Agreement expiry date">
-        <button type="submit" class="btn-sm btn-success" {{ 'disabled' if not agreementRenewEligible }} title="{{ 'Renew becomes available only within 30 days of the current expiry date, or once it has passed.' if not agreementRenewEligible }}">Renew</button>
+        <button type="submit" class="btn-sm btn-secondary" {{ 'disabled' if not agreementRenewEligible }} title="{{ 'Renew becomes available only within 30 days of the current expiry date, or once it has passed.' if not agreementRenewEligible }}">Renew</button>
       </form>
       {% if not agreementRenewEligible %}<span class="muted small">Renew appears only within 30 days of expiry, or after it's passed.</span>{% endif %}
     </div>
+    {% endif %}
     {% endif %}
   </div>
   {% endif %}
@@ -200,7 +241,7 @@
           <form method="post" action="/clients/{{ client.id }}/additional-documents/{{ ad.id }}/delete" style="display:inline" onsubmit="return confirmRemoveAdditionalDocument(this);">
             <input type="hidden" name="_csrf" value="{{ csrfToken }}">
             <input type="hidden" name="reason" class="remove-additional-document-reason">
-            <button type="button" class="btn-sm btn-danger" onclick="promptRemoveAdditionalDocument(this)">Remove</button>
+            <button type="button" class="btn-sm btn-danger-outline" onclick="promptRemoveAdditionalDocument(this)">Remove</button>
           </form>
           {% endif %}
         </td>
@@ -347,7 +388,7 @@
       <input type="hidden" name="_csrf" value="{{ csrfToken }}">
       <label>Buyer Inquiry Ref <input type="text" name="client_unique_number" value="{{ client.client_unique_number }}" placeholder="e.g., 00123" maxlength="50"></label>
       <label>Reason for this change * <textarea class="override-reason" name="reason" rows="2" placeholder="e.g., Staff mistyped during intake — correcting to match buyer's PO" required></textarea></label>
-      <button type="submit" class="btn-sm btn-danger">Override Buyer Inquiry Ref</button>
+      <button type="submit" class="btn-sm btn-danger-outline">Override Buyer Inquiry Ref</button>
     </form>
     </details>
   </div>

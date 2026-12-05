@@ -16,8 +16,8 @@
         <?= \App\Helpers\Csrf::field() ?>
         <label>Note or reason <small class="muted">(needed to refuse; the brand manager sees it)</small><textarea name="reason" rows="2" maxlength="300" placeholder="e.g. HS code should be 680293 — please correct"></textarea></label>
         <div class="btn-row">
-          <button type="submit" name="decision" value="approve" class="btn-sm btn-success">Approve product</button>
-          <button type="submit" name="decision" value="reject" class="btn-sm btn-danger">Do not approve</button>
+          <button type="submit" name="decision" value="approve" class="btn-sm">Approve product</button>
+          <button type="submit" name="decision" value="reject" class="btn-sm btn-danger-outline">Do not approve</button>
         </div>
       </form>
       <?php elseif ($__ap === 'rejected' && $canManage): ?>
@@ -168,7 +168,7 @@
               </details>
               <form method="post" action="/products/suppliers/<?= (int) $s['id'] ?>/delete" style="display:inline" onsubmit="return confirm('Remove this supplier?');">
                 <?= Csrf::field() ?>
-                <button type="submit" class="btn-sm btn-danger">Delete</button>
+                <button type="submit" class="btn-sm btn-danger-outline">Delete</button>
               </form>
             <?php endif; ?>
           </td>
@@ -192,7 +192,7 @@
             <label>FOB Value (₹)<input type="number" step="0.01" min="0" name="fob_value" placeholder="e.g. 4500.00"></label>
             <label>Notes<textarea name="notes" rows="2" placeholder="Optional notes"></textarea></label>
             <label><input type="checkbox" name="is_primary" value="1"> Used for pricing</label>
-            <button type="submit" class="btn-sm btn-accent">Add Supplier</button>
+            <button type="submit" class="btn-sm">Add Supplier</button>
           </form>
         </div>
       </details>
@@ -215,7 +215,7 @@
             <?php if ($canManage): ?>
               <form method="post" action="/products/misc-charges/<?= (int) $mc['id'] ?>/delete" style="display:inline" onsubmit="return confirm('Remove this misc charge?');">
                 <?= Csrf::field() ?>
-                <button type="submit" class="btn-sm btn-danger">Delete</button>
+                <button type="submit" class="btn-sm btn-danger-outline">Delete</button>
               </form>
             <?php endif; ?>
           </td>
@@ -228,7 +228,7 @@
         <input type="text" name="label" placeholder="e.g. Bank charges" required aria-label="Label">
         <input type="number" step="0.01" min="-999999999999.99" max="999999999999.99" name="amount" placeholder="Amount" required aria-label="Amount">
         <input type="text" name="notes" placeholder="Notes (optional)" aria-label="Notes">
-        <button type="submit" class="btn-sm btn-accent">Add</button>
+        <button type="submit" class="btn-sm">Add</button>
       </form>
     <?php endif; ?>
   </div>
@@ -246,7 +246,7 @@
           <?php if ($canManage): ?>
             <form method="post" action="/products/images/<?= (int) $img['id'] ?>/delete" style="position:absolute;top:4px;right:4px" onsubmit="return confirm('Remove this image?');">
               <?= Csrf::field() ?>
-              <button type="submit" class="btn-sm btn-danger" title="Remove image">&times;</button>
+              <button type="submit" class="btn-sm btn-danger-outline" title="Remove image">&times;</button>
             </form>
           <?php endif; ?>
         </div>

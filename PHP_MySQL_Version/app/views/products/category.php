@@ -21,7 +21,6 @@ $__tabs['products'] = 'Products (' . count($products) . ')';
 $__return = "/products/categories/{$__id}?tab=general";
 ?>
 <div class="card page-wide">
-  <p class="muted small"><a href="/products/categories">&larr; Categories</a></p>
   <h1><?= $main !== null ? 'Sub-category' : 'Category' ?>: <?= View::e((string) $__c['name']) ?><?= (int) $__c['is_system'] === 1 ? ' <small class="muted">(today\'s products)</small>' : '' ?></h1>
   <?php // D-435: where the category sits — brand › main category › sub-category. ?>
   <p class="muted small">Brand: <strong><?= ($effective['brand_id'] ?? null) ? View::e((string) (array_column($brands, 'name', 'id')[(int) $effective['brand_id']] ?? '')) : 'Company-wide' ?></strong><?php if ($main !== null): ?> · Main category: <a href="/products/categories/<?= (int) $main['id'] ?>"><?= View::e((string) $main['name']) ?></a> — an empty setting here uses <?= View::e((string) $main['name']) ?>'s value.<?php endif; ?></p>
@@ -52,7 +51,7 @@ $__return = "/products/categories/{$__id}?tab=general";
         </select></label>
         <?php endif; ?>
         <label class="checkbox-row"><input type="checkbox" name="is_active" value="1" <?= (int) $__c['is_active'] === 1 ? 'checked' : '' ?><?= $__ro ?>> Active (offered on new order lines)</label>
-        <?php if ($canManageCatalog): ?><div class="btn-row"><button type="submit" class="btn-sm btn-success">Save <?= View::e((string) $__c['name']) ?></button></div><?php endif; ?>
+        <?php if ($canManageCatalog): ?><div class="btn-row"><button type="submit" class="btn-sm">Save <?= View::e((string) $__c['name']) ?></button></div><?php endif; ?>
       </form>
     <?php else: ?>
       <p class="muted">Natural Stone is today's products: its Dimensions and Finish stay exactly as they are.</p>
@@ -65,7 +64,7 @@ $__return = "/products/categories/{$__id}?tab=general";
           <option value="">Company-wide (no brand)</option>
           <?php foreach ($brands as $b): ?><option value="<?= (int) $b['id'] ?>"<?= (int) ($__c['brand_id'] ?? 0) === (int) $b['id'] ? ' selected' : '' ?>><?= View::e((string) $b['name']) ?></option><?php endforeach; ?>
         </select></label>
-        <button type="submit" class="btn-sm btn-success">Save brand</button>
+        <button type="submit" class="btn-sm">Save brand</button>
       </form>
       <?php endif; ?>
     <?php endif; ?>
@@ -88,8 +87,11 @@ $__return = "/products/categories/{$__id}?tab=general";
           <?php foreach ($units as $u): ?><option value="<?= View::e($u) ?>" <?= strtoupper($u) === strtoupper((string) ($__c['default_unit'] ?? '')) ? 'selected' : '' ?>><?= View::e($u) ?></option><?php endforeach; ?>
         </select>
       </label>
-      <fieldset><legend>Allowed units <small class="muted">(none ticked = any unit)</small></legend>
+      <fieldset><legend>Allowed units</legend>
+        <p class="help-line">None ticked = any unit.</p>
+        <div class="unit-check-grid" style="display:grid;grid-template-columns:repeat(auto-fill,minmax(9rem,1fr));gap:.25rem .75rem">
         <?php foreach ($units as $u): ?><label class="checkbox-row"><input type="checkbox" name="allowed_units[]" value="<?= View::e($u) ?>" <?= in_array(strtoupper($u), $__allowed, true) ? 'checked' : '' ?><?= $__ro ?>> <?= View::e($u) ?></label><?php endforeach; ?>
+        </div>
       </fieldset>
       <label>Default HS code <small class="muted">(goods; from the HS Code master list)</small><input type="text" name="default_hs_code" list="category_hs_codes" pattern="\d{6,8}" maxlength="8" data-in-list="category_hs_codes" data-in-list-message="Pick a code from the HS Code Master List." value="<?= View::e((string) ($__c['default_hs_code'] ?? '')) ?>" placeholder="e.g. 680293"<?= $__ro ?>></label>
       <label>Packing type
@@ -111,7 +113,7 @@ $__return = "/products/categories/{$__id}?tab=general";
         <label>Insurance rate incl. breakage (%) <small class="muted">(CIF orders; empty = the default rate in Global pricing settings › Marine Insurance. An order with products from more than one category uses the highest rate.)</small><input type="number" name="insurance_rate_pct" min="0.0001" max="5" step="0.0001" value="<?= ($__c['insurance_rate_pct'] ?? null) !== null ? View::e(rtrim(rtrim((string) $__c['insurance_rate_pct'], '0'), '.')) : '' ?>" placeholder="e.g. 0.30 — empty = the default rate"<?= $__ro ?>></label>
         <label>Cover wording on documents <small class="muted">(printed on the Quotation and Proforma Invoice of a CIF order; empty = the default wording)</small><input type="text" name="insurance_cover_wording" maxlength="80" value="<?= View::e((string) ($__c['insurance_cover_wording'] ?? '')) ?>" placeholder="e.g. ICC (A) incl. breakage"<?= $__ro ?>></label>
       </div>
-      <?php if ($canManageCatalog): ?><div class="btn-row"><button type="submit" class="btn-sm btn-success">Save settings</button></div><?php endif; ?>
+      <?php if ($canManageCatalog): ?><div class="btn-row"><button type="submit" class="btn-sm">Save settings</button></div><?php endif; ?>
     </form>
     <datalist id="category_hs_codes"><?php foreach ($hsCodes as $h): ?><option value="<?= View::e((string) $h['code']) ?>"><?= View::e((string) ($h['description'] ?? '')) ?></option><?php endforeach; ?></datalist>
 
@@ -125,12 +127,12 @@ $__return = "/products/categories/{$__id}?tab=general";
   <?php elseif ($tab === 'markets'): ?>
     <?php // D-441 (mockup B3): the category's own destination-market % and margin (company → category → product).
       if (!empty($__c['parent_id'])): ?>
-      <p class="muted small" id="destination-markets" data-market-follows>Destination markets: a sub-category follows its main category (D-435) — set them on <?= View::e((string) ($main['name'] ?? 'the main category')) ?>.</p>
+      <p class="muted small" id="destination-markets" data-market-follows>Destination markets: a sub-category follows its main category — set them on <?= View::e((string) ($main['name'] ?? 'the main category')) ?>.</p>
     <?php else: $__own = \App\Services\DestinationMarkets::overrides('category', (int) $__c['id']); $__ro2 = !empty($canManagePricing) ? '' : ' disabled'; ?>
       <form method="post" action="/pricing/markets/override" id="destination-markets" data-market-overrides>
         <?= \App\Helpers\Csrf::field() ?><input type="hidden" name="scope" value="category"><input type="hidden" name="scope_id" value="<?= (int) $__c['id'] ?>">
         <h3>Destination markets for this category <small class="muted">(empty = the company's; a product may set its own)</small></h3>
-        <table class="list" style="max-width:640px">
+        <table class="list">
           <tr><th></th><?php foreach (\App\Services\DestinationMarkets::markets() as $__k2 => $__m): if ($__k2 === 'standard') { continue; } ?><th><?= View::e((string) $__m['name']) ?></th><?php endforeach; ?></tr>
           <?php foreach (['price_pct' => 'Price %', 'margin_pct' => 'Margin %'] as $__k => $__lab): ?>
             <tr><td><?= $__lab ?></td><?php foreach (\App\Services\DestinationMarkets::markets() as $__k2 => $__m): if ($__k2 === 'standard') { continue; } $__v = $__own[$__k2][$__k] ?? null;

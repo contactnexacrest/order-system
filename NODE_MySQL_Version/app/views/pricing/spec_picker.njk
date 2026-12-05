@@ -1,0 +1,20 @@
+{# Pricing › Specifications without a category (whole-app redesign bug fix, 5 Dec 2026, mockup a06): it used to open
+   category 1 only; now it asks which category — each row opens that category's "Options & price effect" tab.
+   Expects categories (productCategoryRepository.tree()). PHP twin: views/pricing/spec_picker.php. #}
+<div class="card page-wide">
+  <h1>Specifications</h1>
+  <p class="muted">Pick a category to see and change its specifications and the options that change its prices.</p>
+  <div class="filter-bar"><input type="search" placeholder="Find a category (e.g. Granite)" aria-label="Find a category" data-table-filter="#spec-category-list"></div>
+  <div class="table-scroll"><table class="list" id="spec-category-list" data-spec-picker>
+    <tr><th>Category</th><th>Brand</th><th>Status</th><th></th></tr>
+    {% for c in categories %}{% set __sub = c.level == 2 %}
+      <tr>
+        <td>{% if __sub %}<span class="muted">↳</span> {% endif %}<a href="/products/categories/{{ c.id }}?tab=options">{{ c.name }}</a>{% if __sub %}<span class="cell-sub">sub-category of {{ c.main_category_name or '' }}</span>{% endif %}</td>
+        <td>{% if c.brand_name %}{{ c.brand_name }}{% else %}<span class="muted">Company-wide</span>{% endif %}</td>
+        <td><span class="badge {{ 'badge-success' if c.is_active == 1 else 'badge-muted' }}">{{ 'Active' if c.is_active == 1 else 'Inactive' }}</span></td>
+        <td><a class="btn-sm btn-secondary" href="/products/categories/{{ c.id }}?tab=options">Open options</a></td>
+      </tr>
+    {% endfor %}
+    {% if not categories.length %}<tr><td colspan="4" class="muted">No categories yet. Add one under Products › Categories first.</td></tr>{% endif %}
+  </table></div>
+</div>

@@ -61,7 +61,7 @@ describe('Orders list pagination', () => {
     const res = await agent.get('/orders?status=all');
 
     expect(res.text).toContain('page=2');
-    expect(res.text).toMatch(/Page 1 of \d+/);
+    expect(res.text).toMatch(/1&ndash;25 of \d+/);
   });
 
   it('page 2 shows a different set of orders than page 1', async () => {

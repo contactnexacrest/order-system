@@ -55,7 +55,7 @@
     </form>
   </div>
 {% endmacro %}
-{% set waiting = waiting or [] %}{% set approved = approved or [] %}
+{% set waiting = [] %}{% set approved = [] %}{% for r in pending or [] %}{% if r.status == 'pending_approval' %}{% set waiting = waiting.concat([r]) %}{% elif r.status == 'approved' %}{% set approved = approved.concat([r]) %}{% endif %}{% endfor %}
 <div class="card page-wide">
   <h1>E-mail approvals</h1>
   <p class="muted">E-mails that need a second approval before they go out; each card shows exactly what will be sent.</p>

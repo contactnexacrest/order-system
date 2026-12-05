@@ -146,7 +146,7 @@ foreach ($categories as $__c) {
             <label>Thickness (mm)<input type="number" name="thickness_mm" min="1" max="2000" step="1" placeholder="e.g. 25 (thickness options)"></label>
             <label>Order<input type="number" name="sort_order" min="0" max="999" step="1" value="90" placeholder="e.g. 90"></label>
             <label class="inline"><input type="checkbox" name="is_base" value="1"> base option</label>
-            <div><button type="submit" class="btn-sm btn-accent">+ Add option</button></div>
+            <div><button type="submit" class="btn-sm">+ Add option</button></div>
           </form>
           <?php endif; ?>
         </td></tr>
@@ -158,7 +158,7 @@ foreach ($categories as $__c) {
       <?= Csrf::field() ?>
       <label>Add a specification for this product only *<input type="text" name="name" required maxlength="80" placeholder="e.g. Book-matching"></label>
       <input type="hidden" name="kind" value="normal"><input type="hidden" name="sort_order" value="50">
-      <div><button type="submit" class="btn-sm btn-accent">+ Add specification</button></div>
+      <div><button type="submit" class="btn-sm">+ Add specification</button></div>
     </form>
     <form method="post" action="/products/<?= (int) $product['id'] ?>/specifications/reset" data-confirm="Reset every specification of this product to its category?">
       <?= Csrf::field() ?><button type="submit" class="btn-sm btn-secondary">Reset whole product to category</button>

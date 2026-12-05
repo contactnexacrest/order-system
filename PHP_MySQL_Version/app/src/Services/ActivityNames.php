@@ -24,7 +24,7 @@ final class ActivityNames
     /** Records named by a column of their own table. */
     private const NAMED = [
         'users' => 'SELECT id, name AS label FROM users',
-        'user_department_memberships' => 'SELECT m.id, CONCAT(u.name, IFNULL(CONCAT(' · ', dd.title, ' · ', d.name), '')) AS label FROM user_department_memberships m JOIN users u ON u.id = m.user_id LEFT JOIN department_designations dd ON dd.id = m.designation_id LEFT JOIN departments d ON d.id = dd.department_id',
+        'user_department_memberships' => "SELECT m.id, CONCAT(u.name, IFNULL(CONCAT(' · ', dd.title, ' · ', d.name), '')) AS label FROM user_department_memberships m JOIN users u ON u.id = m.user_id LEFT JOIN department_designations dd ON dd.id = m.designation_id LEFT JOIN departments d ON d.id = dd.department_id",
         'orders' => 'SELECT id, order_reference AS label FROM orders',
         'clients' => 'SELECT id, company_legal_name AS label FROM clients',
         'associates' => 'SELECT id, name AS label FROM associates',

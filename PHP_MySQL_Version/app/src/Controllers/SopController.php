@@ -114,9 +114,13 @@ final class SopController
             if ($slug === 'README' || !isset($visible[$slug])) {
                 continue;
             }
+            $title = $this->extractTitle($path) ?? $slug;
             $chapters[] = [
                 'slug'     => $slug,
-                'title'    => $this->extractTitle($path) ?? $slug,
+                'title'    => $title,
+                // Redesign 5 Dec 2026 (mockup a10): one numbering style, no decision numbers, grouped in folds.
+                'label'    => \App\Helpers\SopText::chapterLabel($slug, \App\Helpers\SopText::stripDecisionRefs($title)),
+                'group'    => \App\Helpers\SopText::group($slug),
                 'category' => str_starts_with($slug, 'ca-') ? 'ca' : 'main',
                 'extra'    => isset($extras[$slug]),
             ];
@@ -153,15 +157,36 @@ final class SopController
         return preg_replace('/\]\(\.\/([\w-]+)\.md(#[\w-]*)?\)/', '](/sop/$1$2)', $markdown) ?? $markdown;
     }
 
-    private function renderMarkdownFile(string $path): string
+    /**
+     * Redesign 5 Dec 2026 (mockup a10): the chapter as staff read it — decision numbers left out and permission keys
+     * in words (SopText; the file keeps them), tables styled as lists, every heading with an id for "On this page".
+     *
+     * @return array{html:string,toc:list<array{id:string,text:string}>}
+     */
+    private function renderMarkdownFile(string $path, bool $isIndex = false): array
     {
         $raw = file_get_contents($path);
         if ($raw === false) {
             throw new \RuntimeException("Could not read {$path}");
         }
+        if ($isIndex) {
+            $raw = \App\Helpers\SopText::indexMarkdown($raw);
+        }
+        $raw = \App\Helpers\SopText::cleanMarkdown($raw, self::permissionNames());
         // QA Round 5, R5-04: links to pages this user can't open become plain text.
         // D-266: links to chapters this person cannot open become plain text.
-        return SopAccessService::filterChapterLinks(\App\Helpers\PermittedLinks::filterHtml((string) $this->converter()->convert($this->rewriteRelativeLinks($raw))), $this->visibleSlugs());
+        $html = SopAccessService::filterChapterLinks(\App\Helpers\PermittedLinks::filterHtml((string) $this->converter()->convert($this->rewriteRelativeLinks($raw))), $this->visibleSlugs());
+        return \App\Helpers\SopText::withHeadingIds(\App\Helpers\SopText::listTables($html));
+    }
+
+    /** permission_key => its plain name (permissions.name), for `manage_orders` in the SOP text. @return array<string,string> */
+    private static function permissionNames(): array
+    {
+        $out = [];
+        foreach (\App\Config\Database::connection()->query('SELECT permission_key, name FROM permissions')->fetchAll() as $r) {
+            $out[(string) $r['permission_key']] = (string) $r['name'];
+        }
+        return $out;
     }
 
     public function index(array $params): void
@@ -172,7 +197,7 @@ final class SopController
             return;
         }
         $readmePath = $this->docsDir() . '/README.md';
-        $contentHtml = is_file($readmePath) ? $this->renderMarkdownFile($readmePath) : null;
+        $contentHtml = is_file($readmePath) ? $this->renderMarkdownFile($readmePath, true)['html'] : null;
 
         View::render('sop/index', [
             'contentHtml' => $contentHtml,
@@ -206,8 +231,10 @@ final class SopController
             return;
         }
 
+        $rendered = $this->renderMarkdownFile($path);
         View::render('sop/show', [
-            'contentHtml' => $this->renderMarkdownFile($path),
+            'contentHtml' => $rendered['html'],
+            'toc'         => $rendered['toc'],
             'chapters'    => $this->chapters(),
             'currentSlug' => $slug,
         ], 'layout/base');

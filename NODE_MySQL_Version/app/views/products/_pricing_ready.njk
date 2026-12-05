@@ -35,7 +35,7 @@
   <form method="get" action="/products/{{ product.id }}#try-price" class="field-grid">
     {% for sp in tryPrice.specs %}
       <label>{{ sp.name }}
-        <select name="try[{{ sp.id }}]">
+        <select name="try[{{ sp.id }}]" style="min-width:18rem;max-width:100%">
           {% if sp.baseOption %}<option value=""{% if sp.baseSelected %} selected{% endif %}>{{ sp.baseOption }}</option>{% endif %}
           {% for o in sp.options %}<option value="{{ o.id }}"{% if o.selected %} selected{% endif %}>{{ o.name }} — {{ o.change }}</option>{% endfor %}
         </select></label>

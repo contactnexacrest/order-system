@@ -288,7 +288,7 @@ final class KanbanParityTest extends DbTestCase
         self::assertContains("/orders/{$active}", $list['records']);
         self::assertSame(array_values(array_intersect($list['records'], ["/orders/{$active}", "/orders/{$complete}", "/orders/{$docsSent}"])),
             array_values(array_intersect($board['records'], ["/orders/{$active}", "/orders/{$complete}", "/orders/{$docsSent}"])));
-        self::assertStringContainsString('class="filter-chip active" href="/orders?status=active">Active', $this->render(new OrderController(), 'index', []));
+        self::assertStringContainsString('class="tab-btn" aria-selected="true" href="/orders?status=active">Active', $this->render(new OrderController(), 'index', []));
     }
 
     /**

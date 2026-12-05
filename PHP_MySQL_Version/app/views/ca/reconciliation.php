@@ -6,7 +6,7 @@ $canViewOrders = \App\Services\PermissionService::can((int) $__caReconUser['id']
     || \App\Services\PermissionService::can((int) $__caReconUser['id'], $__caReconRoleId, 'view_orders');
 ?>
 <div class="card page-wide">
-  <h1>Reconciliation Summary</h1>
+  <h1>Reconciliation summary</h1>
   <p class="muted">All-time totals — how much of the recorded revenue and imported expenses has actually been matched against the real bank statement. <a href="/ca/bank-statement">Bank statement &amp; matching &rarr;</a></p>
 
   <div class="section">
@@ -32,7 +32,7 @@ $canViewOrders = \App\Services\PermissionService::can((int) $__caReconUser['id']
   </div>
 
   <div class="section">
-    <h2>Revenue Not Yet Matched to the Bank Statement</h2>
+    <h2>Revenue not yet matched to the bank statement</h2>
     <?php if (empty($unmatchedRevenueLegs)): ?>
       <p class="muted">Every recorded INR actual has a matching bank statement line.</p>
     <?php else: ?>
@@ -42,7 +42,7 @@ $canViewOrders = \App\Services\PermissionService::can((int) $__caReconUser['id']
         <tr>
           <td><?= \App\Services\OrderAccessService::currentUserMayOpenOrderId((int) $leg['order_id']) ? '<a href="/orders/' . (int) $leg['order_id'] . '">' . htmlspecialchars($leg['buyer_inquiry_ref']) . '</a>' : htmlspecialchars($leg['buyer_inquiry_ref']) ?></td>
           <td><?= htmlspecialchars(\App\Repositories\CaRepository::legLabel($leg['leg'])) ?></td>
-          <td><?= htmlspecialchars((string) $leg['cleared_at']) ?></td>
+          <td><?= htmlspecialchars(\App\Helpers\Dates::short((string) $leg['cleared_at'])) ?></td>
           <td>&#8377;<?= \App\Helpers\MoneyFormat::indian((float) $leg['inr_actual'], 2) ?></td>
         </tr>
         <?php endforeach; ?>
@@ -51,7 +51,7 @@ $canViewOrders = \App\Services\PermissionService::can((int) $__caReconUser['id']
   </div>
 
   <div class="section">
-    <h2>Expenses Not Yet Matched to the Bank Statement</h2>
+    <h2>Expenses not yet matched to the bank statement</h2>
     <?php if (empty($unmatchedExpenses)): ?>
       <p class="muted">Every imported expense has a matching bank statement line.</p>
     <?php else: ?>
@@ -59,7 +59,7 @@ $canViewOrders = \App\Services\PermissionService::can((int) $__caReconUser['id']
         <tr><th>Date</th><th>Category</th><th>Vendor</th><th>Amount</th></tr>
         <?php foreach ($unmatchedExpenses as $exp): ?>
         <tr>
-          <td><?= htmlspecialchars((string) $exp['expense_date']) ?></td>
+          <td><?= htmlspecialchars(\App\Helpers\Dates::short((string) $exp['expense_date'])) ?></td>
           <td><?= htmlspecialchars($exp['category']) ?></td>
           <td><?= htmlspecialchars((string) ($exp['vendor_name'] ?? '—')) ?></td>
           <td><?= number_format((float) $exp['amount'], 2) ?> <?= htmlspecialchars($exp['currency_code']) ?></td>
@@ -70,7 +70,7 @@ $canViewOrders = \App\Services\PermissionService::can((int) $__caReconUser['id']
   </div>
 
   <div class="section">
-    <h2>Bank Lines Not Yet Matched</h2>
+    <h2>Bank lines not yet matched</h2>
     <?php if (empty($unmatchedBankLines)): ?>
       <p class="muted">Every imported bank statement line has been matched.</p>
     <?php else: ?>
@@ -78,10 +78,10 @@ $canViewOrders = \App\Services\PermissionService::can((int) $__caReconUser['id']
         <tr><th>Date</th><th>Description</th><th>Credit</th><th>Debit</th></tr>
         <?php foreach ($unmatchedBankLines as $l): ?>
         <tr>
-          <td><?= htmlspecialchars((string) $l['transaction_date']) ?></td>
+          <td><?= htmlspecialchars(\App\Helpers\Dates::short((string) $l['transaction_date'])) ?></td>
           <td class="muted small"><?= htmlspecialchars((string) ($l['description'] ?? '')) ?></td>
-          <td><?= $l['credit_amount'] !== null ? number_format((float) $l['credit_amount'], 2) : '—' ?></td>
-          <td><?= $l['debit_amount'] !== null ? number_format((float) $l['debit_amount'], 2) : '—' ?></td>
+          <td class="num"><?= $l['credit_amount'] !== null ? '&#8377;' . \App\Helpers\MoneyFormat::indian((float) $l['credit_amount'], 2) : '—' ?></td>
+          <td class="num"><?= $l['debit_amount'] !== null ? '&#8377;' . \App\Helpers\MoneyFormat::indian((float) $l['debit_amount'], 2) : '—' ?></td>
         </tr>
         <?php endforeach; ?>
       </table>

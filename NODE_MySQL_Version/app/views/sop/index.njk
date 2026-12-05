@@ -1,29 +1,38 @@
-<div class="card page-wide">
-  <div class="sop-layout">
-    <nav class="sop-nav">
-      <p class="muted small" style="margin-top:0;">Chapters for your role. Ask your Admin if you need another one.</p>
-      {% if canManage %}<p class="small"><a href="/admin/sop-access">Manage who sees which chapter</a></p>{% endif %}
-      <ul class="sop-chapter-list">
-        {% for ch in chapters %}
-          {% if ch.category == 'main' %}<li><a href="/sop/{{ ch.slug }}">{{ ch.title }}</a>{% if ch.extra %} <span class="badge badge-success" data-sop-extra>Extra for you</span>{% endif %}</li>{% endif %}
-        {% endfor %}
-      </ul>
-      {% if chapters | selectattr('category', 'equalto', 'ca') | list | length > 0 %}
-        <p class="muted small">CA / Accounting</p>
+{#- Redesign (owner "approve all", 5 Dec 2026, mockup a10): one line, a Find box over the chapter titles, the chapters
+    in folds (Start here · Order stages 1–9 · Admin, associates, pricing … · CA / Accounting) with one numbering style.
+    The Find box is the sitewide [data-settings-filter] (app.js): it shows only matching chapters and opens their folds.
+    PHP twin: views/sop/index.php -#}
+<div class="card page-wide sop-index">
+  <h1>Standard operating procedures</h1>
+  <p class="muted">How each step of an order is done, chapter by chapter — the chapters for your role. New here? Start with <a href="/getting-started">Getting started</a>.</p>
+  {% if canManage %}<p class="related-pages muted small">Related pages: <a href="/admin/sop-access">SOP access — who sees which chapter →</a></p>{% endif %}
+
+  <div data-page-tabs id="sop-chapter-groups">
+    <input type="search" class="settings-find" data-settings-filter autocomplete="off" aria-label="Find a chapter" placeholder="Find in the SOPs — e.g. freight, amendment or LUT">
+    <div id="sop-chapters" data-page-tab-panel>
+      {% for key in ['start', 'stages', 'modules', 'ca'] %}
+      {% set list = chapters | whereEq('group', key) %}
+      {% if list.length %}
+      <details class="collapsible-section sop-fold" data-sop-group="{{ key }}"{{ ' open' if key == 'start' or key == 'stages' else '' }}>
+        <summary>{{ groupTitles[key] }} <span class="muted small">{{ list.length }} {{ 'chapter' if list.length == 1 else 'chapters' }}</span></summary>
         <ul class="sop-chapter-list">
-          {% for ch in chapters %}
-            {% if ch.category == 'ca' %}<li><a href="/sop/{{ ch.slug }}">{{ ch.title }}</a>{% if ch.extra %} <span class="badge badge-success" data-sop-extra>Extra for you</span>{% endif %}</li>{% endif %}
+          {% for ch in list %}
+            <li data-filter-item><a href="/sop/{{ ch.slug }}" data-filter-text>{{ ch.label }}</a>{% if ch.extra %} <span class="badge badge-success" data-sop-extra>Extra for you</span>{% endif %}</li>
           {% endfor %}
         </ul>
+      </details>
       {% endif %}
-    </nav>
-    <div class="sop-content">
-      {% if contentHtml %}
-        {{ contentHtml | safe }}
-      {% else %}
-        <h1>Standard Operating Procedure</h1>
-        <p class="muted">No README.md found in docs/SOP.</p>
-      {% endif %}
+      {% endfor %}
+      {% if not chapters.length %}<p class="muted">No chapter is open to you yet. Ask your Admin for the chapters your work needs.</p>{% endif %}
     </div>
+  </div>
+  <p class="muted small">Missing a chapter you need? Ask your Admin.</p>
+
+  <div class="sop-content">
+    {% if contentHtml %}
+      {{ contentHtml | safe }}
+    {% else %}
+      <p class="muted">The introduction to the SOP is not available.</p>
+    {% endif %}
   </div>
 </div>

@@ -3,46 +3,26 @@
 // D-306 (point 20, 11 Nov 2026): each category opens on one page with tabs (General | Options | Price rules | Products). ?>
 <div class="card page-wide">
   <h1>Product categories</h1>
-  <p class="muted">Each category names the attributes an order line of that category carries — they print on the Quotation, Proforma Invoice and Commercial Invoice in the line's detail row, in this order, followed by the HS code. Natural Stone is today's products: its Dimensions and Finish stay exactly as they are.</p>
+  <p class="muted">Each category names the attributes its order lines carry, and holds its units, HS code, packing, documents and price rules.</p>
+  <details class="how-it-works"><summary>How it works</summary>
+    <p>The attributes print on the Quotation, Proforma Invoice and Commercial Invoice in the line's detail row, in this order, followed by the HS code. Natural Stone is today's products: its Dimensions and Finish stay exactly as they are.</p>
+    <p>Open a category to change its name, attributes and settings (units, HS code, packing, quality documents, T&amp;C clauses), the options that change its prices, and its Category price rules. A sub-category follows its main category's settings until it sets its own ("as main").</p>
+  </details>
   <?php // D-435 (26 Nov 2026): brand → main category → sub-category. A sub-category follows its main category's settings until it sets its own. ?>
-  <form method="get" action="/products/categories" class="filter-row">
-    <label>Brand<select name="brand" onchange="this.form.submit()">
+  <form method="get" action="/products/categories" class="filter-bar">
+    <input type="search" placeholder="Find a category (e.g. Granite)" aria-label="Find a category" data-table-filter="#category-list">
+    <select name="brand" onchange="this.form.submit()" aria-label="Brand">
       <option value="">All brands</option>
       <option value="none"<?= $brandFilter === 'none' ? ' selected' : '' ?>>Company-wide (no brand)</option>
       <?php foreach ($brands as $b): ?>
       <?php if ($brandScope !== null && (int) $b['id'] !== $brandScope) { continue; } ?>
       <option value="<?= (int) $b['id'] ?>"<?= $brandFilter === (string) $b['id'] ? ' selected' : '' ?>><?= htmlspecialchars((string) $b['name']) ?></option>
       <?php endforeach; ?>
-    </select></label>
+    </select>
     <noscript><button type="submit" class="btn-sm">Show</button></noscript>
   </form>
-  <table class="list">
-    <tr><th>Category</th><th>Brand</th><th>Attributes</th><th>Units</th><th>HS code</th><th>Packing</th><th>Quality documents</th><th>T&amp;C clauses</th><th>Status</th><th></th></tr>
-    <?php foreach ($categories as $c): ?>
-    <?php
-      $rowBrand = !empty($c['brand_id']) ? (string) (int) $c['brand_id'] : 'none';
-      if ($brandFilter !== '' && $brandFilter !== $rowBrand) { continue; }
-      $isSub = (int) ($c['level'] ?? 1) === 2;
-      $inh = '<small class="muted">as main</small>';
-    ?>
-    <tr<?= $isSub ? ' class="cat-sub"' : '' ?>>
-      <td><?= $isSub ? '<span class="muted">↳</span> ' : '' ?><a href="/products/categories/<?= (int) $c['id'] ?>"><?= htmlspecialchars((string) $c['name']) ?></a><?= (int) $c['is_system'] === 1 ? ' <small class="muted">(today\'s products)</small>' : '' ?><?= $isSub ? ' <small class="muted">sub-category of ' . htmlspecialchars((string) $c['main_category_name']) . '</small>' : '' ?></td>
-      <td><?= ($c['brand_name'] ?? '') !== '' ? htmlspecialchars((string) $c['brand_name']) : '<span class="muted">Company-wide</span>' ?></td>
-      <td><?= $c['attributes'] !== [] ? htmlspecialchars(implode(' · ', $c['attributes'])) : ($isSub ? $inh : '') ?></td>
-      <?php // D-257 0B: the category's units, HS code, packing, quality documents and T&C clause set. A sub-category's empty value = its main category's. ?>
-      <td><?= $isSub && empty($c['default_unit']) && empty($c['allowed_units']) ? $inh : htmlspecialchars(($c['default_unit'] ?? null) ? $c['default_unit'] . ($c['allowed_units'] ? ' (' . str_replace(',', ', ', (string) $c['allowed_units']) . ')' : '') : (($c['allowed_units'] ?? null) ? str_replace(',', ', ', (string) $c['allowed_units']) : 'Any (as today)')) ?></td>
-      <td><?= $isSub && empty($c['default_hs_code']) ? $inh : htmlspecialchars((string) (($c['default_hs_code'] ?? null) ?: '—')) ?></td>
-      <td><?= $isSub && empty($c['packing_type']) ? $inh : htmlspecialchars((string) (($c['packing_type'] ?? null) ?: '—')) ?></td>
-      <td><?= $isSub && empty($c['quality_documents']) ? $inh : htmlspecialchars(implode(' · ', \App\Repositories\ProductCategoryRepository::qualityDocuments($c)) ?: 'None') ?></td>
-      <td><?= $isSub && empty($c['tc_clause_set']) ? $inh : htmlspecialchars((string) ($tcClauseSets[$c['tc_clause_set'] ?? ''] ?? '—')) ?></td>
-      <td><?= (int) $c['is_active'] === 1 ? 'Active' : 'Inactive' ?></td>
-      <td><a class="btn-sm" href="/products/categories/<?= (int) $c['id'] ?>">Open</a></td>
-    </tr>
-    <?php endforeach; ?>
-  </table>
-
-  <p class="muted small">Open a category to change its name, attributes and settings (units, HS code, packing, quality documents, T&amp;C clauses), the options that change its prices, and its Category price rules.</p>
-
+  <details id="add-category" class="add-category"<?= $categories === [] ? ' open' : '' ?>>
+  <summary class="btn-sm">+ Add category</summary>
   <h2>Add a main category</h2>
   <form method="post" action="/products/categories">
     <?= Csrf::field() ?>
@@ -61,7 +41,7 @@
     <label<?= $i === 0 ? ' class="cat-attr-first"' : '' ?>>Attribute <?= $i + 1 ?><?= $i === 0 ? ' *' : '' ?><input type="text" name="attributes[]" maxlength="60" <?= $i === 0 ? 'required' : '' ?> placeholder="<?= ['e.g. Size', 'e.g. Grade', 'e.g. Colour', 'e.g. Finish', 'e.g. Thickness', 'e.g. Packing'][$i] ?? 'e.g. Finish' ?>"></label>
     <?php endfor; ?>
     </div>
-    <div class="btn-row"><button type="submit" class="btn-sm btn-success">Add Category</button></div>
+    <div class="btn-row"><button type="submit" class="btn-sm">Add category</button></div>
   </form>
 
   <?php if ($mainCategories !== []): ?>
@@ -76,10 +56,37 @@
     </select></label>
     <label>Name *<input type="text" name="name" required minlength="2" maxlength="80" placeholder="e.g. Granite"></label>
     <?php for ($i = 0; $i < $maxAttributes; $i++): ?>
-    <label>Attribute <?= $i + 1 ?><input type="text" name="attributes[]" maxlength="60" placeholder="<?= $i === 0 ? 'Empty = the main category\'s attributes' : 'e.g. Finish' ?>"></label>
+    <label>Attribute <?= $i + 1 ?><input type="text" name="attributes[]" maxlength="60" placeholder="<?= $i === 0 ? 'Empty = the main category\'s attributes' : (['', 'e.g. Grade', 'e.g. Colour', 'e.g. Finish', 'e.g. Thickness', 'e.g. Packing'][$i] ?? 'e.g. Finish') ?>"></label>
     <?php endfor; ?>
     </div>
-    <div class="btn-row"><button type="submit" class="btn-sm btn-success">Add Sub-category</button></div>
+    <div class="btn-row"><button type="submit" class="btn-sm">Add sub-category</button></div>
   </form>
   <?php endif; ?>
+  </details>
+  <?php // Whole-app redesign (5 Dec 2026, mockup a06): 7 columns — the brand folds under the name; packing, quality documents and T&C clauses share one column. ?>
+  <div class="table-scroll"><table class="list" id="category-list">
+    <tr><th>Category</th><th>Attributes</th><th>Units</th><th>HS code</th><th>Packing · documents · T&amp;C</th><th>Status</th><th></th></tr>
+    <?php foreach ($categories as $c): ?>
+    <?php
+      $rowBrand = !empty($c['brand_id']) ? (string) (int) $c['brand_id'] : 'none';
+      if ($brandFilter !== '' && $brandFilter !== $rowBrand) { continue; }
+      $isSub = (int) ($c['level'] ?? 1) === 2;
+      $inh = '<small class="muted">as main</small>';
+    ?>
+    <tr<?= $isSub ? ' class="cat-sub"' : '' ?>>
+      <td><?= $isSub ? '<span class="muted">↳</span> ' : '' ?><a href="/products/categories/<?= (int) $c['id'] ?>"><?= htmlspecialchars((string) $c['name']) ?></a><?= (int) $c['is_system'] === 1 ? ' <small class="muted">(today\'s products)</small>' : '' ?><?= $isSub ? ' <small class="muted">sub-category of ' . htmlspecialchars((string) $c['main_category_name']) . '</small>' : '' ?>
+        <span class="cell-sub"><?= ($c['brand_name'] ?? '') !== '' ? htmlspecialchars((string) $c['brand_name']) : 'Company-wide' ?></span></td>
+      <td><?= $c['attributes'] !== [] ? htmlspecialchars(implode(' · ', $c['attributes'])) : ($isSub ? $inh : '') ?></td>
+      <?php // D-257 0B: the category's units, HS code, packing, quality documents and T&C clause set. A sub-category's empty value = its main category's. ?>
+      <td><?= $isSub && empty($c['default_unit']) && empty($c['allowed_units']) ? $inh : htmlspecialchars(($c['default_unit'] ?? null) ? $c['default_unit'] . ($c['allowed_units'] ? ' (' . str_replace(',', ', ', (string) $c['allowed_units']) . ')' : '') : (($c['allowed_units'] ?? null) ? str_replace(',', ', ', (string) $c['allowed_units']) : 'Any (as today)')) ?></td>
+      <td><?= $isSub && empty($c['default_hs_code']) ? $inh : htmlspecialchars((string) (($c['default_hs_code'] ?? null) ?: '—')) ?></td>
+      <td>Packing: <?= $isSub && empty($c['packing_type']) ? $inh : htmlspecialchars((string) (($c['packing_type'] ?? null) ?: '—')) ?>
+        <span class="cell-sub">Quality documents: <?= $isSub && empty($c['quality_documents']) ? 'as main' : htmlspecialchars(implode(' · ', \App\Repositories\ProductCategoryRepository::qualityDocuments($c)) ?: 'None') ?></span>
+        <span class="cell-sub">T&amp;C: <?= $isSub && empty($c['tc_clause_set']) ? 'as main' : htmlspecialchars((string) ($tcClauseSets[$c['tc_clause_set'] ?? ''] ?? '—')) ?></span></td>
+      <td><span class="badge <?= (int) $c['is_active'] === 1 ? 'badge-success' : 'badge-muted' ?>"><?= (int) $c['is_active'] === 1 ? 'Active' : 'Inactive' ?></span></td>
+      <td><a class="btn-sm btn-secondary" href="/products/categories/<?= (int) $c['id'] ?>">Open</a></td>
+    </tr>
+    <?php endforeach; ?>
+  </table></div>
+
 </div>

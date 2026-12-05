@@ -8,22 +8,24 @@
     </div>
     <div class="btn-row" style="margin-top:0">
       {% if kanbanUser %}<a class="btn-sm btn-secondary" href="/agreements">Switch to board view</a>{% endif %}
-      {% if canManage %}<a class="btn-sm" href="/agreements/new">Add an agreement</a>{% endif %}
+      {% if canManage %}<a class="btn" href="/agreements/new">+ Add agreement</a>{% endif %}
     </div>
   </div>
   {% include "agreements/_filters.njk" %}
+  <div class="table-scroll">
   <table class="list">
     <tr><th>With</th><th>Agreement</th><th>Signed</th><th>Expires</th><th>Status</th><th></th></tr>
     {% for __a in rows %}
       <tr>
         <td><a href="{{ partyUrl(__a.party_type, __a.party_id) }}">{{ __a.party_name }}</a><br><small class="muted">{{ partyTypes[__a.party_type] }}</small></td>
         <td>{{ __a.agreement_type }}{% if __a.title %}<br><small class="muted">{{ __a.title }}</small>{% endif %}</td>
-        <td>{{ __a.signed_on or '—' }}</td>
-        <td>{{ __a.expires_on or __a.expires_note or 'No expiry' }}{% if __a.days_left !== null and __a.days_left >= 0 and (__a.status == 'expiring' or __a.status == 'active') %}<br><small class="muted">in {{ __a.days_left }} day(s)</small>{% endif %}{% if __a.terminated_on %}<br><small class="muted">Ended {{ __a.terminated_on }} — {{ __a.terminated_reason }}</small>{% endif %}</td>
+        <td class="nowrap">{{ (__a.signed_on | shortDate) if __a.signed_on else '—' }}</td>
+        <td>{{ (__a.expires_on | shortDate) if __a.expires_on else (__a.expires_note or 'No expiry') }}{% if __a.days_left !== null and __a.days_left >= 0 and (__a.status == 'expiring' or __a.status == 'active') %}<br><small class="muted">in {{ __a.days_left }} day(s)</small>{% endif %}{% if __a.terminated_on %}<br><small class="muted">Ended {{ __a.terminated_on | shortDate }} — {{ __a.terminated_reason }}</small>{% endif %}</td>
         <td>{% set __st = __a.status %}{% include "agreements/_status_badge.njk" %}</td>
         <td>{% include "agreements/_actions.njk" %}</td>
       </tr>
     {% endfor %}
-    {% if rows.length == 0 %}<tr><td colspan="6" class="muted">No agreements match.</td></tr>{% endif %}
+    {% if rows.length == 0 %}<tr><td colspan="6" class="muted">{% if f.status != 'all' or f.party or f.type or f.within or f.q %}No agreement matches these filters — clear them to see every agreement.{% else %}No agreements yet. Add one with "+ Add agreement", or from a client, supplier or associate page.{% endif %}</td></tr>{% endif %}
   </table>
+  </div>
 </div>

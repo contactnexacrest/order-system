@@ -129,11 +129,22 @@ final class UnitPrices
             foreach ($s['options'] as $o) {
                 $out[] = ['label' => (string) $o['name'], 'mm' => $o['thickness_mm'], 'selection' => [(int) $s['id'] => (int) $o['id']]];
             }
-            // Thinnest first (whole-app redesign, 5 Dec 2026); an option without a thickness goes last, in its own order.
-            usort($out, static fn (array $a, array $b): int => ($a['mm'] === null) <=> ($b['mm'] === null) ?: ((float) $a['mm'] <=> (float) $b['mm']));
-            return $out;
+            return self::thinnestFirst($out);
         }
         return [['label' => 'Base price', 'mm' => null, 'selection' => null]];
+    }
+
+    /**
+     * Thinnest first (whole-app redesign, 5 Dec 2026: the rows came in the options' own order, e.g. 30, 20, 18 mm); an
+     * option without a thickness goes last, keeping its order.
+     *
+     * @param list<array{mm: mixed}> $choices
+     * @return list<array<string,mixed>>
+     */
+    public static function thinnestFirst(array $choices): array
+    {
+        usort($choices, static fn (array $a, array $b): int => ($a['mm'] === null) <=> ($b['mm'] === null) ?: ((float) $a['mm'] <=> (float) $b['mm']));
+        return $choices;
     }
 
     /** The thickness (mm) chosen in a selection (JSON {spec id: option id}), or null. */

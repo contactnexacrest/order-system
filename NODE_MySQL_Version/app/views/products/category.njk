@@ -6,7 +6,6 @@
 {% set c = category %}
 {% set returnTo = '/products/categories/' + c.id + '?tab=general' %}
 <div class="card page-wide">
-  <p class="muted small"><a href="/products/categories">&larr; Categories</a></p>
   <h1>{{ 'Sub-category' if main else 'Category' }}: {{ c.name }}{% if c.is_system == 1 %} <small class="muted">(today's products)</small>{% endif %}</h1>
   {# D-435: where the category sits — brand › main category › sub-category. #}
   <p class="muted small">Brand: <strong>{{ brandName if brandName else 'Company-wide' }}</strong>{% if main %} · Main category: <a href="/products/categories/{{ main.id }}">{{ main.name }}</a> — an empty setting here uses {{ main.name }}'s value.{% endif %}</p>
@@ -40,7 +39,7 @@
         </select></label>
         {% endif %}
         <label class="checkbox-row"><input type="checkbox" name="is_active" value="1" {% if c.is_active == 1 %}checked{% endif %}{{ ro }}> Active (offered on new order lines)</label>
-        {% if canManageCatalog %}<div class="btn-row"><button type="submit" class="btn-sm btn-success">Save {{ c.name }}</button></div>{% endif %}
+        {% if canManageCatalog %}<div class="btn-row"><button type="submit" class="btn-sm">Save {{ c.name }}</button></div>{% endif %}
       </form>
     {% else %}
       <p class="muted">Natural Stone is today's products: its Dimensions and Finish stay exactly as they are.</p>
@@ -53,7 +52,7 @@
           <option value="">Company-wide (no brand)</option>
           {% for b in brands %}<option value="{{ b.id }}"{% if c.brand_id == b.id %} selected{% endif %}>{{ b.name }}</option>{% endfor %}
         </select></label>
-        <button type="submit" class="btn-sm btn-success">Save brand</button>
+        <button type="submit" class="btn-sm">Save brand</button>
       </form>
       {% endif %}
     {% endif %}
@@ -76,8 +75,11 @@
           {% for u in units %}<option value="{{ u }}" {% if u | upper == (c.default_unit or '') | upper %}selected{% endif %}>{{ u }}</option>{% endfor %}
         </select>
       </label>
-      <fieldset><legend>Allowed units <small class="muted">(none ticked = any unit)</small></legend>
+      <fieldset><legend>Allowed units</legend>
+        <p class="help-line">None ticked = any unit.</p>
+        <div class="unit-check-grid" style="display:grid;grid-template-columns:repeat(auto-fill,minmax(9rem,1fr));gap:.25rem .75rem">
         {% for u in units %}<label class="checkbox-row"><input type="checkbox" name="allowed_units[]" value="{{ u }}" {% if (u | upper) in c.allowedUnits %}checked{% endif %}{{ ro }}> {{ u }}</label>{% endfor %}
+        </div>
       </fieldset>
       <label>Default HS code <small class="muted">(goods; from the HS Code master list)</small><input type="text" name="default_hs_code" list="category_hs_codes" pattern="\d{6,8}" maxlength="8" data-in-list="category_hs_codes" data-in-list-message="Pick a code from the HS Code Master List." value="{{ c.default_hs_code or '' }}" placeholder="e.g. 680293"{{ ro }}></label>
       <label>Packing type
@@ -99,7 +101,7 @@
         <label>Insurance rate incl. breakage (%) <small class="muted">(CIF orders; empty = the default rate in Global pricing settings › Marine Insurance. An order with products from more than one category uses the highest rate.)</small><input type="number" name="insurance_rate_pct" min="0.0001" max="5" step="0.0001" value="{{ pricingFmt.trimRate(c.insurance_rate_pct) if c.insurance_rate_pct != null else '' }}" placeholder="e.g. 0.30 — empty = the default rate"{{ ro }}></label>
         <label>Cover wording on documents <small class="muted">(printed on the Quotation and Proforma Invoice of a CIF order; empty = the default wording)</small><input type="text" name="insurance_cover_wording" maxlength="80" value="{{ c.insurance_cover_wording or '' }}" placeholder="e.g. ICC (A) incl. breakage"{{ ro }}></label>
       </div>
-      {% if canManageCatalog %}<div class="btn-row"><button type="submit" class="btn-sm btn-success">Save settings</button></div>{% endif %}
+      {% if canManageCatalog %}<div class="btn-row"><button type="submit" class="btn-sm">Save settings</button></div>{% endif %}
     </form>
     <datalist id="category_hs_codes">{% for h in hsCodes %}<option value="{{ h.code }}">{{ h.description or '' }}</option>{% endfor %}</datalist>
 
@@ -113,13 +115,13 @@
   {% elif tab == 'markets' %}
     {# D-441 (mockup B3): the category's own destination-market % and margin (company → category → product). #}
     {% if c.parent_id %}
-      <p class="muted small" id="destination-markets" data-market-follows>Destination markets: a sub-category follows its main category (D-435) — set them on {{ main.name if main else 'the main category' }}.</p>
+      <p class="muted small" id="destination-markets" data-market-follows>Destination markets: a sub-category follows its main category — set them on {{ main.name if main else 'the main category' }}.</p>
     {% else %}
       {% set ro2 = '' if canManagePricing else ' disabled' %}
       <form method="post" action="/pricing/markets/override" id="destination-markets" data-market-overrides>
         <input type="hidden" name="_csrf" value="{{ csrfToken }}"><input type="hidden" name="scope" value="category"><input type="hidden" name="scope_id" value="{{ c.id }}">
         <h3>Destination markets for this category <small class="muted">(empty = the company's; a product may set its own)</small></h3>
-        <table class="list" style="max-width:640px">
+        <table class="list">
           <tr><th></th>{% for m in marketList %}<th>{{ m.name }}</th>{% endfor %}</tr>
           {% for k in [['price_pct', 'Price %'], ['margin_pct', 'Margin %']] %}
             <tr><td>{{ k[1] }}</td>{% for m in marketList %}{% set v = marketOwn[m.code][k[0]] if marketOwn[m.code] else null %}

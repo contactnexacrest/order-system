@@ -29,7 +29,7 @@
   {% else %}
 
   <form method="get" action="/products" class="catalog-search filter-bar">
-    <input type="text" name="q" value="{{ query }}" placeholder="Find: name, HS code, specification or supplier (e.g. 6802)" aria-label="Search by name, HS code, specification or supplier">
+    <input type="text" name="q" value="{{ query }}" placeholder="Find: name, HS code or supplier (e.g. 6802)" aria-label="Search by name, HS code, specification or supplier">
     {% if status != 'active' %}<input type="hidden" name="status" value="{{ status }}">{% endif %}
     {# D-435: brand and category (a main category includes its sub-categories). #}
     <select name="brand" aria-label="Brand">
@@ -128,7 +128,7 @@
             <td class="num">{{ '—' if not b else (b.staff_floor | money) }}</td>
           {% endif %}
           {% if canViewPricing or canBuildup %}
-            <td class="col-extra">{{ (o.latest_quote if o and o.latest_quote else (p.pricing.price_date if p.pricing and p.pricing.price_date else '—')) }}{% if canBuildup and p.pricing.staleness and p.pricing.build %} <span class="badge {{ 'badge-danger' if p.pricing.staleness == 'expired' else 'badge-warning' }}">{{ p.pricing.staleness }}</span>{% endif %}</td>
+            <td class="col-extra">{{ (o.latest_quote if o and o.latest_quote else (p.pricing.price_date if p.pricing and p.pricing.price_date else '—')) | shortDate }}{% if canBuildup and p.pricing.staleness and p.pricing.build %} <span class="badge {{ 'badge-danger' if p.pricing.staleness == 'expired' else 'badge-warning' }}">{{ 'Expired' if p.pricing.staleness == 'expired' else 'Stale' }}</span>{% endif %}</td>
           {% endif %}
           <td><span class="badge {{ 'badge-active' if p.is_active else 'badge-inactive' }}">{{ 'Active' if p.is_active else 'Inactive' }}</span>
             <br><span class="badge {{ st.badge }}" data-standing="{{ st.key }}">{{ st.label }}</span></td>
@@ -165,12 +165,12 @@
     <form method="post" action="/products/move-category" id="move-category-form" class="filter-bar" data-move-category style="align-items:flex-end">
       <input type="hidden" name="_csrf" value="{{ csrfToken }}">
       <input type="hidden" name="return_to" value="/products?status={{ status }}{% if searched %}&q={{ query | urlencode }}{% endif %}{{ catalogFilter.qs }}">
-      <label>Move the ticked products to *<select name="category_id" required data-category-select>
+      <label>Move the ticked products to *<select name="category_id" required data-category-select style="min-width:16rem">
         <option value="">Choose…</option>
         {% set catGroups = moveGroups %}{% set catSelected = null %}{% include "products/_category_options.njk" %}{# D-491 #}
       </select></label>
       {% if allBrandsUser %}{# D-495 #}
-      <label>Reason <small class="muted">(only when a ticked product goes to another brand · Audit Log)</small><input type="text" name="move_reason" maxlength="300" minlength="10" data-required-if-brand-changed="category_id" data-required-if-brand-changed-message="Give a reason for moving products to another brand (at least 10 characters)." placeholder="e.g. Created under the wrong brand; they are TextileCrest products"></label>
+      <label>Reason <small class="muted">(only when a ticked product goes to another brand · Audit Log)</small><input type="text" name="move_reason" style="width:24rem;max-width:100%" maxlength="300" minlength="10" data-required-if-brand-changed="category_id" data-required-if-brand-changed-message="Give a reason for moving products to another brand (at least 10 characters)." placeholder="e.g. Created under the wrong brand; they are TextileCrest products"></label>
       <p class="notice notice-warning full" data-brand-warning hidden style="flex-basis:100%"></p>
       {% endif %}
       <button type="submit" class="btn-sm">Move to category</button>

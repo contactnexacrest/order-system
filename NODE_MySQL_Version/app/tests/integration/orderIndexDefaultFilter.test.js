@@ -47,7 +47,7 @@ describe('Orders list defaults to Active', () => {
 
     expect(res.text).toContain(activeOrder.order_reference);
     expect(res.text).not.toContain(lostOrder.order_reference);
-    expect(res.text).toContain('filter-chip active" href="/orders?status=active"');
+    expect(res.text).toContain('class="tab-btn" aria-selected="true" href="/orders?status=active"'); // App audit 5 Dec 2026: the D-472 tab bar
   });
 
   it('explicit ?status=all shows every order', async () => {
