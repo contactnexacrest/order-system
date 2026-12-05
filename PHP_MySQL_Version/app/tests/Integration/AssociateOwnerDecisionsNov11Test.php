@@ -149,14 +149,17 @@ final class AssociateOwnerDecisionsNov11Test extends DbTestCase
     {
         self::assertSame(['AB-12/345 X', null], AssociateKyc::normaliseReference('identity', ' ab-12/345  x '));
         self::assertSame(['Z1234', null], AssociateKyc::normaliseReference('identity', 'z1234'));
-        $msg = 'The ID document number should be 5 to 30 letters, digits, dashes (-), slashes (/) or spaces.';
-        self::assertSame([null, $msg], AssociateKyc::normaliseReference('identity', 'Z123'));
-        self::assertSame([null, $msg], AssociateKyc::normaliseReference('identity', str_repeat('A', 31)));
-        self::assertSame([null, $msg], AssociateKyc::normaliseReference('identity', 'AB#12345'));
+        // D-502 (owner 5 Dec 2026, confirmed twice; was D-290 5–30 letters, digits, - / and spaces): any signs, up to 40, not < >.
+        $msg = 'The ID document number can be up to 40 characters — letters, digits, spaces and signs such as - / . # ( ) (not < or >).';
+        self::assertSame(['Z123', null], AssociateKyc::normaliseReference('identity', 'Z123'));
+        self::assertSame(['AB#12.345 (N)', null], AssociateKyc::normaliseReference('identity', 'ab#12.345 (n)'));
+        self::assertSame([str_repeat('A', 40), null], AssociateKyc::normaliseReference('identity', str_repeat('A', 40)));
+        self::assertSame([null, $msg], AssociateKyc::normaliseReference('identity', str_repeat('A', 41)));
+        self::assertSame([null, $msg], AssociateKyc::normaliseReference('identity', 'AB<12345>'));
         // PAN and Aadhaar keep their exact formats.
         self::assertSame(['ABCDE1234F', null], AssociateKyc::normaliseReference('pan', 'abcde1234f'));
         self::assertSame(['XXXX XXXX 1234', null], AssociateKyc::normaliseReference('aadhaar', '1234'));
-        self::assertSame('[A-Za-z0-9 \/\-]{5,30}', AssociateKyc::REFERENCE_RULES['identity'][0]);
+        self::assertSame('[^<>]{1,40}' /* D-502 */, AssociateKyc::REFERENCE_RULES['identity'][0]);
 
         self::assertSame([null, null, 'Choose the type of ID document: Passport, National ID card, Residence permit or Driving licence.'], AssociateKyc::checkUpload('identity', 'Z1234567', ''));
         self::assertSame([null, 'residence_permit', null], AssociateKyc::checkUpload('identity', '', 'residence_permit'), 'owner 4 Dec 2026: the number may be left empty — NexaCrest adds it');

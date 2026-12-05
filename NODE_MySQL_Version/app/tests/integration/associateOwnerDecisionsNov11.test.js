@@ -120,13 +120,16 @@ describe('Associates — owner decisions 11 Nov 2026 (D-290 … D-294)', () => {
   it('ID document type and number; ID proof and address proof are separate; app-set file names', async () => {
     expect(associateKyc.normaliseReference('identity', ' ab-12/345  x ')).toEqual(['AB-12/345 X', null]);
     expect(associateKyc.normaliseReference('identity', 'z1234')).toEqual(['Z1234', null]);
-    const msg = 'The ID document number should be 5 to 30 letters, digits, dashes (-), slashes (/) or spaces.';
-    expect(associateKyc.normaliseReference('identity', 'Z123')).toEqual([null, msg]);
-    expect(associateKyc.normaliseReference('identity', 'A'.repeat(31))).toEqual([null, msg]);
-    expect(associateKyc.normaliseReference('identity', 'AB#12345')).toEqual([null, msg]);
+    // D-502 (owner 5 Dec 2026, confirmed twice; was D-290 5–30 letters, digits, - / and spaces): any signs, up to 40, not < >.
+    const msg = 'The ID document number can be up to 40 characters — letters, digits, spaces and signs such as - / . # ( ) (not < or >).';
+    expect(associateKyc.normaliseReference('identity', 'Z123')).toEqual(['Z123', null]);
+    expect(associateKyc.normaliseReference('identity', 'ab#12.345 (n)')).toEqual(['AB#12.345 (N)', null]);
+    expect(associateKyc.normaliseReference('identity', 'A'.repeat(40))).toEqual(['A'.repeat(40), null]);
+    expect(associateKyc.normaliseReference('identity', 'A'.repeat(41))).toEqual([null, msg]);
+    expect(associateKyc.normaliseReference('identity', 'AB<12345>')).toEqual([null, msg]);
     expect(associateKyc.normaliseReference('pan', 'abcde1234f')).toEqual(['ABCDE1234F', null]);
     expect(associateKyc.normaliseReference('aadhaar', '1234')).toEqual(['XXXX XXXX 1234', null]);
-    expect(associateKyc.REFERENCE_RULES.identity[0]).toBe('[A-Za-z0-9 \\/\\-]{5,30}');
+    expect(associateKyc.REFERENCE_RULES.identity[0]).toBe('[^<>]{1,40}'); // D-502
 
     expect(associateKyc.checkUpload('identity', 'Z1234567', '')).toEqual([null, null, 'Choose the type of ID document: Passport, National ID card, Residence permit or Driving licence.']);
     expect(associateKyc.checkUpload('identity', '', 'residence_permit')).toEqual([null, 'residence_permit', null]); // owner 4 Dec 2026: the number may be left empty — NexaCrest adds it

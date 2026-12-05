@@ -26,7 +26,7 @@ const { short } = require('../helpers/dates');
 const REFERENCE_RULES = {
   pan: ['[A-Za-z]{5}[0-9]{4}[A-Za-z]', 'e.g. ABCDE1234F', 'PAN: 5 letters, 4 digits, 1 letter, e.g. ABCDE1234F'],
   aadhaar: ['[0-9]{4}', 'last 4 digits only, e.g. 1234', 'Aadhaar: enter only the LAST 4 digits — NexaCrest does not keep the full number'],
-  identity: ['[A-Za-z0-9 \\/\\-]{5,30}', 'e.g. Z1234567 or AB-12/345', 'Document number: 5 to 30 letters, digits, dashes (-), slashes (/) or spaces'],
+  identity: ['[^<>]{1,40}', 'e.g. Z1234567, AB-12/345 or N.123#45', 'Document number: up to 40 characters — letters, digits, spaces and signs such as - / . # ( ) are fine (not < or >)'], // D-502
   gst: ['[0-9]{2}[A-Za-z0-9]{13}', 'e.g. 29ABCDE1234F1Z5', 'GSTIN: 15 characters, e.g. 29ABCDE1234F1Z5'],
   video_kyc: ['.{0,0}', 'leave empty — your code is added for you', 'Leave this empty: the code shown below is added for you'],
 };
@@ -84,9 +84,10 @@ function normaliseReference(kind, reference) {
       return digits.length === 4 && digits === r.replace(/[\sX]/gi, '') ? [`XXXX XXXX ${digits}`, null] : [null, 'Enter the last 4 digits of the Aadhaar number, e.g. 1234.'];
     }
     case 'identity': {
-      // D-290: 5–30 letters, digits, dashes, slashes or spaces (a residence permit or driving licence may carry them).
+      // D-502 (owner 5 Dec 2026, confirmed twice; was D-290 5–30 letters, digits, - / and spaces): any letters, digits,
+      // spaces and signs, up to 40 characters; only < and > are refused.
       const v = r.replace(/\s+/g, ' ').trim().toUpperCase();
-      return /^[A-Z0-9 /-]{5,30}$/.test(v) ? [v, null] : [null, 'The ID document number should be 5 to 30 letters, digits, dashes (-), slashes (/) or spaces.'];
+      return [...v].length <= 40 && !/[<>]/.test(v) ? [v, null] : [null, 'The ID document number can be up to 40 characters — letters, digits, spaces and signs such as - / . # ( ) (not < or >).'];
     }
     case 'gst':
       return /^[0-9]{2}[A-Z0-9]{13}$/.test(upper) ? [upper, null] : [null, 'The GSTIN should be 15 characters, e.g. 29ABCDE1234F1Z5.'];

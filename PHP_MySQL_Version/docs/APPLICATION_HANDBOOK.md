@@ -3391,8 +3391,13 @@ Quotation's printed validity. Tests: `ProspectD394Test` /
     form the commission level is asked only when "Fixed %" is chosen.
   - **KYC (D-290, 11 Nov 2026):** the ID document's type is chosen
     (Passport / National ID card / Residence permit / Driving licence,
-    `associate_documents.id_doc_type`) and its number is 5–30 letters,
-    digits, dashes, slashes or spaces (PAN and Aadhaar unchanged). **ID proof**
+    `associate_documents.id_doc_type`) and its number is up to 40
+    characters, any letters, digits, spaces and signs except < > (D-502, 5 Dec
+    2026; was 5–30 letters, digits, dashes, slashes or spaces; PAN, GSTIN and
+    Aadhaar keep their formats). A document on file without its number is
+    printed in the agreement as "<document> — copy provided, number not
+    available" (ID document, Aadhaar, PAN card, GST certificate); only a
+    missing document stops the agreement. **ID proof**
     and **Address proof** are separate required items in India and abroad
     (India: PAN, ID proof = Aadhaar or an ID document, address proof, bank
     proof, agreement, GST certificate with a GSTIN; abroad: ID proof, address
