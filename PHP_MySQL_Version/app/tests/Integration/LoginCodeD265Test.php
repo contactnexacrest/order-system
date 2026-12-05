@@ -144,7 +144,7 @@ final class LoginCodeD265Test extends DbTestCase
         self::assertSame($b['id'], ClientPortalService::currentClientId());
 
         $_SESSION = [];
-        unset($_COOKIE[\App\Services\OutsideDeviceService::cookieName('client')]); // D-463: a new device asks for the code again
+        unset($_COOKIE[\App\Services\OutsideDeviceService::cookieName('client', (int) $b['id'])]); // D-463 / D-507: a new device asks for the code again
         ClientPortalService::attemptLogin($b['email'], self::PASSWORD);
         self::assertSame('too_soon', TwoFactorService::resend('client')['status']);
         self::assertNull(TwoFactorService::pendingUserId('staff'), 'a buyer sign-in never touches the staff slot');

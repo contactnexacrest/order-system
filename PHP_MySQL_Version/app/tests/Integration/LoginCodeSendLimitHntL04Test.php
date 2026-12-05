@@ -161,7 +161,7 @@ final class LoginCodeSendLimitHntL04Test extends DbTestCase
         for ($round = 1; $round <= 2; $round++) {
             for ($i = 1; $i <= 4; $i++) {
                 $_SESSION = [];
-                unset($_COOKIE[\App\Services\OutsideDeviceService::cookieName('associate')]); // D-463: each round on a new device
+                unset($_COOKIE[\App\Services\OutsideDeviceService::cookieName('associate', (int) $a['id'])]); // D-463 / D-507: each round on a new device
                 $r = AssociatePortalService::attemptLogin((string) $a['email'], self::PASSWORD);
                 self::assertSame('code_sent', $r['status'], "round {$round}, code {$i}");
             }

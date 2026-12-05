@@ -57,7 +57,7 @@ final class OutsideDeviceD463Test extends DbTestCase
         $r = ClientPortalService::attemptLogin($email, self::PASSWORD);
         self::assertSame('requires_code', $r['status'], 'a new device asks for the code');
         self::assertSame('ok', ClientPortalService::completeLogin($r['dev_code'])['status']);
-        self::assertNotEmpty($_COOKIE[OutsideDeviceService::cookieName('client')] ?? '', 'the device is remembered');
+        self::assertNotEmpty($_COOKIE[OutsideDeviceService::cookieName('client', $clientId)] ?? '', 'the device is remembered (D-507: his own cookie)');
 
         $_SESSION = [];
         self::assertSame('ok', ClientPortalService::attemptLogin($email, self::PASSWORD)['status'], 'the same device: no code');
@@ -95,8 +95,43 @@ final class OutsideDeviceD463Test extends DbTestCase
         $b = $mk();
         $_SESSION = [];
         self::assertSame('code_sent', AssociatePortalService::attemptLogin((string) $b['email'], self::PASSWORD)['status'], "another associate on this device still needs his code");
+        // D-507 (owner 5 Dec 2026): once B has entered his code too, the browser remembers both.
+        $rb = AssociatePortalService::attemptLogin((string) $b['email'], self::PASSWORD);
+        self::assertTrue(AssociatePortalService::verifyCode($rb['code']));
         $_SESSION = [];
-        $_COOKIE[OutsideDeviceService::cookieName('associate')] = 'forged.value.signature';
+        self::assertSame('signed_in', AssociatePortalService::attemptLogin((string) $a['email'], self::PASSWORD)['status'], 'A is still remembered after B');
+        $_SESSION = [];
+        self::assertSame('signed_in', AssociatePortalService::attemptLogin((string) $b['email'], self::PASSWORD)['status'], 'and B is remembered');
+        // A's pass under B's name does not open B's account.
+        $_SESSION = [];
+        $_COOKIE[OutsideDeviceService::cookieName('associate', (int) $b['id'])] = $_COOKIE[OutsideDeviceService::cookieName('associate', (int) $a['id'])];
+        self::assertSame('code_sent', AssociatePortalService::attemptLogin((string) $b['email'], self::PASSWORD)['status'], "another person's pass is refused");
+        $_SESSION = [];
+        $_COOKIE[OutsideDeviceService::cookieName('associate', (int) $a['id'])] = 'forged.value.signature';
         self::assertSame('code_sent', AssociatePortalService::attemptLogin((string) $a['email'], self::PASSWORD)['status'], 'a forged cookie is refused');
+        // A pass issued before D-507 (the shared cookie) still works.
+        $_SESSION = [];
+        $_COOKIE = [OutsideDeviceService::cookieName('associate') => OutsideDeviceService::remember('associate', (int) $a['id'], (string) AssociateRepository::find((int) $a['id'])['password_hash'])];
+        self::assertSame('signed_in', AssociatePortalService::attemptLogin((string) $a['email'], self::PASSWORD)['status'], 'the older shared cookie is still read');
+    }
+
+    /** D-507: at most MAX_PEOPLE people of one kind on one browser — the pass used longest ago makes room. */
+    public function testTheBrowserKeepsAtMostTenPeopleDroppingTheOldest(): void
+    {
+        $_COOKIE = [];
+        $ids = [];
+        for ($i = 1; $i <= OutsideDeviceService::MAX_PEOPLE; $i++) {
+            $ids[] = $id = 900000 + $i + random_int(0, 9999) * 100;
+            OutsideDeviceService::remember('associate', $id, 'hash');
+            Database::connection()->prepare("UPDATE outside_remembered_devices SET last_used_at = :t WHERE party = 'associate' AND party_id = :id")
+                ->execute(['t' => date('Y-m-d H:i:s', time() - 3600 * (20 - $i)), 'id' => $id]); // the first one is the oldest
+        }
+        self::assertCount(10, array_filter(array_keys($_COOKIE), fn ($n) => str_starts_with((string) $n, 'nexacrest_device_associate_')));
+        $new = 990000 + random_int(0, 9999);
+        OutsideDeviceService::remember('associate', $new, 'hash');
+        self::assertArrayNotHasKey(OutsideDeviceService::cookieName('associate', $ids[0]), $_COOKIE, 'the oldest made room');
+        self::assertArrayHasKey(OutsideDeviceService::cookieName('associate', $ids[1]), $_COOKIE);
+        self::assertArrayHasKey(OutsideDeviceService::cookieName('associate', $new), $_COOKIE);
+        self::assertCount(10, array_filter(array_keys($_COOKIE), fn ($n) => str_starts_with((string) $n, 'nexacrest_device_associate_')));
     }
 }

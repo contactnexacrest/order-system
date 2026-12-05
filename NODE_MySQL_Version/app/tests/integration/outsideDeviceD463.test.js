@@ -57,7 +57,7 @@ describe('D-463 remembered device for buyers and associates', () => {
     const codeCsrf = csrfOf(codePage);
     res = await agent.post('/client/login/code').type('form').send({ _csrf: codeCsrf, code });
     expect(res.headers.location).toBe('/client');
-    const device = (res.headers['set-cookie'] || []).find((c) => c.startsWith('nexacrest_device_client=')).split(';')[0];
+    const device = (res.headers['set-cookie'] || []).find((c) => c.startsWith(`nexacrest_device_client_${clientId}=`)).split(';')[0];
 
     ({ res } = await login(device));
     expect(res.headers.location).toBe('/client'); // the same device: no code
@@ -80,5 +80,36 @@ describe('D-463 remembered device for buyers and associates', () => {
     expect(await outsideDeviceService.isRemembered(null, 'client', id, 'hash-1', value)).toBe(false);
     expect(await outsideDeviceService.isRemembered(null, 'associate', id, 'hash-2', value)).toBe(false);
     expect(await outsideDeviceService.isRemembered(null, 'associate', id, 'hash-1', 'forged.value.signature')).toBe(false);
+  });
+
+  test('D-507: one browser remembers several people; their own cookie first, the older shared cookie still read; at most 10', async () => {
+    const reqWith = (jar) => ({ headers: { cookie: Object.entries(jar).map(([k, v]) => `${k}=${encodeURIComponent(v)}`).join('; ') } });
+    const a = 800000 + crypto.randomInt(0, 99999);
+    const b = a + 1;
+    const va = await outsideDeviceService.remember(null, 'associate', a, 'hash-a');
+    const vb = await outsideDeviceService.remember(null, 'associate', b, 'hash-b');
+    const jar = { [outsideDeviceService.cookieName('associate', a)]: va, [outsideDeviceService.cookieName('associate', b)]: vb };
+    expect(outsideDeviceService.cookieName('associate', a)).toBe(`nexacrest_device_associate_${a}`);
+    expect(await outsideDeviceService.isRemembered(reqWith(jar), 'associate', a, 'hash-a')).toBe(true);
+    expect(await outsideDeviceService.isRemembered(reqWith(jar), 'associate', b, 'hash-b')).toBe(true);
+    expect(await outsideDeviceService.isRemembered(reqWith({ [outsideDeviceService.cookieName('associate', b)]: va }), 'associate', b, 'hash-b')).toBe(false);
+    expect(await outsideDeviceService.isRemembered(reqWith({ [outsideDeviceService.cookieName('associate')]: va }), 'associate', a, 'hash-a')).toBe(true); // before D-507
+
+    // At most 10: the pass used longest ago makes room.
+    const full = {};
+    const ids = [];
+    for (let i = 1; i <= outsideDeviceService.MAX_PEOPLE; i++) {
+      const id = 700000 + crypto.randomInt(0, 9999) * 10 + i;
+      ids.push(id);
+      full[outsideDeviceService.cookieName('associate', id)] = await outsideDeviceService.remember(null, 'associate', id, 'hash');
+      await db.execute("UPDATE outside_remembered_devices SET last_used_at = DATE_SUB(NOW(), INTERVAL :h HOUR) WHERE party = 'associate' AND party_id = :id", { h: 20 - i, id });
+    }
+    const cleared = [];
+    const set = [];
+    const res = { req: reqWith(full), clearCookie: (n) => cleared.push(n), cookie: (n) => set.push(n) };
+    const fresh = 690000 + crypto.randomInt(0, 9999);
+    await outsideDeviceService.remember(res, 'associate', fresh, 'hash');
+    expect(cleared).toEqual([outsideDeviceService.cookieName('associate', ids[0])]);
+    expect(set).toEqual([outsideDeviceService.cookieName('associate', fresh)]);
   });
 });

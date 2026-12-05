@@ -14,12 +14,17 @@ use App\Repositories\CompanySettingsRepository;
  * (login_remember_browser_days, D-369). The cookie "selector.validator.signature" is HttpOnly, SameSite=Lax, Secure
  * except in local dev, signed with APP_ENCRYPTION_KEY; the server keeps the selector, a SHA-256 of the validator and a
  * fingerprint of the password hash — a password change forgets every remembered device.
+ * D-507 (owner 5 Dec 2026: "approve"): each person has his own cookie ("nexacrest_device_<party>_<id>"), so a browser
+ * remembers every buyer / associate who entered his code on it (up to MAX_PEOPLE; the one used longest ago makes room).
+ * The older shared cookie ("nexacrest_device_<party>") is still read, so passes issued before D-507 keep working.
  * Node twin: src/services/outsideDeviceService.js.
  */
 final class OutsideDeviceService
 {
     public const PARTIES = ['client', 'associate'];
     public const MAX_DAYS = 180;
+    /** D-507: at most this many people of one kind remembered on one browser. */
+    public const MAX_PEOPLE = 10;
 
     public static function days(): int
     {
@@ -27,9 +32,58 @@ final class OutsideDeviceService
         return max(0, min(self::MAX_DAYS, $d));
     }
 
-    public static function cookieName(string $party): string
+    /** D-507: with an id, that person's own cookie; without, the shared cookie used before D-507 (still read). */
+    public static function cookieName(string $party, ?int $partyId = null): string
     {
-        return 'nexacrest_device_' . $party;
+        return 'nexacrest_device_' . $party . ($partyId !== null ? '_' . $partyId : '');
+    }
+
+    /** D-507: the per-person cookies of this kind on this browser: [party id => value]. */
+    private static function personCookies(string $party): array
+    {
+        $out = [];
+        foreach ($_COOKIE as $name => $value) {
+            if (preg_match('/^nexacrest_device_' . preg_quote($party, '/') . '_(\d+)$/', (string) $name, $m) === 1) {
+                $out[(int) $m[1]] = (string) $value;
+            }
+        }
+        return $out;
+    }
+
+    private static function clearCookie(string $name): void
+    {
+        if (!headers_sent()) {
+            setcookie($name, '', ['expires' => time() - 3600, 'path' => '/', 'secure' => !Env::isLocal(), 'httponly' => true, 'samesite' => 'Lax']);
+        }
+        unset($_COOKIE[$name]);
+    }
+
+    /** D-507: makes room for one more person — drops the pass used longest ago (an unknown one first). */
+    private static function makeRoom(string $party, int $partyId): void
+    {
+        $others = self::personCookies($party);
+        unset($others[$partyId]);
+        while (count($others) >= self::MAX_PEOPLE) {
+            $oldest = null;
+            $oldestAt = PHP_INT_MAX;
+            foreach ($others as $id => $value) {
+                $stmt = Database::connection()->prepare('SELECT COALESCE(last_used_at, created_at) FROM outside_remembered_devices WHERE selector = :s AND party = :p LIMIT 1');
+                $stmt->execute(['s' => explode('.', $value)[0], 'p' => $party]);
+                $at = ($t = $stmt->fetchColumn()) ? (int) strtotime((string) $t) : 0;
+                if ($at < $oldestAt) {
+                    [$oldest, $oldestAt] = [$id, $at];
+                }
+            }
+            self::clearCookie(self::cookieName($party, (int) $oldest));
+            unset($others[$oldest]);
+        }
+    }
+
+    /** D-471 / D-507: forget this person on this browser (his own cookie, and the shared one). */
+    public static function forgetHere(string $party, int $partyId): void
+    {
+        self::clearCookie(self::cookieName($party, $partyId));
+        self::clearCookie(self::cookieName($party));
     }
 
     private static function sign(string $payload): string
@@ -56,10 +110,11 @@ final class OutsideDeviceService
             VALUES (:p, :i, :s, :h, :f, :e)')->execute(['p' => $party, 'i' => $partyId, 's' => $selector, 'h' => hash('sha256', $validator),
             'f' => self::fp($passwordHash), 'e' => date('Y-m-d H:i:s', $expires)]);
         $value = $selector . '.' . $validator . '.' . self::sign($party . '|' . $selector . '.' . $validator);
+        self::makeRoom($party, $partyId);
         if (!headers_sent()) {
-            setcookie(self::cookieName($party), $value, ['expires' => $expires, 'path' => '/', 'secure' => !Env::isLocal(), 'httponly' => true, 'samesite' => 'Lax']);
+            setcookie(self::cookieName($party, $partyId), $value, ['expires' => $expires, 'path' => '/', 'secure' => !Env::isLocal(), 'httponly' => true, 'samesite' => 'Lax']);
         }
-        $_COOKIE[self::cookieName($party)] = $value;
+        $_COOKIE[self::cookieName($party, $partyId)] = $value;
         return $value;
     }
 
@@ -69,7 +124,15 @@ final class OutsideDeviceService
         if (self::days() <= 0 || !in_array($party, self::PARTIES, true)) {
             return false;
         }
-        $cookie ??= (string) ($_COOKIE[self::cookieName($party)] ?? '');
+        if ($cookie === null) {
+            // D-507: his own cookie first, then the shared one issued before D-507.
+            foreach ([self::cookieName($party, $partyId), self::cookieName($party)] as $__name) {
+                if (isset($_COOKIE[$__name]) && self::isRemembered($party, $partyId, $passwordHash, (string) $_COOKIE[$__name])) {
+                    return true;
+                }
+            }
+            return false;
+        }
         $parts = explode('.', $cookie);
         if (count($parts) !== 3 || !hash_equals(self::sign($party . '|' . $parts[0] . '.' . $parts[1]), $parts[2])) {
             return false;

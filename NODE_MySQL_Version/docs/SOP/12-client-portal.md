@@ -307,7 +307,8 @@ ticked, D-338):
   e-mail and phone).
 - **Password and login** — change password; the login code explained; how many computers are
   remembered (D-463) and **Forget all remembered computers**, after which the e-mailed code is
-  asked again on every computer.
+  asked again on every computer. One computer remembers each person who entered the code on it
+  (D-507), so colleagues sharing a computer each enter the code only once there.
 
 ## What happens next
 

@@ -1037,7 +1037,7 @@ final class ClientPortalController
     {
         $clientId = (int) ClientPortalService::currentClientId();
         \App\Config\Database::connection()->prepare("DELETE FROM outside_remembered_devices WHERE party = 'client' AND party_id = :id")->execute(['id' => $clientId]);
-        setcookie(\App\Services\OutsideDeviceService::cookieName('client'), '', ['expires' => time() - 3600, 'path' => '/']);
+        \App\Services\OutsideDeviceService::forgetHere('client', $clientId);
         Flash::set('success', 'Done. We will ask for the e-mailed login code again on every computer.');
         header('Location: /client/account#login');
     }
