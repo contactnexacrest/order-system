@@ -77,7 +77,11 @@ final class SettingsTabsLayoutTest extends DbTestCase
     {
         $html = $this->render();
         self::assertStringContainsString('Every value here is used when documents and e-mails are made. Every change needs a reason and is in the Audit Log.', $html);
-        self::assertMatchesRegularExpression('/<details class="small settings-how"[^>]*>\s*<summary>How it works<\/summary>.*?Field Protection.*?Remittance difference reasons.*?Associate TDS.*?Document copies clean-up.*?SOP access.*?<\/details>/s', $html);
+        // Owner 5 Dec 2026 ("is this really a How it works?"): the fold explains only this page; links to other pages sit in "Related pages".
+        self::assertMatchesRegularExpression('/<details class="small settings-how"[^>]*>\s*<summary>How it works<\/summary>.*?Unlock.*?Field protection.*?Find a setting.*?<\/details>/s', $html);
+        preg_match('/<details class="small settings-how".*?<\/details>/s', $html, $__fold);
+        self::assertDoesNotMatchRegularExpression('/Remittance difference reasons|Associate TDS|SOP access|D-\d{3}/', $__fold[0] ?? '');
+        self::assertMatchesRegularExpression('/<p class="muted small settings-related"[^>]*>Related pages: .*?Remittance difference reasons.*?Associate TDS.*?Document copies clean-up.*?SOP access.*?Field protection/s', $html);
         self::assertDoesNotMatchRegularExpression('/<details class="small settings-how"[^>]*\sopen/', $html);
         self::assertMatchesRegularExpression('/<input type="search"[^>]*data-settings-filter[^>]*placeholder="Find a setting — e.g. session, bank, LUT">/', $html);
         self::assertDoesNotMatchRegularExpression('/<input[^>]*data-settings-filter[^>]*\sname=/', $html, 'the find box is never submitted');

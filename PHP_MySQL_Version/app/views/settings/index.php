@@ -6,18 +6,18 @@
   <?php endif; ?>
   <?php /* Settings redesign (owner "approve all", 5 Dec 2026, mockup s2): one short line; the rules behind "How it works" (D-465). */ ?>
   <p class="muted">Every value here is used when documents and e-mails are made. Every change needs a reason and is in the Audit Log.</p>
-  <details class="small settings-how" style="margin-bottom:12px">
+  <details class="small settings-how" style="margin-bottom:6px">
     <summary>How it works</summary>
-    <p class="muted small">Every value here is what document templates actually read at generation time — nothing is hardcoded in a template. Fields marked <span class="badge badge-sensitive">sensitive</span> affect banking/RBI-facing documents; double-check before saving.</p>
-    <p class="muted small">Every change here is kept in the Audit Log (who, when, which setting, the old and new value and the reason). It cannot be undone on this screen; only a further change sets a value back. The small grey name under each setting is its technical name, for support.</p>
-    <p class="muted small">&#128274; <strong>Protected</strong> fields are locked against accidental edits — click <em>Unlock</em> on a row before you can change it. Protecting or unprotecting a field itself is a separate, peer-approved request: see <a href="/admin/field-protection">Field Protection</a>.</p>
-    <p class="muted small"><strong>Super Admin only</strong> fields (the mail CC list) can only be changed by a Super Admin — everyone else sees them read-only, with no unlock option.</p>
-    <p class="muted small">&#9776; <a href="/settings/remittance-reasons">Remittance difference reasons</a> — the list behind "Why is it different?" when a buyer remittance differs from what is due (bank charges, buyer paid less, buyer paid more).</p>
-    <p class="muted small">&#8377; <a href="/settings/associate-tds">Associate TDS</a> — section, rate, threshold, rate without PAN and the rules for associates abroad used to work out TDS on associate commission (D-235).</p>
-    <p class="muted small">&#128465; <a href="/settings/document-cleanup">Document copies clean-up</a> — remove draft and other un-needed copies of generated documents to save storage (off until switched on).</p>
-    <p class="muted small">&#128214; <a href="/admin/sop-access">SOP access</a> — the SOP library on or off, which chapters each role sees, and chapters switched off for everyone (D-266).</p>
-    <p class="muted small">Typing in "Find a setting" shows the matching settings from every tab; clear the box to go back to the tabs. Saving always sends every tab, so a change in one tab never touches the others.</p>
+    <ul class="muted small">
+      <li>Documents and e-mails read these values when they are made: change a value here and the next document uses it. Fields marked <span class="badge badge-sensitive">sensitive</span> are printed on bank and RBI documents, so check them twice.</li>
+      <li>Write a reason, then click <strong>Save changes</strong>. Every change goes into the Audit Log (who, when, the old and new value, the reason). To undo a change, change the value back.</li>
+      <li>&#128274; <strong>Protected</strong> fields: click <em>Unlock</em> on the row first. To protect or unprotect a field, ask through <a href="/admin/field-protection">Field protection</a> (a second person approves).</li>
+      <li><strong>Super Admin only</strong> fields (the mail CC list): only a Super Admin can change them; everyone else sees them read-only.</li>
+      <li><strong>Find a setting</strong> searches every tab. You can change settings in several tabs and save once.</li>
+      <li>The small grey name under a setting is its technical name: quote it when you ask for support.</li>
+    </ul>
   </details>
+  <p class="muted small settings-related" style="margin-bottom:12px">Related pages: <a href="/settings/remittance-reasons">Remittance difference reasons</a> · <a href="/settings/associate-tds">Associate TDS</a> · <a href="/settings/document-cleanup">Document copies clean-up</a> · <a href="/admin/sop-access">SOP access</a> · <a href="/admin/field-protection">Field protection</a></p>
 
   <div data-page-tabs id="settings-tabs">
   <?php /* Not part of the settings form and has no name: it only filters the screen (app.js [data-settings-filter]). */ ?>
