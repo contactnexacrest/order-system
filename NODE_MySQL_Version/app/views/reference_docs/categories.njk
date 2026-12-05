@@ -11,7 +11,7 @@
     {% for c in categories %}
     <tr>
       <td>
-        <form method="post" action="/reference-docs/categories/{{ c.id }}/update" style="display:flex;gap:8px;align-items:center;flex-wrap:wrap">
+        <form method="post" action="/reference-docs/categories/{{ c.id }}/update" class="inline-row-form">
           <input type="hidden" name="_csrf" value="{{ csrfToken }}">
           <input type="text" name="name" value="{{ c.name }}" placeholder="e.g., CA Working Papers" required style="width:200px" aria-label="Name">
           <select name="required_permission" style="width:280px" aria-label="Required permission">
@@ -27,7 +27,7 @@
       <td>
         <form method="post" action="/reference-docs/categories/{{ c.id }}/delete" style="display:inline" data-confirm="Delete category &quot;{{ c.name }}&quot;? Documents filed under it become uncategorized (visible to everyone) — nothing is deleted.">
           <input type="hidden" name="_csrf" value="{{ csrfToken }}">
-          <button type="submit" class="btn-sm btn-danger">Delete</button>
+          <button type="submit" class="btn-sm btn-danger-outline">Delete</button>
         </form>
       </td>
     </tr>
@@ -47,7 +47,7 @@
           {% endfor %}
         </select>
       </label>
-      <button type="submit" class="btn-sm btn-accent">Add Category</button>
+      <button type="submit">+ Add category</button>
     </form>
   </div>
 </div>

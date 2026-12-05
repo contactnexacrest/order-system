@@ -17,7 +17,7 @@ $badge = ['ok' => ['badge-success', 'OK'], 'stale' => ['badge-danger', 'Too old'
 
   <div class="section">
     <h2>Last runs</h2>
-    <div class="table-wrap"><table class="table" id="backup-jobs">
+    <table class="list" id="backup-jobs">
       <thead><tr><th>Job</th><th>Status</th><th>Finished</th><th>Copy</th><th>Size</th><th>Encrypted</th><th>Off-site</th><th>Details</th></tr></thead>
       <tbody>
       <?php foreach ($jobs as $row): $s = $row['status'] ?? []; [$cls, $txt] = $badge[$row['state']]; ?>
@@ -33,18 +33,18 @@ $badge = ['ok' => ['badge-success', 'OK'], 'stale' => ['badge-danger', 'Too old'
         </tr>
       <?php endforeach; ?>
       </tbody>
-    </table></div>
+    </table>
   </div>
 
   <div class="section">
-    <h2>Settings (app/.env)</h2>
-    <p class="muted">Changed on the server in <code>app/.env</code>, not here. The cron lines only start the jobs.</p>
+    <h2>Settings</h2>
+    <p class="muted">Changed on the server in the app settings file (<code class="muted small">app/.env</code>), not here. The cron lines only start the jobs.</p>
     <div class="kv-grid" id="backup-settings">
-      <div><span class="k">Where copies are kept (BACKUP_DIR)</span><?= $settings['backup_dir'] !== '' ? $h($settings['backup_dir']) : '<strong>Not set — no backups are being made</strong>' ?></div>
-      <div><span class="k">Keep for (BACKUP_KEEP_YEARS)</span><?= $h($settings['keep_years']) ?> years</div>
-      <div><span class="k">One copy per month after (BACKUP_THIN_AFTER_DAYS)</span><?= $settings['thin_after_days'] === '0' ? 'Never — every nightly database copy is kept' : $h($settings['thin_after_days']) . ' days (database copies; documents are stored once each)' ?></div>
-      <div><span class="k">Encryption (BACKUP_ENCRYPTION_KEY_FILE)</span><?= $settings['encryption_key_file'] !== '' ? 'On (key file set — keep a copy of the key somewhere safe, away from the server)' : '<strong>Off</strong> — set a key file' ?></div>
-      <div><span class="k">Off-site copy (BACKUP_OFFSITE_TARGET)</span><?= $settings['offsite_target'] !== '' ? $h($settings['offsite_target']) : 'Not chosen yet — copies stay on this server only' ?></div>
+      <div><span class="k">Where copies are kept<small class="cell-sub">BACKUP_DIR</small></span><?= $settings['backup_dir'] !== '' ? $h($settings['backup_dir']) : '<strong>Not set — no backups are being made</strong>' ?></div>
+      <div><span class="k">Keep for<small class="cell-sub">BACKUP_KEEP_YEARS</small></span><?= $h($settings['keep_years']) ?> years</div>
+      <div><span class="k">One copy per month after<small class="cell-sub">BACKUP_THIN_AFTER_DAYS</small></span><?= $settings['thin_after_days'] === '0' ? 'Never — every nightly database copy is kept' : $h($settings['thin_after_days']) . ' days (database copies; documents are stored once each)' ?></div>
+      <div><span class="k">Encryption<small class="cell-sub">BACKUP_ENCRYPTION_KEY_FILE</small></span><?= $settings['encryption_key_file'] !== '' ? 'On (key file set — keep a copy of the key somewhere safe, away from the server)' : '<strong>Off</strong> — set a key file' ?></div>
+      <div><span class="k">Off-site copy<small class="cell-sub">BACKUP_OFFSITE_TARGET</small></span><?= $settings['offsite_target'] !== '' ? $h($settings['offsite_target']) : 'Not chosen yet — copies stay on this server only' ?></div>
     </div>
   </div>
 </div>

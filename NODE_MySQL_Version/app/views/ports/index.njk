@@ -4,7 +4,7 @@
   <p class="muted small"><a href="/port-routes">Port Routes — sailing-days reference &rarr;</a></p>
 
   <div class="section">
-    <div class="btn-row"><a href="/ports/create" class="btn-sm btn-accent" style="margin-left:auto;">Add Port</a></div>
+    <div class="list-add"><a href="/ports/create" class="btn">+ Add port</a></div>
 
     <table class="list">
       <tr><th>Name</th><th>City</th><th>Country</th><th>Role</th><th>Default</th><th>Status</th><th>Actions</th></tr>
@@ -28,13 +28,13 @@
           {% endif %}
         </td>
         <td><span class="badge {{ 'badge-active' if p.is_active else 'badge-inactive' }}">{{ 'Active' if p.is_active else 'Inactive' }}</span></td>
-        <td>
+        <td><div class="row-actions">
           <a href="/ports/{{ p.id }}/edit" class="btn-sm btn-secondary">Edit</a>
           <form method="post" action="/ports/{{ p.id }}/toggle" style="display:inline" data-confirm="{{ 'Deactivate' if p.is_active else 'Reactivate' }} {{ p.name }}? {{ 'It will no longer be offered on new orders.' if p.is_active else '' }}">
             <input type="hidden" name="_csrf" value="{{ csrfToken }}">
-            <button type="submit" class="btn-sm {{ 'btn-danger' if p.is_active else 'btn-success' }}">{{ 'Deactivate' if p.is_active else 'Reactivate' }}</button>
+            <button type="submit" class="btn-sm {{ 'btn-danger-outline' if p.is_active else 'btn-secondary' }}">{{ 'Deactivate' if p.is_active else 'Reactivate' }}</button>
           </form>
-        </td>
+        </div></td>
       </tr>
       {% endfor %}
     </table>

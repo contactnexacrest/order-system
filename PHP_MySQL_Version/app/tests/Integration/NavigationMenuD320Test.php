@@ -26,7 +26,7 @@ final class NavigationMenuD320Test extends DbTestCase
         '/client-intake', '/pi-intake-review', '/reorder-requests', '/disputes', '/complaints', '/procurement', '/import', '/merchant',
         '/reports', '/reports/freight-cost', '/reports/suppliers', '/incentives/payouts', '/my-incentives', '/cockpit', '/audit-log',
         '/admin/setup-checklist', '/settings', '/admin/email-settings', '/holidays', '/hs-codes', '/logistics-partners', '/suppliers',
-        '/ports', '/payment-presets', '/compliance-task-types', '/admin/dropdown-options', '/email-templates', '/ui-templates',
+        '/ports', '/payment-presets', '/compliance-task-types', '/admin/dropdown-options', '/email-templates',
         '/watermarks', '/company-assets', '/signatories', '/admin/divisions', '/admin/gst-rates', '/admin/import-duty-rates',
         '/admin/departments', '/admin/task-types', '/admin/permissions', '/users', '/admin/field-protection', '/incentives/settings',
         '/admin/overrides', '/sample-data', '/admin/data-export', '/admin/backups', '/super-admin',
@@ -52,6 +52,12 @@ final class NavigationMenuD320Test extends DbTestCase
      * Procurement › Suppliers › + Add product — both routes are kept, unlinked from the menus.
      */
     private const ROUTE_KEPT_UNLINKED = ['/products/link-suppliers', '/products/create'];
+
+    /**
+     * Settings audit mockup s1 (5 Dec 2026, owner "approve all"): UI templates left Settings › Documents ▾; it is reached
+     * from the Company page's Screen layout tab and still shows the Settings bar.
+     */
+    private const SETTINGS_COMPANY_LINK_ONLY = ['/ui-templates'];
 
     private const ALL_FLAGS = [
         'superAdmin' => true, 'sopOpen' => true, 'approver' => true, 'mod_supplier_purchase' => true, 'mod_import_stock' => true,
@@ -164,6 +170,10 @@ final class NavigationMenuD320Test extends DbTestCase
         foreach (self::ROUTE_KEPT_UNLINKED as $page) {
             self::assertNotContains($page, $linked, "{$page} was removed from the menu (D-361)");
             self::assertSame('products', Navigation::sectionKeyFor($page), "{$page} keeps Products highlighted");
+        }
+        foreach (self::SETTINGS_COMPANY_LINK_ONLY as $page) {
+            self::assertNotContains($page, $linked, "{$page} is linked from the Company page, not from Documents ▾");
+            self::assertSame('settings', Navigation::sectionKeyFor($page), "{$page} keeps the Settings bar");
         }
         self::assertSame('dashboard', Navigation::build(static fn (): bool => true, self::allFlags(), [], '/', [])['currentKey']);
     }

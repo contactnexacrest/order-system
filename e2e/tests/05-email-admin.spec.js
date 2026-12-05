@@ -250,7 +250,7 @@ test.describe('Admin/Settings CRUD — Holiday Calendar (manage_company_settings
     const createForm = page.locator('form[action="/holidays"]');
     await createForm.locator('input[name="holiday_date"]').fill(holidayDate);
     await createForm.locator('input[name="description"]').fill(description);
-    await createForm.getByRole('button', { name: 'Add Holiday' }).click();
+    await createForm.getByRole('button', { name: '+ Add holiday' }).click();
     await expect(page.locator('body')).toContainText(description);
 
     await page

@@ -25,7 +25,7 @@ describe('D-320: the short left menu, the section menu bars and the order action
     '/client-intake', '/pi-intake-review', '/reorder-requests', '/disputes', '/complaints', '/procurement', '/import', '/merchant',
     '/reports', '/reports/freight-cost', '/reports/suppliers', '/incentives/payouts', '/my-incentives', '/cockpit', '/audit-log',
     '/admin/setup-checklist', '/settings', '/admin/email-settings', '/holidays', '/hs-codes', '/logistics-partners', '/suppliers',
-    '/ports', '/payment-presets', '/compliance-task-types', '/admin/dropdown-options', '/email-templates', '/ui-templates',
+    '/ports', '/payment-presets', '/compliance-task-types', '/admin/dropdown-options', '/email-templates',
     '/watermarks', '/company-assets', '/signatories', '/admin/divisions', '/admin/gst-rates', '/admin/import-duty-rates',
     '/admin/departments', '/admin/task-types', '/admin/permissions', '/users', '/admin/field-protection', '/incentives/settings',
     '/admin/overrides', '/sample-data', '/admin/data-export', '/admin/backups', '/super-admin',
@@ -44,6 +44,9 @@ describe('D-320: the short left menu, the section menu bars and the order action
   // D-361: "Link suppliers" was removed from the Products menu bar and page, and new products come from
   // Procurement › Suppliers › + Add product — both routes are kept, unlinked from the menus.
   const ROUTE_KEPT_UNLINKED = ['/products/link-suppliers', '/products/create'];
+  // Settings audit mockup s1 (5 Dec 2026, owner "approve all"): UI templates left Settings › Documents ▾; it is reached
+  // from the Company page's Screen layout tab and still shows the Settings bar.
+  const SETTINGS_COMPANY_LINK_ONLY = ['/ui-templates'];
   const ALL_FLAGS = {
     superAdmin: true, sopOpen: true, approver: true, mod_supplier_purchase: true, mod_import_stock: true,
     mod_merchant_trade: true, mod_associates: true, mod_team_incentive: true, div_gst: true, div_import_duty: true,
@@ -123,6 +126,10 @@ describe('D-320: the short left menu, the section menu bars and the order action
     for (const page of ROUTE_KEPT_UNLINKED) {
       expect([page, linked.has(page)]).toEqual([page, false]);
       expect([page, navigation.sectionKeyFor(page)]).toEqual([page, 'products']);
+    }
+    for (const page of SETTINGS_COMPANY_LINK_ONLY) {
+      expect([page, linked.has(page)]).toEqual([page, false]);
+      expect([page, navigation.sectionKeyFor(page)]).toEqual([page, 'settings']);
     }
     expect(navigation.build(all, allFlags(), {}, '/', {}).currentKey).toBe('dashboard');
   });

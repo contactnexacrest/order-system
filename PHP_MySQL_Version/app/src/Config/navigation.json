@@ -232,8 +232,7 @@
           { "label": "Email templates", "href": "/email-templates", "when": { "any": ["manage_email_templates"] } },
           { "label": "Watermarks", "href": "/watermarks", "when": { "any": ["manage_company_settings"] } },
           { "label": "Signatories", "href": "/signatories", "when": { "any": ["manage_signatories"] } },
-          { "label": "Assets", "href": "/company-assets", "when": { "any": ["manage_assets"] } },
-          { "label": "UI templates", "href": "/ui-templates", "when": { "any": ["manage_company_settings"] } }
+          { "label": "Assets", "href": "/company-assets", "when": { "any": ["manage_assets"] } }
         ] },
         { "label": "Lists", "children": [
           { "label": "Ports", "href": "/ports", "when": { "any": ["manage_ports"] } },
