@@ -3254,3 +3254,9 @@ SAMPLE") and `storage/assets/seals/company_seal.png` (a plain circle "COMPANY SE
 3. Generate one test document and check the signature and both seals.
 Only then copy the new files to the server (do not let the sample files overwrite real ones on the server). Never put a
 real signature or seal file into the code.
+
+**Uploads are never in git (D-513, 5 Dec 2026).** Everything uploaded into `storage/assets/signatures/`,
+`designation_seals/`, `seals/`, `logos/`, `email_headers/` and `watermarks/` is ignored by git (`.gitignore`); only the
+named default sample files stay tracked. Update from Remote / `git pull` never change or delete these uploads. Always
+upload real images through the app (never by overwriting the sample files in File Manager), never run `git clean` on the
+server, keep your own backup of `storage/`, and copy `storage/` (with `.env`) if the app is ever cloned into a new folder.

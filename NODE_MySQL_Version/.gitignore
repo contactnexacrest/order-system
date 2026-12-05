@@ -28,15 +28,26 @@ app/.browser-cache/
 storage/pdf_image_cache/*
 !storage/pdf_image_cache/.gitkeep
 
-# Per-user signature/seal uploads (signatoryController.uploadUserAsset) —
-# named signature_user<id>_<timestamp>_<hash>.<ext> /
-# designation_seal_user<id>_<timestamp>_<hash>.<ext>, written here by
-# anyone (including the integration test suite, which exercises the real
-# upload path against the live storage dir) who uploads one; the seeded
-# default signatures/seals in this same folder keep their own plain
-# names and are unaffected.
-storage/assets/signatures/signature_user*
-storage/assets/designation_seals/designation_seal_user*
+# D-513 (owner 5 Dec 2026, "go with recommendation - git ignore only"):
+# real signatures, seals, logos, e-mail headers and watermarks are uploaded
+# in the app on the live server and must never be committed. Every file in
+# these folders is ignored; only the named default (sample) files below stay
+# tracked, so a fresh install and the tests still work. Ignoring does not
+# delete anything: Update from Remote / git pull never touch these uploads.
+storage/assets/signatures/*
+!storage/assets/signatures/md_signature_default.png
+!storage/assets/signatures/ed_signature_default.png
+storage/assets/designation_seals/*
+!storage/assets/designation_seals/md_director_seal.png
+!storage/assets/designation_seals/ed_director_seal.webp
+storage/assets/seals/*
+!storage/assets/seals/company_seal.png
+storage/assets/logos/*
+!storage/assets/logos/logo.jpg
+storage/assets/email_headers/*
+!storage/assets/email_headers/email_header_logo.jpg
+storage/assets/watermarks/*
+!storage/assets/watermarks/watermark_logo.jpg
 
 # Scratch files the integration test suite writes via the real upload/
 # file-store path (e.g. uploadFileFixture() in tests/support) — not
