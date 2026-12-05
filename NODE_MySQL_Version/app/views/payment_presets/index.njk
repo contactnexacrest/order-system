@@ -3,7 +3,7 @@
   <p class="muted">Each order carries a payment preset — its advance/balance split, when the balance falls due, and the exact wording printed on the Quotation, Proforma Invoice, and Buyer PO all come from here. A new preset's percentages and wording are picked up automatically by every document; no other code change is needed.</p>
 
   <div class="section">
-    <p><a href="/payment-presets/create" class="btn-sm btn-accent">Add Preset</a></p>
+    <div class="list-add"><a href="/payment-presets/create" class="btn">+ Add preset</a></div>
 
     <table class="list">
       <tr><th>Preset</th><th>Advance / Balance</th><th>Payment Method</th><th>Balance Trigger</th><th>Days</th><th>Currency</th><th>In Use</th><th>Status</th><th>Actions</th></tr>
@@ -24,15 +24,15 @@
         <td>{{ p.currency_code }}</td>
         <td>{{ 'Yes' if p.in_use else 'No' }}</td>
         <td><span class="badge {{ 'badge-active' if p.is_active else 'badge-inactive' }}">{{ 'Active' if p.is_active else 'Inactive' }}</span></td>
-        <td>
+        <td><div class="row-actions">
           <a href="/payment-presets/{{ p.id }}/edit" class="btn-sm btn-secondary">Edit</a>
           {% if not p.is_protected %}
           <form method="post" action="/payment-presets/{{ p.id }}/toggle" style="display:inline" data-confirm="{{ 'Deactivate' if p.is_active else 'Reactivate' }} {{ p.preset_name }}?">
             <input type="hidden" name="_csrf" value="{{ csrfToken }}">
-            <button type="submit" class="btn-sm {{ 'btn-danger' if p.is_active else 'btn-success' }}">{{ 'Deactivate' if p.is_active else 'Reactivate' }}</button>
+            <button type="submit" class="btn-sm {{ 'btn-danger-outline' if p.is_active else 'btn-secondary' }}">{{ 'Deactivate' if p.is_active else 'Reactivate' }}</button>
           </form>
           {% endif %}
-        </td>
+        </div></td>
       </tr>
       {% endfor %}
     </table>

@@ -5,7 +5,7 @@
   <p class="muted small"><a href="/port-routes">Port Routes — sailing-days reference &rarr;</a></p>
 
   <div class="section">
-    <div class="btn-row"><a href="/ports/create" class="btn-sm btn-accent" style="margin-left:auto;">Add Port</a></div>
+    <div class="list-add"><a href="/ports/create" class="btn">+ Add port</a></div>
 
     <table class="list">
       <tr><th>Name</th><th>City</th><th>Country</th><th>Role</th><th>Default</th><th>Status</th><th>Actions</th></tr>
@@ -29,13 +29,13 @@
           <?php endif; ?>
         </td>
         <td><span class="badge <?= $p['is_active'] ? 'badge-active' : 'badge-inactive' ?>"><?= $p['is_active'] ? 'Active' : 'Inactive' ?></span></td>
-        <td>
+        <td><div class="row-actions">
           <a href="/ports/<?= (int) $p['id'] ?>/edit" class="btn-sm btn-secondary">Edit</a>
           <form method="post" action="/ports/<?= (int) $p['id'] ?>/toggle" style="display:inline" onsubmit="return confirm('<?= $p['is_active'] ? 'Deactivate' : 'Reactivate' ?> <?= htmlspecialchars(addslashes($p['name'])) ?>? <?= $p['is_active'] ? 'It will no longer be offered on new orders.' : '' ?>');">
             <?= Csrf::field() ?>
-            <button type="submit" class="btn-sm <?= $p['is_active'] ? 'btn-danger' : 'btn-success' ?>"><?= $p['is_active'] ? 'Deactivate' : 'Reactivate' ?></button>
+            <button type="submit" class="btn-sm <?= $p['is_active'] ? 'btn-danger-outline' : 'btn-secondary' ?>"><?= $p['is_active'] ? 'Deactivate' : 'Reactivate' ?></button>
           </form>
-        </td>
+        </div></td>
       </tr>
       <?php endforeach; ?>
     </table>

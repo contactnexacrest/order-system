@@ -7,13 +7,13 @@ $canDelete = $__u && PermissionService::can((int) $__u['id'], $__u['role_id'] !=
 ?>
 <div class="card">
   <h1>Asset Management</h1>
-  <p class="muted">The real logo, company seal, and legacy default signature/watermark files are shown below. Per-signatory signatures and designation seals are managed from <a href="/signatories">Signatories &amp; Designations</a>.</p>
+  <p class="muted">The company logo, company seal, fallback signature (the old company-wide signature, used only where a signatory has none of their own) and PDF watermark image are shown below. Per-signatory signatures and designation seals are managed from <a href="/signatories">Signatories &amp; Designations</a>.</p>
 
   <div class="asset-grid">
     <?php
     $types = [
       'logo'         => 'Company Logo',
-      'signature'    => 'Signature (legacy global fallback)',
+      'signature'    => 'Fallback signature',
       'seal'         => 'Company Seal',
       'watermark'    => 'PDF Watermark',
     ];
@@ -47,7 +47,7 @@ $canDelete = $__u && PermissionService::can((int) $__u['id'], $__u['role_id'] !=
                   <?php if ($canDelete): ?>
                     <form method="post" action="/company-assets/<?= (int) $old['id'] ?>/delete" style="display:inline" onsubmit="return confirm('Permanently delete this old upload? This cannot be undone.');">
                       <?= Csrf::field() ?>
-                      <button type="submit" class="btn-sm btn-danger">Delete</button>
+                      <button type="submit" class="btn-sm btn-danger-outline">Delete</button>
                     </form>
                   <?php endif; ?>
                 </li>

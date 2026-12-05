@@ -115,11 +115,12 @@ final class ScreenshotFixesNov11Test extends DbTestCase
         // D-382 (18 Nov 2026): Forms of stone joined the drop-down; D-441 (2 Dec 2026): Destination markets too.
         self::assertSame(['Commission — Option 1 and 2', 'Destination markets', 'Specifications', 'Forms of stone'],
             array_values(array_map(static fn (array $c): string => $c['label'], $drop['children'])));
-        // The drop-down's summary is drawn like the other bar items (the sitewide "▸ button" look skips it), so its gold underline shows.
+        // The drop-down's summary is drawn like the other bar items (the sitewide "▸ button" look skips it), so its open-page mark shows
+        // (settings audit s1, 5 Dec 2026: a filled navy pill instead of the gold underline).
         self::assertStringContainsString('<details class="section-nav-details">', self::read('app/views/partials/section_nav.php'));
         $css = self::read('public_html/assets/css/app.css');
         self::assertStringContainsString(':not(.dept-switch):not(.section-nav-details):not(.price-ref-more) > summary{', $css); // the order page's "Per CBM ▸" fold (18 Nov 2026) is skipped too
-        self::assertStringContainsString('.section-nav-drop.active > details > summary{font-weight:700;border-bottom-color:var(--gold);}', $css);
+        self::assertStringContainsString('.section-nav-items > li > a.active,.section-nav-drop.active > details > summary{background:var(--navy);color:#fff;', $css);
     }
 
     public function testPriceRuleInputOnOneLineAndCategoryTabsOneRow(): void

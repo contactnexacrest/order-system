@@ -12,9 +12,9 @@
   <div class="section">
     <h2>Test Email</h2>
     <p class="muted small">Every outbound business email (order/document notices, buyer communications, reminder alerts) is redirected here while Test Mode is on. Staff's own login verification codes and password-reset emails are never redirected. Editable at any time, whether Test Mode is on or off.</p>
-    <form method="post" action="/test-mode/test-email" style="display:flex;gap:8px;align-items:center">
+    <form method="post" action="/test-mode/test-email" class="inline-row-form">
       <?= Csrf::field() ?>
-      <input type="email" name="test_email" value="<?= View::e($settings['test_email'] ?? '') ?>" placeholder="test-inbox@example.com" required style="width:320px" aria-label="Test email">
+      <input type="email" name="test_email" value="<?= View::e($settings['test_email'] ?? '') ?>" placeholder="test-inbox@example.com" required aria-label="Test email">
       <button type="submit" class="btn-sm">Save</button>
     </form>
   </div>
@@ -37,19 +37,19 @@
       <?php if ((int) ($settings['is_enabled'] ?? 0) !== 1): ?>
         <form method="post" action="/test-mode/enable" onsubmit="return confirm('Enable Test Mode? The client portal and quotation-details form will become unavailable, and all outbound business mail will redirect to the test email.');">
           <?= Csrf::field() ?>
-          <button type="submit" class="btn-success">Enable Test Mode</button>
+          <button type="submit">Enable Test Mode</button>
         </form>
       <?php else: ?>
         <form method="post" action="/test-mode/disable" onsubmit="return confirm('Disable Test Mode?');">
           <?= Csrf::field() ?>
-          <button type="submit" class="btn-danger" <?= $hasTestData ? 'disabled title="Delete all test data first"' : '' ?>>Disable Test Mode</button>
+          <button type="submit" class="btn-danger-outline" <?= $hasTestData ? 'disabled title="Delete all test data first"' : '' ?>>Disable Test Mode</button>
         </form>
         <?php if ($hasTestData): ?><p class="muted small">Disable is unavailable while test data exists — delete it first.</p><?php endif; ?>
       <?php endif; ?>
 
       <form method="post" action="/test-mode/delete-test-data" onsubmit="return confirm('Permanently delete ALL test data — clients, orders, documents, generated PDF/DOCX files, everything flagged as test? This cannot be undone.');">
         <?= Csrf::field() ?>
-        <button type="submit" class="btn-danger" <?= !$hasTestData ? 'disabled title="No test data to delete"' : '' ?>>Delete Test Data</button>
+        <button type="submit" class="btn-danger-outline" <?= !$hasTestData ? 'disabled title="No test data to delete"' : '' ?>>Delete Test Data</button>
       </form>
     </div>
   </div>

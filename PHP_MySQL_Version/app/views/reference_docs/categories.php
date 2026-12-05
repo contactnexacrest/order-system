@@ -9,7 +9,7 @@
     <?php foreach ($categories as $c): ?>
       <tr>
         <td>
-          <form method="post" action="/reference-docs/categories/<?= (int) $c['id'] ?>/update" style="display:flex;gap:8px;align-items:center;flex-wrap:wrap">
+          <form method="post" action="/reference-docs/categories/<?= (int) $c['id'] ?>/update" class="inline-row-form">
             <?= Csrf::field() ?>
             <input type="text" name="name" value="<?= htmlspecialchars($c['name']) ?>" placeholder="e.g., CA Working Papers" required style="width:200px" aria-label="Name">
             <select name="required_permission" style="width:280px" aria-label="Required permission">
@@ -25,7 +25,7 @@
         <td>
           <form method="post" action="/reference-docs/categories/<?= (int) $c['id'] ?>/delete" style="display:inline" onsubmit="return confirm('Delete category &quot;<?= htmlspecialchars(addslashes($c['name'])) ?>&quot;? Documents filed under it become uncategorized (visible to everyone) — nothing is deleted.');">
             <?= Csrf::field() ?>
-            <button type="submit" class="btn-sm btn-danger">Delete</button>
+            <button type="submit" class="btn-sm btn-danger-outline">Delete</button>
           </form>
         </td>
       </tr>
@@ -48,7 +48,7 @@
           <?php endforeach; ?>
         </select>
       </label>
-      <button type="submit" class="btn-sm btn-accent">Add Category</button>
+      <button type="submit">+ Add category</button>
     </form>
   </div>
 </div>

@@ -111,19 +111,29 @@ a.js-slow-download.is-loading{pointer-events:none;opacity:0.7;}
    that section's menu bar at the top, with small drop-downs for sub-pages and
    counts where something waits. Same in both templates and both stacks. */
 .nav-heading{color:rgba(255,255,255,0.5);font-size:11px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;padding:12px 12px 4px;}
-.section-nav{display:flex;align-items:center;flex-wrap:wrap;gap:4px 12px;background:var(--surface);border:1px solid var(--line);border-radius:var(--radius);padding:6px 12px;margin-bottom:1rem;}
-.section-nav-title{font-weight:700;color:var(--navy);font-size:1rem;margin-right:6px;}
-.section-nav-items{display:flex;flex-wrap:wrap;align-items:center;gap:2px;list-style:none;margin:0;padding:0;flex:1 1 auto;}
-.section-nav-items > li{position:relative;}
-.section-nav-items > li > a,.section-nav-drop summary{display:inline-flex;align-items:center;gap:4px;padding:7px 10px;border-radius:8px;color:var(--navy);font-size:0.9rem;font-weight:500;text-decoration:none;cursor:pointer;list-style:none;border-bottom:3px solid transparent;}
+/* Settings audit mockup s1 (5 Dec 2026, owner "approve all"): every section's menu bar takes the D-472 tab look —
+   the section name, then the items on a tinted band as rounded pills; the open page is a filled navy pill (red counts
+   stay readable on it). Same entries and order (D-320); one rule here, so every section, both templates, both stacks.
+   On a phone the items stay one row that scrolls sideways instead of wrapping into six rows. */
+.section-nav{display:flex;align-items:center;flex-wrap:wrap;gap:6px 10px;margin-bottom:1rem;}
+.section-nav-title{font-weight:700;color:var(--navy);font-size:1.05rem;margin-right:auto;}
+.section-nav-items{order:2;flex:1 1 100%;display:flex;flex-wrap:wrap;align-items:center;gap:.3rem;list-style:none;margin:0;padding:.35rem;background:#e9eef8;border:1px solid #d3dcef;border-radius:12px;}
+.section-nav-cross{order:1;}
+.section-nav-items > li{position:relative;flex-shrink:0;}
+.section-nav-items > li > a,.section-nav-drop summary{display:inline-flex;align-items:center;gap:6px;padding:.5rem .95rem;border-radius:9px;color:var(--navy);font-size:0.9rem;font-weight:600;text-decoration:none;cursor:pointer;list-style:none;white-space:nowrap;}
 .section-nav-drop summary::-webkit-details-marker{display:none;}
-.section-nav-items > li > a:hover,.section-nav-drop summary:hover{background:rgba(1,48,144,0.06);text-decoration:none;}
-.section-nav-items > li > a.active,.section-nav-drop.active > details > summary{font-weight:700;border-bottom-color:var(--gold);}
-.section-nav-menu{position:absolute;top:100%;left:0;z-index:60;min-width:260px;list-style:none;margin:4px 0 0;padding:4px 0;background:var(--surface);border:1px solid var(--navy);border-radius:8px;box-shadow:0 8px 24px rgba(0,0,0,0.12);}
-.section-nav-menu a{display:block;padding:8px 14px;color:var(--navy);font-size:0.9rem;text-decoration:none;}
-.section-nav-menu a:hover{background:rgba(1,48,144,0.06);text-decoration:none;}
-.section-nav-menu a.active{font-weight:700;box-shadow:inset 3px 0 0 0 var(--gold);}
-.section-nav-cross{margin-left:auto;}
+.section-nav-items > li > a:hover,.section-nav-drop summary:hover{background:#fff;color:var(--navy);text-decoration:none;}
+.section-nav-items > li > a.active,.section-nav-drop.active > details > summary{background:var(--navy);color:#fff;box-shadow:0 1px 3px rgba(15,42,107,.25);}
+.section-nav .nav-badge{background:var(--danger);color:#fff;}
+.section-nav-items > li > a.active .nav-badge,.section-nav-drop.active > details > summary .nav-badge{background:#fff;color:var(--danger);}
+.section-nav-menu{position:absolute;top:100%;left:0;z-index:60;min-width:260px;list-style:none;margin:4px 0 0;padding:4px 0;background:var(--surface);border:1px solid var(--navy);border-radius:10px;box-shadow:0 8px 24px rgba(0,0,0,0.12);}
+.section-nav-menu a{display:block;padding:8px 14px;color:var(--navy);font-size:0.9rem;font-weight:500;text-decoration:none;white-space:normal;}
+.section-nav-menu a:hover{background:#e9eef8;text-decoration:none;}
+.section-nav-menu a.active{font-weight:700;background:#e9eef8;box-shadow:inset 4px 0 0 0 var(--navy);}
+@media (max-width:640px){
+  .section-nav-items{flex-wrap:nowrap;overflow-x:auto;align-items:flex-start;-webkit-overflow-scrolling:touch;}
+  .section-nav-menu{min-width:220px;}
+}
 /* Point 26: long pages keep their main buttons at the top while scrolling
    (order page action bar; client and associate pages). */
 .order-action-bar,.sticky-actions{position:sticky;top:0;z-index:40;background:var(--surface);}
@@ -146,7 +156,7 @@ a.js-slow-download.is-loading{pointer-events:none;opacity:0.7;}
 .order-action-more-menu a:hover,.order-action-more-menu button:hover{background:rgba(1,48,144,0.06);text-decoration:none;}
 .sticky-actions{padding:8px 0;}
 .card:has(.sticky-actions){overflow:visible;}
-@media (max-width:900px){.section-nav{padding:6px 8px;}.section-nav-menu{position:static;box-shadow:none;}.order-action-bar{position:static;}}
+@media (max-width:900px){.section-nav-menu{position:static;box-shadow:none;}.order-action-bar{position:static;}}
 
 .sidebar-user{margin-top:auto;padding-top:14px;border-top:1px solid rgba(255,255,255,0.14);display:flex;flex-direction:column;gap:4px;flex:0 0 auto;}
 .sidebar-user-notif{position:relative;display:flex;align-items:center;gap:10px;color:rgba(255,255,255,0.72);font-size:13px;font-weight:500;padding:8px 12px;border-radius:10px;text-decoration:none;}
@@ -1591,3 +1601,31 @@ td .fc-bracket{font-size:.85em;}
 .option-levels{display:flex;gap:6px;align-items:center;flex-wrap:wrap;margin:.5rem 0 1rem}
 .option-levels span{background:#eef3ff;border:1px solid #c9d6f5;border-radius:8px;padding:6px 10px;font-size:.85rem}
 .option-levels b{color:var(--navy)}
+
+/* Settings audit mockup s7 (5 Dec 2026, owner "approve all"): one button and one table style on the Settings list
+   pages. "+ Add …" is the standard navy button (a.btn / button); Edit and Deactivate are the same small size in a
+   .row-actions cell — Edit a navy outline (.btn-secondary), Deactivate / Delete / Remove a red outline
+   (.btn-danger-outline); no green buttons. Technical names (template keys, script paths, .env names) are small grey
+   text under the plain name (.cell-sub). Tables are table.list, which app.js wraps so only the table scrolls on a phone. */
+.btn-danger-outline{background:var(--surface);color:var(--danger);border:1px solid var(--danger);}
+.btn-danger-outline:hover{background:var(--danger-soft);color:var(--danger);}
+.list-add{margin:0 0 .9rem;}
+.list-add a.btn,.list-add button{padding:.55rem 1.15rem;font-size:.92rem;}
+.row-actions .btn-sm{font-size:.85rem;}
+.cell-sub{display:block;margin-top:2px;font-size:.76rem;font-weight:400;color:var(--ink-soft);overflow-wrap:break-word;}
+code.cell-sub{background:none;padding:0;}
+.list-note{margin:.2rem 0 .8rem;}
+table.list td.nowrap{white-space:nowrap;}
+.inline-row-form{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:0;}
+.inline-row-form input,.inline-row-form select{margin-top:0;}
+.inline-row-form input[type="date"]{width:11rem;max-width:100%;}
+.inline-row-form input[type="text"],.inline-row-form input[type="email"]{width:auto;flex:1 1 220px;min-width:0;max-width:24rem;}
+.reason-form input.reason-field{display:block;width:100%;max-width:none;margin-top:0;}
+.reason-form{display:flex;flex-direction:column;align-items:stretch;gap:6px;margin:0;}
+.reason-form > button{align-self:flex-start;}
+/* The "Needs attention" box on Backups / Scheduled jobs (and any other .alert-danger) uses the error look; "Running" badge. */
+.alert-danger{background:var(--danger-soft);color:var(--danger);border:1px solid var(--danger);}
+.alert-danger ul{margin:.4rem 0 0 1.1rem;padding:0;}
+.badge-info{background:var(--navy-soft);color:var(--navy);}
+#scheduled-jobs .badge,#backup-jobs .badge{white-space:nowrap;}
+.reason-form input[type="datetime-local"]{max-width:18rem;margin-top:0;}

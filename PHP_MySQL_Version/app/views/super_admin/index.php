@@ -15,12 +15,12 @@
           <?php if ((int) $sa['is_protected_account'] === 1): ?>
             <span class="muted small">Protected founder account — Super Admin status can never be removed.</span>
           <?php elseif (count($superAdmins) > 1): ?>
-          <form method="post" action="/super-admin/set-permanent" style="display:flex;gap:4px;align-items:center" onsubmit="return confirm('Remove Super Admin status from this person?');">
+          <form method="post" action="/super-admin/set-permanent" class="reason-form" onsubmit="return confirm('Remove Super Admin status from this person?');">
             <?= Csrf::field() ?>
             <input type="hidden" name="target_id" value="<?= (int) $sa['id'] ?>">
             <input type="hidden" name="is_super_admin" value="0">
-            <input type="text" name="reason" placeholder="Reason (min <?= $minReasonLength ?> chars)" required minlength="<?= $minReasonLength ?>" style="width:220px" aria-label="Reason">
-            <button type="submit" class="btn-sm btn-danger">Remove</button>
+            <input type="text" name="reason" placeholder="Reason (min <?= $minReasonLength ?> chars)" required minlength="<?= $minReasonLength ?>" class="reason-field" aria-label="Reason">
+            <button type="submit" class="btn-sm btn-danger-outline">Remove</button>
           </form>
           <?php else: ?>
             <span class="muted small">Last remaining Super Admin — promote someone else first</span>
@@ -31,7 +31,7 @@
     </table>
 
     <h3 style="margin-top:16px">Promote a user to permanent Super Admin</h3>
-    <form method="post" action="/super-admin/set-permanent" style="display:flex;gap:4px;align-items:center">
+    <form method="post" action="/super-admin/set-permanent" class="reason-form">
       <?= Csrf::field() ?>
       <select name="target_id" aria-label="User to promote">
         <?php foreach ($allUsers as $u): if ($u['is_super_admin']) continue; ?>
@@ -39,8 +39,8 @@
         <?php endforeach; ?>
       </select>
       <input type="hidden" name="is_super_admin" value="1">
-      <input type="text" name="reason" placeholder="Reason (min <?= $minReasonLength ?> chars)" required minlength="<?= $minReasonLength ?>" style="width:220px" aria-label="Reason">
-      <button type="submit" class="btn-sm btn-success">Promote</button>
+      <input type="text" name="reason" placeholder="Reason (min <?= $minReasonLength ?> chars)" required minlength="<?= $minReasonLength ?>" class="reason-field" aria-label="Reason">
+      <button type="submit" class="btn-sm">Promote</button>
     </form>
   </div>
 
@@ -56,10 +56,10 @@
         <td><?= htmlspecialchars((string) $d['granted_at']) ?></td>
         <td><?= $d['expires_at'] ? htmlspecialchars((string) $d['expires_at']) : 'No fixed expiry' ?></td>
         <td>
-          <form method="post" action="/super-admin/delegations/<?= (int) $d['id'] ?>/revoke" style="display:flex;gap:4px;align-items:center" onsubmit="return confirm('Revoke this Super Admin delegation immediately? They lose the unrestricted access right away.');">
+          <form method="post" action="/super-admin/delegations/<?= (int) $d['id'] ?>/revoke" class="reason-form" onsubmit="return confirm('Revoke this Super Admin delegation immediately? They lose the unrestricted access right away.');">
             <?= Csrf::field() ?>
-            <input type="text" name="reason" placeholder="Reason (min <?= $minReasonLength ?> chars)" required minlength="<?= $minReasonLength ?>" style="width:180px" aria-label="Reason">
-            <button type="submit" class="btn-sm btn-danger">Revoke</button>
+            <input type="text" name="reason" placeholder="Reason (min <?= $minReasonLength ?> chars)" required minlength="<?= $minReasonLength ?>" class="reason-field" aria-label="Reason">
+            <button type="submit" class="btn-sm btn-danger-outline">Revoke</button>
           </form>
         </td>
       </tr>
@@ -70,16 +70,16 @@
     </table>
 
     <h3 style="margin-top:16px">Grant a new delegation</h3>
-    <form method="post" action="/super-admin/delegations" style="display:flex;gap:4px;align-items:center;flex-wrap:wrap">
+    <form method="post" action="/super-admin/delegations" class="reason-form">
       <?= Csrf::field() ?>
       <select name="delegate_user_id" aria-label="Delegate">
         <?php foreach ($allUsers as $u): if ($u['is_super_admin']) continue; ?>
           <option value="<?= (int) $u['id'] ?>"><?= htmlspecialchars($u['name']) ?> — <?= htmlspecialchars($u['role_name'] ?? 'No role') ?></option>
         <?php endforeach; ?>
       </select>
-      <input type="text" name="reason" placeholder="Reason (min <?= $minReasonLength ?> chars) — e.g. covering approvals while MD is on leave" required minlength="<?= $minReasonLength ?>" style="width:320px" aria-label="Reason">
+      <input type="text" name="reason" placeholder="Reason (min <?= $minReasonLength ?> chars) — e.g. covering approvals while MD is on leave" required minlength="<?= $minReasonLength ?>" class="reason-field" aria-label="Reason">
       <input type="datetime-local" name="expires_at" aria-label="Expiry" title="Leave blank for no fixed expiry — still revocable at any time">
-      <button type="submit" class="btn-sm btn-success">Grant</button>
+      <button type="submit" class="btn-sm">Grant</button>
     </form>
   </div>
 

@@ -69,11 +69,11 @@ describe('11 Nov 2026 screenshot fixes', () => {
     expect(activeLabels(pricing)).toEqual([]);
     expect(pricing.items.find((i) => i.label === 'Pricing').children.map((c) => c.label))
       .toEqual(['Commission — Option 1 and 2', 'Destination markets', 'Specifications', 'Forms of stone']); // D-382: Forms of stone joined the drop-down; D-441 (2 Dec 2026): Destination markets
-    // The drop-down's summary is drawn like the other bar items (the sitewide "▸ button" look skips it), so its gold underline shows.
+    // The drop-down's summary is drawn like the other bar items (the sitewide "▸ button" look skips it), so its open-page mark shows (settings audit s1: a filled navy pill).
     expect(read('views/partials/section_nav.njk')).toContain('<details class="section-nav-details">');
     const css = read('public/css/app.css');
     expect(css).toContain(':not(.dept-switch):not(.section-nav-details):not(.price-ref-more) > summary{'); // the order page's "Per CBM ▸" fold (18 Nov 2026) is skipped too
-    expect(css).toContain('.section-nav-drop.active > details > summary{font-weight:700;border-bottom-color:var(--gold);}');
+    expect(css).toContain('.section-nav-items > li > a.active,.section-nav-drop.active > details > summary{background:var(--navy);color:#fff;'); // settings audit s1: filled navy pill
   });
 
   it('1. the price-rule input stays on one line and the category tabs are one row', () => {

@@ -14,12 +14,12 @@
           {% if sa.is_protected_account %}
             <span class="muted small">Protected founder account — Super Admin status can never be removed.</span>
           {% elif superAdmins.length > 1 %}
-          <form method="post" action="/super-admin/set-permanent" style="display:flex;gap:4px;align-items:center" onsubmit="return confirm('Remove Super Admin status from this person?');">
+          <form method="post" action="/super-admin/set-permanent" class="reason-form" onsubmit="return confirm('Remove Super Admin status from this person?');">
             <input type="hidden" name="_csrf" value="{{ csrfToken }}">
             <input type="hidden" name="target_id" value="{{ sa.id }}">
             <input type="hidden" name="is_super_admin" value="0">
-            <input type="text" name="reason" placeholder="Reason (min {{ minReasonLength }} chars)" required minlength="{{ minReasonLength }}" style="width:220px" aria-label="Reason">
-            <button type="submit" class="btn-sm btn-danger">Remove</button>
+            <input type="text" name="reason" placeholder="Reason (min {{ minReasonLength }} chars)" required minlength="{{ minReasonLength }}" class="reason-field" aria-label="Reason">
+            <button type="submit" class="btn-sm btn-danger-outline">Remove</button>
           </form>
           {% else %}
             <span class="muted small">Last remaining Super Admin — promote someone else first</span>
@@ -30,7 +30,7 @@
     </table>
 
     <h3 style="margin-top:16px">Promote a user to permanent Super Admin</h3>
-    <form method="post" action="/super-admin/set-permanent" style="display:flex;gap:4px;align-items:center">
+    <form method="post" action="/super-admin/set-permanent" class="reason-form">
       <input type="hidden" name="_csrf" value="{{ csrfToken }}">
       <select name="target_id" aria-label="User to promote">
         {% for u in allUsers %}
@@ -40,8 +40,8 @@
         {% endfor %}
       </select>
       <input type="hidden" name="is_super_admin" value="1">
-      <input type="text" name="reason" placeholder="Reason (min {{ minReasonLength }} chars)" required minlength="{{ minReasonLength }}" style="width:220px" aria-label="Reason">
-      <button type="submit" class="btn-sm btn-success">Promote</button>
+      <input type="text" name="reason" placeholder="Reason (min {{ minReasonLength }} chars)" required minlength="{{ minReasonLength }}" class="reason-field" aria-label="Reason">
+      <button type="submit" class="btn-sm">Promote</button>
     </form>
   </div>
 
@@ -57,10 +57,10 @@
         <td>{{ d.granted_at }}</td>
         <td>{{ d.expires_at if d.expires_at else 'No fixed expiry' }}</td>
         <td>
-          <form method="post" action="/super-admin/delegations/{{ d.id }}/revoke" style="display:flex;gap:4px;align-items:center" onsubmit="return confirm('Revoke this Super Admin delegation immediately? They lose the unrestricted access right away.');">
+          <form method="post" action="/super-admin/delegations/{{ d.id }}/revoke" class="reason-form" onsubmit="return confirm('Revoke this Super Admin delegation immediately? They lose the unrestricted access right away.');">
             <input type="hidden" name="_csrf" value="{{ csrfToken }}">
-            <input type="text" name="reason" placeholder="Reason (min {{ minReasonLength }} chars)" required minlength="{{ minReasonLength }}" style="width:180px" aria-label="Reason">
-            <button type="submit" class="btn-sm btn-danger">Revoke</button>
+            <input type="text" name="reason" placeholder="Reason (min {{ minReasonLength }} chars)" required minlength="{{ minReasonLength }}" class="reason-field" aria-label="Reason">
+            <button type="submit" class="btn-sm btn-danger-outline">Revoke</button>
           </form>
         </td>
       </tr>
@@ -71,7 +71,7 @@
     </table>
 
     <h3 style="margin-top:16px">Grant a new delegation</h3>
-    <form method="post" action="/super-admin/delegations" style="display:flex;gap:4px;align-items:center;flex-wrap:wrap">
+    <form method="post" action="/super-admin/delegations" class="reason-form">
       <input type="hidden" name="_csrf" value="{{ csrfToken }}">
       <select name="delegate_user_id" aria-label="Delegate">
         {% for u in allUsers %}
@@ -80,9 +80,9 @@
           {% endif %}
         {% endfor %}
       </select>
-      <input type="text" name="reason" placeholder="Reason (min {{ minReasonLength }} chars) — e.g. covering approvals while MD is on leave" required minlength="{{ minReasonLength }}" style="width:320px" aria-label="Reason">
+      <input type="text" name="reason" placeholder="Reason (min {{ minReasonLength }} chars) — e.g. covering approvals while MD is on leave" required minlength="{{ minReasonLength }}" class="reason-field" aria-label="Reason">
       <input type="datetime-local" name="expires_at" aria-label="Expiry" title="Leave blank for no fixed expiry — still revocable at any time">
-      <button type="submit" class="btn-sm btn-success">Grant</button>
+      <button type="submit" class="btn-sm">Grant</button>
     </form>
   </div>
 

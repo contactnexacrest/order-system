@@ -4,7 +4,7 @@
   <p class="muted">Each order carries a payment preset — its advance/balance split, when the balance falls due, and the exact wording printed on the Quotation, Proforma Invoice, and Buyer PO all come from here. A new preset's percentages and wording are picked up automatically by every document; no other code change is needed.</p>
 
   <div class="section">
-    <p><a href="/payment-presets/create" class="btn-sm btn-accent">Add Preset</a></p>
+    <div class="list-add"><a href="/payment-presets/create" class="btn">+ Add preset</a></div>
 
     <table class="list">
       <tr><th>Preset</th><th>Advance / Balance</th><th>Payment Method</th><th>Balance Trigger</th><th>Days</th><th>Currency</th><th>In Use</th><th>Status</th><th>Actions</th></tr>
@@ -25,15 +25,15 @@
         <td><?= htmlspecialchars($p['currency_code']) ?></td>
         <td><?= \App\Repositories\PaymentPresetRepository::isInUse((int) $p['id']) ? 'Yes' : 'No' ?></td>
         <td><span class="badge <?= $p['is_active'] ? 'badge-active' : 'badge-inactive' ?>"><?= $p['is_active'] ? 'Active' : 'Inactive' ?></span></td>
-        <td>
+        <td><div class="row-actions">
           <a href="/payment-presets/<?= (int) $p['id'] ?>/edit" class="btn-sm btn-secondary">Edit</a>
           <?php if ((int) $p['is_protected'] !== 1): ?>
           <form method="post" action="/payment-presets/<?= (int) $p['id'] ?>/toggle" style="display:inline" onsubmit="return confirm('<?= $p['is_active'] ? 'Deactivate' : 'Reactivate' ?> <?= htmlspecialchars(addslashes($p['preset_name'])) ?>?');">
             <?= Csrf::field() ?>
-            <button type="submit" class="btn-sm <?= $p['is_active'] ? 'btn-danger' : 'btn-success' ?>"><?= $p['is_active'] ? 'Deactivate' : 'Reactivate' ?></button>
+            <button type="submit" class="btn-sm <?= $p['is_active'] ? 'btn-danger-outline' : 'btn-secondary' ?>"><?= $p['is_active'] ? 'Deactivate' : 'Reactivate' ?></button>
           </form>
           <?php endif; ?>
-        </td>
+        </div></td>
       </tr>
       <?php endforeach; ?>
     </table>

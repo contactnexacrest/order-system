@@ -2,7 +2,7 @@
 {% set badges = { ok: ['badge-success', 'OK'], late: ['badge-danger', 'Late'], failed: ['badge-danger', 'Failed'], never: ['badge-warning', 'Never run'], running: ['badge-info', 'Running'] } %}
 <div class="card page-wide" data-scheduled-jobs>
   <h1>Scheduled jobs</h1>
-  <p class="muted">The jobs the server runs by itself (cPanel › Cron Jobs, or the Node app's own scheduler). Each job records every run here. "Never run" right after an update means its cron line still has to be added — the deployment guide, section 10, gives the line. The same list as a read-only SQL check: <code>docs/checks/check_cron_jobs.sql</code>. Backups have their own page: <a href="/admin/backups">Backups</a>.</p>
+  <p class="muted">The jobs the server runs by itself (cPanel › Cron Jobs, or the Node app's own scheduler). Each job records every run here. Backups have their own page: <a href="/admin/backups">Backups</a>. The same list as a read-only SQL check: <code class="muted small">docs/checks/check_cron_jobs.sql</code>.</p>
 
   {% if problems.length %}
     <div class="alert alert-danger" role="alert"><strong>Needs attention</strong>
@@ -12,19 +12,22 @@
     <div class="alert alert-success" role="status">No job is late or failed.</div>
   {% endif %}
 
-  <div class="table-wrap"><table class="table" id="scheduled-jobs">
-    <thead><tr><th>Job</th><th>Runs (India time)</th><th>Status</th><th>Last good run</th><th>Details</th><th>Script</th></tr></thead>
+  {% set neverJobs = [] %}{% for j in jobs %}{% if j.state == 'never' %}{% set _n = neverJobs.push(j.key) %}{% endif %}{% endfor %}
+  {% if neverJobs.length %}
+    <p class="muted list-note" data-never-run-note>"Never run" means the job's cron line has not been added yet — add it in cPanel › Cron Jobs. The deployment guide, section 10, gives the line; the row number is under each job's script.</p>
+  {% endif %}
+  <table class="list" id="scheduled-jobs">
+    <thead><tr><th>Job</th><th>Runs (India time)</th><th>Status</th><th>Last good run</th><th>Details</th></tr></thead>
     <tbody>
     {% for j in jobs %}{% set b = badges[j.state] %}
       <tr data-job="{{ j.key }}">
-        <td>{{ j.label }}</td>
+        <td>{{ j.label }}<span class="cell-sub">src/jobs/{{ j.node }} · guide row {{ j.guide_row }}</span></td>
         <td>{{ j.when }}</td>
         <td><span class="badge {{ b[0] }}">{{ b[1] }}</span></td>
-        <td>{{ j.last_ok_label or '—' }}</td>
-        <td>{{ j.message }}</td>
-        <td class="small"><code>src/jobs/{{ j.node }}</code><br><span class="muted">guide row {{ j.guide_row }}</span></td>
+        <td class="nowrap">{{ j.last_ok_label or '—' }}</td>
+        <td>{{ '—' if j.state == 'never' else j.message }}</td>
       </tr>
     {% endfor %}
     </tbody>
-  </table></div>
+  </table>
 </div>

@@ -1,15 +1,14 @@
 {# Owner decision D-257 Phase 3: Admin › Import duty rates for Import & Distribution (to be confirmed by the CA and the customs agent). #}
 <div class="card page-wide">
-  <p><a href="/admin/divisions">&larr; Divisions</a></p>
   <h1>Import duty rates (Import &amp; Distribution)</h1>
-  <p class="muted">An import line takes the rates of the longest HSN below that its HSN starts with, else the defaults: basic customs duty <strong>{{ defaults.bcd }}%</strong>, social welfare surcharge <strong>{{ defaults.sws }}%</strong> of the duty, IGST <strong>{{ defaults.igst }}%</strong> (Import &amp; Distribution settings <code>imp_default_bcd_pct</code>, <code>imp_default_sws_pct</code>, <code>imp_default_igst_pct</code>). These are starting values — <strong>to be confirmed by the CA and the customs agent</strong>. A line's rates can also be typed on the line.</p>
+  <p class="muted">An import line takes the rates of the longest HSN below that its HSN starts with, else the defaults: basic customs duty <strong>{{ defaults.bcd }}%</strong>, social welfare surcharge <strong>{{ defaults.sws }}%</strong> of the duty, IGST <strong>{{ defaults.igst }}%</strong> (the default duty, surcharge and IGST among the Import &amp; Distribution division's own settings, on its page under <a href="/admin/divisions">Divisions</a>). These are starting values — <strong>to be confirmed by the CA and the customs agent</strong>. A line's rates can also be typed on the line.</p>
   <table class="list" data-testid="import-duty-rates">
     <tr><th>HSN starts with</th><th>Basic duty</th><th>SWS</th><th>IGST</th><th>Note</th><th>In use</th><th></th></tr>
     {% for r in rates %}
     <tr>
       <td>{{ r.hsn_prefix }}</td><td>{{ r.bcd_pct }}%</td><td>{{ r.sws_pct }}%</td><td>{{ r.igst_pct }}%</td><td>{{ r.note }}</td>
       <td>{{ 'Yes' if r.is_active == 1 else 'No' }}</td>
-      <td><form method="post" action="/admin/import-duty-rates/{{ r.id }}/toggle"><input type="hidden" name="_csrf" value="{{ csrfToken }}"><input type="hidden" name="active" value="{{ '0' if r.is_active == 1 else '1' }}"><button type="submit" class="btn-link">{{ 'Stop using' if r.is_active == 1 else 'Use again' }}</button></form></td>
+      <td><form class="row-actions" method="post" action="/admin/import-duty-rates/{{ r.id }}/toggle"><input type="hidden" name="_csrf" value="{{ csrfToken }}"><input type="hidden" name="active" value="{{ '0' if r.is_active == 1 else '1' }}"><button type="submit" class="btn-sm {{ 'btn-danger-outline' if r.is_active == 1 else 'btn-secondary' }}">{{ 'Stop using' if r.is_active == 1 else 'Use again' }}</button></form></td>
     </tr>
     {% endfor %}
     {% if rates.length == 0 %}<tr><td colspan="7" class="muted">None yet: every line takes the defaults.</td></tr>{% endif %}

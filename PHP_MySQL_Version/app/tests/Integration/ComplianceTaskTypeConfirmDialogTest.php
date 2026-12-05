@@ -67,6 +67,6 @@ final class ComplianceTaskTypeConfirmDialogTest extends DbTestCase
         // still be there, i.e. the attribute was never truncated early —
         // this is the actual symptom the pre-fix markup had.
         self::assertStringContainsString('name="_csrf"', $output);
-        self::assertStringContainsString('btn-danger">Deactivate</button>', $output);
+        self::assertStringContainsString('btn-danger-outline">Deactivate</button>', $output); // Settings audit s7: red outline
     }
 }
