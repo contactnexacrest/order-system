@@ -22,6 +22,7 @@ const pdf = require('../../src/services/associateAgreementPdf');
 describe('Associate agreement generator (D-451)', () => {
   const PASSWORD = 'JestD451!12345';
   let md;
+  let uploaded = [];
 
   afterAll(async () => {
     await db.pool.end();
@@ -39,7 +40,42 @@ describe('Associate agreement generator (D-451)', () => {
     for (const [k, v] of Object.entries({ associate_default_mode: 'rate_card', rc_first_pct: '3.00', rc_repeat_pct: '2.00', rc_earning_months: '36', rc_agreement_months: '12', rc_max_pct: '5.00' })) {
       await incentiveRepository.setSetting(k, v, md);
     }
+    uploaded = await uploadSampleImages(md);
   });
+
+  // The sample pictures uploaded for this test are removed again, so no other test sees them.
+  afterEach(async () => {
+    for (const [table, id, defaultSet] of uploaded) {
+      await db.execute(`DELETE FROM ${table} WHERE id = :id`, { id });
+      if (defaultSet) await db.execute('DELETE FROM company_default_signatory WHERE id = 1');
+    }
+    uploaded = [];
+  });
+
+  /**
+   * Owner 5 Dec 2026: "with seal and signature images" prints the pictures uploaded in the app, so the sample pictures are
+   * uploaded here (as in the PHP twin): the company seal and the default signatory's signature and designation seal.
+   * Returns [table, id, whether the default signatory row was added].
+   */
+  async function uploadSampleImages(by) {
+    const base = `${require('../../src/config/env').storageBasePath().replace(/\/$/, '')}/assets/`;
+    const out = [];
+    out.push(['assets', (await db.execute("INSERT INTO assets (asset_type, name, server_path, mime_type, is_active, uploaded_by) VALUES ('seal', 'Sample company seal', :p, 'image/png', 1, :u)",
+      { p: `${base}seals/company_seal.png`, u: by })).insertId, false]);
+    let signatory = await require('../../src/repositories/signatoryRepository').globalDefaultSignatoryUserId();
+    let added = false;
+    if (signatory === null || signatory === undefined) {
+      signatory = by;
+      added = true;
+      await db.execute('INSERT INTO company_default_signatory (id, user_id, updated_by) VALUES (1, :u, :u)', { u: by });
+    }
+    for (const [kind, file] of [['signature', 'signatures/md_signature_default.png'], ['designation_seal', 'designation_seals/md_director_seal.png']]) {
+      out.push(['user_signature_assets', (await db.execute(`INSERT INTO user_signature_assets (user_id, asset_kind, label, server_path, mime_type, is_default_for_kind, is_active, uploaded_by)
+        VALUES (:u, :k, 'Sample', :p, 'image/png', 1, 1, :by)`, { u: signatory, k: kind, p: `${base}${file}`, by })).insertId, added]);
+      added = false;
+    }
+    return out;
+  }
 
   async function associate(mode, complete = true) {
     const tag = crypto.randomBytes(3).toString('hex');

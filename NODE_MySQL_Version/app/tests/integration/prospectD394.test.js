@@ -173,7 +173,9 @@ describe('Quick-quote prospects (D-394)', () => {
     // App audit 5 Dec 2026: the list is paged (30 a page) — each check finds its client with the Find box.
     const ordinaryRef = (await db.queryOne('SELECT client_unique_number FROM clients WHERE id = :id', { id: ordinary })).client_unique_number;
     const all = (await agent.get('/clients?q=Badge%20Prospect%20Ltd')).text;
-    expect(all).toMatch(/<option value="prospects" >Prospects \(1\)<\/option>/); // App audit 5 Dec 2026: the Show filter is a select in the Find row
+    // Owner 5 Dec 2026 ("approve 3"): D-394's choice is back as visible one-click tabs (no drop-down).
+    expect(all).toContain('href="/clients?q=Badge%20Prospect%20Ltd&amp;show=prospects" data-client-tab="prospects">Prospects <span class="nav-badge">1</span>');
+    expect(all).not.toContain('<select name="show"');
     expect(all).toMatch(/Badge Prospect Ltd<\/strong><\/a>\s*<span class="tag tag-gold" data-testid="prospect-badge">Prospect<\/span>/);
     expect(all).toContain('prospect-expiry prospect-expiry-urgent');
     expect(all).toContain(`Quote expires ${short(day(5))} (in 5 days)`);
@@ -183,6 +185,26 @@ describe('Quick-quote prospects (D-394)', () => {
     const clients = (await agent.get(`/clients?show=clients&q=${encodeURIComponent(ordinaryRef)}`)).text + (await agent.get('/clients?show=clients&q=Badge%20Prospect%20Ltd')).text;
     expect(clients).not.toContain(`/clients/${prospect}"`);
     expect(clients).toContain(`/clients/${ordinary}"`);
+  });
+
+  it('the Clients tab bar is All · Clients · Prospects · Deactivated and Find keeps the tab', async () => {
+    // Owner 5 Dec 2026 ("approve 3"): one D-472 link-tab bar replaces Active / Deactivated + the Show drop-down.
+    const prospect = await addProspect('Tabbar Prospect Ltd');
+    const html = (await agent.get('/clients?show=prospects&q=Tabbar%20Prospect%20Ltd')).text;
+    expect(html).toContain('<nav class="tabs-nav" aria-label="Clients" data-testid="client-tabs">');
+    expect(html).toMatch(/data-client-tab="all">All <span class="nav-badge">1<\/span>[\s\S]*data-client-tab="clients">Clients <span class="nav-badge">0<\/span>[\s\S]*data-client-tab="prospects">Prospects <span class="nav-badge">1<\/span>[\s\S]*data-client-tab="inactive">Deactivated <span class="nav-badge">0<\/span>/);
+    expect(html).toContain('aria-selected="true" href="/clients?q=Tabbar%20Prospect%20Ltd&amp;show=prospects" data-client-tab="prospects"');
+    expect(html).toContain('aria-selected="false" href="/clients/inactive?q=Tabbar%20Prospect%20Ltd" data-client-tab="inactive"');
+    expect(html).toContain('<input type="hidden" name="show" value="prospects">'); // Find stays on the open tab
+    expect(html).toContain('<a class="btn-sm btn-secondary" href="/clients?show=prospects">Clear</a>');
+    expect(html).not.toContain('client-show-chips');
+    expect(html).toContain(`/clients/${prospect}"`);
+
+    await db.execute('UPDATE clients SET is_active = 0 WHERE id = :id', { id: prospect });
+    const inactive = (await agent.get('/clients/inactive?q=Tabbar%20Prospect%20Ltd')).text;
+    expect(inactive).toContain('aria-selected="true" href="/clients/inactive?q=Tabbar%20Prospect%20Ltd" data-client-tab="inactive">Deactivated <span class="nav-badge">1</span>');
+    expect(inactive).toContain('data-client-tab="prospects">Prospects <span class="nav-badge">0</span>');
+    expect(inactive).not.toContain('name="show"');
   });
 
   it('the prospect page explains the dates and offers its buttons', async () => {

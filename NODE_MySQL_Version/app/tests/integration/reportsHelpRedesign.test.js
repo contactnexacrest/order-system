@@ -72,7 +72,7 @@ describe('App redesign 5 Dec 2026 — Reports, Audit log, Sales targets, Help & 
       expect(shown[i]).toBe(moneyFormat.indian(sum));
       expect(page).toContain(`<td class="num nowrap">${moneyFormat.indian(Number(r.profit_after_incentive_inr) || 0)}</td>`);
     });
-  });
+  }, 300000); // the report reads every order in the dev database
 
   it('the audit log shows fields and records in words', async () => {
     const tag = crypto.randomBytes(3).toString('hex').toUpperCase();

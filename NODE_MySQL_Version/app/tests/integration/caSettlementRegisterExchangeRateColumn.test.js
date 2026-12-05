@@ -40,14 +40,16 @@ describe('CA settlement register Exchange Rate column (backlog #56/#84)', () => 
     return { userId: result.insertId, email };
   }
 
-  async function loginAndGetCaHubHtml(email) {
+  async function loginAndGetCaHubHtml(email, orderId = null) {
     const agent = request.agent(app);
     const loginPage = await agent.get('/login');
     const csrfToken = extractCsrf(loginPage.text);
     const loginRes = await agent.post('/login').type('form').send({ _csrf: csrfToken, email, password: PASSWORD });
     expect(loginRes.status).toBe(302);
 
-    const hub = await agent.get('/ca');
+    // D-509: the register is paged (30 a page) — find this order by its reference, as staff would.
+    const ref = orderId ? (await db.queryOne('SELECT buyer_inquiry_ref FROM orders WHERE id = :id', { id: orderId })).buyer_inquiry_ref : '';
+    const hub = await agent.get(ref ? `/ca?q=${encodeURIComponent(ref)}` : '/ca');
     expect(hub.status).toBe(200);
     return hub.text;
   }
@@ -61,7 +63,7 @@ describe('CA settlement register Exchange Rate column (backlog #56/#84)', () => 
     await orderPaymentStatusRepository.setLegExchangeRate(orderId, 'advance', 90.5, userId);
     await orderPaymentStatusRepository.setAdvanceInrActual(orderId, 91200.0, userId);
 
-    const html = await loginAndGetCaHubHtml(email);
+    const html = await loginAndGetCaHubHtml(email, orderId);
 
     expect(html).toContain('<th class="num">Exchange rate</th>');
     const headerPos = html.indexOf('<th class="num">Exchange rate</th>');
@@ -78,7 +80,7 @@ describe('CA settlement register Exchange Rate column (backlog #56/#84)', () => 
     await orderPaymentStatusRepository.markAdvanceCleared(orderId, '2026-01-15', userId);
     // Deliberately no setLegExchangeRate() call.
 
-    const html = await loginAndGetCaHubHtml(email);
+    const html = await loginAndGetCaHubHtml(email, orderId);
 
     expect(html).toContain('<th class="num">Exchange rate</th>');
   });

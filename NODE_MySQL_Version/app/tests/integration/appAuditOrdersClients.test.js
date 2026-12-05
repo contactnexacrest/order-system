@@ -160,8 +160,11 @@ describe('App audit: Orders and Clients pages', () => {
       await db.execute('UPDATE clients SET company_legal_name = :n WHERE id = :id', { n: `${prefix} ${String(i).padStart(2, '0')}`, id });
     }
     const html = (await agent.get(`/clients?q=${encodeURIComponent(prefix)}`)).text;
-    expect(html).toMatch(/class="tab-btn" aria-selected="true" href="\/clients\?q=[^"]+">Active <span class="nav-badge">\d+<\/span>/);
-    expect(html).toContain('Deactivated <span class="nav-badge">');
+    // Owner 5 Dec 2026 ("approve 3"): one tab bar All · Clients · Prospects · Deactivated; counts follow the search.
+    expect(html).toMatch(/class="tab-btn" aria-selected="true" href="\/clients\?q=[^"]+" data-client-tab="all">All <span class="nav-badge">31<\/span>/);
+    expect(html).toContain('data-client-tab="clients">Clients <span class="nav-badge">31</span>');
+    expect(html).toContain('data-client-tab="prospects">Prospects <span class="nav-badge">0</span>');
+    expect(html).toContain('data-client-tab="inactive">Deactivated <span class="nav-badge">0</span>');
     expect(html).toContain('1&ndash;30 of 31');
     expect(html).toContain('Next &rsaquo;');
     expect(html.split(`${prefix} `).length - 1).toBe(30);
@@ -177,6 +180,8 @@ describe('App audit: Orders and Clients pages', () => {
     const ref = (await db.queryOne('SELECT client_unique_number FROM clients WHERE id = :id', { id })).client_unique_number;
     const html = (await agent.get(`/clients/inactive?q=${encodeURIComponent(ref)}`)).text;
     expect(html).toContain('class="tab-btn" aria-selected="true" href="/clients/inactive?q=');
+    expect(html).toContain('data-client-tab="inactive">Deactivated <span class="nav-badge">1</span>');
+    expect(html).toContain('data-client-tab="all">All <span class="nav-badge">0</span>'); // the active counts follow the search too
     expect(html).toContain('class="btn-sm btn-secondary">Reactivate</button>');
     expect(html).not.toContain('btn-success');
   });

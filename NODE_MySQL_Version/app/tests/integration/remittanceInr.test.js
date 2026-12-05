@@ -200,7 +200,9 @@ describe('D-244: INR credited on buyer remittances', () => {
     const loginToken = csrf((await agent.get('/login')).text);
     const login = await agent.post('/login').type('form').send({ _csrf: loginToken, email: admin.email, password: 'JestInr5!' });
     expect(login.headers.location).not.toBe('/login');
-    const page = (await agent.get('/ca')).text;
+    // D-509: the register is paged (30 a page) — find this order by its reference, as staff would.
+    const inrRef = (await db.queryOne('SELECT buyer_inquiry_ref FROM orders WHERE id = :id', { id: orderId })).buyer_inquiry_ref;
+    const page = (await agent.get(`/ca?q=${encodeURIComponent(inrRef)}`)).text;
     expect(page).toMatch(/&#8377;1,50,120\.00\s*<span class="cell-sub">estimated at recorded rate/);
 
     await orderPaymentStatusRepository.setAdvanceInrActual(orderId, 150000, admin.id);
