@@ -180,6 +180,10 @@ describe('Associates Batch 2 (owner, 4 Nov 2026)', () => {
 
     expect((await call(associateRegistrationController.show, { params: { token: `nope${tag}` } })).view).toBe('associate_register/unavailable');
     expect((await call(associateRegistrationController.show, { params: { token } })).view).toBe('associate_register/form');
+    // D-506 (owner 5 Dec 2026): the intro follows the light start (D-504).
+    const page = await require('supertest')(require('../../src/server')).get(`/associate-register/${token}`);
+    expect(page.text).toContain('There you finish your registration with your ID proof and address proof (and your PAN in India), and then you receive your agreement to sign. Bank details and the video KYC come later, before your first payment.');
+    expect(page.text).not.toContain('PAN, bank details and documents');
 
     const bad = await call(associateRegistrationController.submit, { params: { token }, body: { name: 'R', email: 'bad', phone: 'x', country: '', based_in: 'mars', city: '' } });
     expect(bad.statusCode).toBe(422);

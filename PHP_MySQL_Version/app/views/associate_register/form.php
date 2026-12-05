@@ -11,7 +11,7 @@ $__err = static fn (string $f): string => isset($errors[$f]) ? '<small class="fo
   <?php else: ?>
   <h1>Register as a NexaCrest associate</h1>
   <?php endif; ?>
-  <p class="muted">A few details to start. Once NexaCrest accepts your registration you get your own portal, where you add the rest (PAN, bank details and documents).</p>
+  <p class="muted">A few details to start. Once NexaCrest accepts them, you get your own portal. There you finish your registration with your ID proof and address proof (and your PAN in India), and then you receive your agreement to sign. Bank details and the video KYC come later, before your first payment.</p>
   <?php if (!empty($errors['form'])): ?><div class="alert alert-error"><?= htmlspecialchars($errors['form']) ?></div><?php endif; ?>
   <form method="post" action="/associate-register/<?= htmlspecialchars($token) ?>">
     <?= Csrf::field() ?>
