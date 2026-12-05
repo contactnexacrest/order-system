@@ -67,7 +67,7 @@ final class ClientDuplicateTest extends DbTestCase
 
         self::assertStringContainsString('Acme Exports Ltd', $html);
         self::assertStringContainsString($this->sourceEmail, $html);
-        self::assertStringContainsString('Duplicate Client', $html);
+        self::assertStringContainsString('Duplicate client', $html); // D-509: sentence case
         self::assertStringContainsString("/clients/{$source['id']}/duplicate", $html);
     }
 

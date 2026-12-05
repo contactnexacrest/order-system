@@ -217,8 +217,11 @@ final class RemittanceInrTest extends DbTestCase
         self::assertSame(150120.0, round((float) $row['inr_estimated'], 2));
         self::assertSame(150120.0, CaController::settlementRegisterCsvRows([$row])['rows'][0]['INR Estimated (at recorded rate)']);
 
+        // D-509: the register is paged (30 a page) — find this order by its reference, as staff would.
+        $_GET = ['q' => (string) \App\Config\Database::connection()->query('SELECT buyer_inquiry_ref FROM orders WHERE id = ' . (int) $orderId)->fetchColumn()];
         ob_start();
         (new CaController())->index([]);
+        $_GET = [];
         $html = (string) ob_get_clean();
         self::assertMatchesRegularExpression('#&\#8377;1,50,120\.00\s*<span class="cell-sub">estimated at recorded rate#', $html);
 
