@@ -946,6 +946,25 @@ had an account on the day this was added have **60 days** before their payouts
 wait for it (the date shows on their page and in the portal); new associates
 need it before their first payout.
 
+**Light start — what is needed when (D-504, 5 Dec 2026; changes D-459).**
+*To start* (at registration, before his agreement): his phone, his address,
+in India his PAN (and GSTIN if registered), his **ID proof** and his
+**address proof**. A new (Invited) associate who logs in first sees
+**Finish your registration**: one page for his details and the two proofs
+(a tick box "My ID proof also shows my address" uses the ID file for both),
+then **Send for checking**; "Save and finish later" and "Look around first"
+let him come back. Staff may instead enter his details and upload his two
+proofs on his page — the registration page then does not show. Once you
+accept the two proofs, his agreement can be generated and made available;
+when it is signed by both he is **Active** and can invite buyers.
+*Before his first payout*: **bank proof**, **video KYC**, and in India his
+**PAN card** and **GST certificate** (if registered). Payouts are held until
+these are accepted; his commission is recorded from his first order. Both
+groups show as two headings in the checklist, on his page and in his portal.
+On **Add associate**, the old "Agreement signed on / ends on / signed copy"
+fields sit in a closed fold "Already signed a paper agreement before the
+app?" — only for an associate who already has a paper agreement.
+
 **From KYC to Active — the signed agreement (D-459, 4 Dec 2026).**
 1. The associate registers and uploads his KYC (no agreement yet).
 2. You accept every KYC item (bank details may come later, D-462). His page then says

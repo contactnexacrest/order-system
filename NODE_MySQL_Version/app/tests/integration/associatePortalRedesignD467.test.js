@@ -84,7 +84,7 @@ describe('D-467 associate portal redesign', () => {
     const agent = await portal(a);
     const html = (await agent.get('/associate')).text;
     expect(html).toContain('data-status-chip>Active</span>');
-    expect(html).toContain('<b>Complete your profile and documents</b>');
+    expect(html).toContain('<b>Finish your registration</b>');
     expect(html).toContain('href="/associate/profile#kyc">Open my documents</a>');
     expect(html).toContain('<b>Add your bank details</b>'); // active, no bank details yet
     expect(html).toContain('href="/associate/clients#invite">Invite clients</a>'); // D-479: no code or quotation link to copy
@@ -121,7 +121,7 @@ describe('D-467 associate portal redesign', () => {
   it('has the checklist, the tabs and a button per document on My profile', async () => {
     const a = await associate();
     const html = (await (await portal(a)).get('/associate/profile')).text;
-    expect(html).toContain('<b>Getting started — 0 of 5 done</b>');
+    expect(html).toContain('<b>Getting started — 0 of 4 done</b>');
     for (const panel of ['contact', 'kyc', 'agreement', 'bank', 'commission']) {
       expect(html).toContain(`id="${panel}" data-page-tab-panel`);
     }

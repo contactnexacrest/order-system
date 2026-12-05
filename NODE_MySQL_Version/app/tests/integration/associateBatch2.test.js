@@ -120,7 +120,7 @@ describe('Associates Batch 2 (owner, 4 Nov 2026)', () => {
   it('KYC checklist, review and the payout gate', async () => {
     let a = await associate({ gstin: '29ABCDE1234F1Z5' });
     // D-290 (11 Nov 2026): ID proof and address proof are separate required items in India and abroad.
-    expect((await associateKyc.checklist(a)).map((i) => i.label)).toEqual(['PAN card', 'ID proof (Aadhaar card, passport or other ID document)', 'Address proof', 'GST certificate', 'Video KYC (ID proof and address proof clearly visible)']); // D-417: live video KYC
+    expect((await associateKyc.checklist(a)).map((i) => i.label)).toEqual(['ID proof (Aadhaar card, passport or other ID document)', 'Address proof', 'PAN card' /* D-504: start items first */, 'GST certificate', 'Video KYC (ID proof and address proof clearly visible)']); // D-417: live video KYC
     const abroad = await associate({ based_in: 'abroad', currency_code: 'USD' });
     expect((await associateKyc.checklist(abroad)).map((i) => i.label)).toEqual(['ID proof (passport, national ID card, residence permit or driving licence)', 'Address proof', 'Video KYC (ID proof and address proof clearly visible)']);
 

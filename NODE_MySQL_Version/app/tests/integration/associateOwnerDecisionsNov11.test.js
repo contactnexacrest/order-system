@@ -138,7 +138,7 @@ describe('Associates — owner decisions 11 Nov 2026 (D-290 … D-294)', () => {
 
     const india = await associate();
     const abroad = await associate({ based_in: 'abroad', currency_code: 'USD' });
-    expect(associateKyc.requiredItems(india).map((i) => i.key)).toEqual(['pan', 'id', 'address', 'video']) // D-459: no agreement item;
+    expect(associateKyc.requiredItems(india).map((i) => i.key)).toEqual(['id', 'address', 'pan', 'video'] /* D-504: start items first */) // D-459: no agreement item;
     expect(associateKyc.requiredItems(abroad).map((i) => i.key)).toEqual(['id', 'address', 'video']);
 
     expect(associateKyc.appFileName('identity', 'Demo Associate', 'scan.PDF', '2026-11-11')).toBe('ID proof — Demo Associate — 11 Nov 2026.pdf');

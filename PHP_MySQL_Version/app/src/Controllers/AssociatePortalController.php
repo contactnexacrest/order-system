@@ -199,7 +199,14 @@ final class AssociatePortalController
 
     public function home(array $params): void
     {
-        $id = (int) self::me()['id'];
+        // D-504 (owner 5 Dec 2026): until he has sent his details, ID proof and address proof, his first stop is the
+        // registration page ("Look around first" lets him skip it for this session).
+        $me = self::me();
+        if ($me !== [] && ($me['status'] ?? '') === 'invited' && empty($_SESSION['associate_registration_later']) && \App\Services\AssociateKyc::needsRegistration($me)) {
+            header('Location: /associate/registration');
+            return;
+        }
+        $id = (int) $me['id'];
         self::render('home', [
             'totals' => AssociatePortalRepository::totals($id),
             'clients' => AssociatePortalRepository::clients($id),
@@ -601,6 +608,118 @@ final class AssociatePortalController
             Flash::set('success', 'Profile saved.');
         }
         header('Location: /associate/profile');
+    }
+
+    /** D-504 (owner 5 Dec 2026): "Finish your registration" — his details, ID proof and address proof on one page. */
+    public function registration(array $params): void
+    {
+        $a = self::me();
+        if (($params['later'] ?? null) === '1' || ($_GET['later'] ?? '') === '1') {
+            $_SESSION['associate_registration_later'] = 1;
+            header('Location: /associate');
+            return;
+        }
+        $docs = AssociateDocumentRepository::forAssociate((int) $a['id']);
+        $idKinds = ($a['based_in'] ?? 'india') === 'india' ? ['aadhaar', 'identity'] : ['identity'];
+        $onFile = static fn (array $kinds): ?array => array_values(array_filter($docs, static fn (array $d): bool => in_array($d['kind'], $kinds, true) && !in_array($d['status'], ['rejected', 'removed'], true)))[0] ?? null;
+        self::render('registration', ['idDoc' => $onFile($idKinds), 'addressDoc' => $onFile(['address']), 'panDoc' => $onFile(['pan']),
+            'needed' => \App\Services\AssociateKyc::needsRegistration($a)]);
+    }
+
+    /** D-504: saves the registration; "Send for checking" needs everything, "Save and finish later" keeps what is typed. */
+    public function saveRegistration(array $params): void
+    {
+        $a = self::me();
+        if (self::refuseWhenSuspended($a, '/associate')) {
+            return;
+        }
+        $india = ($a['based_in'] ?? 'india') === 'india';
+        $later = isset($_POST['later']);
+        $phone = trim((string) ($_POST['phone'] ?? ''));
+        $address = trim((string) ($_POST['address'] ?? ''));
+        $pan = strtoupper(trim((string) ($_POST['pan'] ?? '')));
+        $gstin = strtoupper(trim((string) ($_POST['gstin'] ?? '')));
+        $taxId = trim((string) ($_POST['tax_id'] ?? ''));
+        $back = static function (string $msg): void {
+            Flash::set('error', $msg);
+            header('Location: /associate/registration');
+        };
+        $docs = AssociateDocumentRepository::forAssociate((int) $a['id']);
+        $onFile = static fn (array $kinds): bool => array_filter($docs, static fn (array $d): bool => in_array($d['kind'], $kinds, true) && !in_array($d['status'], ['rejected', 'removed'], true)) !== [];
+        $idKinds = $india ? ['aadhaar', 'identity'] : ['identity'];
+        $hasIdFile = !empty($_FILES['id_file']['name']);
+        $hasAddressFile = !empty($_FILES['address_file']['name']);
+        $sameAsId = !empty($_POST['id_shows_address']);
+        $error = match (true) {
+            mb_strlen($phone) > 40 || mb_strlen($address) > 1000 || mb_strlen($taxId) > 50 => 'Phone, address or tax ID is too long.',
+            $pan !== '' && $india && !preg_match('/^[A-Z]{5}\d{4}[A-Z]$/', $pan) => 'Enter the PAN as on the card (e.g. ABCDE1234F).',
+            $gstin !== '' && !preg_match('/^\d{2}[A-Z0-9]{13}$/', $gstin) => 'Enter the 15-character GSTIN, or leave it empty.',
+            $later => null,
+            $phone === '' || mb_strlen($address) < 10 => 'Enter your phone number and your full address.',
+            $india && $pan === '' && trim((string) ($a['pan'] ?? '')) === '' && !$onFile(['pan']) => 'Enter your PAN.',
+            !$hasIdFile && !$onFile($idKinds) => 'Upload your ID proof.',
+            !$hasAddressFile && !$sameAsId && !$onFile(['address']) => 'Upload your address proof, or tick "My ID proof also shows my address".',
+            default => null,
+        };
+        if ($error !== null) {
+            $back($error);
+            return;
+        }
+        $fields = array_filter(['phone' => $phone, 'address' => $address, 'pan' => $india ? $pan : '', 'gstin' => $india ? $gstin : '', 'tax_id' => $india ? '' : $taxId], static fn (string $v): bool => $v !== '');
+        if ($fields !== []) {
+            AssociateRepository::setFields((int) $a['id'], $fields);
+            AuditLogRepository::log(null, 'ASSOCIATE_PROFILE_UPDATED', 'associates', (int) $a['id'], null, null, null, 'Registration (D-504)');
+        }
+        $a = AssociateRepository::find((int) $a['id']) ?? $a;
+        $sent = [];
+        if ($hasIdFile) {
+            $kind = $india && ($_POST['id_kind'] ?? '') === 'aadhaar' ? 'aadhaar' : 'identity';
+            [$reference, $idDocType, $refError] = \App\Services\AssociateKyc::checkUpload($kind, (string) ($_POST['id_reference'] ?? ''), (string) ($_POST['id_doc_type'] ?? ''));
+            if ($refError !== null) {
+                $back($refError);
+                return;
+            }
+            try {
+                $idFileId = FileUploadService::handleUpload('id_file', 'associate_document', 'associates/documents', null, null, null,
+                    \App\Services\AssociateKyc::appFileName($kind, (string) $a['name'], (string) ($_FILES['id_file']['name'] ?? '')), (string) $a['name'], AssociateDocumentRepository::KINDS[$kind]);
+            } catch (\Throwable $e) {
+                Flash::setErrorFromException($e);
+                header('Location: /associate/registration');
+                return;
+            }
+            AssociateDocumentRepository::add((int) $a['id'], $kind, $idFileId, null, $reference, true, null, $idDocType);
+            $sent[] = $kind;
+            if ($sameAsId && !$hasAddressFile && !$onFile(['address'])) {
+                AssociateDocumentRepository::add((int) $a['id'], 'address', $idFileId, null, null, true, null);
+                $sent[] = 'address';
+            }
+        }
+        if ($hasAddressFile) {
+            try {
+                $addrFileId = FileUploadService::handleUpload('address_file', 'associate_document', 'associates/documents', null, null, null,
+                    \App\Services\AssociateKyc::appFileName('address', (string) $a['name'], (string) ($_FILES['address_file']['name'] ?? '')), (string) $a['name'], AssociateDocumentRepository::KINDS['address']);
+            } catch (\Throwable $e) {
+                Flash::setErrorFromException($e);
+                header('Location: /associate/registration');
+                return;
+            }
+            AssociateDocumentRepository::add((int) $a['id'], 'address', $addrFileId, null, null, true, null);
+            $sent[] = 'address';
+        }
+        foreach ($sent as $kind) {
+            AuditLogRepository::log(null, 'ASSOCIATE_DOCUMENT_UPLOADED', 'associates', (int) $a['id'], 'kind', null, $kind);
+            \App\Services\AssociateKyc::notifyStaffOfUpload($a, $kind);
+        }
+        if ($later) {
+            $_SESSION['associate_registration_later'] = 1;
+            Flash::set('success', 'Saved — you can finish your registration any time from Home.');
+            header('Location: /associate');
+            return;
+        }
+        AuditLogRepository::log(null, 'ASSOCIATE_REGISTRATION_SENT', 'associates', (int) $a['id']);
+        unset($_SESSION['associate_registration_later']);
+        Flash::set('success', 'Thank you — NexaCrest will check your ID proof and address proof and then send you your agreement to sign.');
+        header('Location: /associate');
     }
 
     public function uploadDocument(array $params): void

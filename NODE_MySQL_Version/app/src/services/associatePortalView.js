@@ -66,20 +66,22 @@ async function steps(a, documents = null) {
   const docs0 = documents || await associateDocumentRepository.forAssociate(Number(a.id));
   const india = (a.based_in || 'india') === 'india';
   const kyc = await associateKyc.checklist(a, docs0);
-  const docs = kyc.filter((i) => i.key !== 'video');
-  const video = kyc.find((i) => i.key === 'video') || null;
-  const docsLeft = docs.filter((i) => i.status !== 'accepted').length;
+  // D-504 (owner 5 Dec 2026): to start = details, ID proof and address proof, then the agreement; video KYC, PAN card,
+  // GST certificate and bank details come before his first payment.
+  const start = kyc.filter((i) => (i.stage || 'start') === 'start');
+  const payoutLeft = kyc.filter((i) => (i.stage || 'start') === 'payout' && i.status !== 'accepted');
+  const docsLeft = start.filter((i) => i.status !== 'accepted').length;
   const filled = (v) => String(v || '').trim() !== '';
-  const detailsDone = filled(a.phone) && filled(a.address) && (!india || filled(a.pan));
+  const detailsDone = filled(a.phone) && filled(a.address) && (!india || filled(a.pan) || await require('./associateAgreementFill').hasDocument(Number(a.id), 'pan'));
   const agreement = (await associateKyc.agreementStatus(a, docs0)).status;
   const bankDone = (await associateBankRepository.usable(Number(a.id))) !== null;
-  const agreementText = { accepted: 'signed by both parties', pending: 'signed by you — waiting for NexaCrest', rejected: 'please upload it again', to_sign: 'ready to download and sign', not_sent: 'we send it once your documents are accepted' };
+  const payItems = [...(bankDone ? [] : ['bank details']), ...payoutLeft.map((i) => (i.key === 'video' ? 'video KYC' : i.label))];
+  const agreementText = { accepted: 'signed by both parties', pending: 'signed by you — waiting for NexaCrest', rejected: 'please upload it again', to_sign: 'ready to download and sign', not_sent: 'we send it once your ID proof and address proof are accepted' };
   const items = [
     { key: 'details', label: 'Your details', detail: india ? 'address, phone and PAN' : 'address and phone', done: detailsDone, tab: 'contact' },
     { key: 'documents', label: 'ID and address proof', detail: docsLeft === 0 ? 'accepted' : (docsLeft === 1 ? '1 still needed or being checked' : `${docsLeft} still needed or being checked`), done: docsLeft === 0, tab: 'kyc' },
-    { key: 'video', label: 'Video KYC', detail: video && video.status === 'accepted' ? 'accepted' : (video && video.status === 'pending' ? 'received — being checked' : 'record a short video'), done: !video || video.status === 'accepted', tab: 'kyc' },
     { key: 'agreement', label: 'Sign the agreement', detail: agreementText[agreement] || '', done: agreement === 'accepted', tab: 'agreement' },
-    { key: 'bank', label: 'Bank details', detail: bankDone ? 'checked' : 'can follow — needed before your first payment', done: bankDone, tab: 'bank' },
+    { key: 'payout', label: 'Before your first payment', detail: payItems.length === 0 ? 'all in' : `still needed: ${payItems.join(', ')}`, done: payItems.length === 0, tab: bankDone ? 'kyc' : 'bank' },
   ];
   const done = items.filter((i) => i.done).length;
   let next = true;
@@ -95,13 +97,13 @@ async function steps(a, documents = null) {
 async function todo(a, access, invitations) {
   const out = [];
   const done = [];
-  const missing = await associateKyc.missing(a);
-  const noAddress = String(a.address || '').trim() === '';
-  if (missing.length || noAddress) {
+  // D-504: first the start items (registration), then — once he can work — what is needed before his first payment.
+  const missing = await associateKyc.missingToStart(a);
+  if (missing.length) {
     out.push({
-      title: 'Complete your profile and documents',
-      detail: `${missing.length ? `Still needed or being checked: ${missing.join(', ')}${noAddress ? '; your address' : ''}` : 'Still needed: your address'}. We pay commission once we have accepted your documents.`,
-      url: '/associate/profile#kyc', button: 'Open my documents',
+      title: 'Finish your registration',
+      detail: `Still needed or being checked: ${missing.join(', ')}. We send you your agreement once your ID proof and address proof are accepted.`,
+      url: '/associate/registration', button: 'Finish registration',
     });
   }
   const agreement = await associateKyc.agreementStatus(a);
@@ -116,6 +118,12 @@ async function todo(a, access, invitations) {
       out.push({ title: 'Add your bank details', detail: 'We need them before your first payment. Only our accounts team sees them.', url: '/associate/profile#bank', button: 'Add bank details' });
     }
   }
+  if (a.status === 'active') { // D-504
+    const later = await associateKyc.missingBeforePayout(a);
+    if (later.length) {
+      out.push({ title: 'Before your first payment', detail: `Still needed or being checked: ${later.map((l) => require('./associateStaffView').shortLabel(l)).join(', ')}. Your commission is recorded from your first order and paid once these are accepted.`, url: '/associate/profile#kyc', button: 'Open my documents' });
+    }
+  }
   if (access && access.registration_links) {
     for (const inv of invitations || []) {
       const s = await associateClientHelp.state(inv);
@@ -125,7 +133,7 @@ async function todo(a, access, invitations) {
     }
   }
   if (missing.length === 0 && agreement.status === 'accepted') {
-    done.push({ title: 'Documents and agreement', detail: 'Documents accepted; agreement signed by both parties.' });
+    done.push({ title: 'Registration and agreement', detail: 'ID proof and address proof accepted; agreement signed by both parties.' });
   }
   return { todo: out, done };
 }

@@ -169,6 +169,7 @@ final class UngatedRoutesTest extends DbTestCase
         'GET /associate/price-requests/{} associate',
         'GET /pricing/line-quote staff',
         'GET /associate/profile associate',
+        'GET /associate/registration associate', // D-504
         'GET /associate/set-password/{} public',
         'GET /invite/{} public',
         'GET /quotation-details/verify public',
@@ -194,6 +195,7 @@ final class UngatedRoutesTest extends DbTestCase
         // Owner decision D-255 (5 Nov 2026): the catalogue and price requests replace the price-range acknowledgement.
         'POST /associate/catalogue/{}/price associate +csrf',
         'POST /associate/profile associate +csrf',
+        'POST /associate/registration associate +csrf', // D-504
         'POST /associate/set-password/{} public +csrf',
         // D-282 / D-283 (11 Nov 2026): the associate's forgot-password, "Stay logged in" and "Forget all remembered computers".
         'GET /associate/forgot-password public',
@@ -508,7 +510,7 @@ final class UngatedRoutesTest extends DbTestCase
             }
             $checked++;
         }
-        self::assertSame(30, $checked); // D-479: − POST /associate/code, /associate/code/propose; D-463: + POST /associate/invitations/{id}/{action}; D-459: + GET /associate/agreement/to-sign; D-458: + POST /associate/documents/{id}/remove; D-428: − GET /associate/clients/{id}/certificate; D-410: + GET /associate/payment-advices/{id}/{format}; D-283: + /associate/keep-alive; D-293: + GET/POST /associate/bank/confirm, POST /associate/bank/confirm/code, POST /associate/bank/not-me
+        self::assertSame(32, $checked); // D-504: + GET/POST /associate/registration; D-479: − POST /associate/code, /associate/code/propose; D-463: + POST /associate/invitations/{id}/{action}; D-459: + GET /associate/agreement/to-sign; D-458: + POST /associate/documents/{id}/remove; D-428: − GET /associate/clients/{id}/certificate; D-410: + GET /associate/payment-advices/{id}/{format}; D-283: + /associate/keep-alive; D-293: + GET/POST /associate/bank/confirm, POST /associate/bank/confirm/code, POST /associate/bank/not-me
         self::assertSame([], $wrong);
     }
 
@@ -576,7 +578,7 @@ final class UngatedRoutesTest extends DbTestCase
             }
             $checked++;
         }
-        self::assertSame(80, $checked); // D-479: − 2 code POSTs; D-471: + 1; D-463: + 1; D-458: + 1; D-265: + 5 login-code POSTs; D-282/D-283: + 5; D-293: + 3 associate bank-confirm POSTs; D-294: + 2 vendor-bank-confirm POSTs
+        self::assertSame(81, $checked); // D-504: + POST /associate/registration; D-479: − 2 code POSTs; D-471: + 1; D-463: + 1; D-458: + 1; D-265: + 5 login-code POSTs; D-282/D-283: + 5; D-293: + 3 associate bank-confirm POSTs; D-294: + 2 vendor-bank-confirm POSTs
         self::assertSame([], $wrong);
     }
 
@@ -627,7 +629,7 @@ final class UngatedRoutesTest extends DbTestCase
             Flash::pull();
             $checked++;
         }
-        self::assertSame(43, $checked); // D-459: + GET /associate/agreement/to-sign; D-265: + GET /client/login/code; D-282: + GET /associate/forgot-password; D-310: + GET /approvals; D-293: + GET /associate/bank/confirm
+        self::assertSame(44, $checked); // D-504: + GET /associate/registration; D-459: + GET /associate/agreement/to-sign; D-265: + GET /client/login/code; D-282: + GET /associate/forgot-password; D-310: + GET /approvals; D-293: + GET /associate/bank/confirm
         self::assertSame([], $failed);
     }
 

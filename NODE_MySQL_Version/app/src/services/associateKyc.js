@@ -103,18 +103,21 @@ function normaliseReference(kind, reference) {
  */
 function requiredItems(a) {
   const india = ((a && a.based_in) || 'india') === 'india';
-  const items = india
-    ? [{ key: 'pan', label: 'PAN card', kinds: ['pan'] }, { key: 'id', label: 'ID proof (Aadhaar card, passport or other ID document)', kinds: ['aadhaar', 'identity'] }]
-    : [{ key: 'id', label: 'ID proof (passport, national ID card, residence permit or driving licence)', kinds: ['identity'] }];
-  items.push({ key: 'address', label: 'Address proof', kinds: ['address'] });
+  // D-504 (owner 5 Dec 2026, "A"; changes D-459): stage 'start' = needed before his agreement (ID proof and address proof, at
+  // registration); 'payout' = needed before his first payout (PAN card, GST certificate, video KYC — and the bank proof, D-462).
+  const items = [india
+    ? { key: 'id', label: 'ID proof (Aadhaar card, passport or other ID document)', kinds: ['aadhaar', 'identity'], stage: 'start' }
+    : { key: 'id', label: 'ID proof (passport, national ID card, residence permit or driving licence)', kinds: ['identity'], stage: 'start' }];
+  items.push({ key: 'address', label: 'Address proof', kinds: ['address'], stage: 'start' });
+  if (india) items.push({ key: 'pan', label: 'PAN card', kinds: ['pan'], stage: 'payout' });
   // D-462 (owner 4 Dec 2026): bank proof is not part of KYC — he may give bank details later; payouts wait for it (missingForPayout).
   // D-459 (owner 4 Dec 2026): the signed agreement is no longer a KYC item — it comes after KYC (agreementStatus()).
   if (india && String((a && a.gstin) || '').trim() !== '') {
-    items.push({ key: 'gst', label: 'GST certificate', kinds: ['gst'] });
+    items.push({ key: 'gst', label: 'GST certificate', kinds: ['gst'], stage: 'payout' });
   }
   // Owner decision D-417 (25 Nov 2026): a live video call in which the associate shows the ID proof and the
   // address proof clearly. Not a document: staff record that they saw it (date, who, note).
-  items.push({ key: 'video', label: VIDEO_LABEL, kinds: [] });
+  items.push({ key: 'video', label: VIDEO_LABEL, kinds: [], stage: 'payout' });
   return items;
 }
 
@@ -153,6 +156,42 @@ async function checklist(a, documents = null) {
 /** The labels of the required items not yet accepted (empty = KYC complete). */
 async function missing(a) {
   return (await checklist(a)).filter((i) => i.status !== 'accepted').map((i) => i.label);
+}
+
+/** D-504: the typed details needed to start — his address, and in India his PAN (number, or a PAN card on file). */
+const ADDRESS_LABEL = 'Your address';
+const PAN_NUMBER_LABEL = 'Your PAN number';
+
+/**
+ * D-504 (owner 5 Dec 2026): what is still needed before his agreement can be made available — the start items (ID proof,
+ * address proof) not yet accepted, plus his address and (India) his PAN. Empty = he can be sent his agreement.
+ */
+async function missingToStart(a, documents = null) {
+  const out = (await checklist(a, documents)).filter((i) => (i.stage || 'start') === 'start' && i.status !== 'accepted').map((i) => i.label);
+  if (String(a.address || '').trim() === '') out.push(ADDRESS_LABEL);
+  if ((a.based_in || 'india') === 'india' && String(a.pan || '').trim() === ''
+    && !(await require('./associateAgreementFill').hasDocument(Number(a.id), 'pan'))) out.push(PAN_NUMBER_LABEL);
+  return out;
+}
+
+/**
+ * D-504 (owner 5 Dec 2026): true while he has not yet SENT what is needed to start — his address, (India) his PAN, an ID
+ * proof and an address proof on file (being checked counts as sent; a rejected or removed one does not). Staff who entered
+ * all of it for him make this false, so the registration page never shows. Port of AssociateKyc::needsRegistration.
+ */
+async function needsRegistration(a) {
+  const has = async (kinds) => !!(await db.queryOne(`SELECT 1 AS x FROM associate_documents WHERE associate_id = :a AND kind IN (${kinds.map((k, i) => `:k${i}`).join(', ')}) AND status NOT IN ('rejected', 'removed') LIMIT 1`,
+    Object.assign({ a: Number(a.id) }, ...kinds.map((k, i) => ({ [`k${i}`]: k })))));
+  const india = (a.based_in || 'india') === 'india';
+  return String(a.address || '').trim() === ''
+    || (india && String(a.pan || '').trim() === '' && !(await has(['pan'])))
+    || !(await has(india ? ['aadhaar', 'identity'] : ['identity']))
+    || !(await has(['address']));
+}
+
+/** D-504: the before-payout items not yet accepted (PAN card, GST certificate, video KYC). */
+async function missingBeforePayout(a, documents = null) {
+  return (await checklist(a, documents)).filter((i) => (i.stage || 'start') === 'payout' && i.status !== 'accepted').map((i) => i.label);
 }
 
 /** D-290: what holds a payout on `on` — the missing items, except the address proof within address_proof_due_on. */
@@ -238,16 +277,16 @@ async function agreementSent(associateId) {
 
 // D-475: 'pending' = he signed, NexaCrest has not signed yet; 'accepted' = signed by both parties.
 const AGREEMENT_STATUS_LABELS = { accepted: 'Signed by both parties', pending: 'Signed by you — waiting for NexaCrest', rejected: 'Signed copy not accepted — please upload it again',
-  to_sign: 'Ready to sign — download it, sign it and upload the signed copy', not_sent: 'Not sent yet — NexaCrest sends it once your documents are accepted' };
+  to_sign: 'Ready to sign — download it, sign it and upload the signed copy', not_sent: 'Not sent yet — NexaCrest sends it once your ID proof and address proof are accepted' };
 
 /** D-459: true when every KYC item is accepted (no grace). */
-async function complete(a) {
-  return (await missing(a)).length === 0;
+async function complete(a) { // D-459, D-504: the start items are in — the agreement can then be sent
+  return (await missingToStart(a)).length === 0;
 }
 
 /** D-459: what still stands between an Invited associate and Active (KYC, verified bank, accepted signed agreement). */
 async function missingForActive(a) {
-  const out = await missing(a); // D-462: bank details are not needed to become Active
+  const out = await missingToStart(a); // D-462: bank details, D-504: video KYC, PAN card and GST certificate are not needed to become Active
   if (!(await hasSignedAgreement(a))) out.push(AGREEMENT_LABEL); // D-476: an Active associate in a later round stays Active
   return out;
 }
@@ -260,7 +299,7 @@ async function activateIfReady(associateId, userId) {
   const associateRepository = require('../repositories/associateRepository');
   const a = await associateRepository.find(Number(associateId));
   if (!a || a.status !== 'invited' || (await missingForActive(a)).length) return false;
-  const reason = 'Agreement signed by both parties and KYC complete (D-459, D-462, D-475).';
+  const reason = 'Agreement signed by both parties; ID proof and address proof accepted (D-459, D-462, D-475, D-504).';
   await associateRepository.setFields(Number(associateId), { status: 'active', status_reason: reason });
   await require('../repositories/auditLogRepository').log(userId, 'ASSOCIATE_STATUS_CHANGED', 'associates', Number(associateId), 'status', 'invited', 'active', reason);
   await require('./associateService').notify(a, 'status_changed', 'Your agreement is signed by both parties and your account is now active. You can now invite clients: create a link for each buyer in My clients → Invite a client.', null, null, null, userId);
@@ -474,7 +513,7 @@ async function countersign(a, fileId, userId) {
   return null;
 }
 
-module.exports = {
+module.exports = { needsRegistration, missingToStart, missingBeforePayout, ADDRESS_LABEL, PAN_NUMBER_LABEL,
   REFERENCE_RULES, OTHER_RULE, STATUS_LABELS, ID_DOC_TYPES, ID_KINDS, ADDRESS_PROOF_GRACE_DAYS,
   normaliseReference, requiredItems, checklist, missing, missingForPayout, addressGraceNote, appFileName, idDocType, checkUpload, review, notifyStaffOfUpload, countersign, replaceFinal, hasSignedAgreement, finalUploadedAt, laterRoundOpen,
   VIDEO_LABEL, videoGraceNote, recordVideo, videoInputError,

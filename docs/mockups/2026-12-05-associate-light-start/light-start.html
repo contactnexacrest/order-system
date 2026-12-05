@@ -1,0 +1,101 @@
+<!doctype html>
+<html><head><meta charset="utf-8"><title>Light start onboarding</title>
+<link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+body{font-family:Poppins,Arial,sans-serif;background:#f4f6fa;margin:0;padding:22px;color:#1f2937;font-size:13px}
+h1{font-size:19px;margin:0 0 4px} .sub{color:#555;margin:0 0 16px}
+.wrap{display:grid;grid-template-columns:1fr 1fr;gap:20px;align-items:start}
+.panel{background:#fff;border:1px solid #e3e6ee;border-radius:10px;padding:14px 16px}
+.panel h2{font-size:15px;margin:0 0 8px}
+.tag{display:inline-block;font-size:11px;font-weight:700;padding:2px 8px;border-radius:10px;margin-left:6px;vertical-align:middle}
+.tag.now{background:#fdecea;color:#b42318}.tag.after{background:#e6f4ea;color:#1e7a3c}
+.steps{display:flex;gap:6px;margin:6px 0 12px}
+.step{flex:1;border-radius:8px;padding:8px;font-size:11.5px;background:#eef1f7;color:#334}
+.step b{display:block;font-size:12px;color:#0b2a6b}
+.step.d{background:#e6f4ea}.step.c{background:#0b2a8a;color:#fff}.step.c b{color:#fff}
+.box{border:1px solid #e3e6ee;border-radius:8px;padding:10px 12px;margin:8px 0}
+.box h3{font-size:13px;margin:0 0 6px;color:#0b2a6b}
+.box.gold{border-color:#e7c76b;background:#fffaf0}
+ul{margin:4px 0 0 0;padding-left:18px} li{margin:3px 0}
+table{border-collapse:collapse;width:100%;margin-top:4px}
+th{background:#e8eefb;color:#0b2a6b;text-align:left;padding:6px;font-size:11.5px}
+td{padding:6px;border-bottom:1px solid #eef0f4;font-size:12px;vertical-align:top}
+.ok{color:#1e7a3c;font-weight:600}.wait{color:#b45309;font-weight:600}.miss{color:#8a8a8a}
+.grp{background:#f6f8fc;font-weight:700;color:#0b2a6b}
+.btn{display:inline-block;background:#0b2a8a;color:#fff;font-weight:600;font-size:11.5px;padding:6px 10px;border-radius:6px}
+.btn.sec{background:#fff;color:#0b2a8a;border:1px solid #0b2a8a}
+.note{font-size:11.5px;color:#555;margin-top:6px}
+.muted{color:#888}
+.next{background:#0b2a8a;color:#fff;border-radius:8px;padding:8px 12px;font-size:12px;margin-bottom:8px}
+.next b{color:#ffd37a}
+.hl{background:#fff3c4;padding:0 3px;border-radius:3px}
+</style></head><body>
+
+<section id="m1">
+<h1>1 · Associate portal — Home: "Your steps"</h1>
+<p class="sub">What the associate sees after he is invited.</p>
+<div class="wrap">
+<div class="panel"><h2>Now <span class="tag now">everything before he can start</span></h2>
+<div class="steps"><div class="step c"><b>1 · KYC</b>PAN, ID proof, address proof, GST certificate, video KYC</div><div class="step"><b>2 · We check</b>every document</div><div class="step"><b>3 · Agreement</b>sign and upload</div><div class="step"><b>4 · Active</b>invite buyers</div></div>
+<div class="box"><h3>To do now</h3><ul><li>Upload your PAN card</li><li>Upload your ID proof</li><li>Upload your address proof</li><li>Upload your GST certificate</li><li>Record your video KYC</li></ul><p class="note">You can invite buyers once all of this is checked and your agreement is signed by both.</p></div>
+<div class="box"><h3>Before your first payment</h3><ul><li>Bank proof</li></ul></div>
+</div>
+<div class="panel"><h2>After <span class="tag after">light start (A)</span></h2>
+<div class="steps"><div class="step c"><b>1 · Start</b>your details, ID proof and address proof</div><div class="step"><b>2 · We check</b>both proofs</div><div class="step"><b>3 · Agreement</b>sign and upload</div><div class="step"><b>4 · Active</b>invite buyers, get prices</div></div>
+<div class="box"><h3>To start — a few minutes</h3><ul><li>Your address <span class="muted">(typed)</span></li><li>Your PAN number <span class="muted">(typed — India)</span>; your GSTIN if registered</li><li>Upload your ID proof <span class="muted">(number if it has one)</span></li><li>Upload your address proof</li></ul><p class="note">Then we send you your agreement to sign. Once it is signed by both, you can invite buyers.</p></div>
+<div class="box gold"><h3>Before your first payment</h3><ul><li>Bank proof</li><li>Video KYC</li><li>PAN card <span class="muted">(India)</span> · GST certificate <span class="muted">(if registered)</span></li></ul><p class="note">Your commission is recorded from your first order; it is paid once these are checked. You can add them any time.</p></div>
+</div>
+</div>
+</section>
+
+<section id="m2">
+<h1>2 · Associate portal — My profile › Documents (checklist)</h1>
+<p class="sub">One list today; after: two groups, so he knows what is needed now and what only before payment.</p>
+<div class="wrap">
+<div class="panel"><h2>Now <span class="tag now">one list, all needed to start</span></h2>
+<table><tr><th>Document</th><th>Status</th></tr>
+<tr><td>PAN card</td><td class="miss">Not uploaded yet</td></tr>
+<tr><td>ID proof (Aadhaar card, passport or other ID document)</td><td class="wait">Pending — being checked</td></tr>
+<tr><td>Address proof</td><td class="miss">Not uploaded yet</td></tr>
+<tr><td>GST certificate</td><td class="miss">Not uploaded yet</td></tr>
+<tr><td>Video KYC (ID proof and address proof clearly visible)</td><td class="miss">Not done yet</td></tr>
+<tr><td>Bank proof <span class="muted">(before the first payout)</span></td><td class="miss">Not uploaded yet</td></tr>
+</table></div>
+<div class="panel"><h2>After <span class="tag after">two groups</span></h2>
+<table><tr><th>Document</th><th>Status</th></tr>
+<tr><td colspan="2" class="grp">To start — needed before your agreement</td></tr>
+<tr><td>ID proof (Aadhaar card, passport or other ID document)</td><td class="ok">Accepted</td></tr>
+<tr><td>Address proof</td><td class="wait">Pending — being checked</td></tr>
+<tr><td>PAN number <span class="muted">(India — typed in Contact and tax details)</span></td><td class="ok">Given</td></tr>
+<tr><td colspan="2" class="grp">Before your first payment</td></tr>
+<tr><td>Bank proof (cancelled cheque or bank statement)</td><td class="miss">Not uploaded yet</td></tr>
+<tr><td>Video KYC (ID proof and address proof clearly visible)</td><td class="miss">Not done yet</td></tr>
+<tr><td>PAN card</td><td class="miss">Not uploaded yet</td></tr>
+<tr><td>GST certificate <span class="muted">(only if registered)</span></td><td class="miss">Not uploaded yet</td></tr>
+</table>
+<p class="note">Same upload form and buttons as today; only the grouping and the headings change.</p></div>
+</div>
+</section>
+
+<section id="m3">
+<h1>3 · Staff — associate page (Associates › one associate)</h1>
+<p class="sub">The "Next step" bar and the KYC & documents section.</p>
+<div class="wrap">
+<div class="panel"><h2>Now <span class="tag now">agreement waits for full KYC</span></h2>
+<div class="next"><b>Next step:</b> KYC not complete — PAN card, address proof, GST certificate, video KYC. The agreement can be made available once KYC is complete.</div>
+<div class="box"><h3>KYC</h3><table><tr><th>Item</th><th>Status</th></tr>
+<tr><td>PAN card</td><td class="miss">Not uploaded</td></tr><tr><td>ID proof</td><td class="ok">Accepted</td></tr><tr><td>Address proof</td><td class="miss">Not uploaded</td></tr><tr><td>GST certificate</td><td class="miss">Not uploaded</td></tr><tr><td>Video KYC</td><td class="miss">Not done</td></tr></table></div>
+<div class="box"><h3>Agreement</h3><span class="btn sec">Generate agreement</span> <span class="muted">· "Make available to him" — after KYC</span></div>
+</div>
+<div class="panel"><h2>After <span class="tag after">agreement after the start items</span></h2>
+<div class="next"><b>Next step:</b> Start items complete — generate his agreement and make it available to him.</div>
+<div class="box"><h3>To start <span class="ok">· complete</span></h3><table><tr><th>Item</th><th>Status</th></tr>
+<tr><td>ID proof</td><td class="ok">Accepted</td></tr><tr><td>Address proof</td><td class="ok">Accepted</td></tr><tr><td>Address, PAN number (India), GSTIN if registered</td><td class="ok">Given</td></tr></table></div>
+<div class="box"><h3>Agreement</h3><span class="btn">Generate agreement</span> <span class="btn sec">Make available to him</span></div>
+<div class="box gold"><h3>Before the first payout <span class="wait">· 3 to go</span></h3><table><tr><th>Item</th><th>Status</th></tr>
+<tr><td>Bank proof</td><td class="miss">Not uploaded</td></tr><tr><td>Video KYC</td><td class="miss">Not done</td></tr><tr><td>PAN card</td><td class="miss">Not uploaded</td></tr></table>
+<p class="note">His payouts are held until these are accepted (as today for bank proof). The payout list shows "Held — waiting for: video KYC, bank proof …".</p></div>
+</div>
+</div>
+</section>
+</body></html>

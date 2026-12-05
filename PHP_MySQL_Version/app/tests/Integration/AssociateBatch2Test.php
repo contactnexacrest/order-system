@@ -126,7 +126,7 @@ final class AssociateBatch2Test extends DbTestCase
         $a = $this->associate(['gstin' => '29ABCDE1234F1Z5']);
         $labels = array_map(static fn (array $i): string => $i['label'], AssociateKyc::checklist($a));
         // D-290 (11 Nov 2026): ID proof and address proof are separate required items in India and abroad.
-        self::assertSame(['PAN card', 'ID proof (Aadhaar card, passport or other ID document)', 'Address proof', 'GST certificate', 'Video KYC (ID proof and address proof clearly visible)'], $labels); // D-417: live video KYC; D-459: the signed agreement comes after KYC
+        self::assertSame(['ID proof (Aadhaar card, passport or other ID document)', 'Address proof', 'PAN card' /* D-504: start items first */, 'GST certificate', 'Video KYC (ID proof and address proof clearly visible)'], $labels); // D-417: live video KYC; D-459: the signed agreement comes after KYC
         $abroad = $this->associate(['based_in' => 'abroad', 'currency_code' => 'USD']);
         self::assertSame(['ID proof (passport, national ID card, residence permit or driving licence)', 'Address proof', 'Video KYC (ID proof and address proof clearly visible)'], array_map(static fn (array $i): string => $i['label'], AssociateKyc::checklist($abroad)));
 
@@ -180,9 +180,10 @@ final class AssociateBatch2Test extends DbTestCase
         self::assertSame([], AssociateKyc::missing($a));
         self::assertNull(AssociateCommission::payBlockReason($payout, date('Y-m-d')), 'KYC complete — the payout may be paid');
 
-        // Staff page shows the checklist and the accept / reject form.
+        // Staff page shows the checklist and the accept / reject form. D-504: his address is also needed to start.
+        \App\Config\Database::connection()->prepare("UPDATE associates SET address = '12 Demo Street, City 000000, India' WHERE id = :id")->execute(['id' => (int) $a['id']]);
         $html = $this->render(fn () => (new AssociateAdminController())->show(['id' => (string) $a['id']]));
-        self::assertStringContainsString('KYC complete — set his commission, generate the agreement and press "Make available to him"', $html); // D-475
+        self::assertStringContainsString('To start: complete — set his commission, generate the agreement and press "Make available to him"' /* D-504 */, $html); // D-475
         self::assertStringContainsString('/documents/' . $bank2 . '/review', $html);
     }
 

@@ -107,13 +107,17 @@
     {# Owner decision D-252 (A3): the KYC checklist; commission cannot be marked paid until every item is accepted. #}
     <div class="table-scroll"><table class="list"><tr><th>KYC item</th><th>Status</th><th>Document</th></tr>
       {% for i in kyc %}
+        {% if loop.first or (kyc[loop.index0 - 1].stage or 'start') != (i.stage or 'start') %}{# D-504: to start / before the first payout #}
+        <tr class="kyc-group" data-kyc-group="{{ i.stage or 'start' }}"><td colspan="3"><b>{{ 'To start — needed before his agreement' if (i.stage or 'start') == 'start' else 'Before the first payout' }}</b></td></tr>
+        {% endif %}
         <tr><td>{{ i.label }}</td>
           <td><span class="badge {{ {'accepted': 'badge-success', 'rejected': 'badge-danger', 'pending': 'badge-warning'}[i.status] or '' }}">{{ i.status_label or kycLabels[i.status] }}</span></td>
           <td>{% if i.key == 'video' %}{% if i.video %}Seen on {{ i.video.on | shortDate }}{% if videoKycByName %} by {{ videoKycByName }}{% endif %}{% if i.video.note %} — {{ i.video.note }}{% endif %}{% elif i.doc %}Recorded video uploaded on {{ i.doc.created_at | shortDate }}{% if i.doc.reference %} · {{ i.doc.reference }}{% endif %}{% if i.status == 'pending' %} — check it in the list below: {{ videoStaffChecks | join('; ') }}.{% endif %}{% else %}—{% endif %}{% elif i.doc %}{{ docKinds[i.doc.kind] or i.doc.kind }}{% if i.doc.id_doc_type %} — {{ idDocTypes[i.doc.id_doc_type] or i.doc.id_doc_type }}{% endif %}{% if i.doc.reference %} · {{ i.doc.reference }}{% endif %}{% elif i.by_nexacrest %}Agreement on the associate record{% else %}—{% endif %}</td></tr>
       {% endfor %}
     </table></div>
-    {% set __kycOk = true %}{% for i in kyc %}{% if i.status != 'accepted' %}{% set __kycOk = false %}{% endif %}{% endfor %}
-    <p class="{{ 'muted' if __kycOk else 'review-banner bad' }} small">{{ 'KYC complete — set his commission, generate the agreement and press "Make available to him" (Commission & agreement).' if __kycOk else 'KYC not complete — the agreement can be sent to his portal, and commission paid, only once every item is accepted.' }}</p>
+    {# D-504 #}
+    <p class="{{ 'muted' if not kycToStart.length else 'review-banner bad' }} small" data-kyc-start>{{ 'To start: complete — set his commission, generate the agreement and press "Make available to him" (Commission & agreement).' if not kycToStart.length else 'To start: still needed — ' + kycToStart | join(', ') + '. His agreement can be made available once these are in.' }}</p>
+    <p class="small {{ 'muted' if not kycBeforePayout.length }}" data-kyc-payout>{{ 'Before the first payout: complete (bank details are checked under Bank).' if not kycBeforePayout.length else 'Before the first payout: still needed — ' + kycBeforePayout | join(', ') + '. Payouts are held until these are accepted.' }}</p>
     {# D-459: the signed agreement comes after KYC #}
     {% set __agLabels = {'accepted': 'Signed by both parties', 'pending': 'Signed by him — sign it for NexaCrest and upload the copy signed by both (Commission & agreement)', 'rejected': 'Signed copy rejected — waiting for a new one', 'not_sent': 'Not sent yet'} %}
     <p class="small" data-agreement-status><b>Signed agreement:</b> {% if agreementState.status == 'to_sign' %}Sent to his portal ({{ agreementState.sent.agreement_no }}, {{ agreementState.sent.sent_to_portal_at | shortDate }}) — waiting for his signed copy{% else %}{{ __agLabels[agreementState.status] }}{% endif %}.

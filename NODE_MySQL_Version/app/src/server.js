@@ -1839,6 +1839,8 @@ app.get('/associate/commission', requireAssociateAuth, asyncHandler(associatePor
 app.get('/associate/payment-advices/:id/:format', requireAssociateAuth, asyncHandler(associatePortalController.paymentAdvice));
 app.post('/associate/commission/:id/invoice', requireAssociateAuth, uploadLarge.single('invoice_file'), verifyCsrf, asyncHandler(associatePortalController.uploadInvoice));
 app.get('/associate/profile', requireAssociateAuth, asyncHandler(associatePortalController.profile));
+app.get('/associate/registration', requireAssociateAuth, asyncHandler(associatePortalController.registration)); // D-504
+app.post('/associate/registration', requireAssociateAuth, uploadLarge.fields([{ name: 'id_file', maxCount: 1 }, { name: 'address_file', maxCount: 1 }]), verifyCsrf, asyncHandler(associatePortalController.saveRegistration)); // D-504
 app.post('/associate/profile', requireAssociateAuth, verifyCsrf, asyncHandler(associatePortalController.saveProfile));
 app.post('/associate/documents', requireAssociateAuth, uploadMedia.single('document_file') /* D-456: a recorded video up to 50 MB; the upload type caps each kind */, verifyCsrf, asyncHandler(associatePortalController.uploadDocument));
 app.post('/associate/documents/:id/remove', requireAssociateAuth, verifyCsrf, asyncHandler(associatePortalController.removeDocument)); // D-458

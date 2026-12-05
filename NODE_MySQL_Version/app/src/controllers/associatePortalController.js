@@ -256,6 +256,12 @@ async function setPassword(req, res) {
 
 async function home(req, res) {
   const a = await me(req);
+  // D-504 (owner 5 Dec 2026): until he has sent his details, ID proof and address proof, his first stop is the
+  // registration page ("Look around first" lets him skip it for this session).
+  if (a && a.status === 'invited' && !(req.session && req.session.associate_registration_later) && (await associateKyc.needsRegistration(a))) {
+    res.redirect('/associate/registration');
+    return;
+  }
   const id = Number(a.id);
   const invitations = await associateInvitationRepository.forAssociate(id);
   await render(req, res, 'home', {
@@ -647,6 +653,101 @@ async function saveProfile(req, res) {
   res.redirect('/associate/profile');
 }
 
+/** D-504 (owner 5 Dec 2026): "Finish your registration" — his details, ID proof and address proof on one page. */
+async function registration(req, res) {
+  const a = await me(req);
+  if (String((req.query || {}).later || '') === '1') {
+    req.session.associate_registration_later = 1;
+    res.redirect('/associate');
+    return;
+  }
+  const docs = await associateDocumentRepository.forAssociate(Number(a.id));
+  const idKinds = (a.based_in || 'india') === 'india' ? ['aadhaar', 'identity'] : ['identity'];
+  const onFile = (kinds) => docs.find((d) => kinds.includes(d.kind) && !['rejected', 'removed'].includes(d.status)) || null;
+  await render(req, res, 'registration', { idDoc: onFile(idKinds), addressDoc: onFile(['address']), panDoc: onFile(['pan']),
+    needed: await associateKyc.needsRegistration(a), idDocTypes: associateKyc.ID_DOC_TYPES });
+}
+
+/** D-504: saves the registration; "Send for checking" needs everything, "Save and finish later" keeps what is typed. */
+async function saveRegistration(req, res) {
+  const a0 = await me(req);
+  if (refuseWhenSuspended(req, res, a0, '/associate')) return;
+  const body = req.body || {};
+  const india = (a0.based_in || 'india') === 'india';
+  const later = body.later !== undefined;
+  const phone = String(body.phone || '').trim();
+  const address = String(body.address || '').trim();
+  const pan = String(body.pan || '').trim().toUpperCase();
+  const gstin = String(body.gstin || '').trim().toUpperCase();
+  const taxId = String(body.tax_id || '').trim();
+  const back = (msg) => { flash.set(req, 'error', msg); res.redirect('/associate/registration'); };
+  const docs = await associateDocumentRepository.forAssociate(Number(a0.id));
+  const onFile = (kinds) => docs.some((d) => kinds.includes(d.kind) && !['rejected', 'removed'].includes(d.status));
+  const idKinds = india ? ['aadhaar', 'identity'] : ['identity'];
+  const files = req.files || {};
+  const idFile = (files.id_file || [])[0] || null;
+  const addressFile = (files.address_file || [])[0] || null;
+  const sameAsId = !!body.id_shows_address;
+  let error = null;
+  if (len(phone) > 40 || len(address) > 1000 || len(taxId) > 50) error = 'Phone, address or tax ID is too long.';
+  else if (pan !== '' && india && !/^[A-Z]{5}\d{4}[A-Z]$/.test(pan)) error = 'Enter the PAN as on the card (e.g. ABCDE1234F).';
+  else if (gstin !== '' && !/^\d{2}[A-Z0-9]{13}$/.test(gstin)) error = 'Enter the 15-character GSTIN, or leave it empty.';
+  else if (!later) {
+    if (phone === '' || len(address) < 10) error = 'Enter your phone number and your full address.';
+    else if (india && pan === '' && String(a0.pan || '').trim() === '' && !onFile(['pan'])) error = 'Enter your PAN.';
+    else if (!idFile && !onFile(idKinds)) error = 'Upload your ID proof.';
+    else if (!addressFile && !sameAsId && !onFile(['address'])) error = 'Upload your address proof, or tick "My ID proof also shows my address".';
+  }
+  if (error) { back(error); return; }
+  const fields = Object.fromEntries(Object.entries({ phone, address, pan: india ? pan : '', gstin: india ? gstin : '', tax_id: india ? '' : taxId }).filter(([, v]) => v !== ''));
+  if (Object.keys(fields).length) {
+    await associateRepository.setFields(Number(a0.id), fields);
+    await auditLogRepository.log(null, 'ASSOCIATE_PROFILE_UPDATED', 'associates', Number(a0.id), null, null, null, 'Registration (D-504)');
+  }
+  const a = (await associateRepository.find(Number(a0.id))) || a0;
+  const KINDS = associateDocumentRepository.KINDS;
+  const sent = [];
+  const store = async (file, field, kind) => {
+    req.file = file;
+    return fileUploadService.handleUpload(req, field, 'associate_document', 'associates/documents', null, null, null,
+      associateKyc.appFileName(kind, a.name, file.originalname || ''), a.name, KINDS[kind]);
+  };
+  if (idFile) {
+    const kind = india && body.id_kind === 'aadhaar' ? 'aadhaar' : 'identity';
+    const [reference, idType, refError] = associateKyc.checkUpload(kind, body.id_reference, body.id_doc_type);
+    if (refError) { back(refError); return; }
+    let idFileId;
+    try { idFileId = await store(idFile, 'id_file', kind); } catch (e) { flash.setErrorFromException(req, e); res.redirect('/associate/registration'); return; }
+    await associateDocumentRepository.add(Number(a.id), kind, idFileId, null, reference, true, null, idType);
+    sent.push(kind);
+    if (sameAsId && !addressFile && !onFile(['address'])) {
+      await associateDocumentRepository.add(Number(a.id), 'address', idFileId, null, null, true, null);
+      sent.push('address');
+    }
+  }
+  if (addressFile) {
+    let addrFileId;
+    try { addrFileId = await store(addressFile, 'address_file', 'address'); } catch (e) { flash.setErrorFromException(req, e); res.redirect('/associate/registration'); return; }
+    await associateDocumentRepository.add(Number(a.id), 'address', addrFileId, null, null, true, null);
+    sent.push('address');
+  }
+  req.file = undefined;
+  for (const kind of sent) {
+    await auditLogRepository.log(null, 'ASSOCIATE_DOCUMENT_UPLOADED', 'associates', Number(a.id), 'kind', null, kind);
+    await associateKyc.notifyStaffOfUpload(a, kind);
+  }
+  if (later) {
+    req.session.associate_registration_later = 1;
+    flash.set(req, 'success', 'Saved — you can finish your registration any time from Home.');
+    res.redirect('/associate');
+    return;
+  }
+  await auditLogRepository.log(null, 'ASSOCIATE_REGISTRATION_SENT', 'associates', Number(a.id));
+  delete req.session.associate_registration_later;
+  flash.set(req, 'success', 'Thank you — NexaCrest will check your ID proof and address proof and then send you your agreement to sign.');
+  res.redirect('/associate');
+}
+
 async function uploadDocument(req, res) {
   const a = await me(req);
   if (refuseWhenSuspended(req, res, a, '/associate/profile')) {
@@ -1013,7 +1114,7 @@ async function priceRequest(req, res) {
   });
 }
 
-module.exports = { clientHelp, downloadAgreementToSign, removeDocument,
+module.exports = { registration, saveRegistration, clientHelp, downloadAgreementToSign, removeDocument,
   showLogin, showBrandLogin, login, showCode, verifyCode, logout, showForgotPassword, forgotPassword, showSetPassword, setPassword, home, clients, createInvitation, cancelInvitation,
   orders, order, commission, uploadInvoice, profile, saveProfile, uploadDocument, requestBank, downloadDocument, downloadAgreement, paymentAdvice,
   showBankConfirm, sendBankCode, confirmBank, bankNotMe, commissionHeadline,

@@ -72,7 +72,7 @@ final class AssociateStaffView
             $waiting[] = ['text' => 'Message: "' . mb_strimwidth((string) $lastMessage['body'], 0, 80, '…') . '"', 'tab' => 'messages', 'button' => 'Reply'];
         }
         if (($a['status'] ?? '') === 'invited' && $agreement['status'] === 'not_sent' && AssociateKyc::complete($a)) {
-            $waiting[] = ['text' => 'KYC complete — generate the agreement and make it available to him', 'tab' => 'agreement-copies', 'button' => 'Open'];
+            $waiting[] = ['text' => 'ID proof and address proof accepted — generate the agreement and make it available to him', 'tab' => 'agreement-copies', 'button' => 'Open'];
         }
 
         return ['next' => $next, 'facts' => $facts, 'waiting' => $waiting,

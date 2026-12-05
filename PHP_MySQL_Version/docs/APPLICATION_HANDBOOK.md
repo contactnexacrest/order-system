@@ -3437,6 +3437,22 @@ Quotation's printed validity. Tests: `ProspectD394Test` /
     `ASSOCIATE_VIDEO_KYC_RECORDED`), so the item is done. Staff see what to
     check (`VIDEO_STAFF_CHECKS`). The live call stays. Checklist label: "Video
     KYC (ID proof and address proof clearly visible)".
+  - **Light start (D-504, 5 Dec 2026, changes D-459):** each KYC item has a
+    `stage` — `start` (ID proof, address proof) or `payout` (PAN card, GST
+    certificate, video KYC). `AssociateKyc::missingToStart()` (start items not
+    accepted + his address + in India his PAN number or a PAN card) gates
+    "Make available to him" (`complete()`) and Active (`missingForActive()`);
+    `missingBeforePayout()` lists the payout-stage items, and
+    `missingForPayout()` still holds payouts for every item, the signed
+    agreement and the bank proof. Portal: `GET/POST /associate/registration`
+    ("Finish your registration": details, ID proof, address proof or "My ID
+    proof also shows my address"; "Save and finish later"; "Look around
+    first"), and Home sends an Invited associate there while
+    `needsRegistration()` (address, PAN in India, an ID proof and an address
+    proof on file — being checked counts). Home steps: details · ID and
+    address proof · agreement · before your first payment. The checklist has
+    the headings "To start" and "Before your first payment / payout" on both
+    screens. Add associate: the paper-agreement fields are in a closed fold.
   - **Signed agreement after KYC; Active on its acceptance (D-459, 4 Dec
     2026, changes D-252):** `AssociateKyc::requiredItems` no longer has an
     agreement item. `agreementStatus()` gives accepted (an accepted

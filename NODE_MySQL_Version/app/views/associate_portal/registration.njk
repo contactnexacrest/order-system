@@ -1,0 +1,61 @@
+{#
+  D-504 (owner 5 Dec 2026: light start, "at the time of registration only we should ask for ID and address proof";
+  mockup docs/mockups/2026-12-05-associate-light-start/registration.png): his details, ID proof and address proof on one
+  page. Bank proof, video KYC, PAN card and GST certificate come later, before his first payment.
+  PHP twin: views/associate_portal/registration.php.
+#}
+{% set india = (me.based_in or 'india') == 'india' %}
+<div class="portal-page" data-registration>
+  <h1>Finish your registration</h1>
+  <p class="portal-help">A few minutes: your details, your ID proof and your address proof. NexaCrest checks them and then sends you your agreement to sign. Once it is signed by both, you can invite buyers.</p>
+  {% if not needed %}<p class="review-banner small" data-registration-sent>Everything needed to start is with NexaCrest. You can still correct your details here.</p>{% endif %}
+
+  <form method="post" action="/associate/registration" enctype="multipart/form-data">
+    <input type="hidden" name="_csrf" value="{{ csrfToken }}">
+    <div class="portal-box">
+      <h2>1 · Your details</h2>
+      <div class="field-grid">
+        <label>Full name as on your ID<input type="text" value="{{ me.name }}" readonly placeholder="Your full legal name" aria-describedby="reg-name-help"></label>
+        <label>Phone / WhatsApp *<input type="tel" name="phone" required maxlength="40" value="{{ me.phone or '' }}" placeholder="Country code and number, e.g. +[code] [number]"></label>
+        <label style="grid-column:1/-1">Address *<textarea name="address" required minlength="10" maxlength="1000" rows="2" placeholder="House / flat no., street, city, postal code, country">{{ me.address or '' }}</textarea></label>
+        {% if india %}
+          <label>PAN{{ ' *' if not panDoc }}<input type="text" name="pan" maxlength="10" pattern="[A-Za-z]{5}[0-9]{4}[A-Za-z]" title="As on the card, e.g. ABCDE1234F" value="{{ me.pan or '' }}" placeholder="e.g. ABCDE1234F"{{ ' required' if not panDoc }}></label>
+          <label>GSTIN (only if registered)<input type="text" name="gstin" maxlength="15" pattern="[0-9]{2}[A-Za-z0-9]{13}" title="15 characters, e.g. 29ABCDE1234F1Z5" value="{{ me.gstin or '' }}" placeholder="e.g. 29ABCDE1234F1Z5"></label>
+        {% else %}
+          <label>Tax ID (if you have one)<input type="text" name="tax_id" maxlength="50" value="{{ me.tax_id or '' }}" placeholder="e.g. NL123456789B01"></label>
+        {% endif %}
+      </div>
+      <p class="portal-help" id="reg-name-help">Your name and e-mail are set by NexaCrest — ask us if they need correcting.</p>
+    </div>
+
+    <div class="portal-box">
+      <h2>2 · ID proof and address proof</h2>
+      {% if idDoc %}
+        <p data-reg-id-on-file><b>ID proof:</b> on file — {{ 'accepted' if idDoc.status == 'accepted' else 'received — being checked' }}.</p>
+      {% else %}
+        <div class="field-grid">
+          {% if india %}
+            <label>Which ID proof *<select name="id_kind" required><option value="">Choose…</option><option value="aadhaar">Aadhaar card</option><option value="identity">Passport or other ID document</option></select></label>
+          {% endif %}
+          <label>Type of ID document{{ '' if india else ' *' }}<select name="id_doc_type"{% if india %} data-required-if="id_kind=identity" data-required-if-message="Choose the type of ID document: Passport, National ID card, Residence permit or Driving licence."{% else %} required{% endif %}><option value="">Choose…</option>
+            {% for k, l in idDocTypes %}<option value="{{ k }}">{{ l }}</option>{% endfor %}</select></label>
+          <label>Number on the document (if it has one)<input type="text" name="id_reference" maxlength="40" placeholder="e.g. Z1234567 — Aadhaar: last 4 digits only" autocomplete="off"></label>
+          <label>ID proof file *<input type="file" name="id_file" required accept=".pdf,.jpg,.jpeg,.png"></label>
+        </div>
+      {% endif %}
+      {% if addressDoc %}
+        <p data-reg-address-on-file><b>Address proof:</b> on file — {{ 'accepted' if addressDoc.status == 'accepted' else 'received — being checked' }}.</p>
+      {% else %}
+        <div class="field-grid">
+          <label>Address proof file{{ '' if not idDoc else ' *' }}<small class="muted"> — utility bill, bank statement, rental agreement…</small><input type="file" name="address_file" accept=".pdf,.jpg,.jpeg,.png"{% if not idDoc %} data-required-unless-ticked="id_shows_address"{% else %} required{% endif %}></label>
+          {% if not idDoc %}<label class="checkbox"><input type="checkbox" name="id_shows_address" value="1"> My ID proof also shows my address</label>{% endif %}
+        </div>
+      {% endif %}
+      <p class="portal-help">Bank details, a short video KYC{{ ', your PAN card and your GST certificate (if registered)' if india }} come later — before your first payment. You will see them on your Home page.</p>
+    </div>
+
+    <p><button type="submit" class="btn-sm">Send for checking</button>
+      <button type="submit" name="later" value="1" class="btn-sm btn-secondary" formnovalidate>Save and finish later</button>
+      <a class="small" href="/associate/registration?later=1" style="margin-left:.5rem">Look around first</a></p>
+  </form>
+</div>
