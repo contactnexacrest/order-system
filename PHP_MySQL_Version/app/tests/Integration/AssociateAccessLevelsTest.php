@@ -222,6 +222,32 @@ final class AssociateAccessLevelsTest extends DbTestCase
         self::assertSame('starter', $new->fetchColumn(), 'a new associate starts on Starter');
     }
 
+    /** D-505 (owner 5 Dec 2026, changes D-461): the address is optional when adding him; once saved it cannot be cleared. */
+    public function testTheAddressIsOptionalOnAddAndKeptOnEdit(): void
+    {
+        $this->asStaff($this->admin);
+        Database::connection()->exec("UPDATE users SET is_super_admin = 1 WHERE id = {$this->admin}");
+        $email = 'd505-' . bin2hex(random_bytes(3)) . '@assoc.test';
+        $fields = ['name' => 'D505 Assoc ' . bin2hex(random_bytes(3)), 'based_in' => 'india', 'country' => 'India', 'currency_code' => 'INR', 'email' => $email, 'phone' => '+91-0000000000', 'commission_mode' => 'ladder'];
+        $form = $this->call('GET', '/associates/new')['body'];
+        self::assertStringContainsString('(if you know it — he completes it at registration)', $form);
+        self::assertDoesNotMatchRegularExpression('/<textarea name="address" required/', $form);
+        $r = $this->call('POST', '/associates', $fields + ['address' => '']);
+        self::assertStringContainsString('added', (string) $r['flash']);
+        $a = AssociateRepository::findByEmail($email);
+        self::assertNotNull($a, 'added without an address');
+        self::assertNull($a['address']);
+        $r = $this->call('POST', '/associates', $fields + ['address' => 'Short', 'email' => 'd505b-' . bin2hex(random_bytes(3)) . '@assoc.test']);
+        self::assertStringContainsString('or leave it empty for him to complete', (string) $r['flash']);
+        // Once saved, it stays required.
+        Database::connection()->prepare("UPDATE associates SET address = '12 Demo Street, City 000000, India' WHERE id = :id")->execute(['id' => (int) $a['id']]);
+        $edit = $this->call('GET', "/associates/{$a['id']}/edit")['body'];
+        self::assertMatchesRegularExpression('/Address \*<textarea name="address" required/', $edit);
+        $r = $this->call('POST', "/associates/{$a['id']}/update", $fields + ['address' => '']);
+        self::assertStringContainsString('Keep his full address', (string) $r['flash']);
+        self::assertSame('12 Demo Street, City 000000, India', AssociateRepository::find((int) $a['id'])['address']);
+    }
+
     public function testOnlyTheMdChangesAccessAndAReasonIsNeeded(): void
     {
         // D-411 (24 Nov 2026): the MD, the ED and people with "Manage associate rules" — not Admin by default.

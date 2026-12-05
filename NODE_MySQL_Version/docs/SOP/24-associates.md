@@ -1002,7 +1002,10 @@ answer it in Messages.
 
 **Required details (D-461, 4 Dec 2026).** The registration form asks for the
 associate's full address (required). When you add or edit an associate,
-Country, E-mail, Phone and Address are required; in his portal he cannot save
+Country, E-mail and Phone are required. The Address is optional when you add
+him — type it only if you know it; he gives it himself at registration, and
+his agreement cannot be generated until it is there. Once an address is
+saved it cannot be cleared on Edit (D-505, 5 Dec 2026). In his portal he cannot save
 his profile without his phone and address. These are the details his
 agreement needs.
 

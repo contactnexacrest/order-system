@@ -20,7 +20,8 @@
       <label>Reports to <small class="muted">(their sales manager — for information)</small><select name="relationship_manager_id"><option value="">— none —</option>
         {% for u in users %}<option value="{{ u.id }}"{{ ' selected' if a0.relationship_manager_id == u.id else '' }}>{{ u.name }}</option>{% endfor %}
       </select></label>
-      <label style="grid-column:1/-1">Address *<textarea name="address" required minlength="10" maxlength="1000" rows="2" placeholder="House / flat no., street, city, postal code, country">{{ a0.address }}</textarea></label>
+      {% set addrReq = (a0.address or '') | trim | length > 0 %}{# D-505: optional when adding him; once saved it stays required #}
+      <label style="grid-column:1/-1">Address{% if addrReq %} *{% else %} <small class="muted">(if you know it — he completes it at registration)</small>{% endif %}<textarea name="address"{% if addrReq %} required{% endif %} minlength="10" maxlength="1000" rows="2" placeholder="House / flat no., street, city, postal code, country">{{ a0.address }}</textarea></label>
       {% set __paper = a0.agreement_file_id or a0.agreement_signed_on or a0.agreement_ends_on %}
       <details class="paper-agreement" style="grid-column:1/-1"{{ ' open' if __paper }} data-paper-agreement><summary>Already signed a paper agreement before the app? <small class="muted">(signed on, ends on, signed copy — new associates get theirs through Generate agreement, D-504)</small></summary>
       <div class="field-grid">

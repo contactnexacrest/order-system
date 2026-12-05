@@ -206,9 +206,17 @@ async function save(req, res) {
   // D-469 (owner 4 Dec 2026, confirmed twice; Agreement 7.3 / 7.4): every associate is paid in rupees — the
   // commission is fixed in rupees at the exchange rate of the buyer's payment; abroad, his bank converts it.
   data.currency_code = 'INR';
-  // D-461 (owner 4 Dec 2026): the details his agreement needs are required — country, e-mail, phone and address.
-  for (const [f, l] of [['country', 'the country'], ['email', 'the e-mail (his portal login)'], ['phone', 'the phone number'], ['address', 'the full address (house / flat no., street, city, postal code, country)']]) {
+  // D-461 (owner 4 Dec 2026): country, e-mail and phone are required. D-505 (owner 5 Dec 2026, changes D-461): the
+  // address may be left empty when adding him — he completes it at registration, and his agreement waits for it
+  // (D-504); once saved it stays required, so it is never cleared by mistake.
+  for (const [f, l] of [['country', 'the country'], ['email', 'the e-mail (his portal login)'], ['phone', 'the phone number']]) {
     if (data[f] === null || String(data[f]).trim() === '') errors.push(`Enter ${l} — it is needed for his agreement.`);
+  }
+  const hadAddress = existing != null && String(existing.address || '').trim() !== '';
+  if (data.address === null && hadAddress) {
+    errors.push('Keep his full address (house / flat no., street, city, postal code, country) — it is needed for his agreement.');
+  } else if (data.address !== null && [...String(data.address)].length < 10) {
+    errors.push('Enter his full address (house / flat no., street, city, postal code, country), or leave it empty for him to complete.');
   }
   if (data.email !== null && (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(data.email) || len(data.email) > 190)) {
     errors.push('Enter a valid email address.');

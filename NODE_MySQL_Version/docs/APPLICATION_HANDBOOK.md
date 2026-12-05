@@ -3490,8 +3490,11 @@ Quotation's printed validity. Tests: `ProspectD394Test` /
   - **Required details (D-461, 4 Dec 2026):** the associate registration form
     asks for the **Full address** (required, `associate_registrations.address`,
     migration 2026-12-04d, copied to `associates.address` on acceptance);
-    staff Add / Edit associate requires Country, E-mail, Phone and Address;
-    the portal profile requires Phone and Address. PAN and Tax ID stay
+    staff Add / Edit associate requires Country, E-mail and Phone — the
+    Address is optional on Add ("if you know it — he completes it at
+    registration", 10+ characters when typed) and required on Edit once one
+    is saved (D-505, 5 Dec 2026: he types it at registration under D-504 and
+    the agreement waits for it); the portal profile requires Phone and Address. PAN and Tax ID stay
     optional.
   - **Document number optional at upload (D-464, 4 Dec 2026):** the number
     / reference may be left empty for every kind, ID documents included

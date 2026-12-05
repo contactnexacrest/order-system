@@ -112,6 +112,34 @@ describe('D-504 associate registration (light start)', () => {
     expect(homeB.text).toContain('Finish your registration'); // the to-do on Home
   });
 
+  test('D-505: staff may add him without an address; once saved it cannot be cleared', async () => {
+    const STAFF_PW = 'D505Staff1234';
+    const email = `jest-d505-${crypto.randomBytes(4).toString('hex')}@nexacrest.test`;
+    const role = await db.queryOne("SELECT id FROM roles WHERE name = 'Admin'");
+    await db.execute(`INSERT INTO users (name, email, phone, password_hash, role_id, is_active, force_password_change, two_fa_enabled, is_super_admin)
+      VALUES ('Jest D505 Staff', :email, NULL, :hash, :r, 1, 0, 0, 1)`, { email, hash: await bcrypt.hash(STAFF_PW, 4), r: role.id });
+    const agent = request.agent(app);
+    const lg = await agent.get('/login'); // fetched first: the login page sets the CSRF cookie the POST needs
+    await agent.post('/login').type('form').send({ _csrf: csrfOf(lg.text), email, password: STAFF_PW });
+    const form = (await agent.get('/associates/new')).text;
+    expect(form).toContain('(if you know it — he completes it at registration)');
+    expect(form).not.toMatch(/<textarea name="address" required/);
+    const aEmail = `d505-${crypto.randomBytes(3).toString('hex')}@assoc.test`;
+    const fields = { name: `D505 Assoc ${crypto.randomBytes(3).toString('hex')}`, based_in: 'india', country: 'India', currency_code: 'INR', email: aEmail, phone: '+91-0000000000', commission_mode: 'ladder' };
+    await agent.post('/associates').type('form').send({ _csrf: csrfOf(form), ...fields, address: '' });
+    const a = await associateRepository.findByEmail(aEmail);
+    expect(a).toBeTruthy();
+    expect(a.address == null || a.address === '').toBe(true);
+    const r = await agent.post('/associates').type('form').send({ _csrf: csrfOf(form), ...fields, email: `d505b-${aEmail}`, address: 'Short' });
+    expect(r.status === 200 ? r.text : (await agent.get(r.headers.location || '/associates/new')).text).toContain('or leave it empty for him to complete');
+    await db.execute("UPDATE associates SET address = '12 Demo Street, City 000000, India' WHERE id = :id", { id: Number(a.id) });
+    const edit = (await agent.get(`/associates/${a.id}/edit`)).text;
+    expect(edit).toMatch(/Address \*<textarea name="address" required/);
+    const r2 = await agent.post(`/associates/${a.id}/update`).type('form').send({ _csrf: csrfOf(edit), ...fields, address: '' });
+    expect(r2.status === 200 ? r2.text : (await agent.get(r2.headers.location)).text).toContain('Keep his full address');
+    expect((await associateRepository.find(Number(a.id))).address).toBe('12 Demo Street, City 000000, India');
+  });
+
   test('the agreement waits only for the start items, payouts for the rest', async () => {
     const a = await invited();
     const id = Number(a.id);
