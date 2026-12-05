@@ -22,7 +22,7 @@ const body = (req) => req.body || {};
 
 async function index(req, res) {
   res.renderView('brands/index', {
-    brands: await repo.all(), canEdit: can(req, 'manage_divisions') && brands.userBrandId(req.user) === null, // D-432: a brand manager never edits brand details statuses: brands.STATUSES, defaultTagline: brands.DEFAULT_TAGLINE,
+    brands: await repo.all(), canEdit: can(req, 'manage_divisions') && brands.userBrandId(req.user) === null, statuses: brands.STATUSES, defaultTagline: brands.DEFAULT_TAGLINE, // D-432: a brand manager never edits brand details
   }, 'layout/base');
 }
 

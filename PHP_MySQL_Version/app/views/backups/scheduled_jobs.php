@@ -15,7 +15,7 @@ $badge = ['ok' => ['badge-success', 'OK'], 'late' => ['badge-danger', 'Late'], '
       <ul><?php foreach ($problems as $p): ?><li><?= $h($p) ?></li><?php endforeach; ?></ul>
     </div>
   <?php else: ?>
-    <div class="alert alert-success" role="status">Every scheduled job ran on time.</div>
+    <div class="alert alert-success" role="status">No job is late or failed.</div>
   <?php endif; ?>
 
   <div class="table-wrap"><table class="table" id="scheduled-jobs">

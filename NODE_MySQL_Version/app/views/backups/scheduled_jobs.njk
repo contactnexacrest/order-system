@@ -9,7 +9,7 @@
       <ul>{% for p in problems %}<li>{{ p }}</li>{% endfor %}</ul>
     </div>
   {% else %}
-    <div class="alert alert-success" role="status">Every scheduled job ran on time.</div>
+    <div class="alert alert-success" role="status">No job is late or failed.</div>
   {% endif %}
 
   <div class="table-wrap"><table class="table" id="scheduled-jobs">
