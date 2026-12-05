@@ -1,12 +1,12 @@
 {# D-310: the parts of one approval, shared by the list row and the board card. Port of approvals/_cell.php / _tabs.php. #}
 {% macro tabsRow(tabs, counts, tab, listView) %}
 {# App audit 5 Dec 2026 (owner "approve all", mockup a02): the D-472 tab bar (links, same set of tabs) instead of chips. #}
-<nav class="tabs-nav approvals-tabs" aria-label="Approval types">
+<div class="tabs-nav approvals-tabs" role="navigation" aria-label="Approval types">
   <a class="tab-btn" aria-selected="{{ 'true' if tab == 'all' else 'false' }}" href="/approvals?tab=all{{ '&amp;view=list' | safe if listView else '' }}">All{% if counts.all > 0 %} <span class="nav-badge">{{ counts.all }}</span>{% endif %}</a>
   {% for key, label in tabs %}
   <a class="tab-btn" aria-selected="{{ 'true' if tab == key else 'false' }}" href="/approvals?tab={{ key }}{{ '&amp;view=list' | safe if listView else '' }}">{{ label }}{% if counts[key] > 0 %} <span class="nav-badge">{{ counts[key] }}</span>{% endif %}</a>
   {% endfor %}
-</nav>
+</div>
 {% endmacro %}
 
 {% macro whoPart(i) %}{% if i.order_id %}<a href="/orders/{{ i.order_id }}">{{ i.order_ref }}</a>{% else %}{{ i.order_ref }}{% endif %}{% if i.order_ref and i.who %} · {% endif %}{{ i.who }}{% if not i.order_ref and not i.who %}—{% endif %}{% endmacro %}

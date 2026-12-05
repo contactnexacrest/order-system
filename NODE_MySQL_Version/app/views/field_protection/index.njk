@@ -1,92 +1,115 @@
+{# App redesign (owner "approve all", 5 Dec 2026, mockup a11): a tab per area (D-472), plain field names with the technical
+   name small and grey (bug fix: the raw key "legal_name" was shown as the name), a status badge per row and one
+   "Protect…" / "Unprotect…" fold that holds the reason box. Same forms, routes and field names.
+   PHP twin: views/field_protection/index.php. #}
 <div class="card page-wide">
-  <h1>Field Protection</h1>
-  <p class="muted">One shared mechanism, reused across Company Settings, T&amp;C Clauses, and Payment Presets. A <span class="badge badge-protected">protected</span> field cannot be edited without an explicit unlock, and cannot be blanked or deleted even at the database level. Protecting or unprotecting a field is never a single person's decision: request it below, then a <strong>different</strong> privileged user must approve before anything actually changes.</p>
+  <h1>Field protection</h1>
+  <p class="muted">A protected field cannot be changed or emptied; protecting or unprotecting one needs a second person's approval.</p>
+  <p class="muted small related-pages">Related pages: <a href="/settings">Company settings &rarr;</a> · <a href="/payment-presets">Payment presets &rarr;</a></p>
+  <details class="small how-it-works" style="margin-bottom:10px">
+    <summary>How it works</summary>
+    <ul class="muted small">
+      <li>Protection works the same way for company settings, T&amp;C clauses and payment presets. A <span class="badge badge-protected">Protected</span> field must be unlocked before anyone can edit it, and it can never be emptied or deleted.</li>
+      <li>To change protection, click <strong>Protect…</strong> or <strong>Unprotect…</strong> on the field's row, write a reason and send the request.</li>
+      <li>A <strong>different</strong> person who may manage field protection then approves or rejects it in <strong>Waiting for approval</strong>. Nothing changes until then. Every step is in the Audit Log.</li>
+      <li>The small grey name under a company setting is its technical name: quote it when you ask for support.</li>
+    </ul>
+  </details>
 
-  <div class="section">
-    <h2>Pending Requests</h2>
+  <div data-page-tabs id="fp-tabs">
+  <div class="tabs-nav" role="tablist">
+    <button type="button" class="tab-btn" data-tab-target="fp-pending" aria-selected="true">Waiting for approval{% if pending.length %} <span class="portal-count">{{ pending.length }}</span>{% endif %}</button>
+    {% for tableName, rows in protectable %}
+      <button type="button" class="tab-btn" data-tab-target="fp-{{ tableName | replace('_', '-') }}" aria-selected="false">{{ areas[tableName] or tableName }}</button>
+    {% endfor %}
+    <button type="button" class="tab-btn" data-tab-target="fp-history" aria-selected="false">Recent decisions</button>
+  </div>
+
+  <div class="tab-panel" id="fp-pending" data-page-tab-panel role="tabpanel">
+    <div class="table-scroll">
     <table class="list">
-      <tr><th>#</th><th>Field</th><th>Requested</th><th>Reason</th><th>Requested By</th><th>When</th><th>Action</th></tr>
+      <tr><th>Field</th><th>Asked for</th><th>Reason</th><th>Asked by</th><th>Action</th></tr>
       {% for r in pending %}
       <tr>
-        <td>{{ r.id }}</td>
-        <td>{{ r.table_name }} — {{ r.record_label }}</td>
-        <td>{{ 'Lock' if r.requested_action == 'lock' else 'Unlock' }}</td>
+        <td>{{ r.plain }}<span class="cell-sub">{{ r.area }} · request #{{ r.id }}</span></td>
+        <td>{% if r.requested_action == 'lock' %}<span class="badge badge-protected">Protect</span>{% else %}<span class="badge badge-warning">Unprotect</span>{% endif %}</td>
         <td>{{ r.reason }}</td>
-        <td>{{ r.requested_by_name }}</td>
-        <td>{{ r.created_at }}</td>
+        <td>{{ r.requested_by_name }}<span class="cell-sub">{{ r.created_at | auditWhen }}</span></td>
         <td>
           {% if r.requested_by == currentUserId and not isSuperAdmin %}
-            <span class="muted small">Awaiting a different privileged user</span>
+            <span class="muted small">Waiting for a different person to approve</span>
           {% else %}
-            <form method="post" action="/admin/field-protection/{{ r.id }}/approve" style="display:inline">
+            <form method="post" action="/admin/field-protection/{{ r.id }}/approve" style="display:flex;gap:6px;align-items:center;margin-bottom:6px">
               <input type="hidden" name="_csrf" value="{{ csrfToken }}">
-              <input type="text" name="resolved_reason" placeholder="Note (optional)" style="width:140px" aria-label="Note" maxlength="500">
-              <button type="submit" class="btn-sm btn-success">Approve</button>
+              <input type="text" name="resolved_reason" placeholder="Note (optional) — e.g. Checked with the MD" style="width:220px" aria-label="Note" maxlength="500">
+              <button type="submit" class="btn-sm">Approve</button>
             </form>
-            <form method="post" action="/admin/field-protection/{{ r.id }}/reject" style="display:inline" onsubmit="return confirm('Reject this unlock request? The field stays protected.');">
+            <form method="post" action="/admin/field-protection/{{ r.id }}/reject" style="display:flex;gap:6px;align-items:center" onsubmit="return confirm('Reject this request? Nothing changes on the field.');">
               <input type="hidden" name="_csrf" value="{{ csrfToken }}">
-              <input type="text" name="resolved_reason" placeholder="Reason (mandatory)" required style="width:140px" aria-label="Reason" maxlength="500">
-              <button type="submit" class="btn-sm btn-danger">Reject</button>
+              <input type="text" name="resolved_reason" placeholder="Reason (mandatory) — e.g. Still needed for the next PI" required style="width:220px" aria-label="Reason" maxlength="500">
+              <button type="submit" class="btn-sm btn-danger-outline">Reject</button>
             </form>
           {% endif %}
         </td>
       </tr>
       {% endfor %}
       {% if not pending or pending.length == 0 %}
-        <tr><td colspan="7" class="muted">No pending requests.</td></tr>
+        <tr><td colspan="5" class="muted">Nothing is waiting. A request appears here when someone asks to protect or unprotect a field in one of the other tabs.</td></tr>
       {% endif %}
     </table>
+    </div>
   </div>
 
-  {% for tableName, rows in protectable %}
-  <div class="section">
-    <h2>
-      {% if tableName == 'company_settings' %}Company Settings
-      {% elif tableName == 'tc_clauses' %}T&amp;C Clauses
-      {% elif tableName == 'payment_presets' %}Payment Presets
-      {% else %}{{ tableName }}{% endif %}
-    </h2>
-    <table class="list">
-      <tr><th>Field</th><th>Status</th><th>Request</th></tr>
+  {% for tableName, rows in protectable %}{% set tabId = 'fp-' + (tableName | replace('_', '-')) %}
+  <div class="tab-panel" id="{{ tabId }}" data-page-tab-panel role="tabpanel">
+    <input type="search" data-table-filter="#{{ tabId }}-table" placeholder="Find a field — e.g. bank" aria-label="Find a field" autocomplete="off" style="max-width:300px;margin-bottom:8px">
+    <div class="table-scroll">
+    <table class="list" id="{{ tabId }}-table">
+      <tr><th>Field</th><th>Status</th><th>Action</th></tr>
       {% for row in rows %}
-      <tr>
-        <td>{{ row.label }}</td>
-        <td>{% if row.is_protected %}<span class="badge badge-protected">🔒 protected</span>{% else %}<span class="muted">unprotected</span>{% endif %}</td>
+      <tr data-fp-row>
+        <td>{{ row.plain }}{% if row.plain != row.label %}<span class="cell-sub">{{ row.label }}</span>{% endif %}</td>
+        <td>{% if row.is_protected %}<span class="badge badge-protected">🔒 Protected</span>{% else %}<span class="badge badge-muted">Not protected</span>{% endif %}</td>
         <td>
-          <form method="post" action="/admin/field-protection/request" style="display:inline-flex; gap:.4rem; align-items:center">
-            <input type="hidden" name="_csrf" value="{{ csrfToken }}">
-            <input type="hidden" name="table_name" value="{{ tableName }}">
-            <input type="hidden" name="record_id" value="{{ row.id }}">
-            <input type="hidden" name="record_label" value="{{ row.label }}">
-            <input type="hidden" name="action" value="{{ 'unlock' if row.is_protected else 'lock' }}">
-            <input type="text" name="reason" placeholder="Reason (mandatory)" required style="width:200px" aria-label="Reason">
-            <button type="submit" class="btn-sm">{{ 'Request Unprotect' if row.is_protected else 'Request Protect' }}</button>
-          </form>
+          <details class="fp-request">
+            <summary class="btn-sm btn-secondary">{{ 'Unprotect…' if row.is_protected else 'Protect…' }}</summary>
+            <form method="post" action="/admin/field-protection/request" style="display:flex;gap:6px;align-items:center;flex-wrap:wrap;margin-top:6px">
+              <input type="hidden" name="_csrf" value="{{ csrfToken }}">
+              <input type="hidden" name="table_name" value="{{ tableName }}">
+              <input type="hidden" name="record_id" value="{{ row.id }}">
+              <input type="hidden" name="record_label" value="{{ row.label }}">
+              <input type="hidden" name="action" value="{{ 'unlock' if row.is_protected else 'lock' }}">
+              <input type="text" name="reason" placeholder="Reason (mandatory) — e.g. Bank changed its account number" required minlength="10" style="width:300px" aria-label="Reason">
+              <button type="submit" class="btn-sm">{{ 'Ask to unprotect' if row.is_protected else 'Ask to protect' }}</button>
+            </form>
+          </details>
         </td>
       </tr>
       {% endfor %}
+      {% if not rows.length %}<tr><td colspan="3" class="muted">Nothing in this area yet. Its fields appear here once they are added.</td></tr>{% endif %}
     </table>
+    </div>
   </div>
   {% endfor %}
 
-  <div class="section">
-    <h2>Recent Decisions</h2>
+  <div class="tab-panel" id="fp-history" data-page-tab-panel role="tabpanel">
+    <div class="table-scroll">
     <table class="list">
-      <tr><th>#</th><th>Field</th><th>Requested</th><th>Status</th><th>By</th><th>Resolved By</th><th>When</th></tr>
+      <tr><th>Field</th><th>Asked for</th><th>Result</th><th>Asked by</th><th>Decided by</th></tr>
       {% for r in resolved %}
       <tr>
-        <td>{{ r.id }}</td>
-        <td>{{ r.table_name }} — {{ r.record_label }}</td>
-        <td>{{ 'Lock' if r.requested_action == 'lock' else 'Unlock' }}</td>
-        <td>{{ r.status }}</td>
+        <td>{{ r.plain }}<span class="cell-sub">{{ r.area }} · request #{{ r.id }}</span></td>
+        <td>{{ 'Protect' if r.requested_action == 'lock' else 'Unprotect' }}</td>
+        <td>{% if r.status == 'approved' %}<span class="badge badge-success">Approved</span>{% elif r.status == 'rejected' %}<span class="badge badge-danger">Rejected</span>{% else %}<span class="badge badge-muted">{{ r.status | capitalize }}</span>{% endif %}</td>
         <td>{{ r.requested_by_name }}</td>
-        <td>{{ r.resolved_by_name or '—' }}</td>
-        <td>{{ r.resolved_at }}</td>
+        <td>{{ r.resolved_by_name or '—' }}<span class="cell-sub">{{ r.resolved_at | auditWhen }}</span></td>
       </tr>
       {% endfor %}
       {% if not resolved or resolved.length == 0 %}
-        <tr><td colspan="7" class="muted">No resolved requests yet.</td></tr>
+        <tr><td colspan="5" class="muted">No decisions yet. Approved and rejected requests appear here.</td></tr>
       {% endif %}
     </table>
+    </div>
+  </div>
   </div>
 </div>

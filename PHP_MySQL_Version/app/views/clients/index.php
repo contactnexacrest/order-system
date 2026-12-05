@@ -1,5 +1,6 @@
 <?php
 use App\Config\Env;
+use App\Helpers\Dates;
 use App\Helpers\Mask;
 use App\Services\AuthService;
 use App\Services\PermissionService;
@@ -9,72 +10,68 @@ $canViewFullEmail = $__u && PermissionService::can((int) $__u['id'], $__u['role_
 // manage_orders may create a client or reach the per-client Edit link.
 $canManageOrders = $__u && PermissionService::can((int) $__u['id'], $__u['role_id'] !== null ? (int) $__u['role_id'] : null, 'manage_orders');
 $quotationFormLink = rtrim(Env::get('APP_URL', ''), '/') . '/quotation-details';
+// App audit 5 Dec 2026 (mockup a04): tabs Active / Deactivated, Find, one table (30 per page), the public quotation
+// form link in a closed fold; "+ Add client" is in the section menu bar (no second button here).
+$__show = $show ?? 'all';
+$__counts = $counts ?? ['all' => count($clients), 'clients' => count($clients), 'prospects' => 0];
+$__q = (string) ($search ?? '');
+$__pageUrl = static fn (int $p): string => '/clients?' . http_build_query(array_filter(['q' => $__q, 'show' => $__show !== 'all' ? $__show : '', 'page' => $p]));
+$activeTab = 'active';
 ?>
 <div class="card page-wide">
-  <div class="page-header-row">
-    <div>
-      <h1>Clients</h1>
-      <p class="muted" style="margin:0;">Each client carries one Buyer Inquiry Ref for the whole relationship — every order and document for them reuses it.</p>
-    </div>
-    <div class="btn-row" style="margin-top:0;">
-      <?php if ($canManageOrders): ?><a class="btn btn-accent" href="/clients/create">+ New Client</a><?php endif; ?>
-      <a class="btn-sm btn-secondary" href="/clients/inactive">Deactivated Clients</a>
-    </div>
-  </div>
+  <h1>Clients</h1>
+  <p class="muted">Every buyer you work with. Each client keeps one Buyer Inquiry Ref for all its orders and documents.</p>
 
-  <div class="review-banner info" style="flex-direction:column;align-items:stretch;gap:6px">
-    <span>Public Quotation Form — send this to a new lead so they can submit their own details (lands in Quotation Intake Review):</span>
-    <div style="display:flex;gap:6px;align-items:center">
-      <input type="text" readonly aria-label="Public Quotation Form link" value="<?= htmlspecialchars($quotationFormLink) ?>" onclick="this.select()" style="flex:1;font-family:monospace;font-size:12px">
-      <button type="button" class="btn-sm" onclick="navigator.clipboard.writeText('<?= htmlspecialchars($quotationFormLink, ENT_QUOTES) ?>'); this.textContent='Copied!'; setTimeout(() => this.textContent='Copy Link', 1500);">Copy Link</button>
-    </div>
-  </div>
-
-  <?php // Owner decision D-394 (mockup 2): Show: All · Clients · Prospects. ?>
-  <?php $__show = $show ?? 'all'; $__counts = $counts ?? ['all' => count($clients), 'clients' => count($clients), 'prospects' => 0]; ?>
-  <div class="filter-chip-row" data-testid="client-show-chips">
-    <span class="muted small">Show:</span>
-    <?php foreach (['all' => 'All', 'clients' => 'Clients', 'prospects' => 'Prospects'] as $__k => $__l): ?>
-      <a class="filter-chip<?= $__show === $__k ? ' active' : '' ?>" href="/clients?show=<?= $__k ?>"><?= $__l ?> (<?= (int) ($__counts[$__k] ?? 0) ?>)</a>
-    <?php endforeach; ?>
-  </div>
+  <?php require __DIR__ . '/_list_tabs.php'; ?>
 
   <?php if (empty($clients)): ?>
-    <p class="muted"><?= $__show === 'prospects' ? 'No prospects.' : 'No clients yet.' ?></p>
+    <p class="muted empty-line"><?= $__q !== '' ? 'No client matches this search — check the spelling or clear the search.' : ($__show === 'prospects' ? 'No prospects. A client added with "Quick quote" appears here until the buyer sends their details.' : 'No clients yet. Add one with "+ Add client" in the menu bar, or send a buyer the public quotation form below.') ?></p>
   <?php else: ?>
-  <div class="card-grid">
+  <div class="table-scroll">
+  <table class="list" data-clients-table>
+    <tr><th>Client</th><th>Country</th><th>Open orders</th><th>Last order</th><th></th></tr>
     <?php foreach ($clients as $c): ?>
     <?php $__isProspect = (int) ($c['is_prospect'] ?? 0) === 1; ?>
-    <div class="entity-card entity-card-linked">
-      <div class="entity-card-header">
-        <a class="entity-card-stretched-link" href="/clients/<?= (int) $c['id'] ?>"><span class="entity-card-title"><?= htmlspecialchars($c['company_legal_name']) ?></span></a>
+    <tr>
+      <td>
+        <a href="/clients/<?= (int) $c['id'] ?>"><strong><?= htmlspecialchars($c['company_legal_name']) ?></strong></a>
         <?php if ($__isProspect): ?><span class="tag tag-gold" data-testid="prospect-badge">Prospect</span><?php endif; ?>
-        <span class="tag tag-navy"><?= (int) $c['order_count'] ?> order<?= (int) $c['order_count'] === 1 ? '' : 's' ?></span>
-      </div>
-      <div class="entity-card-sub"><?= htmlspecialchars($c['client_unique_number']) ?></div>
-      <?php if ($__isProspect && !empty($c['prospect_expires_on'])): ?>
-        <div class="small prospect-expiry<?= \App\Services\ProspectService::isUrgent($c['prospect_expires_on']) ? ' prospect-expiry-urgent' : '' ?>"><?= htmlspecialchars(\App\Services\ProspectService::clientExpiryLine($c['prospect_expires_on'])) ?></div>
-      <?php endif; ?>
-      <div class="entity-card-sub">
-        <?= htmlspecialchars($c['contact_person'] ?? '—') ?>
-        <?php if ($c['email']): ?>
-          &middot;
-          <?php if ($canViewFullEmail): ?>
-            <span class="masked-value"><?= htmlspecialchars($c['email']) ?></span>
-          <?php else: ?>
-            <span class="masked-value"><?= htmlspecialchars(Mask::email($c['email'])) ?></span>
-          <?php endif; ?>
+        <span class="cell-sub"><?= htmlspecialchars($c['client_unique_number']) ?><?= trim((string) ($c['contact_person'] ?? '')) !== '' ? ' · ' . htmlspecialchars((string) $c['contact_person']) : '' ?></span>
+        <?php if ($c['email']): ?><span class="cell-sub masked-value"><?= htmlspecialchars($canViewFullEmail ? (string) $c['email'] : Mask::email($c['email'])) ?></span><?php endif; ?>
+        <?php if ($__isProspect && !empty($c['prospect_expires_on'])): ?>
+          <div class="small prospect-expiry<?= \App\Services\ProspectService::isUrgent($c['prospect_expires_on']) ? ' prospect-expiry-urgent' : '' ?>"><?= htmlspecialchars(\App\Services\ProspectService::clientExpiryLine($c['prospect_expires_on'])) ?></div>
         <?php endif; ?>
-      </div>
-      <div class="entity-card-footer">
-        <span class="muted small"><?= htmlspecialchars($c['country_of_destination'] ?? 'Country not set') ?></span>
+      </td>
+      <td><?= htmlspecialchars($c['country_of_destination'] ?? 'Not set') ?></td>
+      <td><?= (int) ($c['open_order_count'] ?? 0) ?><span class="cell-sub"><?= (int) $c['order_count'] ?> order<?= (int) $c['order_count'] === 1 ? '' : 's' ?> in all</span></td>
+      <td class="nowrap"><?= !empty($c['last_order_at']) ? htmlspecialchars(Dates::short((string) $c['last_order_at'])) : '—' ?></td>
+      <td class="row-actions nowrap">
+        <a class="btn-sm btn-secondary" href="/clients/<?= (int) $c['id'] ?>">Open</a>
         <?php if ($canManageOrders): ?>
           <?php // D-409: quick link to a new order for this client (same link as on the client page). ?>
-          <span class="entity-card-actions"><a class="entity-card-action" href="/orders/create?client_id=<?= (int) $c['id'] ?>" data-testid="client-card-new-order">+ New Order</a><a class="entity-card-action" href="/clients/<?= (int) $c['id'] ?>/edit">Edit</a></span>
+          <a class="btn-sm btn-secondary" href="/orders/create?client_id=<?= (int) $c['id'] ?>" data-testid="client-card-new-order">+ New order</a>
+          <a class="btn-sm btn-secondary" href="/clients/<?= (int) $c['id'] ?>/edit">Edit</a>
         <?php endif; ?>
-      </div>
-    </div>
+      </td>
+    </tr>
     <?php endforeach; ?>
+  </table>
+  </div>
+  <?php if (($totalPages ?? 1) > 1): $__from = ($page - 1) * $perPage + 1; $__to = min($total, $page * $perPage); ?>
+  <div class="btn-row list-pager" style="justify-content:center; margin-top:12px;">
+    <?php if ($page > 1): ?><a class="btn-sm btn-secondary" href="<?= htmlspecialchars($__pageUrl($page - 1)) ?>">&lsaquo; Previous</a><?php endif; ?>
+    <span class="muted small"><?= $__from ?>&ndash;<?= $__to ?> of <?= (int) $total ?></span>
+    <?php if ($page < $totalPages): ?><a class="btn-sm btn-secondary" href="<?= htmlspecialchars($__pageUrl($page + 1)) ?>">Next &rsaquo;</a><?php endif; ?>
   </div>
   <?php endif; ?>
+  <?php endif; ?>
+
+  <details class="how-it-works" data-quotation-form-link>
+    <summary>Public quotation form link</summary>
+    <p class="small">Send this link to a new buyer so they can send their own details — the request lands in Quotation requests.</p>
+    <div style="display:flex;gap:6px;align-items:center">
+      <input type="text" readonly aria-label="Public quotation form link" value="<?= htmlspecialchars($quotationFormLink) ?>" onclick="this.select()" style="flex:1;font-family:monospace;font-size:12px">
+      <button type="button" class="btn-sm" onclick="navigator.clipboard.writeText('<?= htmlspecialchars($quotationFormLink, ENT_QUOTES) ?>'); this.textContent='Copied!'; setTimeout(() => this.textContent='Copy link', 1500);">Copy link</button>
+    </div>
+  </details>
 </div>

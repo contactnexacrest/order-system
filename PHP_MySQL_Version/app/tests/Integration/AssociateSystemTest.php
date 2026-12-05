@@ -689,7 +689,7 @@ final class AssociateSystemTest extends DbTestCase
         $a = $this->associate();
         $this->as($this->md);
         $_GET = ['view' => 'list'];
-        self::assertStringContainsString('Add an associate', $this->render(fn () => (new AssociateAdminController())->index([])));
+        self::assertStringContainsString('+ Add associate', $this->render(fn () => (new AssociateAdminController())->index([])));
         $_GET = [];
         self::assertStringContainsString('When commission is paid', $this->render(fn () => (new AssociateAdminController())->ladder([])));
         self::assertStringContainsString('TDS register', $this->render(fn () => (new AssociateAdminController())->report([])));

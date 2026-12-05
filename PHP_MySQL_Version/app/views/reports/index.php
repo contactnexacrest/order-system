@@ -149,7 +149,7 @@ $__bannerParts = $banner !== null ? explode(' — ', $banner, 2) : [];
               <?php if ((int) $r['owner_user_id'] === $__uid): ?>
               <form method="post" action="/reports/saved/<?= (int) $r['id'] ?>/delete" style="display:inline">
                 <?= Csrf::field() ?>
-                <button type="submit" class="btn-sm btn-danger" onclick="return confirm('Delete this saved report?')">Delete</button>
+                <button type="submit" class="btn-sm btn-danger-outline" onclick="return confirm('Delete this saved report?')">Delete</button>
               </form>
               <?php endif; ?>
             </td>

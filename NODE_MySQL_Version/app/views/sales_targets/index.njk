@@ -11,18 +11,26 @@
 {% set settings = data.settings %}
 {% macro orderLink(id, refs) %}{% if refs[id] %}<a href="/orders/{{ id }}">{{ refs[id].order_reference }}</a>{% else %}#{{ id }}{% endif %}{% endmacro %}
 <div class="card page-wide" id="sales-targets">
-  <p class="muted small"><a href="/sales-targets/settings">Sales targets settings</a></p>
   <h1>Sales targets — {{ period.label }}</h1>
-  <p class="muted">An order counts for its salesperson on the day it is confirmed (advance received, LC received, or — with no advance — buyer PO received and PI approved), with its estimated containers. Cancellations, losses and a different number of containers shipped are corrections on the day they happen; earlier periods never change.</p>
-  <div class="btn-row" id="target-periods">
+  <p class="muted">Containers each person and the company should confirm this period, and how far they have got.</p>
+  <details class="how-it-works">
+    <summary>How it works</summary>
+    <ul class="muted small">
+      <li>An order counts for its salesperson on the day it is confirmed (advance received, LC received, or — with no advance — buyer PO received and PI approved), with its estimated containers.</li>
+      <li>Cancellations, losses and a different number of containers shipped are corrections on the day they happen; earlier periods never change.</li>
+      <li>Saving a person's target marks it reviewed today. Every change needs a reason.</li>
+    </ul>
+  </details>
+  {# Redesign (owner "approve all", 5 Dec 2026, mockup a10): the period switch is D-472 link tabs (was a gold button among outline buttons). #}
+  <nav class="tabs-nav" id="target-periods" aria-label="Period">
     {% for p in periods %}
-      <a class="btn-sm {{ 'btn-accent' if p.key == period.key else 'btn-secondary' }}" href="/sales-targets?period={{ p.key }}">{{ p.label }}</a>
+      <a class="tab-btn" aria-selected="{{ 'true' if p.key == period.key else 'false' }}" href="/sales-targets?period={{ p.key }}">{{ p.label }}</a>
     {% endfor %}
-  </div>
+  </nav>
 
   <h2>Company</h2>
   {% if not company.on %}
-    <p class="muted">No company target for this period (Sales targets settings).</p>
+    <p class="muted">No company target for this period. Turn it on in Sales targets settings.</p>
   {% else %}
     <div class="kv-grid">
       <div><span class="k">Containers needed</span><span class="v">{{ company.containers_needed if company.containers_needed != null else 'not enough history yet' }}</span></div>
@@ -119,8 +127,10 @@
   </table>
   </div>
 
-  <h2>Edit a person's target</h2>
+  {% if data.rows.length %}{# bug fix 5 Dec 2026: no heading over an empty section when nobody is in the team #}
+  <h2 id="edit-person-target">Edit a person's target</h2>
   <p class="muted small">Empty = the designation default (containers, new buyers) or the company multiple. Saving marks the target reviewed today.</p>
+  {% endif %}
   {% for r in data.rows %}{% set t = r.target %}{% set uid = r.user.id %}{% set own = t.own %}
   <details id="edit-target-{{ uid }}">
     <summary>{{ r.user.name }}</summary>
@@ -137,7 +147,7 @@
       <label><input type="checkbox" name="buildup_enabled" value="1"{{ ' checked' if t.buildup_enabled }}> Build-up for a new joiner{% if t.joined_on %} (joined {{ t.joined_on | shortDate }}){% else %} (no joining date on the user){% endif %}</label>
       <label class="full">Reason for this change *
         <input type="text" name="reason" required minlength="10" data-reason-hint="on-error" maxlength="500" placeholder="e.g. Reviewed with them at the quarterly meeting"></label>
-      <div class="btn-row full"><button type="submit" class="btn-sm btn-success">Save target</button></div>
+      <div class="btn-row full"><button type="submit" class="btn-sm">Save target</button></div>
     </form>
   </details>
   {% endfor %}
@@ -191,7 +201,7 @@
     <label>Average margin per container (₹)
       <input type="number" id="calc-margin" min="1" step="1" value="{{ (avgMargin | round) if (avgMargin != null and avgMargin > 0) else '' }}" placeholder="e.g. 150000"></label>
     <p class="full">Result: <strong id="calc-result">—</strong> containers per period
-      <button type="button" class="btn-sm" id="calc-use" disabled>Use this</button></p>
+      <button type="button" class="btn-sm btn-secondary" id="calc-use">Use this</button> <span class="muted small" id="calc-hint" hidden>Choose a person and fill in all three numbers first.</span></p>
   </div>
   <script>
     (function () {
@@ -202,12 +212,13 @@
       var margin = document.getElementById('calc-margin');
       var out = document.getElementById('calc-result');
       var use = document.getElementById('calc-use');
+      var hint = document.getElementById('calc-hint');
       var result = null;
       function calc() {
         var c = parseFloat(cost.value), m = parseFloat(mult.value), g = parseFloat(margin.value);
         result = (c > 0 && m > 0 && g > 0) ? Math.ceil((c * m * months / g) * 10) / 10 : null;
         out.textContent = result === null ? '—' : String(result);
-        use.disabled = result === null || person.value === '';
+        if (result !== null && person.value !== '') { hint.hidden = true; }
       }
       person.addEventListener('change', function () {
         var opt = person.options[person.selectedIndex];
@@ -217,7 +228,7 @@
       [cost, mult, margin].forEach(function (el) { el.addEventListener('input', calc); });
       use.addEventListener('click', function () {
         var field = document.getElementById('target-containers-' + person.value);
-        if (!field || result === null) { return; }
+        if (!field || result === null) { hint.hidden = false; return; }
         field.value = String(result);
         var box = document.getElementById('edit-target-' + person.value);
         if (box) { box.open = true; box.scrollIntoView({ behavior: 'smooth', block: 'center' }); }

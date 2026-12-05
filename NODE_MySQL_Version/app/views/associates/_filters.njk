@@ -3,21 +3,23 @@
 {% set __q = (('&amp;q=' ~ (q | urlencode)) if q else '') ~ (('&amp;brand=' ~ (brand | urlencode)) if brand else '') %}{# D-431: the Brand filter is kept #}
 {% set __view = '&amp;view=list' if listOfBoard else '' %}
 {% set __total = 0 %}{% for k, n in counts %}{% set __total = __total + n %}{% endfor %}
-<div class="filter-chip-row">
-  <a class="filter-chip{{ ' active' if status == 'all' else '' }}" href="/associates?status=all{{ __view | safe }}{{ __q | safe }}">All ({{ __total }})</a>
+{# Whole-app redesign (5 Dec 2026, mockup a05): status filters as link tabs with counts (D-472 look), one compact filter row. #}
+<nav class="tabs-nav" aria-label="Associate status" data-status-tabs>
+  <a class="tab-btn" aria-selected="{{ 'true' if status == 'all' else 'false' }}" href="/associates?status=all{{ __view | safe }}{{ __q | safe }}">All ({{ __total }})</a>
   {% for key, label in statuses %}{% if not (key == 'inactive' and counts.inactive == 0) %}
-    <a class="filter-chip{{ ' active' if status == key else '' }}" href="/associates?status={{ key }}{{ __view | safe }}{{ __q | safe }}">{{ label }} ({{ counts[key] or 0 }})</a>
+    <a class="tab-btn" aria-selected="{{ 'true' if status == key else 'false' }}" href="/associates?status={{ key }}{{ __view | safe }}{{ __q | safe }}">{{ label }} ({{ counts[key] or 0 }})</a>
   {% endif %}{% endfor %}
-</div>
-<form method="get" action="/associates" class="inline-form" style="margin:8px 0">
+</nav>
+<form method="get" action="/associates" class="filter-bar">
   <input type="hidden" name="status" value="{{ status }}">
   {% if listOfBoard %}<input type="hidden" name="view" value="list">{% endif %}
-  <input type="search" name="q" value="{{ q }}" maxlength="100" placeholder="Name, e-mail, code or country" aria-label="Search associates">
+  <input type="search" name="q" value="{{ q }}" maxlength="100" placeholder="Find: name, e-mail, code or country (e.g. Dubai)" aria-label="Search associates">
   {% if brands and brands.length %}{# D-431 #}
-  <label>Brand <select name="brand" data-brand-filter><option value="">All brands</option><option value="none"{{ ' selected' if brand == 'none' else '' }}>NexaCrest (no brand)</option>
+  <select name="brand" data-brand-filter aria-label="Brand"><option value="">All brands</option><option value="none"{{ ' selected' if brand == 'none' else '' }}>NexaCrest (no brand)</option>
     {% for __b in brands %}<option value="{{ __b.id }}"{{ ' selected' if brand == (__b.id | string) else '' }}>{{ __b.name }}</option>{% endfor %}
-  </select></label>
+  </select>
   {% endif %}
   <button type="submit" class="btn-sm">Search</button>
+  {% if q or brand %}<a class="btn-sm btn-secondary" href="/associates?status={{ status }}{{ __view | safe }}">Clear</a>{% endif %}
 </form>
 {% if canBank and pendingBank > 0 %}<div class="alert alert-warning">{{ pendingBank }} bank-detail change(s) wait for checking — open the associate, section "Bank details".</div>{% endif %}

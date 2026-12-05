@@ -65,7 +65,7 @@
           <select name="payment_preset_id" required>
             <option value="">Choose…</option>
             {% for p in paymentPresets %}
-              <option value="{{ p.id }}" {{ 'selected' if old.payment_preset_id and p.id == old.payment_preset_id else '' }}>{{ p.preset_name }} ({{ p.advance_pct }}% adv / {{ p.balance_pct }}% bal)</option>
+              <option value="{{ p.id }}" {{ 'selected' if old.payment_preset_id and p.id == old.payment_preset_id else '' }}>{{ p.preset_name }} ({{ p.advance_pct | float }}% adv / {{ p.balance_pct | float }}% bal)</option>
             {% endfor %}
           </select>
         </label>

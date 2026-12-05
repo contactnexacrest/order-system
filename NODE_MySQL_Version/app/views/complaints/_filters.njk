@@ -1,7 +1,7 @@
-{# The status filter row, shared by the Standard list and the Kanban board (owner hard rule 2026-11-01). Expects statusFilter, listOfBoard. #}
-  <div class="filter-chip-row">
-    <a class="filter-chip{{ ' active' if not statusFilter else '' }}" href="/complaints{{ '?view=list' if listOfBoard else '' }}">All</a>
+{# The status tabs, shared by the Standard list and the Kanban board (owner hard rule 2026-11-01); App audit 5 Dec 2026: the D-472 tab bar (links, the filter is server-side). Expects statusFilter, listOfBoard. #}
+  <div class="tabs-nav" aria-label="Complaint status">
+    <a class="tab-btn" aria-selected="{{ 'false' if statusFilter else 'true' }}" href="/complaints{{ '?view=list' if listOfBoard else '' }}">All</a>
     {% for s, l in [['open', 'Open'], ['acknowledged', 'Acknowledged'], ['resolved', 'Resolved']] %}
-      <a class="filter-chip{{ ' active' if statusFilter == s else '' }}" href="/complaints?{{ 'view=list&amp;' | safe if listOfBoard else '' }}status={{ s }}">{{ l }}</a>
+      <a class="tab-btn" aria-selected="{{ 'true' if statusFilter == s else 'false' }}" href="/complaints?{{ 'view=list&amp;' | safe if listOfBoard else '' }}status={{ s }}">{{ l }}</a>
     {% endfor %}
   </div>

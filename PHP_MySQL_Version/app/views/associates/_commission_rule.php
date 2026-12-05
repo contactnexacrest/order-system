@@ -30,7 +30,7 @@ use App\Helpers\Dates;
       <?php // D-442 (owner 2 Dec 2026): the top rate and the new clients — only once the associate has a ladder.
         $__tr = in_array($rule['mode'], ['ladder', 'own_ladder'], true) ? \App\Services\AssociateTopRate::status($a) : null;
         if ($__tr !== null): $__lvl = static fn (int $i): string => \App\Services\AssociateTopRate::rate($__tr['steps'][$i]['level']); ?>
-        <h3 id="top-rate">Top rate and new clients (D-442)</h3>
+        <h3 id="top-rate">Top rate and new clients</h3>
         <table class="kv" data-top-rate>
           <?php if (!$__tr['reached']): ?>
             <tr><th>Top rate</th><td><?= htmlspecialchars($__lvl($__tr['top_index'])) ?> from order <?= (int) $__tr['top_from'] ?> — not reached yet. From then on: <?= (int) $__tr['target'] ?> new clients a year (<?= htmlspecialchars($__tr['target_from']) ?>).</td></tr>

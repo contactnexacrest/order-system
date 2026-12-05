@@ -154,7 +154,13 @@ async function requestSendGeneric(req, res) {
 
 /** Level 2 — approval queue. Shows both awaiting-approval and already-approved-but-not-yet-sent rows, since both are still cancellable. */
 async function approvalQueue(req, res) {
-  res.renderView('email/approvals', { pending: await emailLogRepository.awaitingDispatch() }, 'layout/base');
+  const pending = await emailLogRepository.awaitingDispatch();
+  // App audit 5 Dec 2026 (mockup a02): the two tabs — Waiting for you / Approved, not sent yet.
+  res.renderView('email/approvals', {
+    pending,
+    waiting: pending.filter((r) => r.status === 'pending_approval'),
+    approved: pending.filter((r) => r.status === 'approved'),
+  }, 'layout/base');
 }
 
 async function approve(req, res) {
@@ -165,7 +171,8 @@ async function approve(req, res) {
   } catch (e) {
     flash.setErrorFromException(req, e);
   }
-  res.redirect('/email-approvals');
+  // App audit 5 Dec 2026: back to the card, which is now on the "Approved, not sent yet" tab.
+  res.redirect(`/email-approvals#email-${id}`);
 }
 
 /** 90-item backlog Phase 4: force an already-approved deferred send out now, instead of waiting for scheduled_at + the next job tick. */

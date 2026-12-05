@@ -1,19 +1,35 @@
-{# Owner decision 1 Nov 2026 (D-221). Expects: rules (key → label), current (key → role ids), roles, csrfToken. #}
-<div class="card">
+{# Owner decision 1 Nov 2026 (D-221). Expects: rules (key → label), current (key → role ids), roles, csrfToken.
+   App redesign (owner "approve all", 5 Dec 2026, mockup a11): one table, a rule per row and a role per column, instead of a
+   grid of every role under each rule. Same form and field names (<rule key>[] = role ids). Decision numbers in the
+   rule wording are not shown. PHP twin: views/self_approval/index.php. #}
+<div class="card page-wide">
   <h1>Self-approval rules</h1>
-  <p class="muted">Normally a second person approves what someone else created. Tick the roles that may approve their <b>own</b> work for each rule. A person qualifies when any of their roles (their main role, the department they are logged in as, or a department membership) is ticked. Every self-approval is written to the audit log; leave a rule empty so that nobody self-approves. Only Super Admins can change this page; every change is logged.</p>
+  <p class="muted">Tick the roles that may approve their <b>own</b> work, rule by rule.</p>
+  <p class="muted small related-pages">Related pages: <a href="/admin/permissions">Roles and permissions &rarr;</a> · <a href="/admin/departments">Departments &rarr;</a></p>
+  <details class="small how-it-works" style="margin-bottom:10px">
+    <summary>How it works</summary>
+    <ul class="muted small">
+      <li>Normally a second person approves what someone else created. A ticked role may also approve its own work for that rule.</li>
+      <li>A person qualifies when any of their roles is ticked: their main role, the department they are logged in as, or a department membership.</li>
+      <li>Leave a rule with no role ticked so that nobody approves their own work for it.</li>
+      <li>Every self-approval is written to the Audit Log. Only Super Admins can change this page; every change is logged.</li>
+    </ul>
+  </details>
   <form method="post" action="/admin/self-approval">
     <input type="hidden" name="_csrf" value="{{ csrfToken }}">
-    {% for key, label in rules %}
-      <fieldset id="rule-{{ key }}">
-        <legend>{{ label }}</legend>
-        <div class="field-grid">
-          {% for r in roles %}
-            <label class="checkbox"><input type="checkbox" name="{{ key }}[]" value="{{ r.id }}"{% if (r.id | int) in current[key] %} checked{% endif %}> {{ r.name }}</label>
-          {% endfor %}
-        </div>
-      </fieldset>
-    {% endfor %}
+    <div class="table-scroll">
+    <table class="list self-approval-matrix" id="self-approval-matrix">
+      <tr><th>Rule</th>{% for r in roles %}<th class="small">{{ r.name }}</th>{% endfor %}</tr>
+      {% for key, label in rules %}{% set plain = label | replace(r/\s*\(D-\d+\)/g, '') | trim %}{% set n = current[key] | length %}
+      <tr id="rule-{{ key }}">
+        <td style="min-width:260px">{{ plain }}<span class="cell-sub" data-ticked-count>{{ 'Nobody self-approves' if n == 0 else (n ~ (' role ticked' if n == 1 else ' roles ticked')) }}</span></td>
+        {% for r in roles %}
+          <td style="text-align:center"><input type="checkbox" name="{{ key }}[]" value="{{ r.id }}"{% if (r.id | int) in current[key] %} checked{% endif %} aria-label="{{ r.name }} — {{ plain }}"></td>
+        {% endfor %}
+      </tr>
+      {% endfor %}
+    </table>
+    </div>
     <div class="btn-row"><button type="submit">Save rules</button></div>
   </form>
 </div>

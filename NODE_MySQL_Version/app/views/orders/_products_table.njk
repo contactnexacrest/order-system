@@ -10,7 +10,7 @@
 #}
 {% set productReasonRequired = isLockedOrder or isPostConfirmationOrder %}
 <div class="products-head">
-  <h3>Products ({{ goodsLines.length }} line{{ '' if goodsLines.length == 1 else 's' }})</h3>
+  <h3>Goods ({{ goodsLines.length }} line{{ '' if goodsLines.length == 1 else 's' }})</h3>
   {% if canEditProducts %}<button type="button" class="btn-primary" data-open-panel="line-panel-new">+ Add product</button>{% endif %}
 </div>
 {# D-305 (point 19): on an order from an associate's client, staff see this order's figures — never the associate's name, level or %. #}

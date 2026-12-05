@@ -6,9 +6,8 @@ $canViewOrders = \App\Services\PermissionService::can((int) $__caReportsUser['id
     || \App\Services\PermissionService::can((int) $__caReportsUser['id'], $__caReportsRoleId, 'view_orders');
 ?>
 <div class="card page-wide">
-  <p class="muted small" style="margin-top:0;"><a href="/ca">&larr; CA / Accounting</a></p>
   <h1>Revenue Report</h1>
-  <p class="muted">Financial-year or calendar-year revenue, computed from the INR Settlement Register — independent of the order-pipeline Reports module (own tables, own totals, no shared queries between the two).</p>
+  <p class="muted">Revenue by financial or calendar year, from the INR settlement register. It is worked out separately from the order Reports, so the two can differ.</p>
 
   <form method="get" action="/ca/reports" class="section">
     <div class="kv-grid">

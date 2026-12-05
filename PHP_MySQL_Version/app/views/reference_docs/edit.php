@@ -8,6 +8,6 @@
     <?= Csrf::field() ?>
     <label for="reference-doc-content">Content</label>
     <textarea id="reference-doc-content" name="content" required rows="24" style="width:100%;font-family:monospace" placeholder="Type the text"><?= htmlspecialchars($doc['content'] ?? '') ?></textarea>
-    <p><button type="submit" class="btn-sm btn-success">Save</button></p>
+    <p><button type="submit" class="btn-sm">Save</button></p>
   </form>
 </div>

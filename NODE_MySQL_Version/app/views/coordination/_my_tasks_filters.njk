@@ -7,15 +7,15 @@
 {% set extraT = ('type=' + (type | urlencode) if type else '') %}
 {% macro qs(parts) %}{% set kept = [] %}{% for p in parts %}{% if p %}{% set kept = kept.concat([p]) %}{% endif %}{% endfor %}{% if kept.length %}?{{ kept | join('&amp;') | safe }}{% endif %}{% endmacro %}
 {% if not ownOnly %}
-<nav class="tabs-nav my-tasks-tabs" aria-label="Whose tasks">
+<div class="tabs-nav my-tasks-tabs" role="navigation" aria-label="Whose tasks">
   <a class="tab-btn" aria-selected="{{ 'false' if mine else 'true' }}" href="/my-tasks{{ qs(['view=list' if listView else '', extraQ, extraT]) }}">My department <span class="nav-badge">{{ counts.department }}</span></a>
   <a class="tab-btn" aria-selected="{{ 'true' if mine else 'false' }}" href="/my-tasks{{ qs(['show=mine', 'view=list' if listView else '', extraQ, extraT]) }}">Only orders I own <span class="nav-badge">{{ counts.mine }}</span></a>
-</nav>
+</div>
 {% endif %}
 <form method="get" action="/my-tasks" class="filter-row my-tasks-find" role="search">
   {% if mine and not ownOnly %}<input type="hidden" name="show" value="mine">{% endif %}
   {% if listView %}<input type="hidden" name="view" value="list">{% endif %}
-  <input type="search" name="q" value="{{ find }}" placeholder="Find an order or task, e.g. 0412030 or purchase" aria-label="Find an order or task" maxlength="100">
+  <input type="search" name="q" value="{{ find }}" placeholder="Order or task, e.g. 0412030" aria-label="Find an order or task" maxlength="100">
   <select name="type" aria-label="Task type">
     <option value="">All task types</option>
     {% for o in typeOptions %}

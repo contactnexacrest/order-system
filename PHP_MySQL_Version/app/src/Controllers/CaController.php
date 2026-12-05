@@ -164,8 +164,33 @@ final class CaController
         $summary = \App\Services\CaOverviewService::registerSummary($settlements);
         $show = \App\Services\CaOverviewService::normaliseFilter(isset($_GET['show']) ? (string) $_GET['show'] : null);
 
+        // App redesign (owner "approve all", 5 Dec 2026, mockup a08): the register gets a Find box (order ref, client,
+        // FIRC ref), a financial-year select (by the cleared-on date) and 30 rows per page. Totals above stay whole.
+        $rows = \App\Services\CaOverviewService::filterRegister($settlements, $show);
+        $q = trim((string) ($_GET['q'] ?? ''));
+        $fy = trim((string) ($_GET['fy'] ?? ''));
+        $fyOptions = FinancialYear::labelsPresentIn(array_values(array_filter(array_map(static fn (array $r): string => substr((string) ($r['cleared_at'] ?? ''), 0, 10), $settlements), static fn (string $d): bool => $d !== '')));
+        if (!in_array($fy, $fyOptions, true)) {
+            $fy = '';
+        }
+        if ($fy !== '') {
+            $rows = array_values(array_filter($rows, static fn (array $r): bool => !empty($r['cleared_at']) && FinancialYear::label(substr((string) $r['cleared_at'], 0, 10)) === $fy));
+        }
+        if ($q !== '') {
+            $needle = mb_strtolower($q);
+            $rows = array_values(array_filter($rows, static fn (array $r): bool => str_contains(mb_strtolower(implode(' ', [(string) ($r['buyer_inquiry_ref'] ?? ''), (string) ($r['company_legal_name'] ?? ''), (string) ($r['firc_reference'] ?? '')])), $needle)));
+        }
+        $perPage = 30;
+        $total = count($rows);
+        $pages = max(1, (int) ceil($total / $perPage));
+        $page = min($pages, max(1, (int) ($_GET['page'] ?? 1)));
+
         View::render('ca/index', [
-            'settlements' => \App\Services\CaOverviewService::filterRegister($settlements, $show),
+            'settlements' => array_slice($rows, ($page - 1) * $perPage, $perPage),
+            'registerQ' => $q,
+            'registerFy' => $fy,
+            'fyOptions' => $fyOptions,
+            'paging' => ['page' => $page, 'pages' => $pages, 'total' => $total, 'from' => $total === 0 ? 0 : ($page - 1) * $perPage + 1, 'to' => min($total, $page * $perPage)],
             'summary' => $summary,
             'show' => $show,
             'attention' => \App\Services\CaOverviewService::attention(
@@ -235,7 +260,15 @@ final class CaController
     public function zohoSync(array $params): void
     {
         $startDate = ZohoBooksService::syncStartDate();
+        $log = ZohoSyncLogRepository::recent(100);
+        // App redesign (5 Dec 2026, mockup a08): the one-line status — last run and the errors of the last 24 hours, from the log already read.
+        $since = date('Y-m-d H:i:s', time() - 86400);
+        $syncStatus = [
+            'lastRun' => $log[0]['created_at'] ?? null,
+            'errors24h' => count(array_filter($log, static fn (array $r): bool => $r['status'] === 'error' && (string) $r['created_at'] >= $since)),
+        ];
         View::render('ca/zoho_sync', [
+            'syncStatus' => $syncStatus,
             'isEnabled' => ZohoBooksService::isEnabled(),
             'startDate' => $startDate,
             'pendingCount' => count(array_filter(CaRepository::legsPendingZohoSync(), static fn (array $leg): bool => $startDate === null || substr((string) $leg['cleared_at'], 0, 10) >= $startDate))
@@ -246,7 +279,7 @@ final class CaController
             'benefitsPendingCount' => count(array_filter(\App\Repositories\CaExportBenefitRepository::forZohoSync($startDate), static fn (array $b): bool => $b['zoho_journal_id'] === null)),
             // Owner decision 2 Nov 2026 (D-233): everything the next sync would send.
             'waiting' => \App\Services\ZohoPendingService::counts(null),
-            'log' => ZohoSyncLogRepository::recent(100),
+            'log' => $log,
             // Owner decision 2 Nov 2026 (D-239): this app's Zoho API calls today / this minute.
             'apiUsage' => \App\Services\ZohoApiBudget::usage(),
         ], 'layout/base');

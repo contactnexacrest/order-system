@@ -50,6 +50,11 @@ function personLabel(name, role) {
   return r === '' || r.toLowerCase() === n.trim().toLowerCase() ? n : `${n} (${r})`;
 }
 
+/** The stage of the 9-stage line that is in progress, or null. */
+function currentStage(stages) {
+  return (stages || []).find((st) => st && st.status === 'in_progress') || null;
+}
+
 /**
  * The tabs this viewer gets, with a count where something waits (Products: lines below the lowest price;
  * Documents: documents waiting for action). Admin only for those who may override (same check as its cards).
@@ -62,4 +67,4 @@ function tabs(showAdmin, linesBelowLowest, docsWaiting) {
   }));
 }
 
-module.exports = { TABS, statusWord, statusBadge, personLabel, tabs };
+module.exports = { TABS, statusWord, statusBadge, personLabel, currentStage, tabs };

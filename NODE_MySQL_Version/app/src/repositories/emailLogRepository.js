@@ -99,11 +99,12 @@ async function awaitingDispatch() {
   // sending (body_snapshot, already on el.*) and exactly what PDF goes out
   // with it before they can meaningfully decide.
   return db.query(
-    `SELECT el.*, o.order_reference, d.document_reference, dt.code AS document_type_code
+    `SELECT el.*, o.order_reference, d.document_reference, dt.code AS document_type_code, dt.name AS document_type_name, ru.name AS requested_by_name
      FROM email_log el
      LEFT JOIN orders o ON o.id = el.order_id
      LEFT JOIN documents d ON d.id = el.document_id
      LEFT JOIN document_types dt ON dt.id = d.document_type_id
+     LEFT JOIN users ru ON ru.id = el.requested_by
      WHERE el.status IN ('pending_approval', 'approved')${divisionService.orderIdSql('el.order_id', true)}
      ORDER BY el.created_at DESC`
   );

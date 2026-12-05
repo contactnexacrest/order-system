@@ -6,7 +6,10 @@ const companySettingsRepository = require('./companySettingsRepository');
 /** Also carries order_count — the card-grid list view (clients/index.njk) shows it per client. */
 async function all() {
   return db.query(
-    `SELECT c.*, (SELECT COUNT(*) FROM orders o WHERE o.client_id = c.id AND o.is_archived = 0${require('../services/divisionService').sql('o.division_id')}) AS order_count
+    // App audit 5 Dec 2026 (mockup a04): the list's "Open orders" and "Last order" columns.
+    `SELECT c.*, (SELECT COUNT(*) FROM orders o WHERE o.client_id = c.id AND o.is_archived = 0${require('../services/divisionService').sql('o.division_id')}) AS order_count,
+            (SELECT COUNT(*) FROM orders o WHERE o.client_id = c.id AND o.is_archived = 0 AND o.status = 'active'${require('../services/divisionService').sql('o.division_id')}) AS open_order_count,
+            (SELECT MAX(o.created_at) FROM orders o WHERE o.client_id = c.id AND o.is_archived = 0${require('../services/divisionService').sql('o.division_id')}) AS last_order_at
      FROM clients c WHERE c.is_active = 1${require('../services/divisionService').clientSql('c')} ORDER BY c.company_legal_name`
   );
 }

@@ -13,11 +13,11 @@ $__num = static fn ($v): string => rtrim(rtrim(number_format((float) $v, 1, '.',
 <div class="card page-wide" id="sales-targets-team">
   <h1>Sales targets — <?= View::e($period['label']) ?></h1>
   <p class="muted">Your department's people, in containers. An order counts for its salesperson on the day it is confirmed; cancellations, losses and a different number of containers shipped are corrections on the day they happen.</p>
-  <div class="btn-row" id="target-periods">
+  <nav class="tabs-nav" id="target-periods" aria-label="Period">
     <?php foreach ($periods as $p): ?>
-      <a class="btn-sm <?= $p['key'] === $period['key'] ? 'btn-accent' : 'btn-secondary' ?>" href="/sales-targets?period=<?= View::e($p['key']) ?>"><?= View::e($p['label']) ?></a>
+      <a class="tab-btn" aria-selected="<?= $p['key'] === $period['key'] ? 'true' : 'false' ?>" href="/sales-targets?period=<?= View::e($p['key']) ?>"><?= View::e($p['label']) ?></a>
     <?php endforeach; ?>
-  </div>
+  </nav>
   <div class="table-scroll">
   <table class="list target-team" id="target-team-view">
     <tr><th>Person</th><th>Target</th><th>Confirmed</th><th>Shipped</th><th>Pipeline</th><th>New buyers</th><th>Progress</th></tr>

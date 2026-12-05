@@ -2,10 +2,20 @@
 $columns = ['executive' => 'Executive', 'manager' => 'Manager', 'director' => 'Director', 'other' => 'Other']; ?>
 <div class="card page-wide">
   <h1>Departments &amp; designations</h1>
-  <p class="muted">Each department has its own ladder. Each designation is its own role (its permissions and money view). To give someone access, add them to a department on their user page — no permission editing needed.</p>
+  <p class="muted">Each department's ladder of designations; add a person to one on their user page to give them access.</p>
+  <p class="muted small related-pages">Related pages: <a href="/users">Users &rarr;</a> · <a href="/admin/permissions">Roles and permissions &rarr;</a> · <a href="/admin/task-types">Task due days &rarr;</a></p>
+  <details class="small how-it-works" style="margin-bottom:10px">
+    <summary>How it works</summary>
+    <ul class="muted small">
+      <li>Each department has its own ladder. Each designation is its own role, with its own permissions and money view.</li>
+      <li>To give someone access, add them to a department on their user page (Departments tab) — no permission editing needed.</li>
+      <li>Each designation says whether its people share in the team incentive ("Incentive eligible"; only the MD changes it). A person's own switch on their user page overrides this for that person only.</li>
+      <li><strong>Preview the app as this</strong> shows the app exactly as a person with that designation sees it.</li>
+    </ul>
+  </details>
   <?php // D-259: who shares in the team incentive. ?>
-  <p class="muted small" id="incentive-eligibility-note">Each designation says whether its people share in the team incentive ("Incentive eligible"; only the MD changes it). A person's own switch (Edit User) overrides this for that person only.
-    <?php if (!empty($incentiveOverrides)): ?><br><strong>People overriding their designation:</strong> <?= implode('; ', array_map(static fn (array $o): string => htmlspecialchars($o['name'] . ' (' . ($o['designation'] ?? 'no designation') . ', switched ' . ($o['eligible'] ? 'on' : 'off') . ')'), $incentiveOverrides)) ?>.<?php endif; ?></p>
+  <p class="muted small" id="incentive-eligibility-note">
+    <?php if (!empty($incentiveOverrides)): ?><strong>People overriding their designation:</strong> <?= implode('; ', array_map(static fn (array $o): string => htmlspecialchars($o['name'] . ' (' . ($o['designation'] ?? 'no designation') . ', switched ' . ($o['eligible'] ? 'on' : 'off') . ')'), $incentiveOverrides)) ?>.<?php endif; ?></p>
 
   <div class="table-scroll">
   <table class="list dept-ladder">
@@ -56,7 +66,7 @@ $columns = ['executive' => 'Executive', 'manager' => 'Manager', 'director' => 'D
           <?php foreach ($roles as $r): ?><option value="<?= (int) $r['id'] ?>"><?= htmlspecialchars((string) $r['name']) ?></option><?php endforeach; ?>
         </select>
       </label>
-      <div class="btn-row"><button type="submit" class="btn-sm btn-accent">+ Add designation</button></div>
+      <div class="btn-row"><button type="submit" class="btn-sm">+ Add designation</button></div>
     </form>
   </div>
 
@@ -73,7 +83,7 @@ $columns = ['executive' => 'Executive', 'manager' => 'Manager', 'director' => 'D
       <label>Colour *
         <input type="color" name="color" value="#3a4140" required>
       </label>
-      <div class="btn-row"><button type="submit" class="btn-sm btn-accent">+ Add department</button></div>
+      <div class="btn-row"><button type="submit" class="btn-sm">+ Add department</button></div>
     </form>
   </div>
 
@@ -88,7 +98,7 @@ $columns = ['executive' => 'Executive', 'manager' => 'Manager', 'director' => 'D
         <label>Colour *<input type="color" name="color" value="<?= htmlspecialchars((string) $dept['color']) ?>" required></label>
         <label class="inline"><input type="checkbox" name="is_active" value="1" <?= (int) $dept['is_active'] === 1 ? 'checked' : '' ?>> Active (people can log in as it)</label>
         <label class="inline"><input type="checkbox" name="sees_whole_company" value="1" <?= (int) $dept['sees_whole_company'] === 1 ? 'checked' : '' ?>> Sees the whole company</label>
-        <div class="btn-row"><button type="submit" class="btn-sm btn-success">Save department</button></div>
+        <div class="btn-row"><button type="submit" class="btn-sm">Save department</button></div>
       </form>
       <?php if (\App\Services\DivisionService::isMulti()): // D-257: shown only with two or more active divisions ?>
       <form method="post" action="/admin/departments/<?= (int) $dept['id'] ?>/division" class="field-grid" data-testid="department-division">
@@ -123,7 +133,7 @@ $columns = ['executive' => 'Executive', 'manager' => 'Manager', 'director' => 'D
           <td><?php if (!empty($incentiveCanEdit)): ?><input form="<?= $formId ?>" type="hidden" name="incentive_eligible_present" value="1"><?php endif; ?>
             <label class="small"><input form="<?= $formId ?>" type="checkbox" name="incentive_eligible" value="1" <?= (int) ($d['incentive_eligible'] ?? 1) === 1 ? 'checked' : '' ?><?= !empty($incentiveCanEdit) ? '' : ' disabled' ?> aria-label="<?= htmlspecialchars((string) $d['title']) ?> incentive eligible"> <?= (int) ($d['incentive_eligible'] ?? 1) === 1 ? 'Eligible' : 'Not eligible' ?></label></td>
           <td><input form="<?= $formId ?>" type="checkbox" name="is_active" value="1" <?= (int) $d['is_active'] === 1 ? 'checked' : '' ?> aria-label="Active"></td>
-          <td><form id="<?= $formId ?>" method="post" action="/admin/designations/<?= (int) $d['id'] ?>/update"><?= Csrf::field() ?><button type="submit" class="btn-sm btn-success">Save</button></form></td>
+          <td><form id="<?= $formId ?>" method="post" action="/admin/designations/<?= (int) $d['id'] ?>/update"><?= Csrf::field() ?><button type="submit" class="btn-sm">Save</button></form></td>
         </tr>
         <?php endforeach; ?>
       </table>

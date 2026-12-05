@@ -10,7 +10,6 @@ $__old = \App\Helpers\Flash::pullOld();
 $__d = static fn ($v): string => $v ? \App\Helpers\Dates::short(substr((string) $v, 0, 10)) : '—';
 ?>
 <div class="card page-wide">
-  <p class="muted small"><a href="/associates">&larr; Associates</a></p>
   <h1>Associate access levels</h1>
   <p class="muted">Tick what each level shows in the Associate Portal. <b>Changes apply to every associate on that level at once. An associate on Custom keeps their own ticks.</b>
     Hidden features are refused by the server too, not only hidden from the menu. Cost, margin, supplier prices and CAFIN are never shown at any level.</p>

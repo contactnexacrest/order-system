@@ -8,9 +8,9 @@
       <div class="entity-card-sub">{% if a.based_in == 'india' %}India{% else %}Abroad{% if a.country %} — {{ a.country }}{% endif %}{% endif %} · Code {{ a.personal_code or '—' }}</div>
       <div class="small">Clients: {{ a.clients.length }}{% for c in a.clients.slice(0, 3) %}<br><a href="/clients/{{ c.id }}">{{ c.company_legal_name }}</a>{% endfor %}</div>
       {% if canRules %}<div class="muted small">{% if a.no_commission == 1 %}No commission{% elif a.commission_mode == 'fixed' %}Fixed %: {{ a.commission_level_name or '?' }}{% elif a.commission_mode == 'own_ladder' %}Own ladder{% elif a.commission_mode == 'rate_card' %}Option 2 — per-client rate card{% else %}Standard ladder{% endif %}</div>{% endif %}{# D-292 #}
-      {% if (canManage or canBank) and a.pending_bank > 0 %}<span class="badge badge-pending">Change to check</span>{% endif %}
-      {% if (canManage or canBank) and a.awaiting_bank > 0 %}<span class="badge badge-inactive">Waiting for the associate to confirm</span>{% endif %}{# D-293 #}
-      <div class="entity-card-footer"><a class="btn-sm" href="/associates/{{ a.id }}">Open</a></div>
+      {% if (canManage or canBank) and a.pending_bank > 0 %}<span class="badge badge-pending">Bank change to check</span>{% endif %}
+      {% if (canManage or canBank) and a.awaiting_bank > 0 %}<span class="badge badge-inactive">Bank: waiting for the associate to confirm</span>{% endif %}{# D-293 #}
+      <div class="entity-card-footer"><a class="btn-sm btn-secondary" href="/associates/{{ a.id }}">Open</a></div>
     </div>
 {% endmacro %}
 {% set listOfBoard = false %}
@@ -22,7 +22,7 @@
     </div>
     <div class="btn-row" style="margin-top:0">
       <a class="btn-sm btn-secondary" href="/associates?view=list">Switch to list view</a>
-      {% if canManage %}<a class="btn-sm" href="/associates/new">Add an associate</a> <a class="btn-sm btn-secondary" href="/associates/registrations">Registrations{% if pendingRegistrations %} ({{ pendingRegistrations }} waiting){% endif %}</a> <a class="btn-sm btn-secondary" href="/associates/ladder">Commission settings</a> <a class="btn-sm btn-secondary" href="/associates/access-levels">Access levels</a>{% endif %}{# D-255 #}{% if permissions.view_price_buildup or permissions.manage_pricing %} <a class="btn-sm btn-secondary" href="/associates/price-requests">Price requests{% if pendingPriceRequests %} ({{ pendingPriceRequests }} to price){% endif %}</a>{% endif %}{% if canManage %} <a class="btn-sm btn-secondary" href="/reports/associates">Report</a>{% endif %}
+      {% if canManage %}<a class="btn-sm" href="/associates/new">+ Add associate</a>{% endif %}
     </div>
   </div>
   {% include "associates/_filters.njk" %}

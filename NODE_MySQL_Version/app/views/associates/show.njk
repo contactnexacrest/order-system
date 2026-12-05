@@ -10,7 +10,7 @@
 <div class="card page-wide">
   <div class="page-header-row sticky-actions" data-testid="associate-actions">{# D-320 (point 26): name and main buttons stay at the top while scrolling #}
     <div>
-      <h1>{{ a.name }} <small class="muted" data-associate-no title="Associate number (D-410) — used on payment advices">A{{ ('0000' + a.id).slice(-4) }}</small> {% set __st = a.status %}{% include "associates/_status_badge.njk" %}</h1>
+      <h1>{{ a.name }} <small class="muted" data-associate-no title="Associate number — used on payment advices">A{{ ('0000' + a.id).slice(-4) }}</small> {% set __st = a.status %}{% include "associates/_status_badge.njk" %}</h1>
       <p class="muted" style="margin:0">{% if a.based_in == 'india' %}India{% else %}Abroad{% if a.country %} — {{ a.country }}{% endif %}{% endif %}
         · paid in {{ a.currency_code }}{% if a.personal_code %} · personal code <b>{{ a.personal_code }}</b>{% endif %}
         {% if a.status_reason %} · {{ a.status_reason }}{% endif %}</p>
@@ -84,11 +84,11 @@
     </table>
     <form method="post" action="/associates/{{ id }}/status" class="inline-form" id="change-status">
       <input type="hidden" name="_csrf" value="{{ csrfToken }}">
-      <label>Change status <select name="status" required><option value="">Choose…</option>
+      <label>New status <select name="status" required><option value="">Choose…</option>
         {% for k, l in statuses %}{% if k != 'inactive' and k != a.status %}<option value="{{ k }}">{{ l }}</option>{% endif %}{% endfor %}
       </select></label>
       <label>Reason <input type="text" name="reason" required minlength="10" maxlength="300" placeholder="At least 10 characters — say why"></label>
-      <button type="submit" class="btn-sm">Change status</button>
+      <button type="submit" class="btn-sm">Save status</button>
     </form>
   </div>
     <div class="portal-box" data-waiting-for-you>
@@ -174,6 +174,8 @@
   {% if canManage and agreementCopies %}{% include "associates/_agreement_copies.njk" %}{% endif %}{# D-475 #}
   {% include "associates/_commission_rule.njk" %}{# D-291 / D-292 #}
   {% if canPricing and canManage and agreementPreview %}{% include "associates/_generate_agreement.njk" %}{% endif %}{# D-451 #}
+  {# Whole-app redesign (5 Dec 2026): "Other agreements (e.g. NDA)" sits in this tab, not below the page. #}
+  {% include "agreements/_party_card.njk" %}
   </div>
   <div class="tab-panel" id="tab-clients" data-page-tab-panel>
   {% if full and canManage and buyerLinks %}{% include "associates/_buyer_links.njk" %}{% endif %}{# D-483: at the top #}
@@ -241,7 +243,7 @@
   <div class="section" id="commission">
     <h2>Orders and commission</h2>
     <div class="table-scroll"><table class="list">
-      <tr><th>Order</th><th>Client</th><th>Stage</th><th>FOB value</th><th>Buyer paid in full</th>{% set __ladderCol = rule and rule.mode != 'rate_card' %}{# D-450: Option 2 has no ladder steps #}{% if rule %}<th>Level</th>{% endif %}{% if __ladderCol %}<th>Ladder step <span class="help" title="Which ladder step this order is (D-410). Orders of the same client within the group days share one step; orders below the minimum do not count.">ℹ</span></th>{% endif %}<th>Associate commission</th></tr>
+      <tr><th>Order</th><th>Client</th><th>Stage</th><th>FOB value</th><th>Buyer paid in full</th>{% set __ladderCol = rule and rule.mode != 'rate_card' %}{# D-450: Option 2 has no ladder steps #}{% if rule %}<th>Level</th>{% endif %}{% if __ladderCol %}<th>Ladder step <span class="help" title="Which ladder step this order is. Orders of the same client within the group days share one step; orders below the minimum do not count.">ℹ</span></th>{% endif %}<th>Associate commission</th></tr>
       {% for o in orders %}{% set cm = o.commission %}
         <tr><td><a href="/orders/{{ o.id }}">{{ o.order_reference }}</a></td><td>{{ o.company_legal_name }}</td><td>{{ o.stage }}</td>
           <td>{{ o.currency_code }} {{ o.fob_value | money }}</td><td>{{ 'Yes' if o.buyer_paid_in_full else 'No' }}</td>
@@ -334,5 +336,3 @@
     </div>
   </div>
 </div>
-
-{% include "agreements/_party_card.njk" %}

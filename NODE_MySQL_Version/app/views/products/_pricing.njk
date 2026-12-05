@@ -58,7 +58,7 @@
       <p class="small" data-testid="associate-price-rule">Commission in the client's price: <strong>{{ associatePriceRules.labels[__rule.rule] }}{% if __rule.pct !== null %} — {{ pricingFmt.pct(__rule.pct) }}{% endif %}</strong> (company setting) — <a href="/pricing/settings#associate-price-rule">change in Pricing settings</a></p>
       <table class="list" style="max-width:900px">
         <tr><th>Option · level</th><th>Associate's commission</th><th class="num">Associate lowest (USD)</th><th class="num">Client quote price (USD)</th><th>Paid from our margin</th></tr>
-        <tr data-option-group="1"><td colspan="5"><b>Option 1 — the ladder</b> <small class="muted">(D-410 / D-442)</small></td></tr>{# D-493 #}
+        <tr data-option-group="1"><td colspan="5"><b>Option 1 — the ladder</b></td></tr>{# D-493 #}
         {% for l in P.levels %}
           {% set __lp = (l.label | string).match(r/^([\d.]+)%/) %}
           {% set __room = ((l.included_pct | float) - (__lp[1] | float)) if (l.included_pct !== null and l.included_pct !== undefined and __lp and (l.included_pct | float) > (__lp[1] | float)) else 0 %}
@@ -66,7 +66,7 @@
             <td>{% if (l.margin_pct | float) > 0 %}{{ pricingFmt.pct(l.margin_pct) }}{% elif __room > 0 %}— (we keep {{ pricingFmt.pct(__room) }}){% else %}—{% endif %}</td></tr>
         {% endfor %}
         {% if P.option2 and P.option2.length %}
-        <tr data-option-group="2"><td colspan="5"><b>Option 2 — per-client rate card</b> <small class="muted">(the default, D-450 · company rates; an associate's own card can differ)</small></td></tr>
+        <tr data-option-group="2"><td colspan="5"><b>Option 2 — per-client rate card</b> <small class="muted">(the default · company rates; an associate's own card can differ)</small></td></tr>
         {% for o2 in P.option2 %}
           <tr data-option2-row><td>Option 2 — {{ o2.label }}</td><td>{{ pricingFmt.pct(o2.pct) }}</td><td class="num">{{ o2.floor | money }}</td><td class="num"><strong>{{ o2.quote | money }}</strong></td>
             <td>{% if o2.paid > 0 %}{{ pricingFmt.pct(o2.paid) }}{% elif o2.keep > 0 %}— (we keep {{ pricingFmt.pct(o2.keep) }}){% else %}—{% endif %}</td></tr>
@@ -107,7 +107,7 @@
       <tr><th></th>{% for m in P.marketList %}<th>{{ m.name }}</th>{% endfor %}</tr>
       {% for k in [['price_pct', 'Price %'], ['margin_pct', 'Margin %']] %}
         <tr><td>{{ k[1] }}</td>{% for m in P.marketList %}{% set v = P.marketOwn[m.code][k[0]] if P.marketOwn[m.code] else null %}
-          <td><input type="number" name="{{ k[0] }}[{{ m.code }}]" step="0.01" min="{{ '-50' if k[0] == 'price_pct' else '0' }}" max="{{ '50' if k[0] == 'price_pct' else '99.99' }}" value="{{ pricingFmt.trim(v) if (v !== null and v !== undefined) else '' }}" placeholder="empty" aria-label="{{ m.name }} {{ k[1] }}" style="width:90px"{{ ro2 }}></td>
+          <td><input type="number" name="{{ k[0] }}[{{ m.code }}]" step="0.01" min="{{ '-50' if k[0] == 'price_pct' else '0' }}" max="{{ '50' if k[0] == 'price_pct' else '99.99' }}" value="{{ pricingFmt.trim(v) if (v !== null and v !== undefined) else '' }}" placeholder="empty" aria-label="{{ m.name }} {{ k[1] }}" style="width:7.5rem;min-width:7.5rem"{{ ro2 }}></td>
         {% endfor %}</tr>
       {% endfor %}
     </table>

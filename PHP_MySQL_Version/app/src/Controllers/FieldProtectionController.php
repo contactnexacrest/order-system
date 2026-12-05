@@ -19,13 +19,49 @@ use App\Services\AuthService;
  */
 final class FieldProtectionController
 {
+    /** App redesign (5 Dec 2026, mockup a11): the plain name of each area (one tab each). */
+    public const AREAS = ['company_settings' => 'Company settings', 'tc_clauses' => 'T&C clauses', 'payment_presets' => 'Payment presets'];
+
+    /**
+     * Bug fix (app redesign, 5 Dec 2026): the page printed the raw database key ("legal_name") as the field name.
+     * A company setting now shows its plain name from SettingLabels (the key stays as small grey text); clause and
+     * preset labels are already words. Node twin: fieldProtectionController.plainLabel().
+     */
+    public static function plainLabel(string $tableName, string $label): string
+    {
+        return $tableName === 'company_settings' ? \App\Helpers\SettingLabels::label($label) : $label;
+    }
+
+    /** The tab a request on this table comes back to (#fp-company-settings …). */
+    private static function tabFor(string $tableName): string
+    {
+        return isset(self::AREAS[$tableName]) ? '#fp-' . str_replace('_', '-', $tableName) : '';
+    }
+
+    /** @param list<array<string,mixed>> $rows */
+    private static function withPlain(array $rows): array
+    {
+        return array_map(static function (array $r): array {
+            $r['plain'] = self::plainLabel((string) $r['table_name'], (string) $r['record_label']);
+            $r['area'] = self::AREAS[(string) $r['table_name']] ?? (string) $r['table_name'];
+            return $r;
+        }, $rows);
+    }
+
     public function index(array $params): void
     {
         $user = AuthService::currentUser();
+        $protectable = FieldProtectionRepository::listProtectable();
+        foreach ($protectable as $__t => $__rows) {
+            foreach ($__rows as $__i => $__row) {
+                $protectable[$__t][$__i]['plain'] = self::plainLabel((string) $__t, (string) $__row['label']);
+            }
+        }
         View::render('field_protection/index', [
-            'protectable' => FieldProtectionRepository::listProtectable(),
-            'pending' => FieldProtectionRepository::pendingRequests(),
-            'resolved' => FieldProtectionRepository::recentResolved(),
+            'protectable' => $protectable,
+            'areas' => self::AREAS,
+            'pending' => self::withPlain(FieldProtectionRepository::pendingRequests()),
+            'resolved' => self::withPlain(FieldProtectionRepository::recentResolved()),
             'currentUserId' => (int) $user['id'],
             // A Super Admin can approve their own request (see
             // FieldProtectionRepository::approve()'s bypass) — the UI must
@@ -47,24 +83,24 @@ final class FieldProtectionController
 
         if (!isset(FieldProtectionRepository::protectableTables()[$tableName]) || !$recordId) {
             Flash::set('error', 'Unrecognized field — nothing was submitted.');
-            header('Location: /admin/field-protection');
+            header('Location: /admin/field-protection' . self::tabFor($tableName));
             return;
         }
         if (!in_array($action, ['lock', 'unlock'], true)) {
             Flash::set('error', 'Invalid action.');
-            header('Location: /admin/field-protection');
+            header('Location: /admin/field-protection' . self::tabFor($tableName));
             return;
         }
         if ($error = ReasonValidator::check($reason)) {
             Flash::set('error', $error);
-            header('Location: /admin/field-protection');
+            header('Location: /admin/field-protection' . self::tabFor($tableName));
             return;
         }
 
         $existing = FieldProtectionRepository::findPendingForRecord($tableName, $recordId);
         if ($existing) {
             Flash::set('error', "There is already a pending {$existing['requested_action']} request for this field — resolve that one first.");
-            header('Location: /admin/field-protection');
+            header('Location: /admin/field-protection' . self::tabFor($tableName));
             return;
         }
 
@@ -72,7 +108,7 @@ final class FieldProtectionController
         AuditLogRepository::log((int) $user['id'], 'PROTECTION_FLAG_REQUESTED', $tableName, $recordId, 'is_protected', null, $action, $reason);
 
         Flash::set('success', "Request submitted (#{$requestId}) — a different privileged user must approve it before anything changes.");
-        header('Location: /admin/field-protection');
+        header('Location: /admin/field-protection#fp-pending');
     }
 
     public function approve(array $params): void
@@ -98,7 +134,7 @@ final class FieldProtectionController
         } catch (\Throwable $e) {
             Flash::setErrorFromException($e, 'Could not approve this request.');
         }
-        header('Location: /admin/field-protection');
+        header('Location: /admin/field-protection#fp-pending');
     }
 
     public function reject(array $params): void
@@ -123,6 +159,6 @@ final class FieldProtectionController
         } catch (\Throwable $e) {
             Flash::setErrorFromException($e, 'Could not reject this request.');
         }
-        header('Location: /admin/field-protection');
+        header('Location: /admin/field-protection#fp-pending');
     }
 }

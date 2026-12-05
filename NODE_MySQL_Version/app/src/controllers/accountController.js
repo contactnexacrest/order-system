@@ -59,7 +59,7 @@ async function updateSignature(req, res) {
   // it never notified anyone either.
   await auditLogRepository.log(req.user.id, 'ACCOUNT_SIGNATURE_UPDATED', 'users', req.user.id, 'email_signature', null, null);
   flash.set(req, 'success', 'Signature saved — it will be used on every email you send through the system from now on.');
-  res.redirect('/account');
+  res.redirect('/account#account-signature');
 }
 
 /** User-reported batch item 20 — the per-user opt-in/out for action-notification emails. */
@@ -70,7 +70,7 @@ async function updateNotificationPreference(req, res) {
   // it never notified anyone either.
   await auditLogRepository.log(req.user.id, 'ACCOUNT_NOTIFICATION_PREFERENCE_UPDATED', 'users', req.user.id, 'email_action_notifications_enabled', null, String(Number(enabled)));
   flash.set(req, 'success', 'Notification preference saved.');
-  res.redirect('/account');
+  res.redirect('/account#account-notifications');
 }
 
 /** docs/schema.sql Section BQ — self-service pick of which UI template to see; empty value clears the preference back to "follow the company default." */
@@ -83,20 +83,20 @@ async function updateUiTemplate(req, res) {
     // so it never notified anyone either.
     await auditLogRepository.log(userId, 'ACCOUNT_UI_TEMPLATE_PREFERENCE_UPDATED', 'users', userId, 'ui_template_preference_id', null, null);
     flash.set(req, 'success', 'UI template preference cleared — you will now follow the company default.');
-    res.redirect('/account');
+    res.redirect('/account#account-look');
     return;
   }
   const templateId = parseInt(raw, 10);
   const template = await uiTemplateRepository.findById(templateId);
   if (!template || Number(template.is_active) !== 1) {
     flash.set(req, 'error', 'That template is not available. Nothing was saved.');
-    res.redirect('/account');
+    res.redirect('/account#account-look');
     return;
   }
   await userRepository.updateUiTemplatePreference(userId, templateId);
   await auditLogRepository.log(userId, 'ACCOUNT_UI_TEMPLATE_PREFERENCE_UPDATED', 'users', userId, 'ui_template_preference_id', null, String(templateId));
   flash.set(req, 'success', 'UI template preference saved.');
-  res.redirect('/account');
+  res.redirect('/account#account-look');
 }
 
 /**
@@ -117,24 +117,24 @@ async function updatePassword(req, res) {
   const user = await userRepository.findById(userId);
   if (!user || !(await passwordHash.verify(current, user.password_hash))) {
     flash.set(req, 'error', 'Current password is incorrect.');
-    res.redirect('/account');
+    res.redirect('/account#change-password');
     return;
   }
   const policyError = await passwordPolicyService.validate(newPassword);
   if (policyError !== null) {
     flash.set(req, 'error', policyError);
-    res.redirect('/account');
+    res.redirect('/account#change-password');
     return;
   }
   if (newPassword !== confirm) {
     flash.set(req, 'error', 'New passwords do not match.');
-    res.redirect('/account');
+    res.redirect('/account#change-password');
     return;
   }
 
   await authService.changePassword(req, userId, newPassword);
   flash.set(req, 'success', 'Password updated.');
-  res.redirect('/account');
+  res.redirect('/account#change-password');
 }
 
 module.exports = { edit, updateSignature, updateNotificationPreference, updateUiTemplate, updatePassword, generateBackupCodes, forgetComputers };

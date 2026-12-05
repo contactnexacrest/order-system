@@ -25,10 +25,16 @@ use App\Services\TestModeService;
 
 final class ClientController
 {
+    /** App audit 5 Dec 2026 (mockup a04): 30 clients per page. */
+    private const CLIENTS_PER_PAGE = 30;
+
     public function index(array $params): void
     {
         // Owner decision D-394: "Show: All · Clients · Prospects" (counts from the whole list).
-        $all = ClientRepository::all();
+        // App audit 5 Dec 2026 (mockup a04): Find (name, ref, country, e-mail), tabs Active / Deactivated, 30 per page.
+        $search = self::clientSearch();
+        $active = ClientRepository::all();
+        $all = self::searchClients($active, $search);
         $show = (string) ($_GET['show'] ?? 'all');
         if (!in_array($show, ['all', 'clients', 'prospects'], true)) {
             $show = 'all';
@@ -40,12 +46,63 @@ final class ClientController
             'clients' => array_values(array_filter($all, static fn (array $c): bool => (int) ($c['is_prospect'] ?? 0) !== 1)),
             default => $all,
         };
-        View::render('clients/index', ['clients' => $clients, 'show' => $show, 'counts' => $counts], 'layout/base');
+        $total = count($clients);
+        $totalPages = max(1, (int) ceil($total / self::CLIENTS_PER_PAGE));
+        $page = max(1, min($totalPages, (int) ($_GET['page'] ?? 1)));
+        View::render('clients/index', [
+            'clients' => array_slice($clients, ($page - 1) * self::CLIENTS_PER_PAGE, self::CLIENTS_PER_PAGE),
+            'show' => $show,
+            'counts' => $counts,
+            'search' => $search,
+            'page' => $page,
+            'totalPages' => $totalPages,
+            'total' => $total,
+            'perPage' => self::CLIENTS_PER_PAGE,
+            'tabCounts' => ['active' => count($active), 'inactive' => count(ClientRepository::allInactive())],
+        ], 'layout/base');
     }
 
     public function inactiveIndex(array $params): void
     {
-        View::render('clients/inactive', ['clients' => ClientRepository::allInactive()], 'layout/base');
+        $search = self::clientSearch();
+        $inactive = ClientRepository::allInactive();
+        View::render('clients/inactive', [
+            'clients' => self::searchClients($inactive, $search),
+            'search' => $search,
+            'tabCounts' => ['active' => count(ClientRepository::all()), 'inactive' => count($inactive)],
+        ], 'layout/base');
+    }
+
+    private static function clientSearch(): string
+    {
+        return mb_substr(trim((string) ($_GET['q'] ?? '')), 0, 100);
+    }
+
+    /**
+     * App audit 5 Dec 2026 (mockup a04): the Clients Find box — company name, Buyer Inquiry Ref, contact, country and
+     * (only for someone who may see the full e-mail) the e-mail.
+     * @param list<array<string,mixed>> $rows @return list<array<string,mixed>>
+     */
+    public static function searchClients(array $rows, string $search): array
+    {
+        $needle = mb_strtolower(trim($search));
+        if ($needle === '') {
+            return $rows;
+        }
+        $u = AuthService::currentUser();
+        $fullEmail = $u && \App\Services\PermissionService::can((int) $u['id'], $u['role_id'] !== null ? (int) $u['role_id'] : null, 'view_client_email_full');
+        return array_values(array_filter($rows, static function (array $c) use ($needle, $fullEmail): bool {
+            $fields = [$c['company_legal_name'] ?? '', $c['client_unique_number'] ?? '', $c['contact_person'] ?? '', $c['country_of_destination'] ?? '', $c['billing_country'] ?? ''];
+            if ($fullEmail) {
+                $fields[] = $c['email'] ?? '';
+            }
+            foreach ($fields as $f) {
+                if ($f !== null && $f !== '' && str_contains(mb_strtolower((string) $f), $needle)) {
+                    return true;
+                }
+            }
+            return false;
+        }));
     }
 
     public function create(array $params): void

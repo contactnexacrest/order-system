@@ -23,10 +23,10 @@ foreach ($groups as $__k => $__g) { if ($__g['rows'] !== []) { $__firstOpen = $_
     <p class="muted empty-state"><?= $__filtered ? 'No task matches — clear the search to see the whole queue.' : 'Nothing to do right now. A task appears here when the step before it on one of your orders is done.' ?></p>
   <?php else: ?>
   <?php foreach ($groups as $__key => $__g): ?>
-  <details class="task-fold" data-due-group="<?= htmlspecialchars($__key) ?>"<?= ($__key === 'overdue' || $__key === $__firstOpen || $__filtered) && $__g['rows'] !== [] ? ' open' : '' ?>>
-    <summary><span class="task-fold-title"><?= htmlspecialchars($__g['label']) ?></span> <span class="muted small"><?= count($__g['rows']) ?> task<?= count($__g['rows']) === 1 ? '' : 's' ?></span></summary>
+  <details class="task-fold settings-section" data-due-group="<?= htmlspecialchars($__key) ?>"<?= ($__key === 'overdue' || $__key === $__firstOpen || $__filtered) && $__g['rows'] !== [] ? ' open' : '' ?>>
+    <summary><span class="task-fold-title"><?= htmlspecialchars($__g['label']) ?></span> <span class="muted small task-fold-count" style="margin-left:auto;font-weight:400"><?= count($__g['rows']) ?> task<?= count($__g['rows']) === 1 ? '' : 's' ?></span></summary>
     <?php if ($__g['rows'] === []): ?>
-      <p class="muted small">Nothing here.</p>
+      <p class="muted small" style="padding:0 1.25rem">Nothing here.</p>
     <?php else: ?>
     <div class="table-scroll">
     <table class="list my-tasks-table">

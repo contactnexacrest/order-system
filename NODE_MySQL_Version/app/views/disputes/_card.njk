@@ -7,7 +7,7 @@
       <div class="entity-card-sub">{{ d.company_legal_name or '' }}</div>
       <div class="muted small">{{ d.description | truncate(110, true, '…') }}</div>
       <div class="entity-card-footer">
-        <span class="muted small">Notice: {{ d.notice_date }}</span>
-        <span class="muted small">Response due: {{ d.response_due_date or '—' }}</span>
+        <span class="muted small">Notice: {{ d.notice_date | shortDate }}</span>
+        <span class="muted small">Response due: {{ (d.response_due_date | shortDate) if d.response_due_date else '—' }}</span>
       </div>
     </a>

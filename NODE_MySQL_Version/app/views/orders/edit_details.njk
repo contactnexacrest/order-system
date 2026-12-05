@@ -35,7 +35,7 @@
     {% if editFingerprint %}<input type="hidden" name="edit_fingerprint" value="{{ editFingerprint }}">{% endif %}
 
     <fieldset>
-      <legend>Commercial Terms</legend>
+      <legend>Commercial terms</legend>
       <div class="field-grid">
         <label>Incoterm *
           <select name="incoterm_id" id="incoterm-select" required onchange="updateFreightFieldsAvailability(true)">
@@ -123,7 +123,7 @@
     </fieldset>
 
     <fieldset>
-      <legend>Estimated Weight &amp; Volume <small class="muted">(shown on QT/PI — actuals confirmed later at Packing List)</small></legend>
+      <legend>Estimated weight &amp; volume <small class="muted">(shown on the Quotation and PI — actual figures are confirmed later on the packing list)</small></legend>
       <div class="field-grid">
         <label>Total CBM (m&sup3;)<input data-max-value="10000" data-max-decimals="3" type="text" name="estimated_total_cbm" value="{{ order.estimated_total_cbm or '' }}" placeholder="e.g. 28.5"></label>
         <label>No. of Packages / Crates<input type="text" name="estimated_package_count" value="{{ order.estimated_package_count or '' }}" placeholder="e.g. 45 crates" maxlength="50"></label>
@@ -140,10 +140,10 @@
     </fieldset>
 
     <fieldset id="freight-insurance-fieldset"{{ insuranceAttrs | safe }}>
-      <legend>Indicative Freight / Insurance <small class="muted">(only relevant when Incoterm is not FOB; insurance is CIF only)</small></legend>
+      <legend>Indicative freight / insurance <small class="muted">(only relevant when Incoterm is not FOB; insurance is CIF only)</small></legend>
       <div class="field-grid">
         <label>Freight (indicative, <span class="muted">in <span id="freight-currency-unit">{{ order.currency_code or '' }}</span></span>)<input data-max-value="10000000" data-max-decimals="2" type="text" name="indicative_freight_amount" value="{{ order.indicative_freight_amount or '' }}" placeholder="e.g., 950"></label>
-        <label id="insurance-field" class="full">Insurance (indicative, <span class="muted">in <span id="insurance-currency-unit">{{ order.currency_code or '' }}</span></span>)<input data-max-value="10000000" data-max-decimals="2" type="text" name="indicative_insurance_amount" value="{{ order.indicative_insurance_amount or '' }}" placeholder="e.g., 150"></label>
+        <label id="insurance-field">Insurance (indicative, <span class="muted">in <span id="insurance-currency-unit">{{ order.currency_code or '' }}</span></span>)<input data-max-value="10000000" data-max-decimals="2" type="text" name="indicative_insurance_amount" value="{{ order.indicative_insurance_amount or '' }}" placeholder="e.g., 150"></label>
       </div>
     </fieldset>
 
@@ -164,7 +164,7 @@
       </fieldset>
     {% elif isPostConfirmation %}
       <fieldset>
-        <legend>Reason <small class="muted">(required — this order has already reached Order Confirmation)</small></legend>
+        <legend>Reason <small class="muted">(required — this order has already reached order confirmation)</small></legend>
         <textarea name="reason" rows="2" placeholder="Why is this changing now, after confirmation? (e.g. client requested a change)" required minlength="10" aria-label="Why is this changing now, after confirmation?"></textarea>
       </fieldset>
     {% endif %}

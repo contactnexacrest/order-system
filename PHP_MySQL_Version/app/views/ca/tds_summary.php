@@ -1,5 +1,4 @@
 <div class="card page-wide">
-  <p class="muted small"><a href="/ca">&larr; CA / Accounting</a></p>
   <h1>TDS Payable Summary</h1>
   <p class="muted">Every month with at least one TDS-applicable expense (annotated on the Expenses page), grouped by month and by the Indian FY quarter it falls in — for reconciling against Form 26Q filings.</p>
 

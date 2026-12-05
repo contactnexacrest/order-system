@@ -7,6 +7,6 @@
       <div class="entity-card-sub">{{ c.company_legal_name or '' }}</div>
       <div class="muted small">{{ c.description | truncate(110, true, '…') }}</div>
       <div class="entity-card-footer">
-        <span class="muted small">Raised: {{ c.created_at }}</span>
+        <span class="muted small">Raised: {{ c.created_at | auditWhen }}</span>
       </div>
     </a>

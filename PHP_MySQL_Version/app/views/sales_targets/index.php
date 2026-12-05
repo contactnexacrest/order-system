@@ -23,18 +23,26 @@ $__order = static function (int $id) use ($team): string {
 };
 ?>
 <div class="card page-wide" id="sales-targets">
-  <p class="muted small"><a href="/sales-targets/settings">Sales targets settings</a></p>
   <h1>Sales targets — <?= View::e($period['label']) ?></h1>
-  <p class="muted">An order counts for its salesperson on the day it is confirmed (advance received, LC received, or — with no advance — buyer PO received and PI approved), with its estimated containers. Cancellations, losses and a different number of containers shipped are corrections on the day they happen; earlier periods never change.</p>
-  <div class="btn-row" id="target-periods">
+  <p class="muted">Containers each person and the company should confirm this period, and how far they have got.</p>
+  <details class="how-it-works">
+    <summary>How it works</summary>
+    <ul class="muted small">
+      <li>An order counts for its salesperson on the day it is confirmed (advance received, LC received, or — with no advance — buyer PO received and PI approved), with its estimated containers.</li>
+      <li>Cancellations, losses and a different number of containers shipped are corrections on the day they happen; earlier periods never change.</li>
+      <li>Saving a person's target marks it reviewed today. Every change needs a reason.</li>
+    </ul>
+  </details>
+  <?php /* Redesign (owner "approve all", 5 Dec 2026, mockup a10): the period switch is D-472 link tabs (was a gold button among outline buttons). */ ?>
+  <nav class="tabs-nav" id="target-periods" aria-label="Period">
     <?php foreach ($periods as $p): ?>
-      <a class="btn-sm <?= $p['key'] === $period['key'] ? 'btn-accent' : 'btn-secondary' ?>" href="/sales-targets?period=<?= View::e($p['key']) ?>"><?= View::e($p['label']) ?></a>
+      <a class="tab-btn" aria-selected="<?= $p['key'] === $period['key'] ? 'true' : 'false' ?>" href="/sales-targets?period=<?= View::e($p['key']) ?>"><?= View::e($p['label']) ?></a>
     <?php endforeach; ?>
-  </div>
+  </nav>
 
   <h2>Company</h2>
   <?php if (!$company['on']): ?>
-    <p class="muted">No company target for this period (Sales targets settings).</p>
+    <p class="muted">No company target for this period. Turn it on in Sales targets settings.</p>
   <?php else: ?>
     <div class="kv-grid">
       <div><span class="k">Containers needed</span><span class="v"><?= $company['containers_needed'] !== null ? (int) $company['containers_needed'] : 'not enough history yet' ?></span></div>
@@ -131,8 +139,10 @@ $__order = static function (int $id) use ($team): string {
   </table>
   </div>
 
-  <h2>Edit a person's target</h2>
+  <?php if ($team['rows'] !== []): // bug fix 5 Dec 2026: no heading over an empty section when nobody is in the team ?>
+  <h2 id="edit-person-target">Edit a person's target</h2>
   <p class="muted small">Empty = the designation default (containers, new buyers) or the company multiple. Saving marks the target reviewed today.</p>
+  <?php endif; ?>
   <?php foreach ($team['rows'] as $r): $t = $r['target']; $uid = (int) $r['user']['id']; $own = $t['own']; ?>
   <details id="edit-target-<?= $uid ?>">
     <summary><?= View::e((string) $r['user']['name']) ?></summary>
@@ -149,7 +159,7 @@ $__order = static function (int $id) use ($team): string {
       <label><input type="checkbox" name="buildup_enabled" value="1"<?= $t['buildup_enabled'] ? ' checked' : '' ?>> Build-up for a new joiner<?= $t['joined_on'] ? ' (joined ' . View::e(Dates::short((string) $t['joined_on'])) . ')' : ' (no joining date on the user)' ?></label>
       <label class="full">Reason for this change *
         <input type="text" name="reason" required minlength="10" data-reason-hint="on-error" maxlength="500" placeholder="e.g. Reviewed with them at the quarterly meeting"></label>
-      <div class="btn-row full"><button type="submit" class="btn-sm btn-success">Save target</button></div>
+      <div class="btn-row full"><button type="submit" class="btn-sm">Save target</button></div>
     </form>
   </details>
   <?php endforeach; ?>
@@ -203,7 +213,7 @@ $__order = static function (int $id) use ($team): string {
     <label>Average margin per container (₹)
       <input type="number" id="calc-margin" min="1" step="1" value="<?= $avgMargin !== null && $avgMargin > 0 ? (int) round($avgMargin) : '' ?>" placeholder="e.g. 150000"></label>
     <p class="full">Result: <strong id="calc-result">—</strong> containers per period
-      <button type="button" class="btn-sm" id="calc-use" disabled>Use this</button></p>
+      <button type="button" class="btn-sm btn-secondary" id="calc-use">Use this</button> <span class="muted small" id="calc-hint" hidden>Choose a person and fill in all three numbers first.</span></p>
   </div>
   <script>
     (function () {
@@ -214,12 +224,13 @@ $__order = static function (int $id) use ($team): string {
       var margin = document.getElementById('calc-margin');
       var out = document.getElementById('calc-result');
       var use = document.getElementById('calc-use');
+      var hint = document.getElementById('calc-hint');
       var result = null;
       function calc() {
         var c = parseFloat(cost.value), m = parseFloat(mult.value), g = parseFloat(margin.value);
         result = (c > 0 && m > 0 && g > 0) ? Math.ceil((c * m * months / g) * 10) / 10 : null;
         out.textContent = result === null ? '—' : String(result);
-        use.disabled = result === null || person.value === '';
+        if (result !== null && person.value !== '') { hint.hidden = true; }
       }
       person.addEventListener('change', function () {
         var opt = person.options[person.selectedIndex];
@@ -229,7 +240,7 @@ $__order = static function (int $id) use ($team): string {
       [cost, mult, margin].forEach(function (el) { el.addEventListener('input', calc); });
       use.addEventListener('click', function () {
         var field = document.getElementById('target-containers-' + person.value);
-        if (!field || result === null) { return; }
+        if (!field || result === null) { hint.hidden = false; return; }
         field.value = String(result);
         var box = document.getElementById('edit-target-' + person.value);
         if (box) { box.open = true; box.scrollIntoView({ behavior: 'smooth', block: 'center' }); }

@@ -13,13 +13,12 @@ $canViewOrders = \App\Services\PermissionService::can((int) $__caExpensesUser['i
 $canManageCa = \App\Services\PermissionService::can((int) $__caExpensesUser['id'], $__caExpensesRoleId, 'ca_module_manage');
 ?>
 <div class="card page-wide">
-  <p class="muted small" style="margin-top:0;"><a href="/ca">&larr; CA / Accounting</a></p>
   <h1>Expenses</h1>
   <p class="muted">Imported one-way from Zoho Books — salary, supplier payments, travel, and anything else entered as an expense there. This is a read-only mirror for CA/reconciliation reporting; expenses are still entered in Zoho Books itself, never here.<?php if ($canManageCa): ?> <a href="/ca/zoho-sync">Zoho Books sync &rarr;</a><?php endif; ?></p>
 
   <div class="section">
     <h2>Imported Expenses</h2>
-    <p class="muted small">The TDS column is a local-only annotation — setting it never changes anything in Zoho Books.</p>
+    <p class="muted small">The TDS you note here is kept in this app only — it never changes anything in Zoho Books.</p>
     <p><a class="btn-sm btn-secondary js-slow-download" data-loading-text="Exporting…" href="/ca/expenses?format=csv">Export CSV</a></p>
     <?php if (empty($expenses)): ?>
       <p class="muted">No expenses imported yet — run a Zoho Books sync once it's configured.</p>
@@ -31,7 +30,7 @@ $canManageCa = \App\Services\PermissionService::can((int) $__caExpensesUser['id'
           <td><?= htmlspecialchars((string) $e['expense_date']) ?></td>
           <td><?= htmlspecialchars($e['category']) ?></td>
           <td><?= htmlspecialchars((string) ($e['vendor_name'] ?? '—')) ?></td>
-          <td class="muted small"><?php if (trim((string) ($e['description'] ?? '')) === ''): ?><span class="badge badge-danger" title="Rule D-212: every expense says what it was for. Add the description in Zoho Books (Purchases → Expenses), then run the Zoho sync.">No description in Zoho</span><?php else: ?><?= htmlspecialchars((string) $e['description']) ?><?php endif; ?></td>
+          <td class="muted small"><?php if (trim((string) ($e['description'] ?? '')) === ''): ?><span class="badge badge-danger" title="Every expense says what it was for. Add the description in Zoho Books (Purchases → Expenses), then run the Zoho sync.">No description in Zoho</span><?php else: ?><?= htmlspecialchars((string) $e['description']) ?><?php endif; ?></td>
           <td><?= number_format((float) $e['amount'], 2) ?> <?= htmlspecialchars($e['currency_code']) ?></td>
           <td>
             <?php if ($e['order_id'] !== null): ?>

@@ -185,7 +185,8 @@ final class EmailDispatchController
         } catch (\Throwable $e) {
             Flash::setErrorFromException($e);
         }
-        header('Location: /email-approvals');
+        // App audit 5 Dec 2026: back to the card, which is now on the "Approved, not sent yet" tab.
+        header('Location: /email-approvals#email-' . $id);
     }
 
     /** 90-item backlog Phase 4: force an already-approved deferred send out now, instead of waiting for scheduled_at + the next cron tick. */

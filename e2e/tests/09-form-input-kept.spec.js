@@ -116,13 +116,14 @@ test.describe('Form input is kept and checked before submit', () => {
   });
 
   test('a confirm password that does not match stops the submit', async ({ page }) => {
-    await page.goto('/account');
+    // App redesign (5 Dec 2026, mockup a11): the password form is on My account's Security tab.
+    await page.goto('/account#change-password');
     const form = page.locator('form[action="/account/password"]');
     await form.locator('[name="current_password"]').fill('whatever-it-is');
     await form.locator('[name="new_password"]').fill('NewPassword#2026');
     await form.locator('[name="confirm_password"]').fill('NewPassword#2027');
-    await form.getByRole('button', { name: 'Update Password' }).click();
-    await expect(page).toHaveURL(/\/account$/);
+    await form.getByRole('button', { name: 'Update password' }).click();
+    await expect(page).toHaveURL(/\/account(#[\w-]*)?$/);
     await expect(form.locator('.form-field-error')).toContainText('passwords do not match');
   });
 

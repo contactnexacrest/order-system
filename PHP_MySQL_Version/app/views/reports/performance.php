@@ -13,26 +13,27 @@ $deltaBadge = static function (?float $pct): string {
     return '<span class="badge ' . $cls . '">' . $arrow . ' ' . number_format(abs($pct), 1) . '%</span>';
 };
 $presets = [
-    'this_month' => 'This Month', 'last_month' => 'Last Month',
-    'this_quarter' => 'This Quarter', 'last_quarter' => 'Last Quarter',
-    'this_half_year' => 'This Half-Year', 'last_half_year' => 'Last Half-Year',
-    'this_year' => 'This Year', 'last_year' => 'Last Year',
+    'this_month' => 'This month', 'last_month' => 'Last month',
+    'this_quarter' => 'This quarter', 'last_quarter' => 'Last quarter',
+    'this_half_year' => 'This half-year', 'last_half_year' => 'Last half-year',
+    'this_year' => 'This year', 'last_year' => 'Last year',
 ];
 ?>
 <div class="card page-wide">
-  <h1>Sales Performance Report</h1>
-  <p class="muted">How the business is doing over any period — quotations and PIs sent, wins, losses (with each one's own reason), win rate, and FOB value won — automatically compared against the immediately preceding period of equal length whenever both dates are set.</p>
+  <h1>Sales performance</h1>
+  <p class="muted">Quotations and PIs sent, orders won and lost (with each reason), win rate and FOB value won — compared with the period just before, of the same length.</p>
 
   <div class="section">
-    <div class="btn-row" style="flex-wrap:wrap;margin-bottom:10px;">
+    <?php /* Redesign 5 Dec 2026: the period presets are D-472 link tabs (was a gold button among outline buttons). */ ?>
+    <nav class="tabs-nav" aria-label="Period" data-performance-presets>
       <?php foreach ($presets as $key => $label): ?>
-        <a href="/reports/performance?preset=<?= htmlspecialchars($key) ?><?= ($salesperson ?? '') !== '' ? '&amp;salesperson=' . htmlspecialchars($salesperson) : '' ?>" class="btn-sm <?= $filters['preset'] === $key ? 'btn-accent' : 'btn-secondary' ?>"><?= htmlspecialchars($label) ?></a>
+        <a href="/reports/performance?preset=<?= htmlspecialchars($key) ?><?= ($salesperson ?? '') !== '' ? '&amp;salesperson=' . htmlspecialchars($salesperson) : '' ?>" class="tab-btn" aria-selected="<?= $filters['preset'] === $key ? 'true' : 'false' ?>"><?= htmlspecialchars($label) ?></a>
       <?php endforeach; ?>
-    </div>
+    </nav>
     <form method="get" action="/reports/performance">
       <div class="kv-grid">
-        <label>Date From<input type="date" name="date_from" value="<?= htmlspecialchars($filters['dateFrom'] ?? '') ?>"></label>
-        <label>Date To<input type="date" name="date_to" value="<?= htmlspecialchars($filters['dateTo'] ?? '') ?>"></label>
+        <label>Date from<input type="date" name="date_from" value="<?= htmlspecialchars($filters['dateFrom'] ?? '') ?>"></label>
+        <label>Date to<input type="date" name="date_to" value="<?= htmlspecialchars($filters['dateTo'] ?? '') ?>"></label>
         <label>By salesperson
           <select name="salesperson">
             <option value="">Not shown</option>
@@ -41,19 +42,19 @@ $presets = [
           </select></label>
       </div>
       <div class="btn-row">
-        <button type="submit" class="btn-sm">Run Custom Range</button>
-        <a class="btn-sm btn-secondary js-slow-download" data-loading-text="Exporting…" href="/reports/performance?<?= htmlspecialchars(http_build_query(array_filter(['date_from' => $filters['dateFrom'] ?? null, 'date_to' => $filters['dateTo'] ?? null, 'preset' => $filters['preset'] ?? null]))) ?>&format=csv">Export CSV (Lost Orders)</a>
+        <button type="submit" class="btn-sm">Run custom range</button>
+        <a class="btn-sm btn-secondary js-slow-download" data-loading-text="Exporting…" href="/reports/performance?<?= htmlspecialchars(http_build_query(array_filter(['date_from' => $filters['dateFrom'] ?? null, 'date_to' => $filters['dateTo'] ?? null, 'preset' => $filters['preset'] ?? null]))) ?>&format=csv">Export CSV (lost orders)</a>
       </div>
     </form>
     <?php if ($prev !== null): ?>
       <p class="muted small">Compared against <?= htmlspecialchars($report['previous_range'][0]) ?> to <?= htmlspecialchars($report['previous_range'][1]) ?> (same number of days, immediately before).</p>
     <?php else: ?>
-      <p class="muted small">Set both Date From and Date To (or pick a preset) to see a comparison against the previous period of equal length.</p>
+      <p class="muted small">Set both Date from and Date to (or pick a preset) to see a comparison against the previous period of equal length.</p>
     <?php endif; ?>
   </div>
 
   <div class="section">
-    <h2>Key Metrics</h2>
+    <h2>Key metrics</h2>
     <table class="list">
       <tr><th>Metric</th><th>This Period</th><?php if ($prev !== null): ?><th>Previous Period</th><th>Change</th><?php endif; ?></tr>
       <tr>
@@ -86,7 +87,7 @@ $presets = [
   </div>
 
   <div class="section">
-    <h2>FOB Value Won (by currency)</h2>
+    <h2>FOB value won (by currency)</h2>
     <p class="muted small">Sum of the product FOB value for every order that reached PI in this period — never summed across currencies.</p>
     <?php if (empty($r['fob_won_by_currency'])): ?>
       <p class="muted">No orders reached PI in this period.</p>
@@ -105,7 +106,7 @@ $presets = [
   </div>
 
   <div class="section">
-    <h2>Lost Orders — Detail</h2>
+    <h2>Lost orders — detail</h2>
     <p class="muted small">Every order marked lost in this period, with its own reason as recorded at the time.</p>
     <table class="list">
       <tr><th>Order</th><th>Client</th><th>Lost On</th><th>Stage Reached</th><th>Reason</th></tr>

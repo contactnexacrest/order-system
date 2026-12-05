@@ -57,7 +57,8 @@ describe('Standard / Kanban parity (owner hard rule 2026-11-01)', () => {
     return {
       records: all(/href="(\/(?:orders|clients|reorder-requests|procurement|associates|agreements)\/\d+)(?:[?"/])/g, body),
       actions: all(/<form method="post" action="([^"]+)"/g, body),
-      filters: [...all(/class="filter-chip[^"]*" href="[^"]*">([^<(]+)/g, body), ...all(/<option value="([a-z_]*)"[^>]*>/g, body)].map((f) => f.trim()),
+      // App audit 5 Dec 2026: link tabs (D-472 look, <a class="tab-btn" … href>) count as filters like the chips they replaced.
+      filters: [...all(/class="filter-chip[^"]*" href="[^"]*">([^<(]+)/g, body), ...all(/<a class="tab-btn"[^>]*href="[^"]*">([^<(]+)/g, body), ...all(/<option value="([a-z_]*)"[^>]*>/g, body)].map((f) => f.trim()),
     };
   }
   const missing = (a, b) => a.filter((x) => !b.includes(x));

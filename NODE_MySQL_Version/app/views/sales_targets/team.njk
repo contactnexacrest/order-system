@@ -8,11 +8,11 @@
 <div class="card page-wide" id="sales-targets-team">
   <h1>Sales targets — {{ period.label }}</h1>
   <p class="muted">Your department's people, in containers. An order counts for its salesperson on the day it is confirmed; cancellations, losses and a different number of containers shipped are corrections on the day they happen.</p>
-  <div class="btn-row" id="target-periods">
+  <nav class="tabs-nav" id="target-periods" aria-label="Period">
     {% for p in periods %}
-      <a class="btn-sm {{ 'btn-accent' if p.key == period.key else 'btn-secondary' }}" href="/sales-targets?period={{ p.key }}">{{ p.label }}</a>
+      <a class="tab-btn" aria-selected="{{ 'true' if p.key == period.key else 'false' }}" href="/sales-targets?period={{ p.key }}">{{ p.label }}</a>
     {% endfor %}
-  </div>
+  </nav>
   <div class="table-scroll">
   <table class="list target-team" id="target-team-view">
     <tr><th>Person</th><th>Target</th><th>Confirmed</th><th>Shipped</th><th>Pipeline</th><th>New buyers</th><th>Progress</th></tr>

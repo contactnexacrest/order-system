@@ -27,7 +27,7 @@ $__pct = static fn ($r): string => rtrim(rtrim(number_format((float) $r, 2), '0'
       <?php $__addrReq = trim((string) ($__a['address'] ?? '')) !== ''; // D-505: optional when adding him; once saved it stays required ?>
       <label style="grid-column:1/-1">Address<?= $__addrReq ? ' *' : ' <small class="muted">(if you know it — he completes it at registration)</small>' ?><textarea name="address"<?= $__addrReq ? ' required' : '' ?> minlength="10" maxlength="1000" rows="2" placeholder="House / flat no., street, city, postal code, country"><?= $__v('address') ?></textarea></label>
       <?php $__paper = !empty($__a['agreement_file_id']) || trim((string) ($__a['agreement_signed_on'] ?? '')) !== '' || trim((string) ($__a['agreement_ends_on'] ?? '')) !== ''; ?>
-      <details class="paper-agreement" style="grid-column:1/-1"<?= $__paper ? ' open' : '' ?> data-paper-agreement><summary>Already signed a paper agreement before the app? <small class="muted">(signed on, ends on, signed copy — new associates get theirs through Generate agreement, D-504)</small></summary>
+      <details class="paper-agreement" style="grid-column:1/-1"<?= $__paper ? ' open' : '' ?> data-paper-agreement><summary>Already signed a paper agreement before the app? <small class="muted">(signed on, ends on, signed copy — new associates get theirs through Generate agreement)</small></summary>
       <div class="field-grid">
       <label>Agreement signed on<input type="date" name="agreement_signed_on" max="<?= date('Y-m-d') ?>" value="<?= $__v('agreement_signed_on') ?>"<?= !empty($__a['agreement_file_id']) ? ' required' : ' data-required-if="agreement_file" data-required-if-message="Enter the date the agreement was signed."' ?>></label>
       <label>Agreement ends on<input type="date" name="agreement_ends_on" value="<?= $__v('agreement_ends_on') ?>"></label>
@@ -35,19 +35,20 @@ $__pct = static fn ($r): string => rtrim(rtrim(number_format((float) $r, 2), '0'
       </div>
       </details>
     </div>
-    <fieldset><legend>Commission (a % of the FOB value of the goods on the orders of the clients introduced, paid once the buyer has paid in full — which orders earn it depends on how the commission is set below)</legend>
+    <fieldset><legend>Commission</legend>
+      <p class="help-line" data-commission-help>A % of the FOB value of the goods on the orders of the clients he introduces, paid once the buyer has paid in full. Which orders earn it depends on how the commission is set below.</p>
       <p class="muted small">The rate comes from how the commission is set below — Option 2 (per-client rate card), Option 1 (the ladder) or a fixed level. When commission is paid, GST and the registration period: <a href="/associates/ladder">Commission settings</a>.</p>
       <label class="checkbox"><input type="checkbox" name="no_commission" value="1"<?= (int) ($__a['no_commission'] ?? 0) === 1 ? ' checked' : '' ?>> No commission for this associate (introductions only)</label>
     </fieldset>
     <?php // Owner decision D-245 (4 Nov 2026): a fixed commission level or the ladder (Admin → Pricing → Commission levels). Used for commission from phase P3. ?>
-    <fieldset><legend>Commission level (D-245)</legend>
+    <fieldset><legend>Commission level</legend>
       <?php $__mode = (string) ($__a['commission_mode'] ?? '') ?: \App\Services\AssociateRateCard::defaultMode(isset($__a['brand_id']) ? (int) $__a['brand_id'] : null); $__lid = (string) ($__a['commission_level_id'] ?? ''); // D-450: Option 2 by default ?>
       <?php if (!empty($__a['id'])): // D-291: an existing associate's rule is changed on their page, with a reason ?>
         <p class="muted small">Commission rule: change it on the associate's page (Commission — the MD, the ED or people with "Manage associate rules", with a reason; new orders only).</p>
       <?php elseif (!empty($canPricing)): ?>
         <div class="field-grid">
-          <label>How the commission is set *
-            <select name="commission_mode" required>
+          <label style="grid-column:1/-1">How the commission is set *
+            <select name="commission_mode" required style="width:100%;max-width:44rem">
               <option value="">Choose…</option>
               <option value="rate_card"<?= $__mode === 'rate_card' ? ' selected' : '' ?>>Option 2 — per-client rate card (a % on each client's first order and on his repeat orders)</option>
               <option value="ladder"<?= $__mode === 'ladder' ? ' selected' : '' ?>>Option 1 — standard ladder (moves up with counting orders)</option>
