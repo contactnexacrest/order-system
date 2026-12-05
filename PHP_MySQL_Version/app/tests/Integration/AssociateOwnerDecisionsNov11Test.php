@@ -374,8 +374,12 @@ final class AssociateOwnerDecisionsNov11Test extends DbTestCase
         self::assertSame('Verify is available once the associate confirms the new details.',
             $this->call('POST', "/associates/{$a['id']}/bank/{$id}/verify", ['check_bank_proof' => '1', 'check_phone' => '1'])['flash']);
 
-        self::assertSame('The last 4 digits do not match the new account number — check them and type them again.', AssociateBankConfirmation::confirm($a, $id, '0000', '123456', true));
+        self::assertSame('The last 4 characters do not match the new account number — check them and type them again.', AssociateBankConfirmation::confirm($a, $id, '0000', '123456', true));
         self::assertSame('Tick "These are my bank details" to confirm.', AssociateBankConfirmation::confirm($a, $id, '5678', '123456', false));
+        // 5 Dec 2026 (owner: an IBAN ending "ZCXZ" was refused): letters count, any case, spaces ignored.
+        Database::connection()->exec("UPDATE associate_bank_accounts SET account_last4 = 'ZCXZ' WHERE id = {$id}");
+        self::assertSame('Tick "These are my bank details" to confirm.', AssociateBankConfirmation::confirm($a, $id, 'zc xz', '123456', false));
+        Database::connection()->exec("UPDATE associate_bank_accounts SET account_last4 = '5678' WHERE id = {$id}");
         self::assertSame('The code is not right — check the e-mail we sent you, or ask for a new code.', AssociateBankConfirmation::confirm($a, $id, '5678', '111111', true));
         self::assertSame(1, (int) Database::connection()->query("SELECT confirm_code_attempts FROM associate_bank_accounts WHERE id = {$id}")->fetchColumn());
         $this->asAssociate($a);
@@ -477,7 +481,7 @@ final class AssociateOwnerDecisionsNov11Test extends DbTestCase
         self::assertStringNotContainsString('112233445566', $page);
         self::assertStringContainsString('This is not us — cancel it', $page);
         $c = VendorBankChangeRepository::find($r['id']);
-        self::assertSame('The last 4 digits do not match the new account number — check them and type them again.', VendorBankChangeService::confirm($c, '1111', true));
+        self::assertSame('The last 4 characters do not match the new account number — check them and type them again.', VendorBankChangeService::confirm($c, '1111', true));
         $body = $this->call('POST', '/vendor-bank-confirm/nov11-token-' . $this->tag, ['last4' => '5566', 'ours' => '1'])['body'];
         self::assertStringContainsString('Thank you — confirmed', $body);
         self::assertSame('pending', VendorBankChangeRepository::find($r['id'])['status']);

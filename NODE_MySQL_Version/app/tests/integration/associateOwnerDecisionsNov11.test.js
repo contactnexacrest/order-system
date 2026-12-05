@@ -310,8 +310,12 @@ describe('Associates — owner decisions 11 Nov 2026 (D-290 … D-294)', () => {
     const verify = `/associates/${a.id}/bank/${id}/verify`;
     expect((await post(admin, `/associates/${a.id}`, verify, { check_bank_proof: '1', check_phone: '1' })).message).toBe('Verify is available once the associate confirms the new details.');
 
-    expect(await associateBankConfirmation.confirm(a, id, '0000', '123456', true)).toBe('The last 4 digits do not match the new account number — check them and type them again.');
+    expect(await associateBankConfirmation.confirm(a, id, '0000', '123456', true)).toBe('The last 4 characters do not match the new account number — check them and type them again.');
     expect(await associateBankConfirmation.confirm(a, id, '5678', '123456', false)).toBe('Tick "These are my bank details" to confirm.');
+    // 5 Dec 2026 (owner: an IBAN ending "ZCXZ" was refused): letters count, any case, spaces ignored.
+    await db.execute("UPDATE associate_bank_accounts SET account_last4 = 'ZCXZ' WHERE id = :id", { id });
+    expect(await associateBankConfirmation.confirm(a, id, 'zc xz', '123456', false)).toBe('Tick "These are my bank details" to confirm.');
+    await db.execute("UPDATE associate_bank_accounts SET account_last4 = '5678' WHERE id = :id", { id });
     expect(await associateBankConfirmation.confirm(a, id, '5678', '111111', true)).toBe('The code is not right — check the e-mail we sent you, or ask for a new code.');
     expect(Number((await associateBankRepository.find(id)).confirm_code_attempts)).toBe(1);
     const done = await post(agent, '/associate/bank/confirm', '/associate/bank/confirm', { last4: '5678', code: '123456', mine: '1' });
@@ -403,7 +407,7 @@ describe('Associates — owner decisions 11 Nov 2026 (D-290 … D-294)', () => {
     expect(page).toContain('••••5566');
     expect(page).not.toContain('112233445566');
     expect(page).toContain('This is not us — cancel it');
-    expect(await vendorBankChangeService.confirm(await vendorBankChangeRepository.find(r.id), '1111', true)).toBe('The last 4 digits do not match the new account number — check them and type them again.');
+    expect(await vendorBankChangeService.confirm(await vendorBankChangeRepository.find(r.id), '1111', true)).toBe('The last 4 characters do not match the new account number — check them and type them again.');
     const done = await pub.post(`/vendor-bank-confirm/${token}`).type('form').send({ _csrf: csrfOf(page), last4: '5566', ours: '1' });
     expect(done.text).toContain('Thank you — confirmed');
     expect((await vendorBankChangeRepository.find(r.id)).status).toBe('pending');

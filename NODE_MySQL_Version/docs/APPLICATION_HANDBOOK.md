@@ -3576,8 +3576,8 @@ Quotation's printed validity. Tests: `ProspectD394Test` /
   supplier: it is a row in `vendor_bank_changes` (`awaiting_confirmation`).
   A confirmation link is e-mailed to the vendor's **registered** e-mail (the
   one on file before the change; for a new record, the one entered with it):
-  `/vendor-bank-confirm/{token}` shows current vs new, the last 4 digits are
-  re-typed, "These are our bank details" ticked → Confirm (`pending`), or
+  `/vendor-bank-confirm/{token}` shows current vs new, the last 4 characters are
+  re-typed (letters or digits — an IBAN may end in letters; any case, spaces ignored), "These are our bank details" ticked → Confirm (`pending`), or
   "This is not us — cancel it" (cancelled; MD and Finance alerted). No answer
   in 7 days → cancelled by the daily job; the old account stays. On the
   supplier page, **Bank details changes**: "Send the link again" (to the

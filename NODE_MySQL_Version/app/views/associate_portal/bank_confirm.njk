@@ -24,7 +24,7 @@
   <form method="post" action="/associate/bank/confirm">
     <input type="hidden" name="_csrf" value="{{ csrfToken }}">
     <div class="field-grid">
-      <label>Type the last 4 digits of the NEW account number *<input type="text" name="last4" required minlength="4" maxlength="4" pattern="[0-9]{4}" inputmode="numeric" autocomplete="off" placeholder="e.g. 6789" title="The last 4 digits of the new account number"></label>
+      <label>Type the last 4 characters of the NEW account number *<input type="text" name="last4" required minlength="4" maxlength="4" pattern="[A-Za-z0-9]{4}" autocomplete="off" placeholder="e.g. 6789 (an IBAN may end in letters)" title="The last 4 characters of the new account number, letters or digits"></label>
       <label>Code we e-mailed to {{ maskedEmail }} *<input type="text" name="code" required minlength="6" maxlength="6" pattern="[0-9]{6}" inputmode="numeric" autocomplete="one-time-code" placeholder="6 digits, e.g. 123456" title="The 6-digit code from the e-mail"></label>
     </div>
     <label class="checkbox-label"><input type="checkbox" name="mine" value="1" required> These are my bank details and I want my commission paid to them.</label>

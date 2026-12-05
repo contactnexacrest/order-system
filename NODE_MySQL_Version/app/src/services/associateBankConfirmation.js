@@ -85,8 +85,8 @@ async function confirm(associate, bankId, last4, code, ticked) {
     return 'The 7 days to confirm are over — the change was cancelled. Send the new details again if you still want them.';
   }
   if (!ticked) return 'Tick "These are my bank details" to confirm.';
-  if (String(last4 ?? '').replace(/\D/g, '') !== String(b.account_last4)) {
-    return 'The last 4 digits do not match the new account number — check them and type them again.';
+  if (String(last4 ?? '').replace(/\s+/g, '').toUpperCase() !== String(b.account_last4 || '').toUpperCase()) {
+    return 'The last 4 characters do not match the new account number — check them and type them again.';
   }
   if (!b.confirm_code_hash || !(await associateBankRepository.codeLive(Number(b.id)))) {
     return `Ask for a code first (or a new one — a code is valid for ${bankDetailsCheck.CODE_MINUTES} minutes).`;
