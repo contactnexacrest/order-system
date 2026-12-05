@@ -43,11 +43,11 @@ function statusBadge(status) {
   return `<span class="badge ${BADGES[String(status || '')] || 'badge-muted'}">${esc(statusWord(status))}</span>`;
 }
 
-/** A person in a pick list: "Name (Role)", or just "Name" when the role is empty or reads the same as the name. */
+/** A person in a pick list: "Name (Role)", or just "Name" when the role is empty or already in the name ("MM Executive Director"). */
 function personLabel(name, role) {
   const n = String(name == null ? '' : name);
   const r = String(role == null ? '' : role).trim();
-  return r === '' || r.toLowerCase() === n.trim().toLowerCase() ? n : `${n} (${r})`;
+  return r === '' || n.toLowerCase().includes(r.toLowerCase()) ? n : `${n} (${r})`;
 }
 
 /** The stage of the 9-stage line that is in progress, or null. */

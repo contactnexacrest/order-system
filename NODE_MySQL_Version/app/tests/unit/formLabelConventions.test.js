@@ -221,7 +221,7 @@ describe('form labels (QA Round 8, R8-N08)', () => {
   test('number fields that cannot be negative have a min', () => {
     const audit = fs.readFileSync(path.join(VIEWS, 'audit_log/index.njk'), 'utf8');
     expect(audit).toContain('<input type="number" min="1" step="1" name="entity_id"');
-    expect(audit).toContain('<select name="user_id">'); // D-466: a person picker by name, not a user number
+    expect(audit).toContain('<select name="user_id"'); // D-466: a person picker by name, not a user number
     const form = fs.readFileSync(path.join(VIEWS, 'products/_form.njk'), 'utf8');
     const show = fs.readFileSync(path.join(VIEWS, 'products/show.njk'), 'utf8');
     // D-335 (12 Nov 2026): the product form has "Costs to FOB" (CHA + transport per container, packing + loading

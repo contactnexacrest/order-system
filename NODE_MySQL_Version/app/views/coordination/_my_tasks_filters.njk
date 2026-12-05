@@ -16,7 +16,7 @@
   {% if mine and not ownOnly %}<input type="hidden" name="show" value="mine">{% endif %}
   {% if listView %}<input type="hidden" name="view" value="list">{% endif %}
   <input type="search" name="q" value="{{ find }}" placeholder="Order or task, e.g. 0412030" aria-label="Find an order or task" maxlength="100">
-  <select name="type" aria-label="Task type">
+  <select name="type" aria-label="Task type" style="max-width:18rem">
     <option value="">All task types</option>
     {% for o in typeOptions %}
     <option value="{{ o.key }}"{% if type == o.key %} selected{% endif %}>{{ o.title }}</option>

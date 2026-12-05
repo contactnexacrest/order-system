@@ -297,7 +297,7 @@ final class FormLabelConventionsTest extends TestCase
     {
         $audit = (string) file_get_contents(self::VIEWS . '/audit_log/index.php');
         self::assertStringContainsString('<input type="number" min="1" step="1" name="entity_id"', $audit);
-        self::assertStringContainsString('<select name="user_id">', $audit); // D-466: a person picker by name, not a user number
+        self::assertStringContainsString('<select name="user_id"', $audit); // D-466: a person picker by name, not a user number
         $form = (string) file_get_contents(self::VIEWS . '/products/_form.php');
         $show = (string) file_get_contents(self::VIEWS . '/products/show.php');
         // D-335 (12 Nov 2026): the product form has "Costs to FOB" (CHA + transport per container, packing + loading

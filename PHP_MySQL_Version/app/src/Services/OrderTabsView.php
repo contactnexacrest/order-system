@@ -45,11 +45,11 @@ final class OrderTabsView
         return '<span class="badge ' . (self::BADGES[$status] ?? 'badge-muted') . '">' . htmlspecialchars(self::statusWord($status)) . '</span>';
     }
 
-    /** A person in a pick list: "Name (Role)", or just "Name" when the role is empty or reads the same as the name. */
+    /** A person in a pick list: "Name (Role)", or just "Name" when the role is empty or already in the name ("MM Executive Director"). */
     public static function personLabel(string $name, ?string $role): string
     {
         $role = trim((string) $role);
-        return $role === '' || strcasecmp($role, trim($name)) === 0 ? $name : $name . ' (' . $role . ')';
+        return $role === '' || stripos($name, $role) !== false ? $name : $name . ' (' . $role . ')';
     }
 
     /**

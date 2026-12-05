@@ -76,13 +76,13 @@ $__est = ' <span class="muted small" data-est>est.</span>';
           <span class="cell-sub">Created <?= htmlspecialchars(Dates::short((string) $r['created_at'])) ?></span>
           <?= !empty($r['actual_money_only']) ? '<span class="badge badge-muted" data-actual-money-tag>' . ($r['order_status'] === 'lost' ? 'Lost' : 'Cancelled') . ' — actual money only</span>' : '' ?></td>
         <td><?= htmlspecialchars($r['company_legal_name']) ?></td>
-        <td class="num"><?= $__inr($r['revenue_inr']) ?><?= $r['revenue_is_estimated'] ? $__est : '' ?></td>
+        <td class="num nowrap"><?= $__inr($r['revenue_inr']) ?><?= $r['revenue_is_estimated'] ? $__est : '' ?></td>
         <?php if (!empty($seeIncentives)): ?>
         <?php $__costEst = $r['commission_state'] === 'estimated' || $r['incentive_state'] === 'estimated'; ?>
-        <td class="num" data-total-cost><?= $__inr(round((float) $r['cost_before_incentives_inr'] + (float) $r['commission_inr'] + (float) $r['incentive_inr'], 2)) ?><?= $__costEst ? $__est : '' ?></td>
-        <td class="num"><?= $__inr($r['profit_after_incentive_inr']) ?></td>
-        <td class="num"><?= $r['margin_after_pct'] !== null ? number_format($r['margin_after_pct'], 2) . '%' : '—' ?></td>
-        <td><details class="row-costs" data-row-costs><summary class="btn-sm btn-secondary">Costs &#9662;</summary>
+        <td class="num nowrap" data-total-cost><?= $__inr(round((float) $r['cost_before_incentives_inr'] + (float) $r['commission_inr'] + (float) $r['incentive_inr'], 2)) ?><?= $__costEst ? $__est : '' ?></td>
+        <td class="num nowrap"><?= $__inr($r['profit_after_incentive_inr']) ?></td>
+        <td class="num nowrap"><?= $r['margin_after_pct'] !== null ? number_format($r['margin_after_pct'], 2) . '%' : '—' ?></td>
+        <td><details class="row-costs" data-row-costs><summary style="white-space:nowrap">Costs</summary>
           <dl class="small" style="margin:.4rem 0 0;min-width:15rem">
             <dt class="muted">Cost before commission &amp; incentive</dt><dd>₹<?= $__inr($r['cost_before_incentives_inr']) ?></dd>
             <dt class="muted">Associate commission</dt><dd><?= $r['commission_state'] !== null ? '₹' . $__inr($r['commission_inr']) . ' <span class="muted">· ' . htmlspecialchars(\App\Services\OrderProfitabilityService::stateLabel($r['commission_state'])) . '</span>' : '<span class="muted">No associate</span>' ?></dd>
@@ -92,8 +92,8 @@ $__est = ' <span class="muted small" data-est>est.</span>';
           <a class="small" href="/orders/<?= (int) $r['order_id'] ?>">Full breakdown on the order page &rarr;</a>
         </details></td>
         <?php else: ?>
-        <td class="num"><?= $__inr($r['cost_before_incentives_inr']) ?></td>
-        <td class="num"><?= $__inr($r['profit_before_commission_inr']) ?></td>
+        <td class="num nowrap"><?= $__inr($r['cost_before_incentives_inr']) ?></td>
+        <td class="num nowrap"><?= $__inr($r['profit_before_commission_inr']) ?></td>
         <?php endif; ?>
       </tr>
       <?php endforeach; ?>

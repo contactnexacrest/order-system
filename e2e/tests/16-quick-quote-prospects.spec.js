@@ -72,15 +72,16 @@ test.describe.serial('Quick-quote prospects — as a person would', () => {
   });
 
   test('2–3: the Clients list filters it; Keep for 60 more days', async ({ page }) => {
+    // App audit 5 Dec 2026: the Clients list is a table; the Show filter is a select in the Find row.
     await page.goto('/clients?show=prospects');
-    const card = page.locator('.entity-card', { hasText: NAME });
+    const card = page.locator('[data-clients-table] tr', { hasText: NAME });
     await expect(card.locator('[data-testid="prospect-badge"]')).toHaveText('Prospect');
     await expect(card).toContainText('Quote expires');
-    await expect(page.locator('.filter-chip.active')).toContainText('Prospects');
+    await expect(page.locator('select[data-testid="client-show-chips"]')).toHaveValue('prospects');
 
     runSql(`UPDATE clients SET prospect_expires_on = DATE_ADD(${TODAY_IST}, INTERVAL 3 DAY) WHERE id = ${Number(clientId)}`, 'expiry in 3 days');
     await page.goto('/clients?show=prospects');
-    await expect(page.locator('.entity-card', { hasText: NAME }).locator('.prospect-expiry-urgent')).toContainText('(in 3 days)');
+    await expect(page.locator('[data-clients-table] tr', { hasText: NAME }).locator('.prospect-expiry-urgent')).toContainText('(in 3 days)');
     await page.goto(`/clients/${clientId}`);
     await page.locator('[data-testid="prospect-box"] button', { hasText: 'Keep for 60 more days' }).click();
     await expect(page.locator('body')).toContainText('is kept until');
@@ -103,7 +104,7 @@ test.describe.serial('Quick-quote prospects — as a person would', () => {
     runSql(`INSERT INTO client_intake_submissions (company_legal_name, billing_address, billing_address_line1, billing_city, billing_country, contact_person, email, country_of_destination, submitted_ip, status, consignee_same_as_buyer)
             VALUES ('${sql(NAME)} GmbH', '5 Stone Street, Hamburg, Germany', '5 Stone Street', 'Hamburg', 'Germany', 'Purchasing Manager', '${EMAIL.toUpperCase()}', 'Germany', '127.0.0.1', 'pending', 1)`, 'request');
     await page.goto('/client-intake?view=list');
-    const row = page.locator('tr', { hasText: `${NAME} GmbH` });
+    const row = page.locator('[data-intake-request]', { hasText: `${NAME} GmbH` }); // App audit 5 Dec 2026: each request is a card
     await expect(row.locator('[data-testid="prospect-match"]')).toContainText('Matches prospect');
     await expect(row).toContainText('Accept as a new client');
     await row.locator('a', { hasText: 'Update this prospect' }).click();

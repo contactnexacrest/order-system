@@ -9,7 +9,7 @@
   <form method="get" action="{{ listBase }}" class="catalog-search list-find" role="search" data-clients-find>
     <input type="search" name="q" value="{{ search }}" placeholder="Find a client, country or e-mail — e.g. Rotterdam" aria-label="Find a client (name, ref, country or e-mail)" maxlength="100">
     {% if activeTab == 'active' %}{# Owner decision D-394: Show All · Clients · Prospects #}
-    <select name="show" aria-label="Show" data-testid="client-show-chips" onchange="this.form.submit()">
+    <select name="show" aria-label="Show" style="flex:0 1 auto;width:auto;min-width:9rem" data-testid="client-show-chips" onchange="this.form.submit()">
       {% for key, label in [['all', 'All'], ['clients', 'Clients'], ['prospects', 'Prospects']] %}
         <option value="{{ key }}" {{ 'selected' if (show or 'all') == key else '' }}>{{ label }} ({{ counts[key] if counts else 0 }})</option>
       {% endfor %}

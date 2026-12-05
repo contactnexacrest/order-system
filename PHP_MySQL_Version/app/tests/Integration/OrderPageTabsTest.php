@@ -50,6 +50,7 @@ final class OrderPageTabsTest extends DbTestCase
         self::assertSame('Executive Director', OrderTabsView::personLabel('Executive Director', 'Executive Director'));
         self::assertSame('Asha (Export Executive)', OrderTabsView::personLabel('Asha', 'Export Executive'));
         self::assertSame('Asha', OrderTabsView::personLabel('Asha', null));
+        self::assertSame('MM Executive Director', OrderTabsView::personLabel('MM Executive Director', 'Executive Director'));
     }
 
     public function testThePanelsSitInTheirTabsAndStepsKeepTheirOrder(): void

@@ -310,7 +310,7 @@ test.describe('Email functionality — real attempts, right recipient, right att
 
     const mailMark = mark();
     const sendNowRow = page.locator('.section', { hasText: `email-attachment-buyer-${UNIQUE}` }).first();
-    await sendNowRow.getByRole('button', { name: 'Send Now' }).click();
+    await sendNowRow.getByRole('button', { name: 'Send now' }).click(); // app audit 5 Dec 2026: on the "Approved, not sent yet" tab
     await expect(page.locator('.alert')).toBeVisible();
 
     // Dispatched — the row no longer shows as pending/approved-waiting.

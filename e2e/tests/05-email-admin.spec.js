@@ -209,7 +209,7 @@ test.describe.serial('Email Approvals — the Level-1/Level-2 deferred send queu
 
     const row = page.locator('.section').filter({ hasText: orderReference });
     await expect(row).toBeVisible();
-    await expect(row).toContainText('pending approval');
+    await expect(row).toContainText('Waiting for you'); // app audit 5 Dec 2026: the status as a badge in words
 
     await row.getByRole('button', { name: 'Approve' }).click();
     await expect(page.locator('.alert')).toContainText('approved');

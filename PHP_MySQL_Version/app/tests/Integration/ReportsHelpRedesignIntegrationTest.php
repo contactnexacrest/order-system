@@ -78,7 +78,7 @@ final class ReportsHelpRedesignIntegrationTest extends DbTestCase
         self::assertCount(count($data['rows']), $m[1]);
         foreach ($data['rows'] as $i => $r) {
             self::assertSame(MoneyFormat::indian(round((float) $r['cost_before_incentives_inr'] + (float) $r['commission_inr'] + (float) $r['incentive_inr'], 2), 2), trim($m[1][$i]));
-            self::assertStringContainsString('<td class="num">' . MoneyFormat::indian($r['profit_after_incentive_inr'], 2) . '</td>', $page);
+            self::assertStringContainsString('<td class="num nowrap">' . MoneyFormat::indian($r['profit_after_incentive_inr'], 2) . '</td>', $page);
         }
     }
 
@@ -97,7 +97,7 @@ final class ReportsHelpRedesignIntegrationTest extends DbTestCase
         self::assertStringContainsString("<td>Audit Words {$tag} (user)</td>", $page, 'the record by its name, not "User #id"');
         self::assertStringNotContainsString('<th>Field</th>', $page);
         self::assertLessThanOrEqual(7, substr_count(substr($page, (int) strpos($page, 'data-audit-table'), 400), '<th'));
-        self::assertStringContainsString('placeholder="e.g. a name, approved or an order no."', $page);
+        self::assertStringContainsString('placeholder="e.g. a name, approved, order no."', $page);
     }
 
     /** BUG (5 Dec 2026): "Edit a person's target" showed as a heading over nothing when the team had no rows. */

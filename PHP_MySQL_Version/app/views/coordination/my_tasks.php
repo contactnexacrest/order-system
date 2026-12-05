@@ -24,7 +24,7 @@ foreach ($groups as $__k => $__g) { if ($__g['rows'] !== []) { $__firstOpen = $_
   <?php else: ?>
   <?php foreach ($groups as $__key => $__g): ?>
   <details class="task-fold settings-section" data-due-group="<?= htmlspecialchars($__key) ?>"<?= ($__key === 'overdue' || $__key === $__firstOpen || $__filtered) && $__g['rows'] !== [] ? ' open' : '' ?>>
-    <summary><span class="task-fold-title"><?= htmlspecialchars($__g['label']) ?></span> <span class="muted small task-fold-count" style="margin-left:auto;font-weight:400"><?= count($__g['rows']) ?> task<?= count($__g['rows']) === 1 ? '' : 's' ?></span></summary>
+    <summary><span class="task-fold-title" style="flex:1"><?= htmlspecialchars($__g['label']) ?></span> <span class="muted small task-fold-count" style="font-weight:400"><?= count($__g['rows']) ?> task<?= count($__g['rows']) === 1 ? '' : 's' ?></span></summary>
     <?php if ($__g['rows'] === []): ?>
       <p class="muted small" style="padding:0 1.25rem">Nothing here.</p>
     <?php else: ?>

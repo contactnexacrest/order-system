@@ -11,25 +11,25 @@ $__more = ($filters['entity_type'] ?? null) !== null || ($filters['entity_id'] ?
 
   <form method="get" action="/audit-log" data-audit-filters>
     <div class="filter-row" style="display:flex;flex-wrap:wrap;gap:.6rem;align-items:flex-end">
-      <label style="flex:2 1 16rem">Search<input type="text" name="q" value="<?= htmlspecialchars((string) ($filters['q'] ?? '')) ?>" maxlength="100" placeholder="e.g. a name, approved or an order no."></label>
-      <label style="flex:1 1 10rem">Person
-        <select name="user_id">
+      <label style="flex:3 1 15rem">Search<input type="text" style="width:100%" name="q" value="<?= htmlspecialchars((string) ($filters['q'] ?? '')) ?>" maxlength="100" placeholder="e.g. a name, approved, order no."></label>
+      <label style="flex:1 1 8rem">Person
+        <select name="user_id" style="width:100%">
           <option value="">Everyone</option>
           <?php foreach ($people as $__p): ?>
             <option value="<?= (int) $__p['id'] ?>" <?= (int) ($filters['user_id'] ?? 0) === $__p['id'] ? 'selected' : '' ?>><?= htmlspecialchars($__p['name']) ?></option>
           <?php endforeach; ?>
         </select>
       </label>
-      <label style="flex:1 1 10rem">Action
-        <select name="action_type">
+      <label style="flex:1 1 8rem">Action
+        <select name="action_type" style="width:100%">
           <option value="">All actions</option>
           <?php foreach ($actionTypes as $at): ?>
             <option value="<?= htmlspecialchars($at) ?>" <?= $filters['action_type'] === $at ? 'selected' : '' ?>><?= htmlspecialchars(AuditWords::action($at)) ?></option>
           <?php endforeach; ?>
         </select>
       </label>
-      <label style="flex:1 1 9rem">From<input type="date" name="date_from" value="<?= htmlspecialchars($filters['date_from'] ?? '') ?>"></label>
-      <label style="flex:1 1 9rem">To<input type="date" name="date_to" value="<?= htmlspecialchars($filters['date_to'] ?? '') ?>"></label>
+      <label style="flex:1 1 8rem">From<input type="date" style="width:100%" name="date_from" value="<?= htmlspecialchars($filters['date_from'] ?? '') ?>"></label>
+      <label style="flex:1 1 8rem">To<input type="date" style="width:100%" name="date_to" value="<?= htmlspecialchars($filters['date_to'] ?? '') ?>"></label>
     </div>
     <details<?= $__more ? ' open' : '' ?>><summary>More filters</summary>
       <div class="kv-grid">

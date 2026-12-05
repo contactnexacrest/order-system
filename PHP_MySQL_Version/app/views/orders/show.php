@@ -2464,6 +2464,7 @@ if (PermissionService::can((int) $currentUser['id'], $currentUser['role_id'] !==
 
   <details class="step-card step-card-reference" id="step-2-quotation-send"<?= $stepCardOpen('2') ?>>
     <summary><?= $stepStatusIcon($stepStates['2']) ?><span class="step-group-num">STEP 2</span><h2>Send Quotation to Client</h2></summary>
+    <p class="small" data-step2-line>Once the Quotation is approved, send it from <a href="#document-review-approval">Document Review &amp; Approval</a> in the Documents tab.</p>
     <details class="how-it-works" data-step-note><summary>How it works</summary><p class="muted small">Sending happens through the shared <a href="#document-review-approval">Document Review &amp; Approval</a> workflow in the Documents tab &mdash; every generated document (not just the Quotation) is assigned a reviewer, approved, and dispatched from that one place, regardless of which step generated it. <?= $mailSendingEnabled ? 'Once the Quotation is approved there, use its own "Send to Buyer" action.' : 'Email sending is turned off, so the Quotation counts as sent as soon as it is approved there &mdash; send the PDF to the client yourself.' ?></p></details>
   </details>
 
