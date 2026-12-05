@@ -59,7 +59,7 @@ $countryField = function (string $idPrefix, string $name, bool $required, array 
           <input type="email" name="email" value="<?= htmlspecialchars($submission['email']) ?>" placeholder="e.g., name@example.com" required>
         </label>
         <label>Phone
-          <input type="text" name="phone" value="<?= htmlspecialchars($submission['phone'] ?? '') ?>" placeholder="e.g., +1 555 123 4567">
+          <input type="text" name="phone" value="<?= htmlspecialchars($submission['phone'] ?? '') ?>" placeholder="Country code and number, e.g. +[code] [number]">
         </label>
         <label>Company tax number (VAT, EORI or tax registration) *
           <input type="text" name="vat_eori_tax_no" value="<?= htmlspecialchars($submission['vat_eori_tax_no'] ?? '') ?>" placeholder="e.g., GB123456789" required maxlength="100">
@@ -117,7 +117,7 @@ $countryField = function (string $idPrefix, string $name, bool $required, array 
           <input type="text" name="consignee_contact_person" value="<?= htmlspecialchars($submission['consignee_contact_person'] ?? '') ?>" placeholder="e.g., Logistics Manager" maxlength="150">
         </label>
         <label>Phone
-          <input type="text" name="consignee_phone" value="<?= htmlspecialchars($submission['consignee_phone'] ?? '') ?>" placeholder="e.g., +1 555 123 4567" maxlength="30">
+          <input type="text" name="consignee_phone" value="<?= htmlspecialchars($submission['consignee_phone'] ?? '') ?>" placeholder="Country code and number, e.g. +[code] [number]" maxlength="30">
         </label>
         <label>Email
           <input type="email" name="consignee_email" value="<?= htmlspecialchars($submission['consignee_email'] ?? '') ?>" placeholder="e.g., name@example.com" maxlength="190">

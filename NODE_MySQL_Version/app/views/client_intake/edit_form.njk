@@ -46,7 +46,7 @@
           <input type="email" name="email" value="{{ submission.email }}" placeholder="e.g., name@example.com" required>
         </label>
         <label>Phone
-          <input type="text" name="phone" value="{{ submission.phone or '' }}" placeholder="e.g., +1 555 123 4567">
+          <input type="text" name="phone" value="{{ submission.phone or '' }}" placeholder="Country code and number, e.g. +[code] [number]">
         </label>
         <label>Company tax number (VAT, EORI or tax registration) *
           <input type="text" name="vat_eori_tax_no" value="{{ submission.vat_eori_tax_no or '' }}" placeholder="e.g., GB123456789" required maxlength="100">
@@ -104,7 +104,7 @@
           <input type="text" name="consignee_contact_person" value="{{ submission.consignee_contact_person or '' }}" placeholder="e.g., Logistics Manager" maxlength="150">
         </label>
         <label>Phone
-          <input type="text" name="consignee_phone" value="{{ submission.consignee_phone or '' }}" placeholder="e.g., +1 555 123 4567" maxlength="30">
+          <input type="text" name="consignee_phone" value="{{ submission.consignee_phone or '' }}" placeholder="Country code and number, e.g. +[code] [number]" maxlength="30">
         </label>
         <label>Email
           <input type="email" name="consignee_email" value="{{ submission.consignee_email or '' }}" placeholder="e.g., name@example.com" maxlength="190">
