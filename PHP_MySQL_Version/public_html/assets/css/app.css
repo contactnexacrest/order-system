@@ -117,10 +117,10 @@ a.js-slow-download.is-loading{pointer-events:none;opacity:0.7;}
    On a phone the items stay one row that scrolls sideways instead of wrapping into six rows. */
 .section-nav{display:flex;align-items:center;flex-wrap:wrap;gap:6px 10px;margin-bottom:1rem;}
 .section-nav-title{font-weight:700;color:var(--navy);font-size:1.05rem;margin-right:auto;}
-.section-nav-items{order:2;flex:1 1 100%;display:flex;flex-wrap:wrap;align-items:center;gap:.3rem;list-style:none;margin:0;padding:.35rem;background:#e9eef8;border:1px solid #d3dcef;border-radius:12px;}
+.section-nav-items{order:2;flex:1 1 100%;display:flex;flex-wrap:wrap;align-items:center;gap:.3rem;list-style:none;margin:0;padding:.3rem;background:#e9eef8;border:1px solid #d3dcef;border-radius:12px;}
 .section-nav-cross{order:1;}
 .section-nav-items > li{position:relative;flex-shrink:0;}
-.section-nav-items > li > a,.section-nav-drop summary{display:inline-flex;align-items:center;gap:6px;padding:.5rem .95rem;border-radius:9px;color:var(--navy);font-size:0.9rem;font-weight:600;text-decoration:none;cursor:pointer;list-style:none;white-space:nowrap;}
+.section-nav-items > li > a,.section-nav-drop summary{display:inline-flex;align-items:center;gap:6px;padding:.4rem .7rem;border-radius:9px;color:var(--navy);font-size:0.87rem;font-weight:600;text-decoration:none;cursor:pointer;list-style:none;white-space:nowrap;}
 .section-nav-drop summary::-webkit-details-marker{display:none;}
 .section-nav-items > li > a:hover,.section-nav-drop summary:hover{background:#fff;color:var(--navy);text-decoration:none;}
 .section-nav-items > li > a.active,.section-nav-drop.active > details > summary{background:var(--navy);color:#fff;box-shadow:0 1px 3px rgba(15,42,107,.25);}
@@ -1650,3 +1650,16 @@ table.list td.nowrap{white-space:nowrap;}
 .badge-info{background:var(--navy-soft);color:var(--navy);}
 #scheduled-jobs .badge,#backup-jobs .badge{white-space:nowrap;}
 .reason-form input[type="datetime-local"]{max-width:18rem;margin-top:0;}
+
+/* Settings audit follow-ups (owner "approve all", 5 Dec 2026). */
+.settings-save-bar{position:sticky;bottom:0;z-index:40;background:var(--surface);padding:.75rem 0 .5rem;border-top:1px solid var(--line);}
+.card:has(.settings-save-bar){overflow:visible;}
+.password-rules label{margin-bottom:.35rem;font-weight:400;}
+.settings-find,.table-find{width:100%;max-width:28rem;margin-bottom:.6rem;}
+.list-picker .sop-chapter-list li a.active{background:var(--navy);color:#fff;}
+@media (max-width:900px){.list-picker .sop-chapter-list{display:flex;flex-direction:row;overflow-x:auto;gap:.3rem;}.list-picker .sop-chapter-list li a{white-space:nowrap;}}
+.settings-save-bar{display:flex;gap:.75rem;align-items:flex-end;flex-wrap:wrap;box-shadow:0 -4px 10px rgba(15,42,107,.06);}
+.settings-save-bar label{flex:1 1 24rem;margin:0;}
+.settings-save-bar label small{display:none;}
+.settings-save-bar textarea{min-height:2.6rem;height:2.6rem;resize:vertical;}
+.settings-save-bar button{margin:0;}

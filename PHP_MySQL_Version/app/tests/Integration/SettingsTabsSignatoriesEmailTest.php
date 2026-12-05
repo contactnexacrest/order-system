@@ -35,6 +35,8 @@ final class SettingsTabsSignatoriesEmailTest extends DbTestCase
         self::assertStringContainsString('Order used: a choice made when generating &rarr; the default for that document &rarr; the default signatory.', $html);
         self::assertStringContainsString('<summary>How it works</summary>', $html);
         self::assertStringContainsString('href="/company-assets">Assets</a>', $html);
+        self::assertStringContainsString('data-table-filter="#sig-people-table"', $html, 'Find a person (people tab)');
+        self::assertStringContainsString('id="sig-people-table"', $html);
         // "(global default)" is now "Default signatory"; every Save is the same navy small button.
         self::assertStringNotContainsString('(global default)', $html);
         self::assertStringContainsString('<option value="">Default signatory</option>', $html);

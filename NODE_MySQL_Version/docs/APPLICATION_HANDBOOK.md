@@ -5884,6 +5884,18 @@ fixtures (§8.6) for QT / PI / OC / CI / BLI (PDF and Word) were captured again 
 
 Settings live in database tables (seeded by `docs/seed.sql`, identical keys on both stacks) and in `app/.env`. A division setting is read from the division first, then the company (D-257). Changing a setting never changes an order whose PI is approved (D-262).
 
+### 9.0 How the Settings pages look (D-508, 5 Dec 2026)
+
+Layout only — who may change what, reasons, confirmations, locks, the Audit Log and saved values are unchanged.
+
+- **Menu bars (every section):** the D-472 look — a tinted band, the open page a filled navy pill, red counts; on a phone one row that scrolls sideways (the open item is scrolled into view). Same entries and order as D-320. *UI templates* is reached from Settings › Company › Screen layout (no longer under Documents ▾).
+- **Settings › Company:** one line plus a closed "How it works" (protected / sensitive / Super Admin fields; links to Field protection, Remittance difference reasons, Associate TDS, Document copies clean-up, SOP access). **Find a setting** shows matching settings from every tab as you type (name, help text, technical name or section). Tabs: Company & bank · Documents & orders · E-mail · Security (`#settings-security`) · Zoho (`#settings-zoho`) · Export & tax · Screen layout. One form: Save sends every tab; the reason and Save stay visible at the bottom. *Send test e-mail* sits in the E-mail tab, *Test Zoho Books connection* in the Zoho tab. Password rules are tick-boxes (capital letter, number, symbol) that store the same JSON value; minimum length is its own setting. The menu bar's Security / Zoho items open and highlight their tab.
+- **Admin overrides:** tabs Reference numbers (plain document name, code in grey) · Terms, legal terms & definitions (one form, one reason, jump links) · Payment presets (% and trigger values with reason, field-by-field audit; adding, renaming or switching off a preset is under Lists › Payment presets). A save returns to the same tab.
+- **Dropdown lists:** pick a list on the left (plain name and number of options; `?list=<key>`); the right side shows that list with Save changes and Add an option; after a save or add the page returns to the same list. Plain names: `DropdownListLabels` / `dropdownListLabels.js`.
+- **Signatories:** tabs Designations · Default signatory · Per document · People & signatures (with Find a person). Order used: a choice made when generating → the default for that document → the default signatory. Each save returns to its tab.
+- **E-mail settings:** Testing mode and the MUST / SHOULD / OPTIONAL legend above tabs Log-in & access · Orders & documents · Associates · Staff · Alerts & targets; one reason and Save cover all tabs. Each sales-target alert shows who is told as name labels; "Change" opens its tick-box list (nobody ticked = the Managing Director).
+- **List pages** (Ports, Port routes, Payment presets, Compliance task types, E-mail templates, Holidays, Reference library categories, Test mode, Super Admin, Scheduled jobs, Backups, GST rates, Import duty rates, UI templates): "+ Add …" is a navy button; Edit and Deactivate are the same small size (Deactivate a red outline); no green buttons; technical names small and grey under plain names; tables scroll inside themselves on a phone. Scheduled jobs explains "Never run" once above the table and says "No job is late or failed." when nothing is late or failed.
+
 ### 9.1 Admin settings areas and keys
 
 #### Company Settings (`company_settings`, `/settings`, `manage_company_settings`)
