@@ -210,8 +210,9 @@ describe('D-269 fixes found while recording B02', () => {
     const appDir = path.join(__dirname, '..', '..');
     const view = fs.readFileSync(path.join(appDir, 'views', 'email', 'approvals.njk'), 'utf8');
     expect(view.split('data-reason-hint="on-error"').length - 1).toBe(2); // the Reject and Cancel reason boxes
-    expect(view).toContain('<input type="text" name="reason" placeholder="Cancel reason (mandatory)" required minlength="10" data-reason-hint="on-error"');
-    expect(view).toContain('<input type="text" name="reason" placeholder="Reason (mandatory)" required minlength="10" data-reason-hint="on-error"');
+    // App audit 5 Dec 2026: the placeholders say what the reason is for and give an example.
+    expect(view).toContain('<input type="text" name="reason" placeholder="Reason to cancel, e.g. buyer asked us to wait (at least 10 characters)" required minlength="10" data-reason-hint="on-error"');
+    expect(view).toContain('<input type="text" name="reason" placeholder="Reason to reject, e.g. wrong attachment (at least 10 characters)" required minlength="10" data-reason-hint="on-error"');
 
     const js = fs.readFileSync(path.join(appDir, 'public', 'js', 'app.js'), 'utf8');
     expect(js).toContain("var hintUpFront = field.dataset.reasonHint !== 'on-error';");

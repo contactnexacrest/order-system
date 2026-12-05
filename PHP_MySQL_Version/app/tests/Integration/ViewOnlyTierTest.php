@@ -138,8 +138,9 @@ final class ViewOnlyTierTest extends DbTestCase
         (new ClientController())->index([]);
         $html = ob_get_clean();
 
-        self::assertStringNotContainsString('+ New Client', $html);
-        self::assertStringNotContainsString('entity-card-action', $html, 'per-card Edit link must not render for a view-only user');
+        // App audit 5 Dec 2026: "+ Add client" lives in the section menu bar (permission-gated there); each row's Edit / + New order.
+        self::assertStringNotContainsString('href="/clients/create"', $html);
+        self::assertDoesNotMatchRegularExpression('#href="/clients/\d+/edit"#', $html, 'per-row Edit link must not render for a view-only user');
     }
 
     public function testClientIndexShowsNewClientAndEditLinksForAManageOrdersUser(): void
@@ -152,8 +153,7 @@ final class ViewOnlyTierTest extends DbTestCase
         (new ClientController())->index([]);
         $html = ob_get_clean();
 
-        self::assertStringContainsString('+ New Client', $html);
-        self::assertStringContainsString('entity-card-action', $html);
+        self::assertMatchesRegularExpression('#href="/clients/\d+/edit"#', $html);
     }
 
     public function testViewerAuditorRoleCarriesBothNewPermissionsOnTheirOwn(): void

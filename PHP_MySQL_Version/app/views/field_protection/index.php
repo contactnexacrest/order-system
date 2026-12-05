@@ -70,7 +70,7 @@ $__tabId = static fn (string $t): string => 'fp-' . str_replace('_', '-', $t); ?
       <?php foreach ($rows as $row): $__p = (bool) $row['is_protected']; ?>
       <tr data-fp-row>
         <td><?= htmlspecialchars((string) $row['plain']) ?><?php if ((string) $row['plain'] !== (string) $row['label']): ?><span class="cell-sub"><?= htmlspecialchars((string) $row['label']) ?></span><?php endif; ?></td>
-        <td><?= $__p ? '<span class="badge badge-protected">&#128274; Protected</span>' : '<span class="badge badge-muted">Not protected</span>' ?></td>
+        <td><?= $__p ? '<span class="badge badge-protected" style="white-space:nowrap">&#128274; Protected</span>' : '<span class="badge badge-muted" style="white-space:nowrap">Not protected</span>' ?></td>
         <td>
           <details class="fp-request">
             <summary class="btn-sm btn-secondary"><?= $__p ? 'Unprotect…' : 'Protect…' ?></summary>

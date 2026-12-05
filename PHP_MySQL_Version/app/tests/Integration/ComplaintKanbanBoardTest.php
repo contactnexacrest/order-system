@@ -40,7 +40,7 @@ final class ComplaintKanbanBoardTest extends DbTestCase
 
         $output = $this->render($userId);
 
-        self::assertStringContainsString('Complaints (All Orders)', $output);
+        self::assertStringContainsString('<h1>Complaints</h1>', $output);
         self::assertStringNotContainsString('Kanban Board', $output);
     }
 

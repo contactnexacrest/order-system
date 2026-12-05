@@ -46,7 +46,7 @@ final class EmailApprovalPreviewTest extends DbTestCase
         $controller->approvalQueue([]);
         $html = ob_get_clean();
 
-        self::assertStringContainsString('Exact Preview', $html, 'the approver must see a preview, not just a subject line');
+        self::assertStringContainsString('Preview e-mail <span class="muted small">(exactly what will be sent)</span>', $html, 'the approver must see a preview, not just a subject line');
         // buildPreview() merges the send_qt template against this exact
         // order/document — this distinctive fragment of the merged body
         // proves body_snapshot is actually being rendered, not just a label.

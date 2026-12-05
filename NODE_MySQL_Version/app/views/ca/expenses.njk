@@ -3,7 +3,7 @@
   <p class="muted">Imported one-way from Zoho Books — salary, supplier payments, travel, and anything else entered as an expense there. This is a read-only mirror for CA/reconciliation reporting; expenses are still entered in Zoho Books itself, never here.{% if permissions.ca_module_manage %} <a href="/ca/zoho-sync">Zoho Books sync &rarr;</a>{% endif %}</p>
 
   <div class="section">
-    <h2>Imported Expenses</h2>
+    <h2>Imported expenses</h2>
     <p class="muted small">The TDS you note here is kept in this app only — it never changes anything in Zoho Books.</p>
     <p><a class="btn-sm btn-secondary js-slow-download" data-loading-text="Exporting…" href="/ca/expenses?format=csv">Export CSV</a></p>
     {% if expenses.length == 0 %}
@@ -13,7 +13,7 @@
         <tr><th>Date</th><th>Category</th><th>Vendor</th><th>Description</th><th>Amount</th><th>Order</th><th>TDS</th></tr>
         {% for e in expenses %}
         <tr>
-          <td>{{ e.expense_date }}</td>
+          <td>{{ e.expense_date | shortDate }}</td>
           <td>{{ e.category }}</td>
           <td>{{ e.vendor_name or '—' }}</td>
           <td class="muted small">{% if not (e.description or '') | trim %}<span class="badge badge-danger" title="Every expense says what it was for. Add the description in Zoho Books (Purchases → Expenses), then run the Zoho sync.">No description in Zoho</span>{% else %}{{ e.description }}{% endif %}</td>
@@ -24,7 +24,7 @@
               {% if canEditTds %}
                 <form method="post" action="/ca/expenses/{{ e.id }}/link-order" style="display:inline" onsubmit="return confirm('Unlink this expense from its order?');">
                   <input type="hidden" name="_csrf" value="{{ csrfToken }}">
-                  <button type="submit" class="btn-sm btn-danger" title="Unlink">&times;</button>
+                  <button type="submit" class="btn-sm btn-danger-outline" title="Unlink">&times;</button>
                 </form>
               {% endif %}
             {% elif canEditTds %}

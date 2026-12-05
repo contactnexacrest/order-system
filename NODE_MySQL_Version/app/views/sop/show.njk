@@ -1,23 +1,34 @@
+{#- Redesign (owner "approve all", 5 Dec 2026, mockup a10): "On this page" lists the chapter's ## headings, right under
+    its title; the side list uses the same chapter names and folds as the SOP index. PHP twin: views/sop/show.php -#}
+{% set at = contentHtml.indexOf('</h1>') %}
+{% set head = contentHtml.slice(0, at + 5) if at >= 0 else '' %}
+{% set body = contentHtml.slice(at + 5) if at >= 0 else contentHtml %}
 <div class="card page-wide">
   <div class="sop-layout">
-    <nav class="sop-nav">
-      <p class="muted small" style="margin-top:0;"><a href="/sop">&larr; SOP Home</a></p>
-      <ul class="sop-chapter-list">
-        {% for ch in chapters %}
-          {% if ch.category == 'main' %}<li><a href="/sop/{{ ch.slug }}" class="{{ 'active' if ch.slug == currentSlug else '' }}">{{ ch.title }}</a></li>{% endif %}
-        {% endfor %}
-      </ul>
-      {% if chapters | selectattr('category', 'equalto', 'ca') | list | length > 0 %}
-        <p class="muted small">CA / Accounting</p>
+    <nav class="sop-nav" aria-label="SOP chapters">
+      {% for key in ['start', 'stages', 'modules', 'ca'] %}
+      {% set list = chapters | whereEq('group', key) %}
+      {% if list.length %}
+        <p class="muted small sop-nav-group">{{ groupTitles[key] }}</p>
         <ul class="sop-chapter-list">
-          {% for ch in chapters %}
-            {% if ch.category == 'ca' %}<li><a href="/sop/{{ ch.slug }}" class="{{ 'active' if ch.slug == currentSlug else '' }}">{{ ch.title }}</a></li>{% endif %}
+          {% for ch in list %}
+            <li><a href="/sop/{{ ch.slug }}" class="{{ 'active' if ch.slug == currentSlug else '' }}">{{ ch.label }}</a></li>
           {% endfor %}
         </ul>
       {% endif %}
+      {% endfor %}
     </nav>
     <div class="sop-content">
-      {{ contentHtml | safe }}
+      {{ head | safe }}
+      {% if toc and toc.length > 1 %}
+      <nav class="sop-toc" aria-label="On this page" data-sop-toc>
+        <p class="small"><strong>On this page</strong></p>
+        <ul class="small">
+          {% for t in toc %}<li><a href="#{{ t.id }}">{{ t.text }}</a></li>{% endfor %}
+        </ul>
+      </nav>
+      {% endif %}
+      {{ body | safe }}
     </div>
   </div>
 </div>

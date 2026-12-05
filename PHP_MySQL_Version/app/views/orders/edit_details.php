@@ -1,7 +1,7 @@
 <?php use App\Helpers\Csrf; ?>
 <div class="card page-wide">
-  <p class="muted small"><a href="/orders/<?= (int) $order['id'] ?>">&larr; Back to Order</a></p>
-  <h1>Edit Order Details — <?= htmlspecialchars($order['order_reference']) ?></h1>
+  <p class="muted small"><a href="/orders/<?= (int) $order['id'] ?>">&larr; Back to order <?= htmlspecialchars($order['order_reference']) ?></a></p>
+  <h1>Edit order details — <?= htmlspecialchars($order['order_reference']) ?></h1>
 
   <?php if ($isLocked): ?>
     <?php if ($canOverrideLock): ?>

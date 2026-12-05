@@ -117,7 +117,7 @@ final class ApprovalsAndSetupD310Test extends DbTestCase
         unset($_SERVER['REQUEST_URI']);
         self::assertStringContainsString('Approvals waiting for you (', $page);
         self::assertStringContainsString('id="approval-price-' . $lineId . '"', $page);
-        self::assertMatchesRegularExpression('#href="/approvals\?tab=prices">Prices [1-9]#', $page);
+        self::assertMatchesRegularExpression('#href="/approvals\?tab=prices">Prices <span class="nav-badge">[1-9]#', $page);
         self::assertStringContainsString('href="/approvals" class="active"', $page, 'the sidebar entry');
         $page = $this->render($md, new ApprovalsController(), 'index', [], ['tab' => 'emails']);
         self::assertStringNotContainsString('id="approval-price-' . $lineId . '"', $page, 'the E-mails tab shows only e-mails');
@@ -166,7 +166,8 @@ final class ApprovalsAndSetupD310Test extends DbTestCase
             self::assertStringContainsString('href="/orders/' . $orderId . '/products/' . $lineId . '/price-approval"', $html);
             self::assertStringContainsString('href="/orders/' . $orderId . '"', $html);
             foreach (ApprovalsInbox::TABS as $label) {
-                self::assertMatchesRegularExpression('#class="filter-chip[^"]*" href="/approvals\?tab=[a-z_]+[^"]*">' . preg_quote($label, '#') . ' \d+#', $html);
+                // App audit 5 Dec 2026: the D-472 tab bar (links) instead of chips; the count is a badge when above 0.
+                self::assertMatchesRegularExpression('#<a class="tab-btn" aria-selected="(?:true|false)" href="/approvals\?tab=[a-z_]+[^"]*">' . preg_quote($label, '#') . '(?: <span class="nav-badge">\d+</span>)?</a>#', $html);
             }
         }
     }

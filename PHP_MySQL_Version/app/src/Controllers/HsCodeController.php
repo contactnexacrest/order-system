@@ -105,7 +105,7 @@ final class HsCodeController
         $raw = (string) ($_POST['bulk_codes'] ?? '');
         if (trim($raw) === '') {
             Flash::set('error', 'Paste at least one line (Code, Description) to import.');
-            header('Location: /hs-codes');
+            header('Location: /hs-codes#hs-bulk');
             return;
         }
 
@@ -122,7 +122,7 @@ final class HsCodeController
         } else {
             Flash::set('success', $message);
         }
-        header('Location: /hs-codes');
+        header('Location: /hs-codes#hs-bulk');
     }
 
     /** Point 4 — bulk import for the Product Guide reference (Product, Code, optional Note). */
@@ -131,7 +131,7 @@ final class HsCodeController
         $raw = (string) ($_POST['bulk_guide'] ?? '');
         if (trim($raw) === '') {
             Flash::set('error', 'Paste at least one line (Product, Code, Note) to import.');
-            header('Location: /hs-codes');
+            header('Location: /hs-codes#hs-guide');
             return;
         }
 
@@ -148,7 +148,7 @@ final class HsCodeController
         } else {
             Flash::set('success', $message);
         }
-        header('Location: /hs-codes');
+        header('Location: /hs-codes#hs-guide');
     }
 
     public function deleteProductGuideEntry(array $params): void
@@ -161,7 +161,7 @@ final class HsCodeController
         HsCodeProductGuideRepository::delete($id);
         AuditLogRepository::log((int) $user['id'], 'HS_CODE_GUIDE_DELETED', 'hs_code_product_examples', $id, null, null, null);
         Flash::set('success', 'Product guide entry removed.');
-        header('Location: /hs-codes');
+        header('Location: /hs-codes#hs-guide');
     }
 
     public function toggleActive(array $params): void

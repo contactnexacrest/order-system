@@ -194,8 +194,9 @@ final class OrderKanbanBoardTest extends DbTestCase
 
         $output = $this->render($userId);
 
-        self::assertStringContainsString('Lost (', $output);
-        self::assertStringContainsString('Cancelled (', $output);
+        // App audit 5 Dec 2026: the status filters are the D-472 tab bar with a count badge.
+        self::assertStringContainsString('>Lost <span class="nav-badge">', $output);
+        self::assertStringContainsString('>Cancelled <span class="nav-badge">', $output);
         $lostOrder = \App\Repositories\OrderRepository::find($lostOrderId);
         $cancelledOrder = \App\Repositories\OrderRepository::find($cancelledOrderId);
         self::assertStringNotContainsString(htmlspecialchars($lostOrder['order_reference']), $output, 'a lost order must not render as a full card on the board');

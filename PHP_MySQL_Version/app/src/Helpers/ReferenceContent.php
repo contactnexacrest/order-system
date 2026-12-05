@@ -16,6 +16,20 @@ namespace App\Helpers;
  */
 final class ReferenceContent
 {
+    /**
+     * Redesign 5 Dec 2026 (mockup a10): a document whose text starts with its own title ("# Cross-Verification
+     * Checklist 1 of 4 …") showed that title twice — the page heading and again as the first heading. The page
+     * heading stays; the repeat goes (only when it is the very first thing and says the same, ignoring case and spaces).
+     */
+    public static function withoutRepeatedTitle(string $html, string $title): string
+    {
+        $norm = static fn (string $s): string => strtolower(trim((string) preg_replace('/\s+/u', ' ', html_entity_decode(strip_tags($s), ENT_QUOTES | ENT_HTML5, 'UTF-8'))));
+        if (preg_match('/\A\s*<h2>(.*?)<\/h2>/su', $html, $m) && $norm($m[1]) === $norm($title)) {
+            return (string) substr($html, strlen($m[0]));
+        }
+        return $html;
+    }
+
     public static function toHtml(string $content): string
     {
         $lines = preg_split('/\r\n|\r|\n/', $content);

@@ -71,6 +71,14 @@ final class SpecController
     /** D-306 (point 20): the old Admin › Pricing › Specifications address opens the category page's Options tab. */
     public function index(array $params): void
     {
+        // Whole-app redesign bug fix (5 Dec 2026): Pricing › Specifications used to open category 1 only — without a
+        // category it now asks which category (each one's Options tab). With ?category= (old links) it still goes there.
+        if ((int) ($_GET['category'] ?? 0) === 0 && (int) ($_GET['edit'] ?? 0) === 0) {
+            View::render('pricing/spec_picker', [
+                'categories' => ProductCategoryRepository::tree(false, \App\Services\AssociateBrands::userBrandId()),
+            ], 'layout/base');
+            return;
+        }
         $categoryId = (int) ($_GET['category'] ?? 0) ?: (int) (SpecRepository::systemCategoryId() ?? (ProductCategoryRepository::all(true)[0]['id'] ?? 0));
         $edit = (int) ($_GET['edit'] ?? 0);
         header("Location: /products/categories/{$categoryId}?tab=options" . ($edit > 0 ? "&edit={$edit}#spec-{$edit}" : ''));

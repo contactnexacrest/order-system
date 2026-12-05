@@ -8,7 +8,7 @@
     </div>
     <div class="btn-row" style="margin-top:0">
       <a class="btn-sm btn-secondary" href="/agreements?view=list">Switch to list view</a>
-      {% if canManage %}<a class="btn-sm" href="/agreements/new">Add an agreement</a>{% endif %}
+      {% if canManage %}<a class="btn" href="/agreements/new">+ Add agreement</a>{% endif %}
     </div>
   </div>
   {% include "agreements/_filters.njk" %}
@@ -17,14 +17,14 @@
       {% set __in = rows | whereEq('status', key) %}
       <div class="kanban-column">
         <div class="kanban-column-header"><span class="kanban-column-title">{{ label }}</span><span class="kanban-column-count">{{ __in.length }}</span></div>
-        {% if __in.length == 0 %}<p class="kanban-column-empty">Nothing here</p>{% endif %}
+        {% if __in.length == 0 %}<p class="kanban-column-empty">No agreements with this status.</p>{% endif %}
         {% for __a in __in %}
           <div class="entity-card kanban-card">
             <div class="entity-card-header"><a class="entity-card-title" href="{{ partyUrl(__a.party_type, __a.party_id) }}">{{ __a.party_name }}</a></div>
             <div class="muted small">{{ partyTypes[__a.party_type] }}</div>
             <div class="entity-card-sub">{{ __a.agreement_type }}{% if __a.title %} — {{ __a.title }}{% endif %}</div>
-            <div class="small">Signed {{ __a.signed_on or '—' }} · Expires {{ __a.expires_on or __a.expires_note or 'No expiry' }}{% if __a.days_left !== null and __a.days_left >= 0 and (__a.status == 'expiring' or __a.status == 'active') %} (in {{ __a.days_left }} day(s)){% endif %}</div>
-            {% if __a.terminated_on %}<div class="muted small">Ended {{ __a.terminated_on }} — {{ __a.terminated_reason }}</div>{% endif %}
+            <div class="small">Signed {{ (__a.signed_on | shortDate) if __a.signed_on else '—' }} · Expires {{ (__a.expires_on | shortDate) if __a.expires_on else (__a.expires_note or 'No expiry') }}{% if __a.days_left !== null and __a.days_left >= 0 and (__a.status == 'expiring' or __a.status == 'active') %} (in {{ __a.days_left }} day(s)){% endif %}</div>
+            {% if __a.terminated_on %}<div class="muted small">Ended {{ __a.terminated_on | shortDate }} — {{ __a.terminated_reason }}</div>{% endif %}
             {% set __st = __a.status %}{% include "agreements/_status_badge.njk" %}
             <div class="entity-card-footer">{% include "agreements/_actions.njk" %}</div>
           </div>

@@ -84,7 +84,7 @@ async function bulkImport(req, res) {
   const raw = String(req.body.bulk_codes || '');
   if (raw.trim() === '') {
     flash.set(req, 'error', 'Paste at least one line (Code, Description) to import.');
-    res.redirect('/hs-codes');
+    res.redirect('/hs-codes#hs-bulk');
     return;
   }
 
@@ -100,7 +100,7 @@ async function bulkImport(req, res) {
   } else {
     flash.set(req, 'success', message);
   }
-  res.redirect('/hs-codes');
+  res.redirect('/hs-codes#hs-bulk');
 }
 
 /** Point 4 — bulk import for the Product Guide reference (Product, Code, optional Note). */
@@ -108,7 +108,7 @@ async function importProductGuide(req, res) {
   const raw = String(req.body.bulk_guide || '');
   if (raw.trim() === '') {
     flash.set(req, 'error', 'Paste at least one line (Product, Code, Note) to import.');
-    res.redirect('/hs-codes');
+    res.redirect('/hs-codes#hs-guide');
     return;
   }
 
@@ -124,7 +124,7 @@ async function importProductGuide(req, res) {
   } else {
     flash.set(req, 'success', message);
   }
-  res.redirect('/hs-codes');
+  res.redirect('/hs-codes#hs-guide');
 }
 
 async function deleteProductGuideEntry(req, res) {
@@ -133,7 +133,7 @@ async function deleteProductGuideEntry(req, res) {
   await hsCodeProductGuideRepository.remove(id);
   await auditLogRepository.log(req.user.id, 'HS_CODE_GUIDE_DELETED', 'hs_code_product_examples', id, null, null, null);
   flash.set(req, 'success', 'Product guide entry removed.');
-  res.redirect('/hs-codes');
+  res.redirect('/hs-codes#hs-guide');
 }
 
 async function toggleActive(req, res) {

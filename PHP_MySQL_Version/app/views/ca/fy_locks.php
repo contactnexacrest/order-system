@@ -1,5 +1,5 @@
 <div class="card page-wide">
-  <h1>Financial Year Lock</h1>
+  <h1>Financial year lock</h1>
   <p class="muted">Lock a financial year once the CA has signed it off, so its numbers cannot be changed afterwards.</p>
   <details class="how-it-works">
     <summary>How it works</summary>
@@ -10,7 +10,7 @@
   </details>
 
   <div class="section">
-    <h2>Financial Years</h2>
+    <h2>Financial years</h2>
     <?php if (empty($years)): ?>
       <p class="muted">No financial year has any CA activity yet.</p>
     <?php else: ?>
@@ -74,7 +74,7 @@
   </div>
 
   <div class="section">
-    <h2>Lock / Unlock History</h2>
+    <h2>Lock / unlock history</h2>
     <p class="muted small">Independent of the main system audit log — every lock and unlock, who did it and (for an unlock) why, stays on record even after a year is reopened and re-locked.</p>
     <?php if (empty($history)): ?>
       <p class="muted">No financial year has ever been locked.</p>
@@ -88,10 +88,10 @@
           ?>
           <tr>
             <td><?= htmlspecialchars($row['financial_year']) ?></td>
-            <td><?= htmlspecialchars((string) $row['locked_at']) ?><?= $lockedByName ? ' by ' . htmlspecialchars($lockedByName) : '' ?></td>
+            <td><?= htmlspecialchars(\App\Helpers\Dates::short((string) $row['locked_at']) . ', ' . substr((string) $row['locked_at'], 11, 5)) ?><?= $lockedByName ? ' by ' . htmlspecialchars($lockedByName) : '' ?></td>
             <td>
               <?php if ($row['unlocked_at'] !== null): ?>
-                <?= htmlspecialchars((string) $row['unlocked_at']) ?><?= $unlockedByName ? ' by ' . htmlspecialchars($unlockedByName) : '' ?>
+                <?= htmlspecialchars(\App\Helpers\Dates::short((string) $row['unlocked_at']) . ', ' . substr((string) $row['unlocked_at'], 11, 5)) ?><?= $unlockedByName ? ' by ' . htmlspecialchars($unlockedByName) : '' ?>
               <?php else: ?>
                 <span class="muted">Still locked</span>
               <?php endif; ?>
@@ -104,7 +104,7 @@
   </div>
 
   <div class="section">
-    <h2>Recent Overrides</h2>
+    <h2>Recent overrides</h2>
     <p class="muted small">Every correction made with the override permission to a locked financial year. Each is also in the Audit Log.</p>
     <?php if (empty($recentOverrides)): ?>
       <p class="muted">No financial year lock has ever been overridden.</p>
@@ -114,7 +114,7 @@
         <?php foreach ($recentOverrides as $row): ?>
           <?php $byName = $row['user_id'] !== null ? ($usersById[(int) $row['user_id']] ?? ('User #' . $row['user_id'])) : null; ?>
           <tr>
-            <td><?= htmlspecialchars((string) $row['created_at']) ?></td>
+            <td><?= htmlspecialchars(\App\Helpers\Dates::short((string) $row['created_at']) . ', ' . substr((string) $row['created_at'], 11, 5)) ?></td>
             <td><?= htmlspecialchars($byName ?? '—') ?></td>
             <td><?= htmlspecialchars((string) ($row['entity_type'] ?? '')) ?><?= $row['entity_id'] !== null ? ' #' . (int) $row['entity_id'] : '' ?> — <?= htmlspecialchars((string) ($row['field_name'] ?? '')) ?></td>
             <td class="muted small"><?= htmlspecialchars((string) ($row['new_value'] ?? '')) ?></td>

@@ -644,7 +644,7 @@ async function updateAgreementFooter(req, res) {
   }
 
   flash.set(req, 'success', 'Agreement T&C footer updated.');
-  res.redirect(`/clients/${clientId}`);
+  res.redirect(`/clients/${clientId}#client-documents`); // App audit 5 Dec 2026: back to the Documents & agreements tab
 }
 
 /**
@@ -680,7 +680,7 @@ async function uploadAgreement(req, res) {
   } catch (e) {
     flash.setErrorFromException(req, e);
   }
-  res.redirect(`/clients/${clientId}`);
+  res.redirect(`/clients/${clientId}#client-documents`); // App audit 5 Dec 2026: back to the Documents & agreements tab
 }
 
 /**
@@ -699,7 +699,7 @@ async function forceExpireAgreement(req, res) {
   await clientRepository.setAgreementForceExpired(clientId, true);
   await auditLogRepository.log(req.user.id, 'CLIENT_AGREEMENT_FORCE_EXPIRED', 'clients', clientId, 'agreement_force_expired', '0', '1');
   flash.set(req, 'success', 'Agreement force-expired. The footer will stop printing on new documents immediately.');
-  res.redirect(`/clients/${clientId}`);
+  res.redirect(`/clients/${clientId}#client-documents`); // App audit 5 Dec 2026: back to the Documents & agreements tab
 }
 
 /**
@@ -740,7 +740,7 @@ async function renewAgreement(req, res) {
   } catch (e) {
     flash.setErrorFromException(req, e);
   }
-  res.redirect(`/clients/${clientId}`);
+  res.redirect(`/clients/${clientId}#client-documents`); // App audit 5 Dec 2026: back to the Documents & agreements tab
 }
 
 /** Streams the agreement file directly from its stored path — never public, always permission-gated by the route. */

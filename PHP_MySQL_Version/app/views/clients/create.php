@@ -1,7 +1,6 @@
 <?php use App\Helpers\Csrf; $old = $old ?? []; $cooTypes = $cooTypes ?? []; $duplicateOf = $duplicateOf ?? null; ?>
 <div class="card">
-  <p class="muted small"><a href="/clients">&larr; Back to Clients</a></p>
-  <h1><?= $duplicateOf ? 'Duplicate Client' : 'New Client' ?></h1>
+  <h1><?= $duplicateOf ? 'Duplicate client' : 'New client' ?></h1>
   <?php if ($duplicateOf): ?>
   <div class="review-banner warn" style="margin-bottom:14px">
     ℹ <span>Duplicating "<?= htmlspecialchars($duplicateOf['company_legal_name']) ?>" (Buyer Inquiry Ref <?= htmlspecialchars($duplicateOf['client_unique_number']) ?>) — this will get its own, brand-new Buyer Inquiry Ref. Change at least one detail below before saving; an exact copy with nothing different is refused.</span>

@@ -37,6 +37,8 @@ test.describe('CA / Accounting module — Accounts Executive writes, CA confirme
     await page.goto('/ca/export-benefits');
 
     const claimedAt = new Date().toISOString().slice(0, 10);
+    // App redesign (5 Dec 2026, mockup a08): the claims list comes first; "+ Record claim" opens the form.
+    await page.getByRole('link', { name: '+ Record claim' }).click();
     const form = page.locator('form[action="/ca/export-benefits"]');
     const schemeValue = await form.locator('select[name="scheme_name"] option').nth(1).getAttribute('value');
     expect(schemeValue, 'expected at least one export-benefit scheme option seeded').toBeTruthy();
@@ -44,7 +46,7 @@ test.describe('CA / Accounting module — Accounts Executive writes, CA confirme
     await form.locator('input[name="claimed_amount"]').fill('15000.00');
     await form.locator('input[name="claimed_at"]').fill(claimedAt);
     await form.locator('input[name="notes"]').fill(`Playwright CA module test claim ${Date.now()}`);
-    await form.getByRole('button', { name: 'Record Claim' }).click();
+    await form.getByRole('button', { name: 'Record claim', exact: true }).click();
     // If today's financial year happens to already be locked, Accounts
     // Executive's ca_fy_lock_override permission pushes the write through
     // anyway and an extra "lock overridden... logged for audit" banner
@@ -64,7 +66,7 @@ test.describe('CA / Accounting module — Accounts Executive writes, CA confirme
     await markReceivedForm.locator('input[name="received_amount"]').fill('15000.00');
     await markReceivedForm.locator('input[name="received_at"]').fill(claimedAt);
     await markReceivedForm.locator('input[name="received_reference"]').fill('E2E-ESCRIP-0001');
-    await markReceivedForm.getByRole('button', { name: 'Mark Received' }).click();
+    await markReceivedForm.getByRole('button', { name: 'Mark received' }).click();
     await expect(page.locator('.alert-success')).toBeVisible();
 
     // Confirm it actually landed — the same (still-first) row now shows

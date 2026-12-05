@@ -433,14 +433,14 @@ describe('D-379: report access per role', () => {
     expect(page.text).not.toContain('data-testid="client-report-payments"');
     expect(page.text).not.toContain('Total payments cleared');
     expect(page.text).not.toContain('4,321.00');
-    expect(page.text).toMatch(/<td>QT<\/td>/); // the Quotation is listed
-    expect(page.text).not.toMatch(/<td>CI<\/td>/); // the Commercial Invoice is not (D-496)
+    expect(page.text).toMatch(/<td>Quotation<\/td>/); // the Quotation is listed — by its name, not its code (redesign 5 Dec 2026)
+    expect(page.text).not.toMatch(/<td>Commercial Invoice<\/td>/); // the Commercial Invoice is not (D-496)
 
     page = await (await signIn(await createTestUser('Accounts Executive'))).get(`/reports/client/${client}`);
     expect(page.status).toBe(200);
     expect(page.text).toContain('data-testid="client-report-payments"');
     expect(page.text).toContain('4,321.00');
-    expect(page.text).toMatch(/<td>CI<\/td>/);
+    expect(page.text).toMatch(/<td>Commercial Invoice<\/td>/);
   });
 
   test('the Reports page shows only the allowed sections and the banner', async () => {

@@ -10,7 +10,7 @@ $__n = static fn ($v): string => rtrim(rtrim(number_format((float) $v, 2, '.', '
 $__dis = $canManage ? '' : ' disabled';
 ?>
 <div class="card page-wide" data-destination-markets>
-  <h1>Pricing › Destination markets</h1>
+  <h1>Destination markets</h1>
   <p class="muted">MD / ED only. One % and one margin per market, worked from the Standard price set on each product. A price never goes below that market's minimum price (cost ÷ (1 − its margin)). The country of destination decides the market; a category or a product may set its own % and margin.
     <button type="button" class="btn-sm" data-open-dialog="market-explainer">How price % and margin % work together</button></p>
   <form method="post" action="/pricing/markets">
@@ -24,8 +24,8 @@ $__dis = $canManage ? '' : ' disabled';
             <td><b>0 %</b> <small class="muted">(fixed)</small></td>
             <td><b><?= $__n($standardMargin) ?> %</b> <small class="muted">(Global pricing settings)</small></td>
           <?php else: ?>
-            <td><input type="number" name="price_pct[<?= htmlspecialchars($code) ?>]" required min="-50" max="50" step="0.01" value="<?= $__n($m['price_pct']) ?>" placeholder="e.g. <?= (int) $m['sort_order'] > 0 ? '10' : '-5' ?>" aria-label="<?= htmlspecialchars((string) $m['name']) ?> price %"<?= $__dis ?>> %</td>
-            <td><input type="number" name="margin_pct[<?= htmlspecialchars($code) ?>]" min="0" max="99.99" step="0.01" value="<?= $m['margin_pct'] !== null ? $__n($m['margin_pct']) : '' ?>" placeholder="empty = <?= $__n($standardMargin) ?>" aria-label="<?= htmlspecialchars((string) $m['name']) ?> margin %"<?= $__dis ?>> %</td>
+            <td><span style="display:inline-flex;align-items:center;gap:.35rem;white-space:nowrap"><input style="width:7rem" type="number" name="price_pct[<?= htmlspecialchars($code) ?>]" required min="-50" max="50" step="0.01" value="<?= $__n($m['price_pct']) ?>" placeholder="e.g. <?= (int) $m['sort_order'] > 0 ? '10' : '-5' ?>" aria-label="<?= htmlspecialchars((string) $m['name']) ?> price %"<?= $__dis ?>> %</span></td>
+            <td><span style="display:inline-flex;align-items:center;gap:.35rem;white-space:nowrap"><input style="width:7rem" type="number" name="margin_pct[<?= htmlspecialchars($code) ?>]" min="0" max="99.99" step="0.01" value="<?= $m['margin_pct'] !== null ? $__n($m['margin_pct']) : '' ?>" placeholder="empty = <?= $__n($standardMargin) ?>" aria-label="<?= htmlspecialchars((string) $m['name']) ?> margin %"<?= $__dis ?>> %</span></td>
           <?php endif; ?>
           <td><a href="/pricing/markets/countries?market=<?= htmlspecialchars($code) ?>"><?= (int) ($counts[$code] ?? 0) ?> countries</a></td>
         </tr>
@@ -79,7 +79,7 @@ $__dis = $canManage ? '' : ' disabled';
 
   <div class="card" data-why-these>
     <h2>Why these %</h2>
-    <p>Set from the research report <b>Market price bands by country of destination</b> (27 Nov 2026), adopted by the owner as decision <b>D-441</b>:</p>
+    <p>Set from the research report <b>Market price bands by country of destination</b> (27 Nov 2026), adopted by the owner:</p>
     <ul>
       <li>Indian export prices for the same kind of product: premium markets pay about <b>15–20% above</b> the average, price-sensitive markets about <b>20–25% below</b>.</li>
       <li>The bands start at about half of that (+10 / 0 / −5 / −10), because the product price already covers colour, grade and thickness.</li>

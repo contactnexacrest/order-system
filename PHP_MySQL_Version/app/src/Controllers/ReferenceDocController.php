@@ -84,7 +84,7 @@ final class ReferenceDocController
 
         View::render('reference_docs/show', [
             'doc' => $doc,
-            'contentHtml' => $content !== '' ? ReferenceContent::toHtml($content) : null,
+            'contentHtml' => $content !== '' ? ReferenceContent::withoutRepeatedTitle(ReferenceContent::toHtml($content), (string) $doc['name']) : null,
         ], 'layout/base');
     }
 
@@ -229,7 +229,7 @@ final class ReferenceDocController
         }
         View::render('reference_docs/custom_show', [
             'doc' => $doc,
-            'contentHtml' => $doc['content'] ? ReferenceContent::toHtml($doc['content']) : null,
+            'contentHtml' => $doc['content'] ? ReferenceContent::withoutRepeatedTitle(ReferenceContent::toHtml($doc['content']), (string) $doc['title']) : null,
         ], 'layout/base');
     }
 

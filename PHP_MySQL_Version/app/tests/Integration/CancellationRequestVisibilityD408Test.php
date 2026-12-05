@@ -108,7 +108,7 @@ final class CancellationRequestVisibilityD408Test extends DbTestCase
 
         $_GET = ['status' => 'cancellation_requested'];
         $html = $this->render(fn () => (new OrderController())->index([]));
-        self::assertMatchesRegularExpression('/status=cancellation_requested[^"]*">Cancellation requested \(\d+\)</', $html);
+        self::assertMatchesRegularExpression('/status=cancellation_requested[^"]*">Cancellation requested <span class="nav-badge">\d+<\/span>/', $html);
         self::assertStringContainsString(htmlspecialchars($ref), $html);
         self::assertStringNotContainsString(htmlspecialchars($otherRef), $html, 'the filter keeps only orders with a request waiting');
         self::assertStringContainsString('data-testid="cancellation-pending-badge">⏳ Cancellation requested — waiting for approval</span>', $html);

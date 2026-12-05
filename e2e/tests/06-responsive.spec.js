@@ -218,7 +218,7 @@ test.describe('Mobile viewport (390x844 — iPhone 12/13 sized)', () => {
       // renders collapsed by default and needs opening explicitly before
       // reaching the nested summary descendant this is actually looking for.
       const openDocumentReviewCard = () =>
-        page.locator('#document-review-approval').evaluate((el) => { el.open = true; });
+        page.locator('#document-review-approval').evaluate((el) => { const p = el.closest('[data-page-tab-panel]'); if (p && p.hidden) { document.querySelector('[data-tab-target="' + p.id + '"]').click(); } el.open = true; }) /* app audit 5 Dec 2026: it sits in the order page's Documents tab */;
       const reviewPanel = (typeCode) => page
         .locator('details:not(.step-card)')
         .filter({ has: page.locator('summary', { hasText: new RegExp('^\\s*' + typeCode + '\\s') }) })

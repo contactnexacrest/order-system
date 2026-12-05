@@ -99,8 +99,9 @@ test.describe.serial('D-410: associate rules, client-price choice and payment ad
     await expect(days).toHaveAttribute('max', '45');
     await expect(page.locator('[data-step-rule]')).toContainText('once the order\'s advance has cleared');
     await days.fill('20');
-    await page.locator('form[action="/associates/ladder"]').getByRole('button', { name: 'Save', exact: true }).click(); // D-450: the page also has the Option 2 form
+    await page.locator('#ladder-top-rate').getByRole('button', { name: 'Save', exact: true }).click(); // redesign 5 Dec 2026: one Save per tab (the Ladder & top rate tab)
     await expect(page.locator('.alert-error')).toContainText('Give the reason for changing the minimum order value, the days');
+    await expect(page).toHaveURL(/\/associates\/ladder#ladder-top-rate$/); // back on its tab
     await page.goto('/associates/ladder');
     await expect(page.locator('input[name="associate_group_days"]')).toHaveValue('15');
   });

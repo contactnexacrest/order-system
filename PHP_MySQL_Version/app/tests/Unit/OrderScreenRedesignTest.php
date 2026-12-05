@@ -198,12 +198,17 @@ final class OrderScreenRedesignTest extends TestCase
                 continue;
             }
             $kind = match (true) {
+                // App audit (5 Dec 2026, mockup a03): the tab bar's wrapper, its panels and their inner column add
+                // no level of their own — a card in the Products tab is still a direct card of #order-panels.
+                str_starts_with($token, '<div class="staff-tabs order-tabs"'),
+                str_starts_with($token, '<div id="order-tab-'),
+                $token === '<div class="step-sequence">' => 'wrap',
                 str_starts_with($token, '<details class="phase-group"') => 'phase',
                 str_starts_with($token, '<details class="step-group"') => 'group',
                 str_starts_with($token, '<details class="step-card') => 'card',
                 default => 'other',
             };
-            $path = implode('>', $stack);
+            $path = implode('>', array_values(array_filter($stack, static fn (string $k): bool => $k !== 'wrap')));
             if ($stack !== []) {
                 if ($kind === 'card' && $path === 'panels') {
                     $directStepCardCount++;

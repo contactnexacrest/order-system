@@ -58,6 +58,7 @@ describe('email approvals screen — exact preview + attachment link', () => {
 
   function renderApprovals(pending, permissions) {
     const env = new nunjucks.Environment(new nunjucks.FileSystemLoader(path.join(__dirname, '../../views')));
+    env.addFilter('auditWhen', require('../../src/helpers/auditWords').when); // app audit 5 Dec 2026: "04 Dec 2026, 22:12"
     return env.render('email/approvals.njk', { pending, permissions, csrfToken: 'test-token' });
   }
 
@@ -78,7 +79,7 @@ describe('email approvals screen — exact preview + attachment link', () => {
 
     const html = renderApprovals(pending, { download_pdf: true });
 
-    expect(html).toContain('Exact Preview');
+    expect(html).toContain('Preview e-mail <span class="muted small">(exactly what will be sent)</span>');
     expect(html).toContain('Please find attached our Quotation');
     expect(html).toContain(`/documents/${documentId}/download`);
     expect(html).toContain('View attachment');

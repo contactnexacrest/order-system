@@ -235,7 +235,9 @@ describe('Procurement (D-214 phase 3)', () => {
     for (const [user, sees] of [[approver, false], [await createUser('Procurement Manager'), true]]) {
       const agent = await signIn(user);
       const html = (await agent.get('/procurement')).text;
-      expect([sees, html.includes('href="/procurement/suppliers"')]).toEqual([sees, sees]);
+      expect([sees, html.includes('href="/procurement/suppliers"')]).toEqual([sees, sees]); // the section menu (same gate)
+      // App redesign (5 Dec 2026, mockup a07): the page no longer repeats it as a button.
+      expect(html).not.toContain('class="btn-sm btn-secondary" href="/procurement/suppliers"');
     }
   });
 });

@@ -33,7 +33,7 @@ $__money = static fn (float $v): string => '₹' . \App\Helpers\MoneyFormat::ind
   <?php else: ?>
 
   <form method="get" action="/products" class="catalog-search filter-bar">
-    <input type="text" name="q" value="<?= View::e($query) ?>" placeholder="Find: name, HS code, specification or supplier (e.g. 6802)" aria-label="Search by name, HS code, specification or supplier">
+    <input type="text" name="q" value="<?= View::e($query) ?>" placeholder="Find: name, HS code or supplier (e.g. 6802)" aria-label="Search by name, HS code, specification or supplier">
     <?php if ($status !== 'active'): ?><input type="hidden" name="status" value="<?= View::e($status) ?>"><?php endif; ?>
     <?php // D-435: brand and category (a main category includes its sub-categories). ?>
     <select name="brand" aria-label="Brand">
@@ -137,7 +137,7 @@ $__money = static fn (float $v): string => '₹' . \App\Helpers\MoneyFormat::ind
             <td class="num"><?= $__b === null ? '—' : number_format($__b['staff_floor'], 2) ?></td>
           <?php endif; ?>
           <?php if ($canViewPricing || !empty($canBuildup)): ?>
-            <td class="col-extra"><?= View::e((string) (($__o['latest_quote'] ?? null) ?? ($p['pricing']['price_date'] ?? null) ?? '—')) ?><?php if (!empty($canBuildup) && ($p['pricing']['staleness'] ?? null) !== null && $p['pricing']['build'] !== null): ?> <span class="badge <?= $p['pricing']['staleness'] === 'expired' ? 'badge-danger' : 'badge-warning' ?>"><?= $p['pricing']['staleness'] ?></span><?php endif; ?></td>
+            <td class="col-extra"><?= View::e(\App\Helpers\Dates::short((string) (($__o['latest_quote'] ?? null) ?? ($p['pricing']['price_date'] ?? null) ?? '—'))) ?><?php if (!empty($canBuildup) && ($p['pricing']['staleness'] ?? null) !== null && $p['pricing']['build'] !== null): ?> <span class="badge <?= $p['pricing']['staleness'] === 'expired' ? 'badge-danger' : 'badge-warning' ?>"><?= $p['pricing']['staleness'] === 'expired' ? 'Expired' : 'Stale' ?></span><?php endif; ?></td>
           <?php endif; ?>
           <td><span class="badge <?= $p['is_active'] ? 'badge-active' : 'badge-inactive' ?>"><?= $p['is_active'] ? 'Active' : 'Inactive' ?></span>
             <br><span class="badge <?= View::e($__st['badge']) ?>" data-standing="<?= View::e($__st['key']) ?>"><?= View::e($__st['label']) ?></span></td>
@@ -174,12 +174,12 @@ $__money = static fn (float $v): string => '₹' . \App\Helpers\MoneyFormat::ind
     <form method="post" action="/products/move-category" id="move-category-form" class="filter-bar" data-move-category style="align-items:flex-end">
       <?= Csrf::field() ?>
       <input type="hidden" name="return_to" value="<?= View::e('/products?status=' . $status . ($searched ? '&q=' . rawurlencode($query) : '') . $catalogFilter['qs']) ?>">
-      <label>Move the ticked products to *<select name="category_id" required data-category-select>
+      <label>Move the ticked products to *<select name="category_id" required data-category-select style="min-width:16rem">
         <option value="">Choose…</option>
         <?php $__catGroups = $moveGroups; $__catSelected = null; require __DIR__ . '/_category_options.php'; // D-491 ?>
       </select></label>
       <?php if (\App\Services\AssociateBrands::userBrandId() === null): // D-495 ?>
-      <label>Reason <small class="muted">(only when a ticked product goes to another brand · Audit Log)</small><input type="text" name="move_reason" maxlength="300" minlength="10" data-required-if-brand-changed="category_id" data-required-if-brand-changed-message="Give a reason for moving products to another brand (at least 10 characters)." placeholder="e.g. Created under the wrong brand; they are TextileCrest products"></label>
+      <label>Reason <small class="muted">(only when a ticked product goes to another brand · Audit Log)</small><input type="text" name="move_reason" style="width:24rem;max-width:100%" maxlength="300" minlength="10" data-required-if-brand-changed="category_id" data-required-if-brand-changed-message="Give a reason for moving products to another brand (at least 10 characters)." placeholder="e.g. Created under the wrong brand; they are TextileCrest products"></label>
       <p class="notice notice-warning full" data-brand-warning hidden style="flex-basis:100%"></p>
       <?php endif; ?>
       <button type="submit" class="btn-sm">Move to category</button>

@@ -39,7 +39,7 @@ final class ReorderRequestKanbanBoardTest extends DbTestCase
 
         $output = $this->render($userId);
 
-        self::assertStringContainsString('<h1>Reorder Requests</h1>', $output);
+        self::assertStringContainsString('<h1>Reorder requests</h1>', $output);
         self::assertStringNotContainsString('Kanban Board', $output);
     }
 
@@ -50,7 +50,7 @@ final class ReorderRequestKanbanBoardTest extends DbTestCase
 
         $output = $this->render($userId);
 
-        self::assertStringContainsString('Reorder Requests — Kanban Board', $output);
+        self::assertStringContainsString('Reorder requests — Kanban Board', $output);
     }
 
     public function testAPendingRequestAppearsInThePendingColumn(): void

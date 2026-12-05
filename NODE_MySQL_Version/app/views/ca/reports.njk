@@ -1,16 +1,16 @@
 <div class="card page-wide">
-  <h1>Revenue Report</h1>
+  <h1>Revenue report</h1>
   <p class="muted">Revenue by financial or calendar year, from the INR settlement register. It is worked out separately from the order Reports, so the two can differ.</p>
 
   <form method="get" action="/ca/reports" class="section">
-    <div class="kv-grid">
-      <label>View By
+    <div class="list-filters" style="display:flex;gap:12px;align-items:flex-end;flex-wrap:wrap;">
+      <label style="width:auto;">View by
         <select name="mode" onchange="this.form.submit()">
-          <option value="fy" {{ 'selected' if mode == 'fy' else '' }}>Financial Year (1 Apr – 31 Mar)</option>
-          <option value="calendar" {{ 'selected' if mode == 'calendar' else '' }}>Calendar Year</option>
+          <option value="fy" {{ 'selected' if mode == 'fy' else '' }}>Financial year (1 Apr – 31 Mar)</option>
+          <option value="calendar" {{ 'selected' if mode == 'calendar' else '' }}>Calendar year</option>
         </select>
       </label>
-      <label>{{ 'Financial Year' if mode == 'fy' else 'Calendar Year' }}
+      <label style="width:auto;">{{ 'Financial year' if mode == 'fy' else 'Calendar year' }}
         <select name="period" onchange="this.form.submit()">
           {% set periods = availableFy if mode == 'fy' else availableCalendar %}
           {% if periods.length == 0 %}
@@ -26,32 +26,32 @@
   </form>
 
   <div class="section">
-    <h2>GST / LUT Export Declaration</h2>
+    <h2>GST / LUT export declaration</h2>
     <p class="muted small">This business exports under LUT (Letter of Undertaking) — every revenue entry below is a zero-rated export invoice, not a domestic taxable sale.</p>
     <div class="kv-grid">
       <div><span class="k">GSTIN</span><span class="v">{{ gstin or '—' }}</span></div>
-      <div><span class="k">LUT Number</span><span class="v">{{ lutNumber or '—' }}</span></div>
-      <div><span class="k">LUT Valid For</span><span class="v">{{ lutValidFy or '—' }}</span></div>
+      <div><span class="k">LUT number</span><span class="v">{{ lutNumber or '—' }}</span></div>
+      <div><span class="k">LUT valid for</span><span class="v">{{ lutValidFy or '—' }}</span></div>
     </div>
   </div>
 
   <div class="section">
-    <h2>Summary — {{ ('FY ' ~ period) if mode == 'fy' else period }} ({{ report.from }} to {{ report.to }})</h2>
+    <h2>Summary — {{ ('FY ' ~ period) if mode == 'fy' else period }} ({{ report.from | shortDate }} to {{ report.to | shortDate }})</h2>
     <div class="kv-grid">
-      <div><span class="k">Settlement Legs</span><span class="v">{{ report.legCount }}</span></div>
-      <div><span class="k">Total INR Realized</span><span class="v">&#8377;{{ report.totalInrActual | inr }}</span></div>
-      <div><span class="k">Net Forex Gain/(Loss)</span><span class="v">&#8377;{{ (report.totalForexGainLoss | abs) | inr }} {{ 'gain' if report.totalForexGainLoss >= 0 else 'loss' }}</span></div>
+      <div><span class="k">Settlement legs</span><span class="v">{{ report.legCount }}</span></div>
+      <div><span class="k">Total INR realised</span><span class="v">&#8377;{{ report.totalInrActual | inr }}</span></div>
+      <div><span class="k">Net forex gain/(loss)</span><span class="v">&#8377;{{ (report.totalForexGainLoss | abs) | inr }} {{ 'gain' if report.totalForexGainLoss >= 0 else 'loss' }}</span></div>
       {% if report.totalBankCharges > 0 %}{# D-244 #}
-      <div><span class="k">Bank Charges Deducted from Credits</span><span class="v">&#8377;{{ report.totalBankCharges | inr }} <span class="muted small">(booked as Bank Charges cost, not forex)</span></span></div>
+      <div><span class="k">Bank charges deducted from credits</span><span class="v">&#8377;{{ report.totalBankCharges | inr }} <span class="muted small">(booked as Bank Charges cost, not forex)</span></span></div>
       {% endif %}
-      <div><span class="k">Legs Missing INR Actual</span><span class="v">{{ report.legsMissingInr }}{% if report.totalInrEstimated > 0 %}{# D-244 #} <span class="muted small">(&#8377;{{ report.totalInrEstimated | inr }} estimated at recorded rate, not in the total)</span>{% endif %}</span></div>
+      <div><span class="k">Legs missing INR actual</span><span class="v">{{ report.legsMissingInr }}{% if report.totalInrEstimated > 0 %}{# D-244 #} <span class="muted small">(&#8377;{{ report.totalInrEstimated | inr }} estimated at recorded rate, not in the total)</span>{% endif %}</span></div>
       {# Owner decision 2026-10-31: GST refunds under LUT are company-level income, not any one order's. #}
-      <div><span class="k">GST Refunds Credited (LUT)</span><span class="v">&#8377;{{ gstRefundsCredited | inr }} <a class="small" href="/ca/gst-refunds">details</a></span></div>
+      <div><span class="k">GST refunds credited (LUT)</span><span class="v">&#8377;{{ gstRefundsCredited | inr }} <a class="small" href="/ca/gst-refunds">details</a></span></div>
     </div>
 
     {% if report.byCurrency | length > 0 %}
-      <table class="list" style="margin-top:12px;">
-        <tr><th>Currency</th><th>Foreign Total</th><th>INR Realized</th><th>Legs</th></tr>
+      <div class="table-scroll" style="margin-top:12px;"><table class="list">
+        <tr><th>Currency</th><th>Foreign total</th><th>INR realised</th><th>Legs</th></tr>
         {% for cc, b in report.byCurrency %}
         <tr>
           <td><strong>{{ cc }}</strong></td>
@@ -60,33 +60,33 @@
           <td>{{ b.leg_count }}</td>
         </tr>
         {% endfor %}
-      </table>
+      </table></div>
     {% else %}
       <p class="muted">No settlement legs cleared in this period.</p>
     {% endif %}
   </div>
 
   <div class="section">
-    <h2>Legs in This Period</h2>
+    <h2>Legs in this period</h2>
     <p><a class="btn-sm btn-secondary js-slow-download" data-loading-text="Exporting…" href="/ca/reports?mode={{ mode }}&period={{ period }}&format=csv">Export CSV</a></p>
     {% if report.rows.length == 0 %}
       <p class="muted">Nothing to show.</p>
     {% else %}
-      <table class="list">
-        <tr><th>Order Ref</th><th>Client</th><th>Leg</th><th>Cleared On</th><th>Foreign Amount</th><th>INR Actual</th><th>Forex Gain/(Loss)</th></tr>
+      <div class="table-scroll"><table class="list">
+        <tr><th>Order ref</th><th>Client</th><th>Leg</th><th>Cleared on</th><th>Foreign amount</th><th>INR actual</th><th>Forex gain/(loss)</th></tr>
         {% for r in report.rows %}
         <tr>
           <td>{% if canOpenOrder(r.order_id) %}<a href="/orders/{{ r.order_id }}">{{ r.buyer_inquiry_ref }}</a>{% else %}{{ r.buyer_inquiry_ref }}{% endif %}</td>
           <td>{{ r.company_legal_name }}</td>
           <td>{{ r.leg | legLabel }}</td>
-          <td>{{ r.cleared_at }}</td>
+          <td>{{ r.cleared_at | shortDate }}</td>
           <td>{{ (r.foreign_amount | money) if r.foreign_amount != null else '—' }} {{ r.currency_code }}</td>
           <td>{% if r.inr_actual != null %}&#8377;{{ r.inr_actual | inr }}{% elif r.inr_estimated != null %}&#8377;{{ r.inr_estimated | inr }} <span class="muted small">estimated at recorded rate</span>{% else %}<span class="muted">—</span>{% endif %}</td>
           {# D-244: rupees the bank kept, booked as Bank Charges #}
           <td>{% if r.forex_gain_loss != null and (r.bank_charges_inr == null or (r.forex_gain_loss | abs) >= 0.005) %}&#8377;{{ (r.forex_gain_loss | abs) | inr }} {{ 'gain' if r.forex_gain_loss >= 0 else 'loss' }}{% endif %}{% if r.bank_charges_inr != null %}<div>&#8377;{{ r.bank_charges_inr | inr }} bank charges</div>{% elif r.forex_gain_loss == null %}<span class="muted">—</span>{% endif %}</td>
         </tr>
         {% endfor %}
-      </table>
+      </table></div>
     {% endif %}
   </div>
 </div>

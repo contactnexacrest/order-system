@@ -63,6 +63,14 @@ function refuseProduct(req, res, to) {
 
 /** D-306 (point 20): the old Admin › Pricing › Specifications address opens the category page's Options tab. */
 async function index(req, res) {
+  // Whole-app redesign bug fix (5 Dec 2026): Pricing › Specifications used to open category 1 only — without a category
+  // it now asks which category (each one's Options tab). With ?category= (old links) it still goes there. PHP: SpecController::index().
+  if (id(req.query.category) === 0 && id(req.query.edit) === 0) {
+    res.renderView('pricing/spec_picker', {
+      categories: await productCategoryRepository.tree(false, await require('../services/associateBrands').userBrandId(req.user)),
+    }, 'layout/base');
+    return;
+  }
   const categories = await productCategoryRepository.all(true);
   const categoryId = id(req.query.category) || (await specRepository.systemCategoryId()) || Number((categories[0] || {}).id || 0);
   const edit = id(req.query.edit);

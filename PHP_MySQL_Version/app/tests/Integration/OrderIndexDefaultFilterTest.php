@@ -46,7 +46,8 @@ final class OrderIndexDefaultFilterTest extends DbTestCase
 
         self::assertStringContainsString($activeOrder['order_reference'], $html, 'the active order must show by default');
         self::assertStringNotContainsString($lostOrder['order_reference'], $html, 'the lost order must NOT show by default');
-        self::assertStringContainsString('filter-chip active" href="/orders?status=active"', $html, 'the Active tab must be visually selected by default');
+        self::assertStringContainsString('class="tab-btn" aria-selected="true" href="/orders?status=active"', $html, // App audit 5 Dec 2026: the D-472 tab bar
+            'the Active tab must be visually selected by default');
     }
 
     public function testExplicitStatusAllShowsEveryOrder(): void

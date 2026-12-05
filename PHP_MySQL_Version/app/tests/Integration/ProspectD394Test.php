@@ -205,18 +205,24 @@ final class ProspectD394Test extends DbTestCase
         $this->setExpiry($prospect, date('Y-m-d', strtotime('+5 days')));
         $ordinary = $this->createTestClient(self::email());
 
+        // App audit 5 Dec 2026: the list is paged (30 a page) — each check finds its client with the Find box.
+        $_GET = ['q' => 'Badge Prospect Ltd'];
         $all = $this->call(fn () => (new ClientController())->index([]));
-        self::assertMatchesRegularExpression('/href="\/clients\?show=prospects">Prospects \(1\)/', $all);
-        self::assertStringContainsString('Badge Prospect Ltd</span></a>' . "\n" . '        <span class="tag tag-gold" data-testid="prospect-badge">Prospect</span>', $all);
+        self::assertMatchesRegularExpression('/<option value="prospects" >Prospects \(1\)<\/option>/', $all); // App audit 5 Dec 2026: the Show filter is a select in the Find row
+        self::assertMatchesRegularExpression('#Badge Prospect Ltd</strong></a>\s*<span class="tag tag-gold" data-testid="prospect-badge">Prospect</span>#', $all);
         self::assertStringContainsString('prospect-expiry prospect-expiry-urgent', $all, 'red within the reminder days');
         self::assertStringContainsString('Quote expires ' . \App\Helpers\Dates::short(date('Y-m-d', strtotime('+5 days'))) . ' (in 5 days)', $all);
 
         $_GET = ['show' => 'prospects'];
         $only = $this->call(fn () => (new ClientController())->index([]));
+        $_GET = ['show' => 'prospects', 'q' => (string) ClientRepository::find($ordinary)['client_unique_number']];
+        $only = $only . $this->call(fn () => (new ClientController())->index([]));
         self::assertStringContainsString("/clients/{$prospect}\"", $only);
         self::assertStringNotContainsString("/clients/{$ordinary}\"", $only);
-        $_GET = ['show' => 'clients'];
+        $_GET = ['show' => 'clients', 'q' => (string) ClientRepository::find($ordinary)['client_unique_number']];
         $clients = $this->call(fn () => (new ClientController())->index([]));
+        $_GET = ['show' => 'clients', 'q' => 'Badge Prospect Ltd'];
+        $clients .= $this->call(fn () => (new ClientController())->index([]));
         self::assertStringNotContainsString("/clients/{$prospect}\"", $clients);
         self::assertStringContainsString("/clients/{$ordinary}\"", $clients);
     }
@@ -263,7 +269,7 @@ final class ProspectD394Test extends DbTestCase
         $board = $this->call(fn () => (new OrderController())->index([]));
         self::assertStringContainsString('kanban-board', $board);
         foreach (['list' => $list, 'board' => $board] as $which => $html) {
-            self::assertMatchesRegularExpression('/class="filter-chip active" href="\/orders\?status=prospects[^"]*">Prospects \(1\)/', $html, $which);
+            self::assertMatchesRegularExpression('/class="tab-btn" aria-selected="true" href="\/orders\?status=prospects[^"]*">Prospects <span class="nav-badge">1<\/span>/', $html, $which);
             self::assertStringContainsString("/orders/{$pOrder}", $html, $which);
             self::assertStringNotContainsString("/orders/{$other}\"", $html, $which);
             self::assertStringNotContainsString("/orders/{$other}?", $html, $which);
@@ -307,7 +313,9 @@ final class ProspectD394Test extends DbTestCase
         $_SESSION['_auth_user_id'] = $owner;
         Database::connection()->prepare('INSERT IGNORE INTO role_permissions (role_id, permission_id, is_enabled) SELECT u.role_id, p.id, 1 FROM users u JOIN permissions p ON p.permission_key = \'manage_orders\' WHERE u.id = :u')->execute(['u' => $owner]);
         $html = $this->call(fn () => (new NotificationController())->index([]));
-        self::assertStringContainsString("<a href=\"/orders/{$orderId}\">Open the order</a>", $html);
+        // App audit 5 Dec 2026: the order link reads the order's reference (was "Open the order").
+        self::assertStringContainsString("<a href=\"/orders/{$orderId}\">" . htmlspecialchars((string) \App\Repositories\OrderRepository::find($orderId)['order_reference']) . '</a>', $html);
+        self::assertStringContainsString('Prospect quotation expiring soon', $html, 'the kind in plain words');
         self::assertStringContainsString("/clients/{$id}/prospect-keep", $html);
         self::assertStringContainsString('Keep for 60 more days', $html);
     }
@@ -348,7 +356,7 @@ final class ProspectD394Test extends DbTestCase
 
         // Deactivated Clients: the badge, why, and "Reactivate (fresh 60 days)".
         $inactive = $this->call(fn () => (new ClientController())->inactiveIndex([]));
-        self::assertStringContainsString('Expire Prospect Ltd <span class="tag tag-gold" data-testid="prospect-badge">Prospect</span>', $inactive);
+        self::assertStringContainsString('Expire Prospect Ltd</strong></a> <span class="tag tag-gold" data-testid="prospect-badge">Prospect</span>', $inactive);
         self::assertStringContainsString('Quote expired ' . \App\Helpers\Dates::short(date('Y-m-d')) . ' — no reply in 60 days', $inactive);
         self::assertStringContainsString('Reactivate (fresh 60 days)', $inactive);
     }

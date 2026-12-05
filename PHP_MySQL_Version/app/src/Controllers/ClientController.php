@@ -642,7 +642,7 @@ final class ClientController
         }
 
         Flash::set('success', 'Agreement T&C footer updated.');
-        header("Location: /clients/{$clientId}");
+        header("Location: /clients/{$clientId}#client-documents"); // App audit 5 Dec 2026: back to the Documents & agreements tab
     }
 
     /**
@@ -679,7 +679,7 @@ final class ClientController
         } catch (\Throwable $e) {
             Flash::setErrorFromException($e);
         }
-        header("Location: /clients/{$clientId}");
+        header("Location: /clients/{$clientId}#client-documents"); // App audit 5 Dec 2026: back to the Documents & agreements tab
     }
 
     /**
@@ -700,7 +700,7 @@ final class ClientController
         ClientRepository::setAgreementForceExpired($clientId, true);
         AuditLogRepository::log((int) AuthService::currentUser()['id'], 'CLIENT_AGREEMENT_FORCE_EXPIRED', 'clients', $clientId, 'agreement_force_expired', '0', '1');
         Flash::set('success', 'Agreement force-expired. The footer will stop printing on new documents immediately.');
-        header("Location: /clients/{$clientId}");
+        header("Location: /clients/{$clientId}#client-documents"); // App audit 5 Dec 2026: back to the Documents & agreements tab
     }
 
     /**
@@ -742,7 +742,7 @@ final class ClientController
         } catch (\Throwable $e) {
             Flash::setErrorFromException($e);
         }
-        header("Location: /clients/{$clientId}");
+        header("Location: /clients/{$clientId}#client-documents"); // App audit 5 Dec 2026: back to the Documents & agreements tab
     }
 
     /** Streams the agreement file directly from its stored path — never public, always permission-gated by the route. */

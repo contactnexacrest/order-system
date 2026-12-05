@@ -107,7 +107,7 @@ describe('D-310 / D-312 / D-313: Approvals page and Setup checklist', () => {
     page = (await mdAgent.get('/approvals')).text;
     expect(page).toContain('Approvals waiting for you (');
     expect(page).toContain(`id="approval-price-${lineId}"`);
-    expect(page).toMatch(/href="\/approvals\?tab=prices">Prices [1-9]/);
+    expect(page).toMatch(/href="\/approvals\?tab=prices">Prices <span class="nav-badge">[1-9]/);
     expect(page).toContain('href="/approvals" class="active"');
     page = (await mdAgent.get('/approvals?tab=emails')).text;
     expect(page).not.toContain(`id="approval-price-${lineId}"`);
@@ -154,7 +154,8 @@ describe('D-310 / D-312 / D-313: Approvals page and Setup checklist', () => {
       expect(html).toContain(`href="/orders/${orderId}/products/${lineId}/price-approval"`);
       expect(html).toContain(`href="/orders/${orderId}"`);
       for (const label of Object.values(approvalsInbox.TABS)) {
-        expect(html).toMatch(new RegExp(`class="filter-chip[^"]*" href="/approvals\\?tab=[a-z_]+[^"]*">${label} \\d+`));
+        // App audit 5 Dec 2026: the D-472 tab bar (links) instead of chips; the count is a badge when above 0.
+        expect(html).toMatch(new RegExp(`<a class="tab-btn" aria-selected="(?:true|false)" href="/approvals\\?tab=[a-z_]+[^"]*">${label}(?: <span class="nav-badge">\\d+</span>)?</a>`));
       }
     }
   });

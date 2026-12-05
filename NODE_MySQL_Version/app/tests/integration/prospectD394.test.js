@@ -170,15 +170,17 @@ describe('Quick-quote prospects (D-394)', () => {
     const prospect = await addProspect('Badge Prospect Ltd');
     await setExpiry(prospect, day(5));
     const ordinary = await createTestClient(randomEmail());
-    const all = (await agent.get('/clients')).text;
-    expect(all).toMatch(/href="\/clients\?show=prospects">Prospects \(1\)/);
-    expect(all).toMatch(/Badge Prospect Ltd<\/span><\/a>\s*<span class="tag tag-gold" data-testid="prospect-badge">Prospect<\/span>/);
+    // App audit 5 Dec 2026: the list is paged (30 a page) — each check finds its client with the Find box.
+    const ordinaryRef = (await db.queryOne('SELECT client_unique_number FROM clients WHERE id = :id', { id: ordinary })).client_unique_number;
+    const all = (await agent.get('/clients?q=Badge%20Prospect%20Ltd')).text;
+    expect(all).toMatch(/<option value="prospects" >Prospects \(1\)<\/option>/); // App audit 5 Dec 2026: the Show filter is a select in the Find row
+    expect(all).toMatch(/Badge Prospect Ltd<\/strong><\/a>\s*<span class="tag tag-gold" data-testid="prospect-badge">Prospect<\/span>/);
     expect(all).toContain('prospect-expiry prospect-expiry-urgent');
     expect(all).toContain(`Quote expires ${short(day(5))} (in 5 days)`);
-    const only = (await agent.get('/clients?show=prospects')).text;
+    const only = (await agent.get('/clients?show=prospects')).text + (await agent.get(`/clients?show=prospects&q=${encodeURIComponent(ordinaryRef)}`)).text;
     expect(only).toContain(`/clients/${prospect}"`);
     expect(only).not.toContain(`/clients/${ordinary}"`);
-    const clients = (await agent.get('/clients?show=clients')).text;
+    const clients = (await agent.get(`/clients?show=clients&q=${encodeURIComponent(ordinaryRef)}`)).text + (await agent.get('/clients?show=clients&q=Badge%20Prospect%20Ltd')).text;
     expect(clients).not.toContain(`/clients/${prospect}"`);
     expect(clients).toContain(`/clients/${ordinary}"`);
   });
@@ -219,7 +221,7 @@ describe('Quick-quote prospects (D-394)', () => {
     const board = (await agent.get('/orders?status=prospects')).text;
     expect(board).toContain('kanban-board');
     for (const html of [list, board]) {
-      expect(html).toMatch(/class="filter-chip active" href="\/orders\?status=prospects[^"]*">Prospects \(1\)/);
+      expect(html).toMatch(/class="tab-btn" aria-selected="true" href="\/orders\?status=prospects[^"]*">Prospects <span class="nav-badge">1<\/span>/);
       expect(html).toContain(`/orders/${pOrder}`);
       expect(html).not.toContain(`/orders/${other}"`);
       expect(html).not.toContain(`/orders/${other}?`);
@@ -256,7 +258,9 @@ describe('Quick-quote prospects (D-394)', () => {
 
     const ownerAgent = await login(owner);
     const html = (await ownerAgent.get('/notifications')).text;
-    expect(html).toContain(`<a href="/orders/${orderId}">Open the order</a>`);
+    // App audit 5 Dec 2026: the order link reads the order's reference (was "Open the order").
+    expect(html).toContain(`<a href="/orders/${orderId}">${(await orderRepository.find(orderId)).order_reference}</a>`);
+    expect(html).toContain('Prospect quotation expiring soon');
     expect(html).toContain(`/clients/${id}/prospect-keep`);
     expect(html).toContain('Keep for 60 more days');
   });
@@ -281,7 +285,7 @@ describe('Quick-quote prospects (D-394)', () => {
     expect(page).toContain(`Closed automatically on ${short(prospectService.today())}`);
     expect(page).toContain('use Duplicate order for a fresh quotation');
     const inactive = (await agent.get('/clients/inactive')).text;
-    expect(inactive).toContain('Expire Prospect Ltd <span class="tag tag-gold" data-testid="prospect-badge">Prospect</span>');
+    expect(inactive).toContain('Expire Prospect Ltd</strong></a> <span class="tag tag-gold" data-testid="prospect-badge">Prospect</span>');
     expect(inactive).toContain(`Quote expired ${short(prospectService.today())} — no reply in 60 days`);
     expect(inactive).toContain('Reactivate (fresh 60 days)');
   });

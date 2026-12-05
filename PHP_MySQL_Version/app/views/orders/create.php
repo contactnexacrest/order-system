@@ -1,7 +1,6 @@
 <?php use App\Helpers\Csrf; $old = $old ?? []; ?>
 <div class="card page-wide">
-  <p class="muted small"><a href="/orders">&larr; Back to Orders</a></p>
-  <h1>New Order</h1>
+  <h1>New order</h1>
   <form method="post" action="/orders">
     <?= Csrf::field() ?>
 

@@ -57,7 +57,7 @@ final class OrdersListPaginationTest extends DbTestCase
         $html = (string) ob_get_clean();
 
         self::assertStringContainsString('page=2', $html, 'with more than one page of orders, a link to page 2 must be offered');
-        self::assertMatchesRegularExpression('/Page 1 of \d+/', $html);
+        self::assertMatchesRegularExpression('/1&ndash;25 of \d+/', $html);
     }
 
     public function testPage2ShowsADifferentSetOfOrdersThanPage1(): void

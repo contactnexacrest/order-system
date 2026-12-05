@@ -2,42 +2,23 @@
    D-306 (point 20, 11 Nov 2026): each category opens on one page with tabs (General | Options | Price rules | Products). #}
 <div class="card page-wide">
   <h1>Product categories</h1>
-  <p class="muted">Each category names the attributes an order line of that category carries — they print on the Quotation, Proforma Invoice and Commercial Invoice in the line's detail row, in this order, followed by the HS code. Natural Stone is today's products: its Dimensions and Finish stay exactly as they are.</p>
+  <p class="muted">Each category names the attributes its order lines carry, and holds its units, HS code, packing, documents and price rules.</p>
+  <details class="how-it-works"><summary>How it works</summary>
+    <p>The attributes print on the Quotation, Proforma Invoice and Commercial Invoice in the line's detail row, in this order, followed by the HS code. Natural Stone is today's products: its Dimensions and Finish stay exactly as they are.</p>
+    <p>Open a category to change its name, attributes and settings (units, HS code, packing, quality documents, T&amp;C clauses), the options that change its prices, and its Category price rules. A sub-category follows its main category's settings until it sets its own ("as main").</p>
+  </details>
   {# D-435 (26 Nov 2026): brand → main category → sub-category. A sub-category follows its main category's settings until it sets its own. #}
-  <form method="get" action="/products/categories" class="filter-row">
-    <label>Brand<select name="brand" onchange="this.form.submit()">
+  <form method="get" action="/products/categories" class="filter-bar">
+    <input type="search" placeholder="Find a category (e.g. Granite)" aria-label="Find a category" data-table-filter="#category-list">
+    <select name="brand" onchange="this.form.submit()" aria-label="Brand">
       <option value="">All brands</option>
       <option value="none"{% if brandFilter == 'none' %} selected{% endif %}>Company-wide (no brand)</option>
       {% for b in brands %}{% if not brandScope or b.id == brandScope %}<option value="{{ b.id }}"{% if brandFilter == (b.id | string) %} selected{% endif %}>{{ b.name }}</option>{% endif %}{% endfor %}
-    </select></label>
+    </select>
     <noscript><button type="submit" class="btn-sm">Show</button></noscript>
   </form>
-  <table class="list">
-    <tr><th>Category</th><th>Brand</th><th>Attributes</th><th>Units</th><th>HS code</th><th>Packing</th><th>Quality documents</th><th>T&amp;C clauses</th><th>Status</th><th></th></tr>
-    {% for c in categories %}
-    {% set rowBrand = (c.brand_id | string) if c.brand_id else 'none' %}
-    {% if brandFilter == '' or brandFilter == rowBrand %}
-    {% set isSub = c.level == 2 %}
-    {% set inh = '<small class="muted">as main</small>' %}
-    <tr{% if isSub %} class="cat-sub"{% endif %}>
-      <td>{% if isSub %}<span class="muted">↳</span> {% endif %}<a href="/products/categories/{{ c.id }}">{{ c.name }}</a>{% if c.is_system == 1 %} <small class="muted">(today's products)</small>{% endif %}{% if isSub %} <small class="muted">sub-category of {{ c.main_category_name }}</small>{% endif %}</td>
-      <td>{% if c.brand_name %}{{ c.brand_name }}{% else %}<span class="muted">Company-wide</span>{% endif %}</td>
-      <td>{% if c.attributes.length %}{{ c.attributes | join(' · ') }}{% elif isSub %}{{ inh | safe }}{% endif %}</td>
-      {# D-257 0B: the category's units, HS code, packing, quality documents and T&C clause set. A sub-category's empty value = its main category's. #}
-      <td>{% if isSub and not c.default_unit and not c.allowed_units %}{{ inh | safe }}{% elif c.default_unit %}{{ c.default_unit }}{% if c.allowed_units %} ({{ c.allowed_units | replace(',', ', ') }}){% endif %}{% elif c.allowed_units %}{{ c.allowed_units | replace(',', ', ') }}{% else %}Any (as today){% endif %}</td>
-      <td>{% if isSub and not c.default_hs_code %}{{ inh | safe }}{% else %}{{ c.default_hs_code or '—' }}{% endif %}</td>
-      <td>{% if isSub and not c.packing_type %}{{ inh | safe }}{% else %}{{ c.packing_type or '—' }}{% endif %}</td>
-      <td>{% if isSub and not c.quality_documents %}{{ inh | safe }}{% else %}{{ (c.qualityDocuments | join(' · ')) or 'None' }}{% endif %}</td>
-      <td>{% if isSub and not c.tc_clause_set %}{{ inh | safe }}{% else %}{{ tcClauseSets[c.tc_clause_set] if (c.tc_clause_set and tcClauseSets[c.tc_clause_set]) else '—' }}{% endif %}</td>
-      <td>{{ 'Active' if c.is_active == 1 else 'Inactive' }}</td>
-      <td><a class="btn-sm" href="/products/categories/{{ c.id }}">Open</a></td>
-    </tr>
-    {% endif %}
-    {% endfor %}
-  </table>
-
-  <p class="muted small">Open a category to change its name, attributes and settings (units, HS code, packing, quality documents, T&amp;C clauses), the options that change its prices, and its Category price rules.</p>
-
+  <details id="add-category" class="add-category"{{ ' open' if not categories.length }}>
+  <summary class="btn-sm">+ Add category</summary>
   <h2>Add a main category</h2>
   <form method="post" action="/products/categories">
     <input type="hidden" name="_csrf" value="{{ csrfToken }}">
@@ -57,7 +38,7 @@
     <label{% if i == 0 %} class="cat-attr-first"{% endif %}>Attribute {{ i + 1 }}{{ ' *' if i == 0 else '' }}<input type="text" name="attributes[]" maxlength="60" {{ 'required' if i == 0 else '' }} placeholder="{{ hints[i] or 'e.g. Finish' }}"></label>
     {% endfor %}
     </div>
-    <div class="btn-row"><button type="submit" class="btn-sm btn-success">Add Category</button></div>
+    <div class="btn-row"><button type="submit" class="btn-sm">Add category</button></div>
   </form>
 
   {% if mainCategories.length %}
@@ -72,10 +53,36 @@
     </select></label>
     <label>Name *<input type="text" name="name" required minlength="2" maxlength="80" placeholder="e.g. Granite"></label>
     {% for i in range(0, maxAttributes) %}
-    <label>Attribute {{ i + 1 }}<input type="text" name="attributes[]" maxlength="60" placeholder="{{ "Empty = the main category's attributes" if i == 0 else 'e.g. Finish' }}"></label>
+    <label>Attribute {{ i + 1 }}<input type="text" name="attributes[]" maxlength="60" placeholder="{{ "Empty = the main category's attributes" if i == 0 else (hints[i] or 'e.g. Finish') }}"></label>
     {% endfor %}
     </div>
-    <div class="btn-row"><button type="submit" class="btn-sm btn-success">Add Sub-category</button></div>
+    <div class="btn-row"><button type="submit" class="btn-sm">Add sub-category</button></div>
   </form>
   {% endif %}
+  </details>
+  {# Whole-app redesign (5 Dec 2026, mockup a06): 7 columns — the brand folds under the name; packing, quality documents and T&C clauses share one column. #}
+  <div class="table-scroll"><table class="list" id="category-list">
+    <tr><th>Category</th><th>Attributes</th><th>Units</th><th>HS code</th><th>Packing · documents · T&amp;C</th><th>Status</th><th></th></tr>
+    {% for c in categories %}
+    {% set rowBrand = (c.brand_id | string) if c.brand_id else 'none' %}
+    {% if brandFilter == '' or brandFilter == rowBrand %}
+    {% set isSub = c.level == 2 %}
+    {% set inh = '<small class="muted">as main</small>' %}
+    <tr{% if isSub %} class="cat-sub"{% endif %}>
+      <td>{% if isSub %}<span class="muted">↳</span> {% endif %}<a href="/products/categories/{{ c.id }}">{{ c.name }}</a>{% if c.is_system == 1 %} <small class="muted">(today's products)</small>{% endif %}{% if isSub %} <small class="muted">sub-category of {{ c.main_category_name }}</small>{% endif %}
+        <span class="cell-sub">{{ c.brand_name if c.brand_name else 'Company-wide' }}</span></td>
+      <td>{% if c.attributes.length %}{{ c.attributes | join(' · ') }}{% elif isSub %}{{ inh | safe }}{% endif %}</td>
+      {# D-257 0B: the category's units, HS code, packing, quality documents and T&C clause set. A sub-category's empty value = its main category's. #}
+      <td>{% if isSub and not c.default_unit and not c.allowed_units %}{{ inh | safe }}{% elif c.default_unit %}{{ c.default_unit }}{% if c.allowed_units %} ({{ c.allowed_units | replace(',', ', ') }}){% endif %}{% elif c.allowed_units %}{{ c.allowed_units | replace(',', ', ') }}{% else %}Any (as today){% endif %}</td>
+      <td>{% if isSub and not c.default_hs_code %}{{ inh | safe }}{% else %}{{ c.default_hs_code or '—' }}{% endif %}</td>
+      <td>Packing: {% if isSub and not c.packing_type %}{{ inh | safe }}{% else %}{{ c.packing_type or '—' }}{% endif %}
+        <span class="cell-sub">Quality documents: {% if isSub and not c.quality_documents %}as main{% else %}{{ (c.qualityDocuments | join(' · ')) or 'None' }}{% endif %}</span>
+        <span class="cell-sub">T&amp;C: {% if isSub and not c.tc_clause_set %}as main{% else %}{{ tcClauseSets[c.tc_clause_set] if (c.tc_clause_set and tcClauseSets[c.tc_clause_set]) else '—' }}{% endif %}</span></td>
+      <td><span class="badge {{ 'badge-success' if c.is_active == 1 else 'badge-muted' }}">{{ 'Active' if c.is_active == 1 else 'Inactive' }}</span></td>
+      <td><a class="btn-sm btn-secondary" href="/products/categories/{{ c.id }}">Open</a></td>
+    </tr>
+    {% endif %}
+    {% endfor %}
+  </table></div>
+
 </div>

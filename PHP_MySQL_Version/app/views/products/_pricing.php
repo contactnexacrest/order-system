@@ -21,7 +21,7 @@ $__usd = static fn (float $v): string => 'USD ' . number_format($v, 2);
     <p class="muted"><?= View::e($__p['missing']) ?> Procurement records supplier prices on the Market prices page.</p>
   <?php else: ?>
     <table class="list" style="max-width:720px">
-      <tr><td>Supplier price (<?= View::e($__p['supplier']['supplier_name']) ?>, used for pricing<?= $__p['price_date'] !== null ? ', quoted ' . View::e($__p['price_date']) : '' ?>)
+      <tr><td>Supplier price (<?= View::e($__p['supplier']['supplier_name']) ?>, used for pricing<?= $__p['price_date'] !== null ? ', quoted ' . View::e(\App\Helpers\Dates::short((string) $__p['price_date'])) : '' ?>)
         <?php if ($__p['staleness'] !== null): ?> <span class="badge <?= $__p['staleness'] === 'expired' ? 'badge-danger' : 'badge-warning' ?>"><?= $__p['staleness'] ?></span><?php endif; ?></td>
         <td class="num">&#8377;<?= \App\Helpers\MoneyFormat::indian((float) ($__p['inr_parts']['supplier'] ?? $__p['supplier_inr']), 2) ?></td></tr>
       <?php // D-300 (point 12): FOB cost = supplier price + CHA and transport per unit (+ packing and loading when not included). ?>
@@ -109,7 +109,7 @@ $__usd = static fn (float $v): string => 'USD ' . number_format($v, 2);
   <form method="post" action="/pricing/markets/override" data-market-overrides>
     <?= Csrf::field() ?><input type="hidden" name="scope" value="product"><input type="hidden" name="scope_id" value="<?= (int) $product['id'] ?>">
     <h4>Destination markets for this product <small class="muted">(empty = the category's, else the company's)</small></h4>
-    <table class="list" style="max-width:640px">
+    <table class="list">
       <tr><th></th><?php foreach (\App\Services\DestinationMarkets::markets() as $__c => $__m): if ($__c === 'standard') { continue; } ?><th><?= View::e((string) $__m['name']) ?></th><?php endforeach; ?></tr>
       <?php foreach (['price_pct' => 'Price %', 'margin_pct' => 'Margin %'] as $__k => $__lab): ?>
         <tr><td><?= $__lab ?></td><?php foreach (\App\Services\DestinationMarkets::markets() as $__c => $__m): if ($__c === 'standard') { continue; } $__v = $__own[$__c][$__k] ?? null; ?>

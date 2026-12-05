@@ -153,7 +153,28 @@ describe('CA / Accounting home — Option B (D-395)', () => {
     expect(html).toContain('id="register"');
     expect(html).toContain('data-ca-summary');
     expect(html).toContain('legs cleared');
-    expect(html).toMatch(/class="btn-sm btn-secondary is-active" href="\/ca#register"/);
+    // App redesign (5 Dec 2026, mockup a08): the filter is a select in the register's Find row; All is chosen by default.
+    expect(html).toContain('<option value="all" selected>');
+    expect(html).toContain('data-tab-target="ca-attention"');
+    expect(html).toContain('data-tab-target="register"');
+  });
+
+  // App redesign (owner "approve all", 5 Dec 2026, mockup a08): the register's Find box, financial year and dates.
+  it('the register finds by order and year and shows plain dates', async () => {
+    const { userId, email } = await createUser('Managing Director');
+    const orderId = await createTestOrder(await createTestClient());
+    await orderPaymentStatusRepository.initializeForOrder(orderId);
+    await orderPaymentStatusRepository.recordAdvanceReceived(orderId, 1000.0, '2026-01-10');
+    await orderPaymentStatusRepository.markAdvanceCleared(orderId, '2026-01-15', userId);
+    await orderPaymentStatusRepository.setLegExchangeRate(orderId, 'advance', 66.6061, userId);
+    const ref = (await db.queryOne('SELECT buyer_inquiry_ref FROM orders WHERE id = :id', { id: orderId })).buyer_inquiry_ref;
+
+    const found = await hub(email, `/ca?q=${encodeURIComponent(ref)}`);
+    expect(found).toContain('66.6061');
+    expect(found).toContain('15 Jan 2026');
+    expect(found).not.toContain('2026-01-15 00:00:00');
+    expect(await hub(email, '/ca?q=no-such-order-xyz123')).not.toContain('66.6061');
+    expect(await hub(email, `/ca?q=${encodeURIComponent(ref)}&fy=2025-26`)).toContain('66.6061');
   });
 
   it('a filter shows only its legs and is marked active', async () => {
@@ -165,7 +186,7 @@ describe('CA / Accounting home — Option B (D-395)', () => {
     await orderPaymentStatusRepository.setLegExchangeRate(orderId, 'advance', 77.7777, userId);
 
     const estimated = await hub(email, '/ca?show=estimated');
-    expect(estimated).toContain('class="btn-sm btn-secondary is-active" href="/ca?show=estimated#register"');
+    expect(estimated).toContain('<option value="estimated" selected>');
     expect(estimated).toContain('77.7777');
 
     const notInZoho = await hub(email, '/ca?show=zoho');

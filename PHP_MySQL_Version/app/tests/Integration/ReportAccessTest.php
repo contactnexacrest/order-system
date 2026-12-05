@@ -481,15 +481,15 @@ final class ReportAccessTest extends DbTestCase
         self::assertStringNotContainsString('data-testid="client-report-payments"', $page['body']);
         self::assertStringNotContainsString('Total payments cleared', $page['body']);
         self::assertStringNotContainsString('4,321.00', $page['body']);
-        self::assertMatchesRegularExpression('#<td>QT</td>#', $page['body'], 'the Quotation is listed');
-        self::assertDoesNotMatchRegularExpression('#<td>CI</td>#', $page['body'], 'the Commercial Invoice is not (D-496)');
+        self::assertMatchesRegularExpression('#<td>Quotation</td>#', $page['body'], 'the Quotation is listed — by its name, not its code (redesign 5 Dec 2026)');
+        self::assertDoesNotMatchRegularExpression('#<td>Commercial Invoice</td>#', $page['body'], 'the Commercial Invoice is not (D-496)');
 
         $this->signIn($this->createTestUser('Accounts Executive'));
         $page = $this->call('GET', '/reports/client/' . $client);
         self::assertSame(200, $page['code']);
         self::assertStringContainsString('data-testid="client-report-payments"', $page['body']);
         self::assertStringContainsString('4,321.00', $page['body']);
-        self::assertMatchesRegularExpression('#<td>CI</td>#', $page['body']);
+        self::assertMatchesRegularExpression('#<td>Commercial Invoice</td>#', $page['body']);
     }
 
     public function testTheReportsPageShowsOnlyTheAllowedSectionsAndTheBanner(): void

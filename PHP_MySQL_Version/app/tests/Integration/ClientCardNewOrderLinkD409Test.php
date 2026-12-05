@@ -14,9 +14,10 @@ use App\Tests\Support\DbTestCase;
  */
 final class ClientCardNewOrderLinkD409Test extends DbTestCase
 {
-    private function renderIndex(): string
+    private function renderIndex(?int $clientId = null): string
     {
-        $_GET = [];
+        // App audit 5 Dec 2026: the list is paged (30 a page) — find the client by its Buyer Inquiry Ref.
+        $_GET = $clientId !== null ? ['q' => (string) \App\Repositories\ClientRepository::find($clientId)['client_unique_number']] : [];
         ob_start();
         (new ClientController())->index([]);
         return (string) ob_get_clean();
@@ -27,9 +28,9 @@ final class ClientCardNewOrderLinkD409Test extends DbTestCase
         $clientId = $this->createTestClient();
         $_SESSION['_auth_user_id'] = $this->createTestUser('Export Executive');
 
-        $html = $this->renderIndex();
+        $html = $this->renderIndex($clientId);
 
-        self::assertStringContainsString('<a class="entity-card-action" href="/orders/create?client_id=' . $clientId . '" data-testid="client-card-new-order">+ New Order</a>', $html);
+        self::assertStringContainsString('<a class="btn-sm btn-secondary" href="/orders/create?client_id=' . $clientId . '" data-testid="client-card-new-order">+ New order</a>', $html);
     }
 
     public function testAReadOnlyUserSeesNoNewOrderLink(): void

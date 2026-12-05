@@ -69,7 +69,7 @@
       {% for row in rows %}
       <tr data-fp-row>
         <td>{{ row.plain }}{% if row.plain != row.label %}<span class="cell-sub">{{ row.label }}</span>{% endif %}</td>
-        <td>{% if row.is_protected %}<span class="badge badge-protected">🔒 Protected</span>{% else %}<span class="badge badge-muted">Not protected</span>{% endif %}</td>
+        <td>{% if row.is_protected %}<span class="badge badge-protected" style="white-space:nowrap">🔒 Protected</span>{% else %}<span class="badge badge-muted" style="white-space:nowrap">Not protected</span>{% endif %}</td>
         <td>
           <details class="fp-request">
             <summary class="btn-sm btn-secondary">{{ 'Unprotect…' if row.is_protected else 'Protect…' }}</summary>

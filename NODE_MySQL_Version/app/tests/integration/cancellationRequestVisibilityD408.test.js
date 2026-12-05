@@ -105,7 +105,7 @@ describe('D-408 a cancellation request shows as waiting for approval', () => {
       const otherRef = (await orderRepository.find(other)).order_reference;
 
       let html = (await agent.get('/orders?status=cancellation_requested')).text;
-      expect(html).toMatch(/status=cancellation_requested[^"]*">Cancellation requested \(\d+\)</);
+      expect(html).toMatch(/status=cancellation_requested[^"]*">Cancellation requested <span class="nav-badge">\d+<\/span>/);
       expect(html).toContain(esc(ref));
       expect(html).not.toContain(esc(otherRef));
       expect(html).toContain('data-testid="cancellation-pending-badge">⏳ Cancellation requested — waiting for approval</span>');

@@ -46,9 +46,12 @@ $__formFields = static function (?array $f) use ($finishNames, $old): void {
 };
 ?>
 <div class="card page-wide">
-  <p class="muted small"><a href="/pricing/specifications">&larr; Pricing › Specifications</a></p>
   <h1>Forms of stone</h1>
-  <p class="muted">The forms a product is sold in. Each form says which units an order line may use, the unit a new line starts on, which category specifications it uses (its group — e.g. Blocks use "Size / format", Slabs also "Thickness") and the finish a line starts with. The specifications in <a href="/products/hs-specifications">Products › Specifications (HS)</a> each belong to one form. A form a specification uses can only be switched off.</p>
+  <p class="muted">The forms a product is sold in (block, slab, tile …), with the units each is sold in.</p>
+  <p class="related-pages">Related pages: <a href="/pricing/specifications">Specifications by category →</a> <a href="/products/hs-specifications">Specifications (HS code) →</a></p>
+  <details class="how-it-works"><summary>How it works</summary>
+    <p>Each form says which units an order line may use, the unit a new line starts on, which category specifications it uses (its group — e.g. Blocks use "Size / format", Slabs also "Thickness") and the finish a line starts with. The specifications with an HS code each belong to one form. A form a specification uses can only be switched off.</p>
+  </details>
   <table class="list" data-testid="forms-table">
     <tr><th>Order</th><th>Form</th><th>Sold in</th><th>Starts on</th><th>Group</th><th>Default finish</th><th>Status</th><?php if ($canManage): ?><th>Actions</th><?php endif; ?></tr>
     <?php foreach ($forms as $f): ?>
@@ -67,7 +70,7 @@ $__formFields = static function (?array $f) use ($finishNames, $old): void {
               <form method="post" action="/pricing/forms/<?= (int) $f['id'] ?>/delete" class="inline-form" data-confirm="Delete the form &quot;<?= View::e((string) $f['name']) ?>&quot;?">
                 <?= Csrf::field() ?>
                 <input type="text" name="reason" required minlength="10" maxlength="500" placeholder="Reason (required)" aria-label="Reason for deleting">
-                <button type="submit" class="btn-sm btn-secondary">Delete</button>
+                <button type="submit" class="btn-sm btn-danger-outline">Delete</button>
               </form>
             <?php else: ?><small class="muted">used — can only be switched off</small><?php endif; ?>
           </td>
@@ -91,7 +94,7 @@ $__formFields = static function (?array $f) use ($finishNames, $old): void {
     <form method="post" action="/pricing/forms" class="field-grid">
       <?= Csrf::field() ?>
       <?php $__formFields(null); ?>
-      <div><button type="submit" class="btn-sm btn-accent">+ Add form</button></div>
+      <div><button type="submit" class="btn-sm">+ Add form</button></div>
     </form>
   <?php else: ?>
     <p class="muted small">Changing the forms needs the "Manage pricing" permission.</p>

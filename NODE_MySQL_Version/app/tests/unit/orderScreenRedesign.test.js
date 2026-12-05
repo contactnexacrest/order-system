@@ -156,10 +156,13 @@ describe('Order screen redesign (Point 2/4)', () => {
         continue;
       }
       let kind = 'other';
-      if (token.startsWith('<details class="phase-group"')) kind = 'phase';
+      // App audit (5 Dec 2026, mockup a03): the tab bar's wrapper, its panels and their inner column add no level of
+      // their own — a card in the Products tab is still a direct card of #order-panels.
+      if (token.startsWith('<div class="staff-tabs order-tabs"') || token.startsWith('<div id="order-tab-') || token === '<div class="step-sequence">') kind = 'wrap';
+      else if (token.startsWith('<details class="phase-group"')) kind = 'phase';
       else if (token.startsWith('<details class="step-group"')) kind = 'group';
       else if (token.startsWith('<details class="step-card')) kind = 'card';
-      const path = stack.join('>');
+      const path = stack.filter((k) => k !== 'wrap').join('>');
       if (stack.length) {
         if (kind === 'card' && path === 'panels') counts.direct++;
         else if (kind === 'phase' && path === 'panels') counts.phases++;

@@ -181,7 +181,7 @@ describe('Standard / Kanban parity (owner hard rule 2026-11-01)', () => {
     const board = parts(boardHtml).records.filter((r) => mine.includes(r));
     expect(board).toEqual([`/orders/${active}`]);
     expect(list).toEqual(board);
-    expect(boardHtml).toContain('class="filter-chip active" href="/orders?status=active">Active');
+    expect(boardHtml).toContain('class="tab-btn" aria-selected="true" href="/orders?status=active">Active');
   });
 
   // Owner decision D-394: the Orders "Prospects" filter, its badge and its expiry line, and the Quotation

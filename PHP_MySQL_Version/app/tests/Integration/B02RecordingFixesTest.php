@@ -269,8 +269,9 @@ final class B02RecordingFixesTest extends DbTestCase
     {
         $view = (string) file_get_contents(__DIR__ . '/../../views/email/approvals.php');
         self::assertSame(2, substr_count($view, 'data-reason-hint="on-error"'), 'the Reject and Cancel reason boxes');
-        self::assertStringContainsString('<input type="text" name="reason" placeholder="Cancel reason (mandatory)" required minlength="10" data-reason-hint="on-error"', $view);
-        self::assertStringContainsString('<input type="text" name="reason" placeholder="Reason (mandatory)" required minlength="10" data-reason-hint="on-error"', $view);
+        // App audit 5 Dec 2026: the placeholders say what the reason is for and give an example.
+        self::assertStringContainsString('<input type="text" name="reason" placeholder="Reason to cancel, e.g. buyer asked us to wait (at least 10 characters)" required minlength="10" data-reason-hint="on-error"', $view);
+        self::assertStringContainsString('<input type="text" name="reason" placeholder="Reason to reject, e.g. wrong attachment (at least 10 characters)" required minlength="10" data-reason-hint="on-error"', $view);
 
         $js = (string) file_get_contents(__DIR__ . '/../../../public_html/assets/js/app.js');
         self::assertStringContainsString("var hintUpFront = field.dataset.reasonHint !== 'on-error';", $js);

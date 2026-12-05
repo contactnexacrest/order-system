@@ -361,7 +361,7 @@ final class AssociateRules
         $m = self::marginPct($rate, $inc);
         $fmt = static fn (float $v): string => rtrim(rtrim(number_format($v, 2, '.', ''), '0'), '.') . '%';
         return 'Right now for this associate: client price includes ' . $fmt($inc) . ' · associate is at ' . $fmt($rate) . ' · '
-            . ($m > 0 ? $fmt($m) . ' comes from our margin.' : ($inc > $rate ? 'we keep ' . $fmt($inc - $rate) . ' (the lowest price is the same at every level, D-440).' : 'nothing comes from our margin.'));
+            . ($m > 0 ? $fmt($m) . ' comes from our margin.' : ($inc > $rate ? 'we keep ' . $fmt($inc - $rate) . ' (the lowest price is the same at every level).' : 'nothing comes from our margin.'));
     }
 
     /**

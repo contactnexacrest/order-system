@@ -19,89 +19,89 @@ final class SopText
 {
     private const MONTHS = 'Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec';
 
-    /** One decision reference: "owner decision D-245 P2", "rule D-212", "D-382 – D-385", "D-257 Phase 5". */
-    private const DEC = '(?:(?:owner(?:\'s)?\s+)?(?:decisions?|rule)\s+)?D-\d+[a-z]?(?:\s*(?:Phase|phase|P|point)\s*\d+[a-z]?)?(?:\s*(?:[–—\/&]|-|to|and)\s*D-\d+[a-z]?)*';
+    /** One decision reference: "owner decision D-245 P2", "rule D-212", "D-382 – D-385, D-389", "D-257 Phase 5". */
+    private const DEC = '(?:(?:owner(?:\'s)?[ \t]+)?(?:decisions?|rule)[ \t]+)?D-\d+[a-z]?(?:[ \t]*(?:Phase|phase|P|point)[ \t]*\d+[a-z]?)?(?:[ \t]*(?:[,–—\/&]|-|to|and)[ \t]*D-\d+[a-z]?(?:[ \t]*(?:Phase|phase|P)[ \t]*\d+[a-z]?)?)*';
 
     /** Words that say nothing once the decision number and its date are gone. */
     private const GLUE = ['owner', "owner's", 'decision', 'decisions', 'rule', 'since', 'see', 'per', 'cf', 'and', 'the', 'from', 'under', 'by', 'on', 'of', 'made', 'also', 'changed', 'choices'];
 
     private static function date(): string
     {
-        return '\d{1,2}\s+(?:' . self::MONTHS . ')[a-z]*\.?\s+\d{4}';
+        return '\d{1,2}[ \t]+(?:' . self::MONTHS . ')[a-z]*\.?[ \t]+\d{4}';
     }
 
-    /** Leaves out decision references from one line of text (see the class note). */
-    public static function stripDecisionRefs(string $line): string
+    /** Leaves out decision references from a piece of markdown (see the class note). */
+    public static function stripDecisionRefs(string $text): string
     {
-        if (!str_contains($line, 'D-')) {
-            return $line;
+        if (!preg_match('/\bD-\d/', $text)) {
+            return $text;
         }
         $dec = self::DEC;
         $date = self::date();
-        // 1. Brackets that cite a decision.
-        $line = (string) preg_replace_callback('/\s*\(([^()]*\bD-\d+[^()]*)\)/u', static function (array $m) use ($dec, $date): string {
-            $inner = $m[1];
+        // 1. "**Since D-471** two tabs" → "Two tabs".
+        $bold = '\*\*(?:Since|since|Per|per|Under|under|From|from)[ \t]+' . $dec . '(?:[ \t]*\([^()]*\))?\*\*';
+        $text = (string) preg_replace_callback('/^([ \t]*(?:[-*>][ \t]+)?)' . $bold . '[ \t]*([a-z])/mu', static fn (array $m): string => $m[1] . strtoupper($m[2]), $text);
+        $text = (string) preg_replace('/[ \t]*' . $bold . '/u', '', $text);
+        // 2. Brackets that cite a decision (a bracket may run over two lines).
+        $text = (string) preg_replace_callback('/((?:[ \t]*\n)?[ \t]*)\(([^()]*\bD-\d+[^()]*)\)(?=([,.;:)]?))/u', static function (array $m) use ($dec, $date): string {
+            $inner = $m[2];
             $rest = (string) preg_replace(['/' . $dec . '/u', '/' . $date . '/u'], ' ', $inner);
             $words = preg_split('/[^\p{L}\p{N}₹%*`"\'_]+/u', strtolower($rest), -1, PREG_SPLIT_NO_EMPTY) ?: [];
             $words = array_values(array_filter($words, static fn (string $w): bool => !in_array($w, self::GLUE, true)));
             if ($words === []) {
-                return '';
+                return ''; // the text either side keeps its own space
             }
-            $kept = self::removeInline($inner);
-            $lead = preg_match('/^\s/u', $m[0]) ? ' ' : '';
-            return $lead . '(' . $kept . ')';
-        }, $line);
-        // 2. A decision number still in the text (a heading, or after a comma / dash).
-        if (str_contains($line, 'D-')) {
-            $line = self::removeInline($line);
+            return $m[1] . '(' . preg_replace('/^[\s,;:—–-]+|[\s,;:—–-]+$/u', '', self::removeInline($inner)) . ')';
+        }, $text);
+        // 3. A decision number still in a line (a heading, after a comma or dash, inside a longer bracket).
+        $lines = explode("\n", $text);
+        foreach ($lines as $i => $line) {
+            if (preg_match('/\bD-\d/', $line)) {
+                $lines[$i] = self::removeInline($line);
+            }
         }
-        return $line;
+        return implode("\n", $lines);
     }
 
-    /** Takes decision numbers (and a date written right next to one) out of running text and tidies the separators. */
+    /** Takes decision numbers (and a date written right next to one) out of one line and tidies the separators. */
     private static function removeInline(string $text): string
     {
         $dec = self::DEC;
         $date = self::date();
-        $sep = '\s*(?:[,;:]|—|–|-)?\s*(?:(?:since|see|per|under)\s+)?';
+        $sep = '\s*(?:[,;:]|—|–|-)?\s*(?:(?:since|see|per|under|by)[ \t]+)?';
         $text = (string) preg_replace([
-            '/^(\s*(?:#+\s+)?)(?:' . $date . '\s*,\s*)?' . $dec . '(?:\s*,\s*' . $date . ')?\s*[:,;—–-]\s*/u',               // "## D-266: Who sees"
-            '/' . $sep . '(?:' . $date . '\s*,\s*)?' . $dec . '(?:\s*,\s*' . $date . ')?(?=\s*(?:[,;:.)]|—|–|$))/u', // ", D-123", " — D-123, 4 Nov 2026"
-            '/(?:' . $date . '\s*,\s*)?' . $dec . '(?:\s*,\s*' . $date . ')?\s*[:,;—–-]?\s*/u',                     // "D-266: Who sees" at the start
+            '/^([ \t]*(?:#+[ \t]+)?)(?:' . $date . '[ \t]*,[ \t]*)?' . $dec . '(?:[ \t]*,[ \t]*' . $date . ')?[ \t]*[:,;—–-][ \t]*/mu', // "## D-266: Who sees"
+            '/' . $sep . '(?:' . $date . '[ \t]*,[ \t]*)?' . $dec . '(?:[ \t]*,[ \t]*' . $date . ')?(?=[ \t]*(?:[,;:.)*]|—|–|$))/mu',     // ", D-123", " — D-123, 4 Nov 2026"
+            '/(?:' . $date . '[ \t]*,[ \t]*)?' . $dec . '(?:[ \t]*,[ \t]*' . $date . ')?[ \t]*[:,;—–-]?[ \t]*/u',                        // any other
         ], ['$1', '', ''], $text);
-        $text = (string) preg_replace([
-            '/\(\s*[,;:—–-]\s*/u', '/\s*[,;:—–-]\s*\)/u', '/\(\s*\)/u', // tidy inside brackets
-            '/\s+([,;.:])/u', '/([,;])(?:\s*[,;])+/u',
-            '/ {2,}/u',
-        ], ['(', ')', '', '$1', '$1', ' '], $text);
-        return rtrim((string) preg_replace('/\s*[,;—–-]\s*$/u', '', $text));
+        return (string) preg_replace([
+            '/\([ \t]*[,;:—–-][ \t]*/u', '/\s*[,;:—–-]?\s*\)/u', '/\([ \t]*\)/u', // tidy inside brackets
+            '/[ \t]+([,;.:])/u', '/([,;])(?:[ \t]*[,;])+/u',
+            '/\*\*[ \t]*\*\*/u',
+            '/(?<=\S)[ \t]{2,}(?=\S)/u',
+        ], ['(', ')', '', '$1', '$1', '', ' '], $text);
     }
 
     /**
      * The markdown as staff read it: decision references out, permission keys in words.
-     * Lines inside ``` fences are left alone.
+     * Text inside ``` fences is left alone.
      *
      * @param array<string,string> $permissionNames permission_key => name
      */
     public static function cleanMarkdown(string $markdown, array $permissionNames = []): string
     {
-        $out = [];
-        $inFence = false;
-        foreach (preg_split('/\r\n|\r|\n/', $markdown) ?: [] as $line) {
-            if (preg_match('/^\s*```/', $line)) {
-                $inFence = !$inFence;
-                $out[] = $line;
-                continue;
+        $parts = preg_split('/(^[ \t]*```[^\n]*\n.*?^[ \t]*```[^\n]*$)/msu', str_replace(["\r\n", "\r"], "\n", $markdown), -1, PREG_SPLIT_DELIM_CAPTURE) ?: [];
+        foreach ($parts as $i => $part) {
+            if ($i % 2 === 1) {
+                continue; // a fenced block
             }
-            if (!$inFence) {
-                $line = self::stripDecisionRefs($line);
-                if ($permissionNames !== []) {
-                    $line = (string) preg_replace_callback('/`([a-z][a-z0-9_]*)`/', static fn (array $m): string => isset($permissionNames[$m[1]]) ? $permissionNames[$m[1]] : $m[0], $line);
-                }
+            $part = self::stripDecisionRefs($part);
+            if ($permissionNames !== []) {
+                $part = (string) preg_replace_callback('/`([a-z][a-z0-9_]*)`/', static fn (array $m): string => $permissionNames[$m[1]] ?? $m[0], $part);
             }
-            $out[] = $line;
+            $parts[$i] = $part;
         }
-        return implode("\n", $out);
+        return implode('', $parts);
     }
 
     /** GitHub-style anchor of a heading: "Finding your way around" → "finding-your-way-around". */

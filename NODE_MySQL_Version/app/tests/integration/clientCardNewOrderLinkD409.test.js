@@ -36,8 +36,10 @@ describe('D-409 "+ New Order" on the client card', () => {
   test('the card carries a New Order link for that client', async () => {
     const clientId = await createTestClient();
     const agent = await signInAs('Export Executive');
-    const html = (await agent.get('/clients')).text;
-    expect(html).toContain(`<a class="entity-card-action" href="/orders/create?client_id=${clientId}" data-testid="client-card-new-order">+ New Order</a>`);
+    // App audit 5 Dec 2026: the list is paged (30 a page) — find this client by its Buyer Inquiry Ref.
+    const ref = (await db.queryOne('SELECT client_unique_number FROM clients WHERE id = :id', { id: clientId })).client_unique_number;
+    const html = (await agent.get(`/clients?q=${encodeURIComponent(ref)}`)).text;
+    expect(html).toContain(`<a class="btn-sm btn-secondary" href="/orders/create?client_id=${clientId}" data-testid="client-card-new-order">+ New order</a>`);
   });
 
   test('a read-only user sees no New Order link', async () => {

@@ -1,20 +1,22 @@
 <div class="card page-wide">
   <h1>Gallery</h1>
-  <p class="muted">Browse screenshots and reference images straight off the server — a visual knowledgebase, view-only. Add more by uploading files into the <code>docs/gallery</code> folder; new folders become categories automatically.</p>
+  <p class="muted">Screenshots and reference pictures to look at — each folder is a category.</p>
 
+  {% if crumbs and crumbs.length %}{# redesign 5 Dec 2026: no lone "Gallery" link on the top level #}
   <nav class="gallery-breadcrumb" aria-label="Breadcrumb">
     <a href="/gallery">Gallery</a>
     {% for crumb in crumbs %}
       <span aria-hidden="true"> / </span><a href="/gallery?p={{ crumb.path | urlencode }}">{{ crumb.name }}</a>
     {% endfor %}
   </nav>
+  {% endif %}
 
   {% if parentPath !== null %}
     <p><a href="/gallery{{ '' if parentPath === '' else '?p=' + (parentPath | urlencode) }}">&larr; Up one level</a></p>
   {% endif %}
 
   {% if isEmpty %}
-    <p class="muted">This folder is empty.</p>
+    <p class="muted">{{ 'No pictures yet. Pictures and folders your Admin adds to the gallery appear here.' if parentPath === null else 'This folder is empty.' }}</p>
   {% endif %}
 
   {% if folders | length > 0 %}

@@ -17,7 +17,7 @@ $canManageCa = \App\Services\PermissionService::can((int) $__caExpensesUser['id'
   <p class="muted">Imported one-way from Zoho Books — salary, supplier payments, travel, and anything else entered as an expense there. This is a read-only mirror for CA/reconciliation reporting; expenses are still entered in Zoho Books itself, never here.<?php if ($canManageCa): ?> <a href="/ca/zoho-sync">Zoho Books sync &rarr;</a><?php endif; ?></p>
 
   <div class="section">
-    <h2>Imported Expenses</h2>
+    <h2>Imported expenses</h2>
     <p class="muted small">The TDS you note here is kept in this app only — it never changes anything in Zoho Books.</p>
     <p><a class="btn-sm btn-secondary js-slow-download" data-loading-text="Exporting…" href="/ca/expenses?format=csv">Export CSV</a></p>
     <?php if (empty($expenses)): ?>
@@ -27,7 +27,7 @@ $canManageCa = \App\Services\PermissionService::can((int) $__caExpensesUser['id'
         <tr><th>Date</th><th>Category</th><th>Vendor</th><th>Description</th><th>Amount</th><th>Order</th><th>TDS</th></tr>
         <?php foreach ($expenses as $e): ?>
         <tr>
-          <td><?= htmlspecialchars((string) $e['expense_date']) ?></td>
+          <td><?= htmlspecialchars(\App\Helpers\Dates::short((string) $e['expense_date'])) ?></td>
           <td><?= htmlspecialchars($e['category']) ?></td>
           <td><?= htmlspecialchars((string) ($e['vendor_name'] ?? '—')) ?></td>
           <td class="muted small"><?php if (trim((string) ($e['description'] ?? '')) === ''): ?><span class="badge badge-danger" title="Every expense says what it was for. Add the description in Zoho Books (Purchases → Expenses), then run the Zoho sync.">No description in Zoho</span><?php else: ?><?= htmlspecialchars((string) $e['description']) ?><?php endif; ?></td>
@@ -38,7 +38,7 @@ $canManageCa = \App\Services\PermissionService::can((int) $__caExpensesUser['id'
               <?php if ($canEditTds): ?>
                 <form method="post" action="/ca/expenses/<?= (int) $e['id'] ?>/link-order" style="display:inline" onsubmit="return confirm('Unlink this expense from its order?');">
                   <?= \App\Helpers\Csrf::field() ?>
-                  <button type="submit" class="btn-sm btn-danger" title="Unlink">&times;</button>
+                  <button type="submit" class="btn-sm btn-danger-outline" title="Unlink">&times;</button>
                 </form>
               <?php endif; ?>
             <?php elseif ($canEditTds): ?>

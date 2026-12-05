@@ -91,7 +91,7 @@ $__ro = $canManage ? '' : ' disabled';
               <label>Thickness (mm)<input type="number" name="thickness_mm" min="1" max="2000" step="1" placeholder="e.g. 60 (thickness options)"></label>
               <label>Order<input type="number" name="sort_order" min="0" max="999" step="1" value="<?= count($s['options']) + 1 ?>" placeholder="e.g. 7"></label>
               <label class="inline"><input type="checkbox" name="is_base" value="1"> This is the base option</label>
-              <div><button type="submit" class="btn-sm btn-accent">+ Add option</button></div>
+              <div><button type="submit" class="btn-sm">+ Add option</button></div>
             </form>
           <?php endif; ?>
         </td></tr>
@@ -120,6 +120,6 @@ $__ro = $canManage ? '' : ' disabled';
       <fieldset class="full"><legend>Applies to forms (none ticked = all)</legend>
         <?php foreach (ProductSpecs::FORMS as $k => $l): ?><label class="inline"><input type="checkbox" name="applies_to[]" value="<?= $k ?>"> <?= View::e($l) ?></label> <?php endforeach; ?>
       </fieldset>
-      <div><button type="submit" class="btn-sm btn-accent">+ Add specification</button></div>
+      <div><button type="submit" class="btn-sm">+ Add specification</button></div>
     </form>
   <?php endif; ?>

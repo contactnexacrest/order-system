@@ -33,7 +33,6 @@ $__showPortalTab = $__canManageSettings || $__canImpersonate;
 $__showAdminTab = $canEditLockedData || \App\Services\DomesticOrderService::isActive();
 ?>
 <div class="card page-wide">
-  <p class="muted small"><a href="/clients">&larr; Back to Clients</a></p>
   <?php $__isProspect = (int) ($client['is_prospect'] ?? 0) === 1; ?>
   <h1><?= htmlspecialchars($client['company_legal_name']) ?> <?= (int) $client['is_active'] === 1 ? '<span class="chip chip-ok" data-client-status>Active</span>' : '<span class="chip chip-grey" data-client-status>Deactivated</span>' ?><?php if ($__isProspect): ?> <span class="tag tag-gold" data-testid="prospect-badge">Prospect</span><?php endif; ?></h1>
   <p class="muted">
@@ -60,7 +59,7 @@ $__showAdminTab = $canEditLockedData || \App\Services\DomesticOrderService::isAc
       && (($__scopeIds = \App\Services\ReportAccess::clientIdsInScope('per_client')) === null || in_array((int) $client['id'], $__scopeIds, true)); ?>
   <?php if ($canManageOrders || $__canClientReport): // D-320 (point 26): the main buttons stay at the top while scrolling; D-473: + New order first, rare ones under More ?>
   <div class="btn-row sticky-actions" data-testid="client-actions">
-    <?php if ($canManageOrders): ?><a class="btn btn-sm btn-success" href="/orders/create?client_id=<?= (int) $client['id'] ?>">+ New order</a><?php endif; ?>
+    <?php if ($canManageOrders): ?><a class="btn btn-sm" href="/orders/create?client_id=<?= (int) $client['id'] ?>">+ New order</a><?php endif; // App audit 5 Dec 2026: navy, not green ?>
     <?php if ($canManageOrders): ?><a class="btn-sm btn-secondary" href="/clients/<?= (int) $client['id'] ?>/edit">Edit</a><?php endif; ?>
     <?php if ($__canClientReport): ?><a class="btn-sm btn-secondary" href="/reports/client/<?= (int) $client['id'] ?>">Full report</a><?php endif; ?>
     <?php if ($canManageOrders): ?>
@@ -157,7 +156,7 @@ $__showAdminTab = $canEditLockedData || \App\Services\DomesticOrderService::isAc
     </ul>
     <h3 style="margin-top:1rem">Latest orders</h3>
     <?php if (empty($orders)): ?><p class="muted">No orders yet.</p><?php else: ?>
-    <table class="list"><?php foreach (array_slice($orders, 0, 5) as $o): ?><tr><td><a href="/orders/<?= (int) $o['id'] ?>"><?= htmlspecialchars($o['order_reference']) ?></a></td><td><?= htmlspecialchars($o['current_stage_name'] ?? 'Quotation') ?></td><td><?= htmlspecialchars(ucfirst((string) $o['status'])) ?></td></tr><?php endforeach; ?></table>
+    <div class="table-scroll"><table class="list"><?php foreach (array_slice($orders, 0, 5) as $o): ?><tr><td><a href="/orders/<?= (int) $o['id'] ?>"><?= htmlspecialchars($o['order_reference']) ?></a></td><td><?= htmlspecialchars($o['current_stage_name'] ?? 'Quotation') ?></td><td><?= htmlspecialchars(ucfirst((string) $o['status'])) ?></td></tr><?php endforeach; ?></table></div>
     <?php endif; ?>
   </div>
   </div>
@@ -189,8 +188,10 @@ $__showAdminTab = $canEditLockedData || \App\Services\DomesticOrderService::isAc
   </div>
 
   <div class="tab-panel" id="client-documents" data-page-tab-panel>
-  <?php if (!empty($client['agreement_footer_text']) || !empty($client['agreement_file_path'])): ?>
   <?php
+    // App audit 5 Dec 2026 (mockup a04): the T&C footer form and the agreement file upload moved here from the Edit
+    // page (same routes, field names and permission); every save comes back to this tab.
+    $__hasAgreement = !empty($client['agreement_footer_text']) || !empty($client['agreement_file_path']);
     $__agreementForceExpired = (int) ($client['agreement_force_expired'] ?? 0) === 1;
     $__agreementExpiryDate = $client['agreement_expiry_date'] ?? null;
     $__agreementExpired = $__agreementExpiryDate && $__agreementExpiryDate < date('Y-m-d');
@@ -198,13 +199,17 @@ $__showAdminTab = $canEditLockedData || \App\Services\DomesticOrderService::isAc
     // Renew button: only within 30 days of the current expiry date, or once it's already passed — a UI nudge, not a security gate.
     $__agreementRenewEligible = $__agreementExpiryDate && (strtotime($__agreementExpiryDate) <= strtotime('+30 days'));
   ?>
-  <div class="section">
-    <h2>Agreement T&amp;C Footer</h2>
-    <p class="muted small">Shown as an extra note on every document generated for this client, in addition to the standard terms, only while the agreement below is active. Edit the footer text from the <a href="/clients/<?= (int) $client['id'] ?>/edit">Edit</a> page.</p>
+  <?php if ($__hasAgreement || $canManageOrders): ?>
+  <div class="section" data-client-agreement>
+    <h2>Agreement T&amp;C footer</h2>
+    <p class="muted small">Shown as an extra note on every document generated for this client, in addition to the standard terms, only while the agreement below is active. It stays editable even when the client's details are locked.</p>
     <?php if (!empty($client['agreement_footer_text'])): ?>
       <div class="client-agreement-footer-preview"><?= nl2br(htmlspecialchars($client['agreement_footer_text'])) ?></div>
+    <?php elseif (!$__hasAgreement): ?>
+      <p class="muted">No T&amp;C footer and no agreement file yet. Add the clause and upload the signed agreement below.</p>
     <?php endif; ?>
 
+    <?php if ($__hasAgreement): ?>
     <div class="kv-grid" style="margin-top:10px">
       <div><span class="k">Status</span><span class="v">
         <?php if ($__agreementForceExpired): ?><span class="badge badge-inactive">Force-Expired</span>
@@ -212,23 +217,59 @@ $__showAdminTab = $canEditLockedData || \App\Services\DomesticOrderService::isAc
         <?php else: ?><span class="badge badge-active">Active</span>
         <?php endif; ?>
       </span></div>
-      <div><span class="k">Agreement File</span><span class="v"><?php if (!empty($client['agreement_file_path'])): ?><a href="/clients/<?= (int) $client['id'] ?>/agreement/download"><?= htmlspecialchars($client['agreement_file_original_name'] ?? 'Download') ?></a><?php else: ?>No file uploaded<?php endif; ?></span></div>
-      <div><span class="k">Expiry Date</span><span class="v"><?= $__agreementExpiryDate ? htmlspecialchars($__agreementExpiryDate) : 'No automatic expiry' ?></span></div>
+      <div><span class="k">Agreement file</span><span class="v"><?php if (!empty($client['agreement_file_path'])): ?><a href="/clients/<?= (int) $client['id'] ?>/agreement/download"><?= htmlspecialchars($client['agreement_file_original_name'] ?? 'Download') ?></a><?php else: ?>No file uploaded<?php endif; ?></span></div>
+      <div><span class="k">Expiry date</span><span class="v"><?= $__agreementExpiryDate ? htmlspecialchars(\App\Helpers\Dates::short((string) $__agreementExpiryDate)) : 'No automatic expiry' ?></span></div>
     </div>
+    <?php endif; ?>
 
     <?php if ($canManageOrders): ?>
+    <div class="btn-row" style="margin-top:10px;align-items:flex-start">
+      <details class="open-form" data-agreement-footer-form><summary>Edit T&amp;C footer</summary>
+      <!-- Batch 3 #12 — its own form/endpoint, separate from the client's details: a staff annotation of an external
+           agreement, not a client-submitted detail, so it stays editable even when the client's details are locked. -->
+      <form method="post" action="/clients/<?= (int) $client['id'] ?>/agreement-footer" style="margin-top:.6rem;">
+        <?= Csrf::field() ?>
+        <label>T&amp;C footer <small class="muted">(a clause from this client's own commercial agreement)</small>
+          <textarea name="agreement_footer_text" rows="4" placeholder="e.g. Pre-shipment inspection by buyer's nominated agent is permitted at supplier's premises, by prior appointment."><?= htmlspecialchars($client['agreement_footer_text'] ?? '') ?></textarea>
+        </label>
+        <button type="submit" class="btn-sm">Save T&amp;C footer</button>
+      </form>
+      </details>
+      <!-- Item 2 — the signed agreement file + expiry date, tracked separately from the footer text (which prints independently). -->
+      <details class="open-form" data-agreement-upload-form><summary><?= !empty($client['agreement_file_path']) ? 'Replace agreement file' : 'Upload agreement file' ?></summary>
+      <form method="post" action="/clients/<?= (int) $client['id'] ?>/agreement/upload" enctype="multipart/form-data" style="margin-top:.6rem;">
+        <?= Csrf::field() ?>
+        <?php if (!empty($client['agreement_file_path'])): ?>
+          <p class="muted small">Current file: <a href="/clients/<?= (int) $client['id'] ?>/agreement/download"><?= htmlspecialchars($client['agreement_file_original_name'] ?? 'agreement file') ?></a> — uploaded <?= htmlspecialchars(\App\Helpers\AuditWords::when((string) ($client['agreement_uploaded_at'] ?? ''))) ?>. Uploading a new file replaces it and resets Force Expire.</p>
+        <?php else: ?>
+          <p class="muted small">The expiry date controls how long the T&amp;C footer keeps printing on this client's documents.</p>
+        <?php endif; ?>
+        <div class="field-grid">
+          <label>Agreement file (PDF/DOC/DOCX)
+            <input type="file" name="agreement_file" required accept=".pdf,.doc,.docx">
+          </label>
+          <label>Expiry date <small class="muted">(leave blank for no automatic expiry — only Force Expire will end it then)</small>
+            <input type="date" name="agreement_expiry_date" value="<?= htmlspecialchars((string) ($client['agreement_expiry_date'] ?? '')) ?>">
+          </label>
+        </div>
+        <button type="submit" class="btn-sm">Upload agreement file</button>
+      </form>
+      </details>
+    </div>
+    <?php if ($__hasAgreement): ?>
     <div class="btn-row" style="margin-top:10px">
       <form method="post" action="/clients/<?= (int) $client['id'] ?>/agreement/force-expire" style="display:inline" onsubmit="return confirm('Force-expire this agreement now? The T&amp;C footer will stop printing on new documents immediately.');">
         <?= Csrf::field() ?>
-        <button type="submit" class="btn-sm btn-danger" <?= (!$__agreementActive || empty($client['agreement_file_path'])) ? 'disabled' : '' ?>>Force Expire</button>
+        <button type="submit" class="btn-sm btn-danger-outline" <?= (!$__agreementActive || empty($client['agreement_file_path'])) ? 'disabled' : '' ?>>Force Expire</button>
       </form>
       <form method="post" action="/clients/<?= (int) $client['id'] ?>/agreement/renew" enctype="multipart/form-data" style="display:inline-flex;gap:6px;align-items:center">
         <?= Csrf::field() ?>
         <input type="date" name="agreement_expiry_date" value="<?= htmlspecialchars((string) ($__agreementExpiryDate ?? '')) ?>" <?= !$__agreementRenewEligible ? 'disabled' : '' ?> aria-label="Agreement expiry date">
-        <button type="submit" class="btn-sm btn-success" <?= !$__agreementRenewEligible ? 'disabled title="Renew becomes available only within 30 days of the current expiry date, or once it has passed."' : '' ?>>Renew</button>
+        <button type="submit" class="btn-sm btn-secondary" <?= !$__agreementRenewEligible ? 'disabled title="Renew becomes available only within 30 days of the current expiry date, or once it has passed."' : '' ?>>Renew</button>
       </form>
       <?php if (!$__agreementRenewEligible): ?><span class="muted small">Renew appears only within 30 days of expiry, or after it's passed.</span><?php endif; ?>
     </div>
+    <?php endif; ?>
     <?php endif; ?>
   </div>
   <?php endif; ?>
@@ -249,7 +290,7 @@ $__showAdminTab = $canEditLockedData || \App\Services\DomesticOrderService::isAc
           <form method="post" action="/clients/<?= (int) $client['id'] ?>/additional-documents/<?= (int) $ad['id'] ?>/delete" style="display:inline" onsubmit="return confirmRemoveAdditionalDocument(this);">
             <?= Csrf::field() ?>
             <input type="hidden" name="reason" class="remove-additional-document-reason">
-            <button type="button" class="btn-sm btn-danger" onclick="promptRemoveAdditionalDocument(this)">Remove</button>
+            <button type="button" class="btn-sm btn-danger-outline" onclick="promptRemoveAdditionalDocument(this)">Remove</button>
           </form>
           <?php endif; ?>
         </td>
@@ -402,7 +443,7 @@ $__showAdminTab = $canEditLockedData || \App\Services\DomesticOrderService::isAc
       <?= Csrf::field() ?>
       <label>Buyer Inquiry Ref <input type="text" name="client_unique_number" value="<?= htmlspecialchars($client['client_unique_number']) ?>" placeholder="e.g., 00123" maxlength="50"></label>
       <label>Reason for this change * <textarea class="override-reason" name="reason" rows="2" placeholder="e.g., Staff mistyped during intake — correcting to match buyer's PO" required></textarea></label>
-      <button type="submit" class="btn-sm btn-danger">Override Buyer Inquiry Ref</button>
+      <button type="submit" class="btn-sm btn-danger-outline">Override Buyer Inquiry Ref</button>
     </form>
     </details>
   </div>
