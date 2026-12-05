@@ -58,7 +58,7 @@ describe('Associate agreement generator (D-451)', () => {
    * Returns [table, id, whether the default signatory row was added].
    */
   async function uploadSampleImages(by) {
-    const base = `${require('../../src/config/env').storageBasePath().replace(/\/$/, '')}/assets/`;
+    const base = `${require('path').join(__dirname, '..', '..', '..', 'storage', 'assets')}/`; // the sample pictures shipped in git
     const out = [];
     out.push(['assets', (await db.execute("INSERT INTO assets (asset_type, name, server_path, mime_type, is_active, uploaded_by) VALUES ('seal', 'Sample company seal', :p, 'image/png', 1, :u)",
       { p: `${base}seals/company_seal.png`, u: by })).insertId, false]);

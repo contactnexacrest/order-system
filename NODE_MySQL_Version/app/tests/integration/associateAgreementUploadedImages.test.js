@@ -13,7 +13,6 @@ const os = require('os');
 const path = require('path');
 const JSZip = require('jszip');
 const db = require('../../src/config/db');
-const env = require('../../src/config/env');
 const associateRepository = require('../../src/repositories/associateRepository');
 const brandRepository = require('../../src/repositories/associateBrandRepository');
 const signatoryRepository = require('../../src/repositories/signatoryRepository');
@@ -25,7 +24,8 @@ const pdf = require('../../src/services/associateAgreementPdf');
 const PNG = 'iVBORw0KGgoAAAANSUhEUgAAAAQAAAAECAYAAACp8Z5+AAAAFUlEQVR4nGM8wcDwnwEJMDGgAcICAHVsAc/wTIzAAAAAAElFTkSuQmCC';
 const JPEG = '/9j/4AAQSkZJRgABAQAAAQABAAD/2wBDAAgGBgcGBQgHBwcJCQgKDBQNDAsLDBkSEw8UHRofHh0aHBwgJC4nICIsIxwcKDcpLDAxNDQ0Hyc5PTgyPC4zNDL/2wBDAQkJCQwLDBgNDRgyIRwhMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjL/wAARCAAEAAQDASIAAhEBAxEB/8QAHwAAAQUBAQEBAQEAAAAAAAAAAAECAwQFBgcICQoL/8QAtRAAAgEDAwIEAwUFBAQAAAF9AQIDAAQRBRIhMUEGE1FhByJxFDKBkaEII0KxwRVS0fAkM2JyggkKFhcYGRolJicoKSo0NTY3ODk6Q0RFRkdISUpTVFVWV1hZWmNkZWZnaGlqc3R1dnd4eXqDhIWGh4iJipKTlJWWl5iZmqKjpKWmp6ipqrKztLW2t7i5usLDxMXGx8jJytLT1NXW19jZ2uHi4+Tl5ufo6erx8vP09fb3+Pn6/8QAHwEAAwEBAQEBAQEBAQAAAAAAAAECAwQFBgcICQoL/8QAtREAAgECBAQDBAcFBAQAAQJ3AAECAxEEBSExBhJBUQdhcRMiMoEIFEKRobHBCSMzUvAVYnLRChYkNOEl8RcYGRomJygpKjU2Nzg5OkNERUZHSElKU1RVVldYWVpjZGVmZ2hpanN0dXZ3eHl6goOEhYaHiImKkpOUlZaXmJmaoqOkpaanqKmqsrO0tba3uLm6wsPExcbHyMnK0tPU1dbX2Nna4uPk5ebn6Onq8vP09fb3+Pn6/9oADAMBAAIRAxEAPwDxaiiiv1k4T//Z';
 const WEBP = 'UklGRjwAAABXRUJQVlA4IDAAAADwAQCdASoEAAQAAUAmJaACdLoB+AAETAAA/vBsr/8/M7txf1W/+vR/PR/PR/jhAAA=';
-const LIB = path.join(env.storageBasePath(), 'assets', 'reference_library');
+// The repository's own storage (the files shipped in git), whatever STORAGE_BASE_PATH points at.
+const REPO_ASSETS = path.join(__dirname, '..', '..', '..', 'storage', 'assets');
 
 describe('Associate agreement with seal and signature images uses the uploaded pictures (owner 5 Dec 2026)', () => {
   let md;
@@ -105,7 +105,7 @@ describe('Associate agreement with seal and signature images uses the uploaded p
     const z = await JSZip.loadAsync(buf);
     const out = {};
     for (const n of Object.keys(z.files)) {
-      if (n.startsWith('word/media/') && n !== 'word/media/nx_watermark.png') out[n] = await z.file(n).async('nodebuffer');
+      if (!z.files[n].dir && n.startsWith('word/media/') && n !== 'word/media/nx_watermark.png') out[n] = await z.file(n).async('nodebuffer');
     }
     for (const n of ['word/_rels/document.xml.rels', '[Content_Types].xml']) out[n] = await z.file(n).async('string');
     return out;
@@ -180,9 +180,9 @@ describe('Associate agreement with seal and signature images uses the uploaded p
   });
 
   test('the images templates hold only sample pictures', async () => {
-    const sample = fs.readFileSync(path.join(env.storageBasePath(), 'assets', 'signatures', 'md_signature_default.png'));
+    const sample = fs.readFileSync(path.join(REPO_ASSETS, 'signatures', 'md_signature_default.png'));
     for (const f of ['associate_agreement_template.docx', 'associate_agreement_option2_template.docx', 'associate_agreement_addendum_template.docx']) {
-      const p = await parts(fs.readFileSync(path.join(LIB, f)));
+      const p = await parts(fs.readFileSync(path.join(REPO_ASSETS, 'reference_library', f)));
       for (const part of Object.keys(fill.IMAGE_PARTS)) expect(p[part]).toBeTruthy();
       expect(p['word/media/image3.png'].equals(sample)).toBe(true); // the signature in the template is the sample
     }
