@@ -1,7 +1,8 @@
-{# App audit 5 Dec 2026 (mockup a04): tabs Active / Deactivated, Find, one table (30 per page), the public quotation
-   form link in a closed fold; "+ Add client" is in the section menu bar (no second button here). #}
-{% set activeTab = 'active' %}
+{# App audit 5 Dec 2026 (mockup a04): Find, one table (30 per page), the public quotation form link in a closed fold;
+   "+ Add client" is in the section menu bar (no second button here). Owner 5 Dec 2026 ("approve 3"): the tab bar
+   All · Clients · Prospects · Deactivated (clients/_list_tabs.njk). #}
 {% set showKey = show or 'all' %}
+{% set activeTab = showKey %}
 {% set pageBase = '/clients?' + (('q=' + (search | urlencode) + '&') if search else '') + (('show=' + showKey + '&') if showKey != 'all' else '') %}
 <div class="card page-wide">
   <h1>Clients</h1>
@@ -10,7 +11,7 @@
   {% include "clients/_list_tabs.njk" %}
 
   {% if not clients or clients.length == 0 %}
-    <p class="muted empty-line">{% if search %}No client matches this search — check the spelling or clear the search.{% elif showKey == 'prospects' %}No prospects. A client added with "Quick quote" appears here until the buyer sends their details.{% else %}No clients yet. Add one with "+ Add client" in the menu bar, or send a buyer the public quotation form below.{% endif %}</p>
+    <p class="muted empty-line">{% if search %}No client matches this search — check the spelling or clear the search.{% elif showKey == 'prospects' %}No prospects. A client added with "Quick quote" appears here until the buyer sends their details.{% elif showKey == 'clients' %}No confirmed clients yet. A prospect moves here once the buyer has sent their details.{% else %}No clients yet. Add one with "+ Add client" in the menu bar, or send a buyer the public quotation form below.{% endif %}</p>
   {% else %}
   <div class="table-scroll">
   <table class="list" data-clients-table>

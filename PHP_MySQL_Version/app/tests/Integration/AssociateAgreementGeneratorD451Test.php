@@ -22,6 +22,8 @@ use App\Tests\Support\DbTestCase;
 final class AssociateAgreementGeneratorD451Test extends DbTestCase
 {
     private int $md;
+    /** @var list<array{0: string, 1: int, 2: bool}> */
+    private array $uploaded = [];
 
     protected function setUp(): void
     {
@@ -32,6 +34,51 @@ final class AssociateAgreementGeneratorD451Test extends DbTestCase
         foreach (['associate_default_mode' => 'rate_card', 'rc_first_pct' => '3.00', 'rc_repeat_pct' => '2.00', 'rc_earning_months' => '36', 'rc_agreement_months' => '12', 'rc_max_pct' => '5.00'] as $k => $v) {
             IncentiveRepository::setSetting($k, $v, $this->md);
         }
+        $this->uploaded = self::uploadSampleImages($this->md);
+    }
+
+    /** The sample pictures uploaded for this test are removed again, so no other test sees them. */
+    protected function tearDown(): void
+    {
+        $pdo = Database::connection();
+        foreach ($this->uploaded as [$table, $id, $defaultSet]) {
+            $pdo->exec("DELETE FROM {$table} WHERE id = {$id}");
+            if ($defaultSet) {
+                $pdo->exec('DELETE FROM company_default_signatory WHERE id = 1');
+            }
+        }
+        parent::tearDown();
+    }
+
+    /**
+     * Owner 5 Dec 2026: "with seal and signature images" prints the pictures uploaded in the app. The test database's seeded
+     * rows point at an unresolved storage path, so the sample pictures are uploaded here: the company seal and the default
+     * signatory's signature and designation seal.
+     *
+     * @return list<array{0: string, 1: int, 2: bool}> table, id, whether the default signatory row was added
+     */
+    private static function uploadSampleImages(int $by): array
+    {
+        $pdo = Database::connection();
+        $base = rtrim(\App\Config\Env::storageBasePath(), '/') . '/assets/';
+        $out = [];
+        $pdo->prepare("INSERT INTO assets (asset_type, name, server_path, mime_type, is_active, uploaded_by) VALUES ('seal', 'Sample company seal', :p, 'image/png', 1, :u)")
+            ->execute(['p' => $base . 'seals/company_seal.png', 'u' => $by]);
+        $out[] = ['assets', (int) $pdo->lastInsertId(), false];
+        $signatory = \App\Repositories\SignatoryRepository::globalDefaultSignatoryUserId();
+        $added = false;
+        if ($signatory === null) {
+            $signatory = $by;
+            $added = true;
+            $pdo->exec('INSERT INTO company_default_signatory (id, user_id, updated_by) VALUES (1, ' . $by . ', ' . $by . ')');
+        }
+        foreach (['signature' => 'signatures/md_signature_default.png', 'designation_seal' => 'designation_seals/md_director_seal.png'] as $kind => $file) {
+            $pdo->prepare("INSERT INTO user_signature_assets (user_id, asset_kind, label, server_path, mime_type, is_default_for_kind, is_active, uploaded_by)
+                VALUES (:u, :k, 'Sample', :p, 'image/png', 1, 1, :by)")->execute(['u' => $signatory, 'k' => $kind, 'p' => $base . $file, 'by' => $by]);
+            $out[] = ['user_signature_assets', (int) $pdo->lastInsertId(), $added];
+            $added = false;
+        }
+        return $out;
     }
 
     private function associate(string $mode, bool $complete = true): array

@@ -1,6 +1,7 @@
 <?php
 use App\Helpers\Csrf;
-// App audit 5 Dec 2026 (mockup a04): the Deactivated tab of Clients (its own page, same tab bar and Find box);
+// App audit 5 Dec 2026 (mockup a04): the Deactivated tab of Clients (its own page, same tab bar — All · Clients ·
+// Prospects · Deactivated, owner 5 Dec 2026 "approve 3" — and Find box);
 // Reactivate a secondary button, not green.
 $activeTab = 'inactive';
 $__q = (string) ($search ?? '');

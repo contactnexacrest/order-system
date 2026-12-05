@@ -383,6 +383,10 @@ final class AssociateAgreementFill
         if ($v['missing'] !== []) {
             return ['missing' => $v['missing']];
         }
+        $uploaded = $signature === 'images' ? self::uploadedImages() : [];
+        if (isset($uploaded['error'])) {
+            return ['error' => $uploaded['error']];
+        }
         $tmp = tempnam(sys_get_temp_dir(), 'agr') . '.docx';
         copy($src, $tmp);
         $zip = new \ZipArchive();
@@ -402,6 +406,16 @@ final class AssociateAgreementFill
             }
         }
         $zip->close();
+        // Owner 5 Dec 2026 (confirm 1 and confirm 2): "with seal and signature images" prints the pictures uploaded in the
+        // app, never pictures kept inside the template — replaced after the fill is saved, before the watermark.
+        if ($uploaded !== [] && $zip->open($tmp) === true) {
+            $put = self::putImages($zip, $uploaded);
+            $zip->close();
+            if ($put !== null) {
+                @unlink($tmp);
+                return ['error' => $put];
+            }
+        }
         // D-501: the Final watermark on every page — added after the fill is saved (a ZipArchive cannot read back a part changed in the same session).
         if ($zip->open($tmp) === true) {
             AssociateDocWatermark::addToDocx($zip, DocumentGenerationService::finalWatermark());
@@ -412,6 +426,137 @@ final class AssociateAgreementFill
             return ['error' => 'The template still has fields the app does not know: ' . implode(', ', array_unique($left)) . '.'];
         }
         return ['path' => $tmp, 'number' => $v['number'], 'effective_on' => $v['effective_on']];
+    }
+
+    /**
+     * Owner 5 Dec 2026 (confirm 1 and confirm 2): the pictures of the "images" templates, by media part (the logo,
+     * word/media/image1.jpg, stays). The templates hold sample pictures only; build() puts the uploaded ones in their place.
+     */
+    public const IMAGE_PARTS = [
+        'word/media/image2.jpg' => 'seal',
+        'word/media/image3.png' => 'signature',
+        'word/media/image4.jpg' => 'designation_seal',
+    ];
+
+    /** What each picture is, as the refusal names it. */
+    private const IMAGE_LABELS = [
+        'seal' => 'the company seal',
+        'signature' => "the Managing Director's signature",
+        'designation_seal' => "the Managing Director's designation seal",
+    ];
+
+    /**
+     * The pictures uploaded in the app that an agreement "with seal and signature images" prints: the active company seal
+     * (Settings › Documents › Assets, as on every document) and the default signature and designation seal of the default
+     * signatory (Signatories › Default signatory — the Managing Director named by md_name, who signs the agreement; the same
+     * person documents fall back to). Returns [kind => ['path' => file, 'mime' => type]] or ['error' => text].
+     *
+     * @return array<string, array{path: string, mime: string}>|array{error: string}
+     */
+    public static function uploadedImages(): array
+    {
+        $out = [];
+        $seal = \App\Repositories\AssetRepository::findActiveByType('seal');
+        if ($seal !== null && is_file((string) $seal['server_path'])) {
+            $out['seal'] = ['path' => (string) $seal['server_path'], 'mime' => (string) ($seal['mime_type'] ?? '')];
+        }
+        $userId = \App\Repositories\SignatoryRepository::globalDefaultSignatoryUserId();
+        foreach (['signature', 'designation_seal'] as $kind) {
+            if ($userId === null) {
+                break;
+            }
+            $stmt = Database::connection()->prepare('SELECT server_path, mime_type FROM user_signature_assets
+                WHERE user_id = :u AND asset_kind = :k AND is_active = 1 ORDER BY is_default_for_kind DESC, id DESC LIMIT 1');
+            $stmt->execute(['u' => $userId, 'k' => $kind]);
+            $row = $stmt->fetch();
+            if ($row && is_file((string) $row['server_path'])) {
+                $out[$kind] = ['path' => (string) $row['server_path'], 'mime' => (string) ($row['mime_type'] ?? '')];
+            }
+        }
+        $missing = [];
+        foreach (self::IMAGE_LABELS as $kind => $label) {
+            if (!isset($out[$kind])) {
+                $missing[] = $label;
+            }
+        }
+        if ($missing !== []) {
+            return ['error' => 'Upload ' . implode(', ', $missing) . ' first (Settings › Documents › Assets / Signatories › People & signatures) — the agreement with seal and signature images uses them.'];
+        }
+        return $out;
+    }
+
+    /**
+     * Puts the uploaded pictures in place of the template's media parts. Each part keeps its name; a picture of another
+     * type gets the same name with its own extension (word/_rels and [Content_Types].xml follow). WebP and GIF are turned
+     * into PNG (GD). Returns null, or the reason it could not be done.
+     *
+     * @param array<string, array{path: string, mime: string}> $images
+     */
+    public static function putImages(\ZipArchive $zip, array $images): ?string
+    {
+        $types = (string) $zip->getFromName('[Content_Types].xml');
+        $relNames = [];
+        for ($i = 0; $i < $zip->numFiles; $i++) {
+            $n = (string) $zip->getNameIndex($i);
+            if (preg_match('#^word/_rels/[^/]+\.rels$#', $n)) {
+                $relNames[] = $n;
+            }
+        }
+        $rels = [];
+        foreach ($relNames as $n) {
+            $rels[$n] = (string) $zip->getFromName($n);
+        }
+        foreach (self::IMAGE_PARTS as $part => $kind) {
+            if ($zip->locateName($part) === false) {
+                return 'The template has no ' . self::IMAGE_LABELS[$kind] . ' picture to replace (' . $part . ').';
+            }
+            $data = (string) file_get_contents($images[$kind]['path']);
+            $info = @getimagesizefromstring($data);
+            $type = $info[2] ?? null;
+            if ($type === IMAGETYPE_WEBP || $type === IMAGETYPE_GIF) {
+                $im = @imagecreatefromstring($data);
+                if ($im === false) {
+                    return 'The uploaded ' . substr(self::IMAGE_LABELS[$kind], 4) . ' could not be read — upload it again as PNG or JPEG.';
+                }
+                imagealphablending($im, false);
+                imagesavealpha($im, true);
+                ob_start();
+                imagepng($im);
+                $data = (string) ob_get_clean();
+                imagedestroy($im);
+                $type = IMAGETYPE_PNG;
+            }
+            $ext = match ($type) {
+                IMAGETYPE_JPEG => 'jpg',
+                IMAGETYPE_PNG => 'png',
+                default => null,
+            };
+            if ($ext === null) {
+                return 'The uploaded ' . substr(self::IMAGE_LABELS[$kind], 4) . ' is not a PNG, JPEG, WebP or GIF picture — upload it again.';
+            }
+            $partExt = strtolower(pathinfo($part, PATHINFO_EXTENSION));
+            if (($partExt === 'jpeg' ? 'jpg' : $partExt) === $ext) {
+                $zip->addFromString($part, $data);
+                continue;
+            }
+            $newPart = substr($part, 0, -strlen($partExt)) . $ext;
+            $zip->deleteName($part);
+            $zip->addFromString($newPart, $data);
+            $old = substr($part, strlen('word/'));
+            $new = substr($newPart, strlen('word/'));
+            foreach ($rels as $n => $x) {
+                $rels[$n] = str_replace('Target="' . $old . '"', 'Target="' . $new . '"', $x);
+            }
+            $types = str_replace('PartName="/' . $part . '"', 'PartName="/' . $newPart . '"', $types);
+            if (!str_contains($types, 'Extension="' . $ext . '"')) {
+                $types = str_replace('<Default ', '<Default Extension="' . $ext . '" ContentType="image/' . ($ext === 'jpg' ? 'jpeg' : $ext) . '"/><Default ', $types);
+            }
+        }
+        foreach ($rels as $n => $x) {
+            $zip->addFromString($n, $x);
+        }
+        $zip->addFromString('[Content_Types].xml', $types);
+        return null;
     }
 
     /** Records the generated copy (and so the number in the series). */

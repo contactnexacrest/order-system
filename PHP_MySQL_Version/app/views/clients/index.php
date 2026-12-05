@@ -10,13 +10,13 @@ $canViewFullEmail = $__u && PermissionService::can((int) $__u['id'], $__u['role_
 // manage_orders may create a client or reach the per-client Edit link.
 $canManageOrders = $__u && PermissionService::can((int) $__u['id'], $__u['role_id'] !== null ? (int) $__u['role_id'] : null, 'manage_orders');
 $quotationFormLink = rtrim(Env::get('APP_URL', ''), '/') . '/quotation-details';
-// App audit 5 Dec 2026 (mockup a04): tabs Active / Deactivated, Find, one table (30 per page), the public quotation
-// form link in a closed fold; "+ Add client" is in the section menu bar (no second button here).
+// App audit 5 Dec 2026 (mockup a04): Find, one table (30 per page), the public quotation form link in a closed fold;
+// "+ Add client" is in the section menu bar (no second button here). Owner 5 Dec 2026 ("approve 3"): the tab bar
+// All · Clients · Prospects · Deactivated (clients/_list_tabs.php).
 $__show = $show ?? 'all';
-$__counts = $counts ?? ['all' => count($clients), 'clients' => count($clients), 'prospects' => 0];
 $__q = (string) ($search ?? '');
 $__pageUrl = static fn (int $p): string => '/clients?' . http_build_query(array_filter(['q' => $__q, 'show' => $__show !== 'all' ? $__show : '', 'page' => $p]));
-$activeTab = 'active';
+$activeTab = $__show;
 ?>
 <div class="card page-wide">
   <h1>Clients</h1>
@@ -25,7 +25,7 @@ $activeTab = 'active';
   <?php require __DIR__ . '/_list_tabs.php'; ?>
 
   <?php if (empty($clients)): ?>
-    <p class="muted empty-line"><?= $__q !== '' ? 'No client matches this search — check the spelling or clear the search.' : ($__show === 'prospects' ? 'No prospects. A client added with "Quick quote" appears here until the buyer sends their details.' : 'No clients yet. Add one with "+ Add client" in the menu bar, or send a buyer the public quotation form below.') ?></p>
+    <p class="muted empty-line"><?= $__q !== '' ? 'No client matches this search — check the spelling or clear the search.' : ($__show === 'prospects' ? 'No prospects. A client added with "Quick quote" appears here until the buyer sends their details.' : ($__show === 'clients' ? 'No confirmed clients yet. A prospect moves here once the buyer has sent their details.' : 'No clients yet. Add one with "+ Add client" in the menu bar, or send a buyer the public quotation form below.')) ?></p>
   <?php else: ?>
   <div class="table-scroll">
   <table class="list" data-clients-table>

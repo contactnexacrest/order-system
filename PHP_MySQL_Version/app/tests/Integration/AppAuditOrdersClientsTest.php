@@ -185,8 +185,11 @@ final class AppAuditOrdersClientsTest extends DbTestCase
             Database::connection()->prepare('UPDATE clients SET company_legal_name = :n WHERE id = :id')->execute(['n' => sprintf('%s %02d', $prefix, $i), 'id' => $id]);
         }
         $html = $this->render(fn () => (new ClientController())->index([]), ['q' => $prefix]);
-        self::assertMatchesRegularExpression('#class="tab-btn" aria-selected="true" href="/clients\?q=[^"]+">Active <span class="nav-badge">\d+</span>#', $html);
-        self::assertStringContainsString('Deactivated <span class="nav-badge">', $html);
+        // Owner 5 Dec 2026 ("approve 3"): one tab bar All · Clients · Prospects · Deactivated; counts follow the search.
+        self::assertMatchesRegularExpression('#class="tab-btn" aria-selected="true" href="/clients\?q=[^"]+" data-client-tab="all">All <span class="nav-badge">31</span>#', $html);
+        self::assertStringContainsString('data-client-tab="clients">Clients <span class="nav-badge">31</span>', $html);
+        self::assertStringContainsString('data-client-tab="prospects">Prospects <span class="nav-badge">0</span>', $html);
+        self::assertStringContainsString('data-client-tab="inactive">Deactivated <span class="nav-badge">0</span>', $html);
         self::assertStringContainsString('1&ndash;30 of 31', $html);
         self::assertStringContainsString('Next &rsaquo;', $html);
         self::assertSame(30, substr_count($html, $prefix . ' '));
@@ -204,6 +207,8 @@ final class AppAuditOrdersClientsTest extends DbTestCase
         $ref = (string) ClientRepository::find($id)['client_unique_number'];
         $html = $this->render(fn () => (new ClientController())->inactiveIndex([]), ['q' => $ref]);
         self::assertStringContainsString('class="tab-btn" aria-selected="true" href="/clients/inactive?q=', $html);
+        self::assertStringContainsString('data-client-tab="inactive">Deactivated <span class="nav-badge">1</span>', $html);
+        self::assertStringContainsString('data-client-tab="all">All <span class="nav-badge">0</span>', $html, 'the active counts follow the search too');
         self::assertStringContainsString('class="btn-sm btn-secondary">Reactivate</button>', $html);
         self::assertStringNotContainsString('btn-success', $html);
     }

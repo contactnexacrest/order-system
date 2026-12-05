@@ -30,17 +30,16 @@ final class ClientController
 
     public function index(array $params): void
     {
-        // Owner decision D-394: "Show: All · Clients · Prospects" (counts from the whole list).
-        // App audit 5 Dec 2026 (mockup a04): Find (name, ref, country, e-mail), tabs Active / Deactivated, 30 per page.
+        // Owner decision D-394: All · Clients · Prospects. Owner 5 Dec 2026 ("approve 3"): shown as one D-472 link-tab
+        // bar "All (n) · Clients (n) · Prospects (n) · Deactivated (n)" — every count follows the Find box.
+        // App audit 5 Dec 2026 (mockup a04): Find (name, ref, country, e-mail), 30 per page.
         $search = self::clientSearch();
-        $active = ClientRepository::all();
-        $all = self::searchClients($active, $search);
+        $all = self::searchClients(ClientRepository::all(), $search);
         $show = (string) ($_GET['show'] ?? 'all');
         if (!in_array($show, ['all', 'clients', 'prospects'], true)) {
             $show = 'all';
         }
         $prospects = array_values(array_filter($all, static fn (array $c): bool => (int) ($c['is_prospect'] ?? 0) === 1));
-        $counts = ['all' => count($all), 'clients' => count($all) - count($prospects), 'prospects' => count($prospects)];
         $clients = match ($show) {
             'prospects' => $prospects,
             'clients' => array_values(array_filter($all, static fn (array $c): bool => (int) ($c['is_prospect'] ?? 0) !== 1)),
@@ -52,25 +51,34 @@ final class ClientController
         View::render('clients/index', [
             'clients' => array_slice($clients, ($page - 1) * self::CLIENTS_PER_PAGE, self::CLIENTS_PER_PAGE),
             'show' => $show,
-            'counts' => $counts,
             'search' => $search,
             'page' => $page,
             'totalPages' => $totalPages,
             'total' => $total,
             'perPage' => self::CLIENTS_PER_PAGE,
-            'tabCounts' => ['active' => count($active), 'inactive' => count(ClientRepository::allInactive())],
+            'tabCounts' => self::listTabCounts($all, count(self::searchClients(ClientRepository::allInactive(), $search))),
         ], 'layout/base');
     }
 
     public function inactiveIndex(array $params): void
     {
         $search = self::clientSearch();
-        $inactive = ClientRepository::allInactive();
+        $inactive = self::searchClients(ClientRepository::allInactive(), $search);
         View::render('clients/inactive', [
-            'clients' => self::searchClients($inactive, $search),
+            'clients' => $inactive,
             'search' => $search,
-            'tabCounts' => ['active' => count(ClientRepository::all()), 'inactive' => count($inactive)],
+            'tabCounts' => self::listTabCounts(self::searchClients(ClientRepository::all(), $search), count($inactive)),
         ], 'layout/base');
+    }
+
+    /**
+     * Owner 5 Dec 2026 ("approve 3"): the counts of the Clients tab bar — All / Clients / Prospects (active records)
+     * and Deactivated — all after the Find box. @param list<array<string,mixed>> $active @return array<string,int>
+     */
+    private static function listTabCounts(array $active, int $inactive): array
+    {
+        $prospects = count(array_filter($active, static fn (array $c): bool => (int) ($c['is_prospect'] ?? 0) === 1));
+        return ['all' => count($active), 'clients' => count($active) - $prospects, 'prospects' => $prospects, 'inactive' => $inactive];
     }
 
     private static function clientSearch(): string

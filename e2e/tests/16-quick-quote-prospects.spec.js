@@ -10,7 +10,7 @@ const { runSql } = require('./support/db');
  *   1. Clients › + New Client: tick "Quick quote" — the billing address stops being required in the
  *      browser and Email / Country of Destination start being required (app.js, data-required-*-ticked);
  *      save with only the three details → the prospect page with its badge, dates and buttons.
- *   2. Clients list: "Show: Prospects" lists it with the gold Prospect badge and its expiry line.
+ *   2. Clients list: the "Prospects" tab lists it with the gold Prospect badge and its expiry line.
  *   3. "Keep for 60 more days" moves the date.
  *   4. Closed (as the daily job leaves it): Deactivated Clients shows the badge, why, and
  *      "Reactivate (fresh 60 days)"; reactivating gives a fresh date and the message.
@@ -72,12 +72,14 @@ test.describe.serial('Quick-quote prospects — as a person would', () => {
   });
 
   test('2–3: the Clients list filters it; Keep for 60 more days', async ({ page }) => {
-    // App audit 5 Dec 2026: the Clients list is a table; the Show filter is a select in the Find row.
-    await page.goto('/clients?show=prospects');
+    // Owner 5 Dec 2026 ("approve 3"): the Clients list has one tab bar All · Clients · Prospects · Deactivated.
+    await page.goto('/clients');
+    await page.locator('[data-testid="client-tabs"] a', { hasText: 'Prospects' }).click();
+    await expect(page).toHaveURL(/\/clients\?show=prospects$/);
     const card = page.locator('[data-clients-table] tr', { hasText: NAME });
     await expect(card.locator('[data-testid="prospect-badge"]')).toHaveText('Prospect');
     await expect(card).toContainText('Quote expires');
-    await expect(page.locator('select[data-testid="client-show-chips"]')).toHaveValue('prospects');
+    await expect(page.locator('[data-testid="client-tabs"] a[aria-selected="true"]')).toContainText('Prospects');
 
     runSql(`UPDATE clients SET prospect_expires_on = DATE_ADD(${TODAY_IST}, INTERVAL 3 DAY) WHERE id = ${Number(clientId)}`, 'expiry in 3 days');
     await page.goto('/clients?show=prospects');

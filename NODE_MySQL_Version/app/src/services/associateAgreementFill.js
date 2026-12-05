@@ -321,6 +321,8 @@ async function build(a, kind, signature, input = {}) {
   if (!src) return { error: `The template is missing from the Reference Library (upload ${((FILES[kind] || {})[option] || {})[signature] || '?'}).` };
   const v = await values(a, kind, input);
   if (v.missing.length) return { missing: v.missing };
+  const uploaded = signature === 'images' ? await uploadedImages() : null;
+  if (uploaded && uploaded.error) return { error: uploaded.error };
   const zip = await JSZip.loadAsync(fs.readFileSync(src));
   let left = [];
   for (const name of Object.keys(zip.files)) {
@@ -332,8 +334,98 @@ async function build(a, kind, signature, input = {}) {
     }
   }
   if (left.length) return { error: `The template still has fields the app does not know: ${[...new Set(left)].join(', ')}.` };
+  // Owner 5 Dec 2026 (confirm 1 and confirm 2): "with seal and signature images" prints the pictures uploaded in the app,
+  // never pictures kept inside the template — replaced after the fill, before the watermark.
+  if (uploaded) {
+    const put = await putImages(zip, uploaded);
+    if (put) return { error: put };
+  }
   await require('./associateDocWatermark').addToDocx(zip, await require('./documentGenerationService').finalWatermark()); // D-501: the Final watermark on every page
   return { buffer: await zip.generateAsync({ type: 'nodebuffer', compression: 'DEFLATE' }), number: v.number, effective_on: v.effective_on };
+}
+
+/**
+ * Owner 5 Dec 2026 (confirm 1 and confirm 2): the pictures of the "images" templates, by media part (the logo,
+ * word/media/image1.jpg, stays). The templates hold sample pictures only; build() puts the uploaded ones in their place.
+ */
+const IMAGE_PARTS = {
+  'word/media/image2.jpg': 'seal',
+  'word/media/image3.png': 'signature',
+  'word/media/image4.jpg': 'designation_seal',
+};
+const IMAGE_LABELS = {
+  seal: 'the company seal',
+  signature: "the Managing Director's signature",
+  designation_seal: "the Managing Director's designation seal",
+};
+
+/**
+ * The pictures uploaded in the app that an agreement "with seal and signature images" prints: the active company seal
+ * (Settings › Documents › Assets, as on every document) and the default signature and designation seal of the default
+ * signatory (Signatories › Default signatory — the Managing Director named by md_name, who signs the agreement; the same
+ * person documents fall back to). Returns { kind: { path, mime } } or { error }.
+ */
+async function uploadedImages() {
+  const out = {};
+  const seal = await require('../repositories/assetRepository').findActiveByType('seal');
+  if (seal && seal.server_path && fs.existsSync(seal.server_path)) out.seal = { path: seal.server_path, mime: seal.mime_type || '' };
+  const userId = await require('../repositories/signatoryRepository').globalDefaultSignatoryUserId();
+  if (userId !== null && userId !== undefined) {
+    for (const kind of ['signature', 'designation_seal']) {
+      const row = await db.queryOne(`SELECT server_path, mime_type FROM user_signature_assets
+        WHERE user_id = :u AND asset_kind = :k AND is_active = 1 ORDER BY is_default_for_kind DESC, id DESC LIMIT 1`, { u: Number(userId), k: kind });
+      if (row && row.server_path && fs.existsSync(row.server_path)) out[kind] = { path: row.server_path, mime: row.mime_type || '' };
+    }
+  }
+  const missing = Object.keys(IMAGE_LABELS).filter((k) => !out[k]).map((k) => IMAGE_LABELS[k]);
+  if (missing.length) return { error: `Upload ${missing.join(', ')} first (Settings › Documents › Assets / Signatories › People & signatures) — the agreement with seal and signature images uses them.` };
+  return out;
+}
+
+/** The picture type from its first bytes: 'png', 'jpg', 'gif', 'webp' or null. */
+function imageExt(buf) {
+  if (buf.length >= 8 && buf.slice(0, 8).equals(Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]))) return 'png';
+  if (buf.length >= 3 && buf[0] === 0xff && buf[1] === 0xd8 && buf[2] === 0xff) return 'jpg';
+  if (buf.length >= 6 && ['GIF87a', 'GIF89a'].includes(buf.slice(0, 6).toString('latin1'))) return 'gif';
+  if (buf.length >= 12 && buf.slice(0, 4).toString('latin1') === 'RIFF' && buf.slice(8, 12).toString('latin1') === 'WEBP') return 'webp';
+  return null;
+}
+
+/**
+ * Puts the uploaded pictures in place of the template's media parts. Each part keeps its name; a picture of another type
+ * gets the same name with its own extension (word/_rels and [Content_Types].xml follow). Node has no image library, so a
+ * WebP or GIF is kept as it is with its own extension and content type (PHP turns them into PNG). Returns null or the reason.
+ */
+async function putImages(zip, images) {
+  let types = await zip.file('[Content_Types].xml').async('string');
+  const rels = {};
+  for (const n of Object.keys(zip.files)) {
+    if (/^word\/_rels\/[^/]+\.rels$/.test(n)) rels[n] = await zip.file(n).async('string');
+  }
+  for (const [part, kind] of Object.entries(IMAGE_PARTS)) {
+    if (!zip.file(part)) return `The template has no ${IMAGE_LABELS[kind]} picture to replace (${part}).`;
+    const data = fs.readFileSync(images[kind].path);
+    const ext = imageExt(data);
+    if (!ext) return `The uploaded ${IMAGE_LABELS[kind].slice(4)} is not a PNG, JPEG, WebP or GIF picture — upload it again.`;
+    const partExt = part.split('.').pop().toLowerCase();
+    if ((partExt === 'jpeg' ? 'jpg' : partExt) === ext) {
+      zip.file(part, data);
+      continue;
+    }
+    const newPart = part.slice(0, -partExt.length) + ext;
+    zip.remove(part);
+    zip.file(newPart, data);
+    const oldT = part.slice('word/'.length);
+    const newT = newPart.slice('word/'.length);
+    for (const n of Object.keys(rels)) rels[n] = rels[n].split(`Target="${oldT}"`).join(`Target="${newT}"`);
+    types = types.split(`PartName="/${part}"`).join(`PartName="/${newPart}"`);
+    if (!types.includes(`Extension="${ext}"`)) {
+      types = types.replace('<Default ', `<Default Extension="${ext}" ContentType="image/${ext === 'jpg' ? 'jpeg' : ext}"/><Default `);
+    }
+  }
+  for (const [n, x] of Object.entries(rels)) zip.file(n, x);
+  zip.file('[Content_Types].xml', types);
+  return null;
 }
 
 /** Records the generated copy (and so the number in the series). */
@@ -354,4 +446,5 @@ function pdfReference(kind, number) {
 module.exports = { hasIdUpload, associateToDo,
   FILES, KINDS, SIGNATURES, FORMATS, LADDER_PLACEHOLDER, ladderText, optionOf, longDate, idDocument, isPlaceholder, hasDocument, NO_NUMBER, existingNumber, nextNumber, defaultEffective, preview,
   values, cleanXml, fillXml, fillSignatureBox, leftovers, templatePath, build, record, pdfReference,
+  IMAGE_PARTS, uploadedImages, putImages, imageExt,
 };

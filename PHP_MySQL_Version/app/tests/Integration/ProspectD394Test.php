@@ -208,7 +208,9 @@ final class ProspectD394Test extends DbTestCase
         // App audit 5 Dec 2026: the list is paged (30 a page) — each check finds its client with the Find box.
         $_GET = ['q' => 'Badge Prospect Ltd'];
         $all = $this->call(fn () => (new ClientController())->index([]));
-        self::assertMatchesRegularExpression('/<option value="prospects" >Prospects \(1\)<\/option>/', $all); // App audit 5 Dec 2026: the Show filter is a select in the Find row
+        // Owner 5 Dec 2026 ("approve 3"): D-394's choice is back as visible one-click tabs (no drop-down).
+        self::assertStringContainsString('href="/clients?q=Badge+Prospect+Ltd&amp;show=prospects" data-client-tab="prospects">Prospects <span class="nav-badge">1</span>', $all);
+        self::assertStringNotContainsString('<select name="show"', $all);
         self::assertMatchesRegularExpression('#Badge Prospect Ltd</strong></a>\s*<span class="tag tag-gold" data-testid="prospect-badge">Prospect</span>#', $all);
         self::assertStringContainsString('prospect-expiry prospect-expiry-urgent', $all, 'red within the reminder days');
         self::assertStringContainsString('Quote expires ' . \App\Helpers\Dates::short(date('Y-m-d', strtotime('+5 days'))) . ' (in 5 days)', $all);
@@ -225,6 +227,29 @@ final class ProspectD394Test extends DbTestCase
         $clients .= $this->call(fn () => (new ClientController())->index([]));
         self::assertStringNotContainsString("/clients/{$prospect}\"", $clients);
         self::assertStringContainsString("/clients/{$ordinary}\"", $clients);
+    }
+
+    public function testTheClientsTabBarIsAllClientsProspectsDeactivatedAndFindKeepsTheTab(): void
+    {
+        // Owner 5 Dec 2026 ("approve 3"): one D-472 link-tab bar replaces Active / Deactivated + the Show drop-down.
+        $prospect = $this->addProspect('Tabbar Prospect Ltd');
+        $_GET = ['show' => 'prospects', 'q' => 'Tabbar Prospect Ltd'];
+        $html = $this->call(fn () => (new ClientController())->index([]));
+        self::assertStringContainsString('<nav class="tabs-nav" aria-label="Clients" data-testid="client-tabs">', $html);
+        self::assertMatchesRegularExpression('#data-client-tab="all">All <span class="nav-badge">1</span>.*data-client-tab="clients">Clients <span class="nav-badge">0</span>.*data-client-tab="prospects">Prospects <span class="nav-badge">1</span>.*data-client-tab="inactive">Deactivated <span class="nav-badge">0</span>#s', $html);
+        self::assertStringContainsString('aria-selected="true" href="/clients?q=Tabbar+Prospect+Ltd&amp;show=prospects" data-client-tab="prospects"', $html);
+        self::assertStringContainsString('aria-selected="false" href="/clients/inactive?q=Tabbar+Prospect+Ltd" data-client-tab="inactive"', $html);
+        self::assertStringContainsString('<input type="hidden" name="show" value="prospects">', $html, 'Find stays on the open tab');
+        self::assertStringContainsString('<a class="btn-sm btn-secondary" href="/clients?show=prospects">Clear</a>', $html);
+        self::assertStringNotContainsString('client-show-chips', $html);
+        self::assertStringContainsString("/clients/{$prospect}\"", $html);
+
+        Database::connection()->exec('UPDATE clients SET is_active = 0 WHERE id = ' . (int) $prospect);
+        $_GET = ['q' => 'Tabbar Prospect Ltd'];
+        $inactive = $this->call(fn () => (new ClientController())->inactiveIndex([]));
+        self::assertStringContainsString('aria-selected="true" href="/clients/inactive?q=Tabbar+Prospect+Ltd" data-client-tab="inactive">Deactivated <span class="nav-badge">1</span>', $inactive);
+        self::assertStringContainsString('data-client-tab="prospects">Prospects <span class="nav-badge">0</span>', $inactive);
+        self::assertStringNotContainsString('name="show"', $inactive);
     }
 
     public function testTheProspectPageExplainsTheDatesAndOffersItsButtons(): void
