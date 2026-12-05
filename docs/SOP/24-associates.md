@@ -645,7 +645,7 @@ confirms → staff verify → wait**.
   They get the "your bank details changed" e-mail and a bar on every portal
   page ("New bank details are waiting for your confirmation … Review now").
   The confirm page shows the current and the new account side by side; they
-  re-type the **last 4 digits of the new account**, click **E-mail me a
+  re-type the **last 4 characters of the new account** (letters or digits — an IBAN may end in letters), click **E-mail me a
   code**, enter the **6-digit code** sent to their **registered e-mail**
   (valid 10 minutes) and tick "These are my bank details and I want my
   commission paid to them" → **Confirm new bank details**.

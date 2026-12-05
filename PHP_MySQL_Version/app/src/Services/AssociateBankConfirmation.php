@@ -103,8 +103,8 @@ final class AssociateBankConfirmation
         if (!$ticked) {
             return 'Tick "These are my bank details" to confirm.';
         }
-        if (preg_replace('/\D/', '', $last4) !== (string) $b['account_last4']) {
-            return 'The last 4 digits do not match the new account number — check them and type them again.';
+        if (strtoupper((string) preg_replace('/\s+/', '', $last4)) !== strtoupper((string) $b['account_last4'])) {
+            return 'The last 4 characters do not match the new account number — check them and type them again.';
         }
         if (empty($b['confirm_code_hash']) || (string) $b['confirm_code_expires'] < date('Y-m-d H:i:s')) {
             return 'Ask for a code first (or a new one — a code is valid for ' . BankDetailsCheck::CODE_MINUTES . ' minutes).';

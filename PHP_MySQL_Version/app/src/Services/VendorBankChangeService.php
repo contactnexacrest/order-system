@@ -99,8 +99,8 @@ final class VendorBankChangeService
         if (!$ticked) {
             return 'Tick "These are our bank details" to confirm.';
         }
-        if (preg_replace('/\D/', '', $last4) !== (string) $c['account_last4']) {
-            return 'The last 4 digits do not match the new account number — check them and type them again.';
+        if (strtoupper((string) preg_replace('/\s+/', '', $last4)) !== strtoupper((string) $c['account_last4'])) {
+            return 'The last 4 characters do not match the new account number — check them and type them again.';
         }
         if (!VendorBankChangeRepository::move((int) $c['id'], 'awaiting_confirmation', 'pending', ['confirmed_at' => 'NOW()', 'confirm_token_hash' => null])) {
             return 'These bank details are no longer waiting for your confirmation.';

@@ -706,7 +706,7 @@ password-change path, and is audited the same way (`PASSWORD_CHANGED`).
   **Owner decisions 11 Nov 2026 (D-294) — the same rules as for associates:**
   new or changed bank details do **not** replace the account in use. A
   confirmation link goes to their **registered e-mail** (the one on file
-  before the change): they see current vs new, re-type the last 4 digits and
+  before the change): they see current vs new, re-type the last 4 characters (letters or digits) and
   tick "These are our bank details" → Confirm, or "This is not us — cancel
   it" (cancelled; MD and Finance alerted). No answer in 7 days → cancelled,
   the old account stays. Below the form, **Bank details changes** shows each

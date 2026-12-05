@@ -24,7 +24,7 @@ $__v = static fn (?string $x): string => htmlspecialchars($x !== null && $x !== 
   </table>
   <form method="post" action="/vendor-bank-confirm/<?= htmlspecialchars($token) ?>">
     <?= Csrf::field() ?>
-    <label>Type the last 4 digits of the NEW account number *<input type="text" name="last4" required minlength="4" maxlength="4" pattern="[0-9]{4}" inputmode="numeric" autocomplete="off" placeholder="e.g. 6789" title="The last 4 digits of the new account number"></label>
+    <label>Type the last 4 characters of the NEW account number *<input type="text" name="last4" required minlength="4" maxlength="4" pattern="[A-Za-z0-9]{4}" autocomplete="off" placeholder="e.g. 6789 (an IBAN may end in letters)" title="The last 4 characters of the new account number, letters or digits"></label>
     <label class="checkbox-label"><input type="checkbox" name="ours" value="1" required> These are our bank details and we want NexaCrest to pay us into them.</label>
     <div class="btn-row"><button type="submit">Confirm new bank details</button></div>
   </form>

@@ -73,7 +73,7 @@ async function resend(changeId, userId) {
 
 async function confirm(c, last4, ticked) {
   if (!ticked) return 'Tick "These are our bank details" to confirm.';
-  if (String(last4 ?? '').replace(/\D/g, '') !== String(c.account_last4)) return 'The last 4 digits do not match the new account number — check them and type them again.';
+  if (String(last4 ?? '').replace(/\s+/g, '').toUpperCase() !== String(c.account_last4 || '').toUpperCase()) return 'The last 4 characters do not match the new account number — check them and type them again.';
   if (!(await vendorBankChangeRepository.move(Number(c.id), 'awaiting_confirmation', 'pending', { confirmed_at: 'NOW()', confirm_token_hash: null }))) {
     return 'These bank details are no longer waiting for your confirmation.';
   }
