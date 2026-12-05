@@ -252,13 +252,13 @@ test('2b: the approval screens know the new status', () => {
 
 // ------------------------------------------------------------------ 2d
 
-test('2d: Pricing settings headings and legends are in Title Case', () => {
+test('2d: Pricing settings headings and legends are in sentence case (D-512)', () => {
   const view = read('views/pricing/settings.njk');
-  for (const h of ['<legend>Margin and Costs</legend>', '<legend>Exchange Rate (USD → INR)</legend>', '<legend>Team Incentive Reserve</legend>',
-    '<legend>Supplier Prices</legend>', '<legend>Order Lines</legend>', '<legend>Specifications and Associate Prices (D-255)</legend>', '<h2>Who Can Do What</h2>']) {
+  for (const h of ['<legend>Margin and costs</legend>', '<legend>Exchange rate (USD → INR)</legend>', '<legend>Team incentive reserve</legend>',
+    '<legend>Supplier prices</legend>', '<legend>Order lines</legend>', '<legend>Specifications and associate prices</legend>', '<h2>Who can do what</h2>']) {
     expect(view).toContain(h);
   }
-  for (const old of ['<h2>Exchange rate</h2>', '<legend>Margin and costs</legend>', '<legend>Team incentive reserve</legend>', '<h2>Who can do what</h2>']) {
+  for (const old of ['<h2>Exchange rate</h2>', '<legend>Margin and Costs</legend>', '<legend>Team Incentive Reserve</legend>', '<h2>Who Can Do What</h2>', '(D-255)</legend>', '(D-410)</legend>']) {
     expect(view).not.toContain(old);
   }
 });

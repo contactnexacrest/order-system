@@ -197,8 +197,8 @@ final class AppAuditDashboardApprovalsTest extends DbTestCase
         $md = $this->createTestUser('Managing Director');
         $this->signIn($md);
         $html = $this->render(fn () => (new ApprovalsController())->index([]));
-        self::assertStringContainsString('<div class="tabs-nav approvals-tabs" role="navigation" aria-label="Approval types">', $html);
-        self::assertStringContainsString('<a class="tab-btn" aria-selected="true" href="/approvals?tab=all">All', $html);
+        // D-512: the menu bar holds the tabs; the page has no second copy of the bar.
+        self::assertStringNotContainsString('approvals-tabs', $html);
         self::assertStringNotContainsString('filter-chip', $html);
         self::assertStringContainsString('Everything waiting for your approval, oldest first.', $html);
         self::assertStringContainsString('<summary>How it works</summary>', $html);

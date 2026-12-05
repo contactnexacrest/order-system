@@ -223,7 +223,10 @@ final class ScreenshotFixesNov11Test extends DbTestCase
             $this->asUser($md);
             $page = $this->get('/approvals');
             // App audit 5 Dec 2026: the chips are now the D-472 tab bar (count as a badge).
-            self::assertSame(1, preg_match('#<a class="tab-btn"[^>]*href="/approvals\?tab=emails">E-mails <span class="nav-badge">(\d+)</span></a>#', $page, $chip));
+            // D-512: the page's own tab bar is gone; the menu-bar E-mails count must match the e-mails actually listed.
+            \App\Services\ApprovalsInbox::resetCache();
+            $__role = Database::connection()->query('SELECT role_id FROM users WHERE id = ' . (int) $md)->fetchColumn();
+            $chip = [1 => \App\Services\ApprovalsInbox::counts(\App\Services\ApprovalsInbox::items($md, $__role !== null ? (int) $__role : null))['emails']];
             self::assertSame(1, preg_match('#<a href="/approvals\?tab=emails"[^>]*>E-mails(?: <span class="nav-badge">(\d+)</span>)?</a>#', $page, $bar));
             self::assertGreaterThanOrEqual(1, (int) $chip[1]);
             self::assertSame((int) $chip[1], (int) ($bar[1] ?? 0));

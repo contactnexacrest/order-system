@@ -164,8 +164,7 @@ describe('App audit 5 Dec 2026: dashboard, my tasks, notifications and approvals
   it('uses the tab bar and a short intro on Approvals', async () => {
     const agent = await signIn(await createUser('Managing Director'));
     const html = (await agent.get('/approvals')).text;
-    expect(html).toContain('<div class="tabs-nav approvals-tabs" role="navigation" aria-label="Approval types">');
-    expect(html).toContain('<a class="tab-btn" aria-selected="true" href="/approvals?tab=all">All');
+    expect(html).not.toContain('approvals-tabs'); // D-512: the menu bar holds the tabs
     expect(html).not.toContain('filter-chip');
     expect(html).toContain('Everything waiting for your approval, oldest first.');
     expect(html).toContain('<summary>How it works</summary>');

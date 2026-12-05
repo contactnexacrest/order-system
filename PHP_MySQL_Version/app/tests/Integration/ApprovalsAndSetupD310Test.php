@@ -159,16 +159,20 @@ final class ApprovalsAndSetupD310Test extends DbTestCase
         self::assertStringContainsString('Kanban Board', $board);
         self::assertStringContainsString('Switch to list view', $board);
         self::assertStringContainsString('Switch to board view', $list);
-        // UI-002: the list view's tab chips keep the list view (one &amp; in the HTML, never &amp;amp;).
-        self::assertStringContainsString('href="/approvals?tab=prices&amp;view=list"', $list);
+        // UI-002 / D-512: the list view is remembered for the session, so a menu-bar tab (no ?view) stays in the list view.
+        $_SESSION = ['_auth_user_id' => $md, 'approvals_view' => 'list'];
+        $_GET = ['tab' => 'prices'];
+        ApprovalsInbox::resetCache();
+        ob_start();
+        (new ApprovalsController())->index([]);
+        self::assertStringContainsString('Switch to board view', (string) ob_get_clean(), 'a menu-bar tab keeps the chosen list view');
+        self::assertStringContainsString('&amp;view=board">Switch to board view', $list);
         self::assertStringNotContainsString('&amp;amp;', $list);
         foreach ([$board, $list] as $html) {
             self::assertStringContainsString('href="/orders/' . $orderId . '/products/' . $lineId . '/price-approval"', $html);
             self::assertStringContainsString('href="/orders/' . $orderId . '"', $html);
-            foreach (ApprovalsInbox::TABS as $label) {
-                // App audit 5 Dec 2026: the D-472 tab bar (links) instead of chips; the count is a badge when above 0.
-                self::assertMatchesRegularExpression('#<a class="tab-btn" aria-selected="(?:true|false)" href="/approvals\?tab=[a-z_]+[^"]*">' . preg_quote($label, '#') . '(?: <span class="nav-badge">\d+</span>)?</a>#', $html);
-            }
+            // D-512: the tabs live in the section menu bar (checked in NavigationMenuD320Test); no second bar on the page.
+            self::assertStringNotContainsString('approvals-tabs', $html);
         }
     }
 

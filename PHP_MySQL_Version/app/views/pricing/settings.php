@@ -26,7 +26,7 @@ $__ro = $canManage ? '' : ' disabled';
 
   <form method="post" action="/pricing/settings">
     <?= Csrf::field() ?>
-    <fieldset><legend>Margin and Costs</legend>
+    <fieldset><legend>Margin and costs</legend>
       <label class="setting-row"><span class="setting-label"><?= View::e($labels['margin_pct']) ?> *<small class="muted">Margin on the selling price, not markup: 20% on a cost of USD 1,000 gives USD 1,250. Nobody can quote below the minimum price.</small><span class="help-line">Example: cost USD 1,000 at 20% → minimum price USD 1,250 (1,000 ÷ 0.80). Nobody can sell below it.</span></span>
         <input type="number" name="margin_pct" min="0" max="90" step="0.01" required value="<?= View::e($settings['margin_pct']) ?>" placeholder="e.g. 15.00"<?= $__ro ?>></label>
       <label class="setting-row"><span class="setting-label"><?= View::e($labels['other_cost_pct']) ?> *<small class="muted">Packing, inland transport to port, CHA, inspection, documents and bank charges not already in the supplier price. A product can set its own % or USD amount.</small><span class="help-line">Example: supplier price USD 975.61 + 2.5% = cost USD 1,000.00.</span></span>
@@ -38,7 +38,7 @@ $__ro = $canManage ? '' : ' disabled';
     <?php // D-301 (point 4, 11 Nov 2026): Automatic (fetched daily) or Manual; pricing rate = market × (1 − cushion %). ?>
     <?php // D-340 (12 Nov 2026): the rate used right now, at the top; the field badges show which field is in use (app.js follows the mode drop-down). ?>
     <?php $__fxKey = $fx['mode'] === 'manual' ? 'manual' : ($fx['has_market'] ? 'auto-market' : 'auto-none'); $__fxHide = static fn (string $when): string => in_array($__fxKey, explode(' ', $when), true) ? '' : ' hidden'; ?>
-    <fieldset id="exchange-rate-settings" data-fx-has-market="<?= $fx['has_market'] ? '1' : '0' ?>"><legend>Exchange Rate (USD → INR)</legend>
+    <fieldset id="exchange-rate-settings" data-fx-has-market="<?= $fx['has_market'] ? '1' : '0' ?>"><legend>Exchange rate (USD → INR)</legend>
       <div class="fx-now fx-now-<?= View::e($fx['tone']) ?>" id="exchange-rate">
         <div class="fx-now-title">RATE USED FOR PRICES RIGHT NOW</div>
         <div class="fx-now-rate">₹<?= number_format((float) $fx['rate'], 2) ?> per USD <span class="fx-now-badge"><?= View::e($fx['badge']) ?></span></div>
@@ -98,7 +98,7 @@ $__ro = $canManage ? '' : ' disabled';
       </details>
     </fieldset>
 
-    <fieldset><legend>Team Incentive Reserve</legend>
+    <fieldset><legend>Team incentive reserve</legend>
       <label class="setting-row"><span class="setting-label"><?= View::e($labels['incentive_mode']) ?> *<small class="muted">Added to the minimum price while the team incentive program is on.</small><span class="help-line">Example: % of profit — minimum USD 1,250, cost USD 1,000, 15% of the USD 250 profit = USD 37.50 reserved for the team.</span></span>
         <select name="incentive_mode" required<?= $__ro ?>>
           <option value="pct"<?= $settings['incentive_mode'] === 'pct' ? ' selected' : '' ?>>% of profit (minimum price − cost)</option>
@@ -108,7 +108,7 @@ $__ro = $canManage ? '' : ' disabled';
         <input type="number" name="incentive_value" min="0" step="0.0001" required value="<?= View::e($settings['incentive_value']) ?>" placeholder="e.g. 15"<?= $__ro ?>></label>
     </fieldset>
 
-    <fieldset><legend>Supplier Prices</legend>
+    <fieldset><legend>Supplier prices</legend>
       <label class="setting-row"><span class="setting-label"><?= View::e($labels['stale_days']) ?> *<small class="muted">A supplier price older than this is marked "stale" on the product list; update it before quoting.</small><span class="help-line">Example: 60 → a price quoted on 1 Sep is stale from 31 Oct; "Pricing ready?" shows ✗ until it is renewed.</span></span>
         <input type="number" name="stale_days" min="1" max="3650" step="1" required value="<?= View::e($settings['stale_days']) ?>" placeholder="e.g. 60"<?= $__ro ?>></label>
     </fieldset>
@@ -126,7 +126,7 @@ $__ro = $canManage ? '' : ' disabled';
         <input type="number" name="thick_k_factor" min="1" max="1000" step="0.001" required value="<?= View::e((string) $settings['thick_k_factor']) ?>" placeholder="e.g. 40"<?= $__ro ?>></label>
     </fieldset>
 
-    <fieldset><legend>Order Lines</legend>
+    <fieldset><legend>Order lines</legend>
       <label class="setting-row"><span class="setting-label"><?= View::e($labels['require_product_pick']) ?> <small class="muted">On: a goods line on a USD order must be picked from Products (so its price is checked against the floor); a goods line typed by hand is refused. Service and charge lines can still be typed. Off: goods lines may be typed by hand and are not price-checked.</small><span class="help-line">Example: on — typing "Granite slab" by hand on a USD order is refused; pick it from Products so its price is checked.</span></span>
         <select name="require_product_pick"<?= $__ro ?>>
           <option value="1"<?= (string) $settings['require_product_pick'] === '1' ? ' selected' : '' ?>>On — goods lines must come from Products</option>
@@ -135,7 +135,7 @@ $__ro = $canManage ? '' : ' disabled';
     </fieldset>
 
     <?php // Owner decision D-402 (21 Nov 2026): the calculated insurance on CIF orders. ?>
-    <fieldset id="marine-insurance"><legend>Marine Insurance (CIF orders)</legend>
+    <fieldset id="marine-insurance"><legend>Marine insurance (CIF orders)</legend>
       <p class="muted small">Fills the Insurance amount on a CIF order: rate × cover % × CIF value (FOB + freight + insurance). Staff can change it on the order; the buyer is billed the actual premium by Debit Note. CFR and FOB orders have no insurance.</p>
       <label class="setting-row"><span class="setting-label"><?= View::e($labels['insurance_cover_pct']) ?> *<small class="muted">Incoterms 2020 minimum; LC banks expect 110 %.</small><span class="help-line">Example: 110 → a CIF value of EUR 5,468 is insured for EUR 6,015.</span></span>
         <input type="number" name="insurance_cover_pct" min="100" max="200" step="0.01" required value="<?= View::e((string) $settings['insurance_cover_pct']) ?>" placeholder="e.g. 110"<?= $__ro ?>></label>
@@ -158,7 +158,7 @@ $__ro = $canManage ? '' : ' disabled';
       <p class="muted small">Category rates (incl. breakage): <?php $__cr = []; foreach (\App\Services\MarineInsurance::categories() as $__c) { $__cr[] = View::e((string) $__c['name']) . ' ' . ($__c['insurance_rate_pct'] !== null ? View::e(rtrim(rtrim((string) $__c['insurance_rate_pct'], '0'), '.')) . ' %' : '— uses the default'); } echo implode(' · ', $__cr); ?>. <a href="/products/categories">Set per category</a></p>
     </fieldset>
 
-    <fieldset><legend>Specifications and Associate Prices (D-255)</legend>
+    <fieldset><legend>Specifications and associate prices</legend>
       <label class="setting-row"><span class="setting-label"><?= View::e($labels['cbm_from_mm']) ?> *<small class="muted">From this thickness the price is per CBM, from the product's per-CBM supplier price (Market prices). A product can set its own.</small><span class="help-line">Example: 50 → 20, 30 and 40 mm are priced per SQM; 50, 60, 80 mm per CBM (12.5 SQM in one CBM at 80 mm).</span></span>
         <input type="number" name="cbm_from_mm" min="1" max="2000" step="1" required value="<?= View::e($settings['cbm_from_mm']) ?>" placeholder="e.g. 50"<?= $__ro ?>></label>
       <label class="setting-row"><span class="setting-label"><?= View::e($labels['price_request_daily_limit']) ?> *<small class="muted">Automatic price requests an associate may make in one day; non-standard requests to our team do not count. An associate can have their own limit.</small><span class="help-line">Example: 10 → the 11th automatic "Get price" that day is refused; a non-standard request still goes to staff.</span></span>
@@ -178,7 +178,7 @@ $__ro = $canManage ? '' : ' disabled';
     <?php // D-410 (24 Nov 2026): the % of an associate's commission included in the client's price.
       $__ar = (string) $settings['associate_price_rule']; $__ar = isset(\App\Services\AssociateRules::PRICE_RULES[$__ar]) ? $__ar : 'fixed';
       $__ap = (float) $settings['associate_price_fixed_pct']; $__wi = $whatIf ?? null; ?>
-    <fieldset id="associate-price-rule" data-testid="associate-price-rule-setting"><legend>Associate commission in the client's price (D-410)</legend>
+    <fieldset id="associate-price-rule" data-testid="associate-price-rule-setting"><legend>Associate commission in the client's price</legend>
       <p class="help-line">&#8505; An associate earns their full commission %. This setting decides how much of it is built into the price the client is quoted; any commission above it is paid from our margin. It applies to new prices only — orders with an approved Quotation or an issued Proforma Invoice keep their prices. Each associate can have their own choice (associate page › Commission).</p>
       <div class="choice-group"><label><input type="radio" name="associate_price_rule" value="starting"<?= $__ar === 'starting' ? ' checked' : '' ?><?= $__roA ?>> Starting rate <span class="muted">(the first ladder step)</span></label>
         <span class="choice-help"><?= View::e(\App\Services\AssociateRules::PRICE_RULE_TEXT['starting']) ?></span></div>
@@ -206,7 +206,7 @@ $__ro = $canManage ? '' : ' disabled';
     <?php if (!empty($canManageRules)): ?><button type="submit">Save what the client's price includes</button><?php else: ?><p class="muted small"><?= View::e(\App\Services\AssociateRules::WHO_CHANGES) ?></p><?php endif; ?>
   </form>
 
-  <h2>Who Can Do What</h2>
+  <h2>Who can do what</h2>
   <table class="list">
     <tr><th>Permission</th><th>Default roles</th></tr>
     <tr><td>Record supplier / market prices and costs to FOB</td><td>Procurement (Executive, Manager, Director), MD</td></tr>

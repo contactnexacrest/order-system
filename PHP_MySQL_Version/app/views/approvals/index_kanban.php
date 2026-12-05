@@ -8,7 +8,7 @@
       <a class="btn-sm btn-secondary" href="/approvals?tab=<?= htmlspecialchars($tab) ?>&amp;view=list">Switch to list view</a>
     </div>
   </div>
-  <?php $listView = false; include __DIR__ . '/_tabs.php'; ?>
+  <?php /* D-512 (owner 5 Dec 2026, "go with your recommendation"): the section menu bar above already shows these tabs with their counts (D-310), so the page's own copy of the bar is gone. */ ?>
   <?php include __DIR__ . '/_footer.php'; ?>
   <div class="kanban-board">
     <?php foreach ($columns as $__col): ?>

@@ -684,7 +684,7 @@ the buyer pays. *Example:* we quote USD 1,000 at a market rate of ₹88.40. The 
 ₹86.63; USD 1,000 now brings ₹86,630, not ₹88,400 — because prices were worked out at ₹86.63, the cost is
 still covered.
 
-Products › Global pricing settings › **Exchange Rate (USD → INR)** starts with the box **RATE USED FOR
+Products › Global pricing settings › **Exchange rate (USD → INR)** starts with the box **RATE USED FOR
 PRICES RIGHT NOW** (D-340, 12 Nov 2026): the rate in big type and a badge — *Automatic · fetched today*,
 *Automatic · rate of <date>*, *Manual fall-back* (nothing fetched yet) or *Manual* — then the market rate,
 when it was fetched, the source and the cushion ("2.0% → ₹88.40 × 0.98"), and any warning. **Green** = the

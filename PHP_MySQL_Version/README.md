@@ -317,7 +317,7 @@ correctly once the password is changed.
    fails, `https://open.er-api.com`. Both are free and need no key. Ask the
    host to allow outbound HTTPS to both if the server is firewalled; check it
    once with **Fetch today's rate now** on Products › Global pricing settings
-   (button at the top of the Products page) › Exchange Rate (USD → INR). Without it the rate in use stays as it is and the page and
+   (button at the top of the Products page) › Exchange rate (USD → INR). Without it the rate in use stays as it is and the page and
    the Setup checklist warn.
 4. **Dependencies — already included, nothing to run.** `app/vendor/` in
    this delivery is a real, working copy of DOMPDF, PHPWord, Twig, and
@@ -1118,7 +1118,7 @@ into the staff checklists and ends with a check query. Not for the existing live
 - **Dates to confirm:** `lut_expiry_date` and `rcmc_valid_until` are seeded as 31 Mar 2027 — confirm them.
 - **ECGC:** `ecgc_policy_no` and `ecgc_policy_valid_to` are empty; fill them only if there is a policy.
 - **Pricing exchange rate (D-301):** fetched automatically every day (Products › Global pricing settings ›
-  Exchange Rate (USD → INR); pricing rate = market rate − 2 % cushion). `pricing_fx_rate` (seeded 82.00) is used only in
+  Exchange rate (USD → INR); pricing rate = market rate − 2 % cushion). `pricing_fx_rate` (seeded 82.00) is used only in
   Manual mode and until the first rate is fetched — press **Fetch today's rate now** on go-live day and check the
   box "Rate used for prices right now" (D-340).
 - **E-mail (D-280, D-347):** Settings › E-mail — every SHOULD e-mail is on and, since 12 Nov 2026, **Testing mode

@@ -348,7 +348,7 @@ final class BrandCatalogueD435Test extends DbTestCase
         $body = $this->call('GET', '/products/' . $pid . '/specifications')['body'];
         self::assertStringContainsString('<optgroup label="' . $stone['name'] . '">', $body);
         self::assertStringContainsString('data-category-brand>Brand: ' . $stone['name'] . ' (from the category)</span>', $body);
-        self::assertStringContainsString('<optgroup label="' . $stone['name'] . '">', $this->call('GET', '/products')['body'], 'the Move to category box too');
+        self::assertStringContainsString('<optgroup label="' . $stone['name'] . '">', $this->call('GET', '/products?status=all')['body'], 'the Move to category box too');
 
         // D-492 (owner 4 Dec 2026): Edit details offers the category too; a change needs a reason (Audit Log).
         $edit = $this->call('GET', '/products/' . $pid . '/edit')['body'];

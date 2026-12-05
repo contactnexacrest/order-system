@@ -1,8 +1,8 @@
 <?php use App\Services\ApprovalsInbox; ?>
 <div class="card page-wide">
   <h1>Approvals waiting for you (<?= (int) $counts['all'] ?>)</h1>
-  <?php if (!empty($kanbanUser)): ?><div class="btn-row"><a class="btn-sm btn-secondary" href="/approvals?tab=<?= htmlspecialchars($tab) ?>">Switch to board view</a></div><?php endif; ?>
-  <?php $listView = !empty($kanbanUser); include __DIR__ . '/_tabs.php'; ?>
+  <?php if (!empty($kanbanUser)): ?><div class="btn-row"><a class="btn-sm btn-secondary" href="/approvals?tab=<?= htmlspecialchars($tab) ?>&amp;view=board">Switch to board view</a></div><?php endif; ?>
+  <?php /* D-512 (owner 5 Dec 2026, "go with your recommendation"): the section menu bar above already shows these tabs with their counts (D-310), so the page's own copy of the bar is gone. */ ?>
   <?php include __DIR__ . '/_footer.php'; ?>
   <div class="table-scroll">
   <table class="list approvals-table">

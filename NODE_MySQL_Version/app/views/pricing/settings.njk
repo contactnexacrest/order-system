@@ -20,7 +20,7 @@
 
   <form method="post" action="/pricing/settings">
     <input type="hidden" name="_csrf" value="{{ csrfToken }}">
-    <fieldset><legend>Margin and Costs</legend>
+    <fieldset><legend>Margin and costs</legend>
       <label class="setting-row"><span class="setting-label">{{ labels.margin_pct }} *<small class="muted">Margin on the selling price, not markup: 20% on a cost of USD 1,000 gives USD 1,250. Nobody can quote below the minimum price.</small><span class="help-line">Example: cost USD 1,000 at 20% → minimum price USD 1,250 (1,000 ÷ 0.80). Nobody can sell below it.</span></span>
         <input type="number" name="margin_pct" min="0" max="90" step="0.01" required value="{{ settings.margin_pct }}" placeholder="e.g. 15.00"{{ ro }}></label>
       <label class="setting-row"><span class="setting-label">{{ labels.other_cost_pct }} *<small class="muted">Packing, inland transport to port, CHA, inspection, documents and bank charges not already in the supplier price. A product can set its own % or USD amount.</small><span class="help-line">Example: supplier price USD 975.61 + 2.5% = cost USD 1,000.00.</span></span>
@@ -32,7 +32,7 @@
     {# D-301 (point 4, 11 Nov 2026): Automatic (fetched daily) or Manual; pricing rate = market × (1 − cushion %). #}
     {# D-340 (12 Nov 2026): the rate used right now, at the top; the field badges show which field is in use (app.js follows the mode drop-down). #}
     {% set fxKey = 'manual' if fx.mode == 'manual' else ('auto-market' if fx.has_market else 'auto-none') %}
-    <fieldset id="exchange-rate-settings" data-fx-has-market="{{ '1' if fx.has_market else '0' }}"><legend>Exchange Rate (USD → INR)</legend>
+    <fieldset id="exchange-rate-settings" data-fx-has-market="{{ '1' if fx.has_market else '0' }}"><legend>Exchange rate (USD → INR)</legend>
       <div class="fx-now fx-now-{{ fx.tone }}" id="exchange-rate">
         <div class="fx-now-title">RATE USED FOR PRICES RIGHT NOW</div>
         <div class="fx-now-rate">₹{{ fx.rate | money }} per USD <span class="fx-now-badge">{{ fx.badge }}</span></div>
@@ -93,7 +93,7 @@
       </details>
     </fieldset>
 
-    <fieldset><legend>Team Incentive Reserve</legend>
+    <fieldset><legend>Team incentive reserve</legend>
       <label class="setting-row"><span class="setting-label">{{ labels.incentive_mode }} *<small class="muted">Added to the minimum price while the team incentive program is on.</small><span class="help-line">Example: % of profit — minimum USD 1,250, cost USD 1,000, 15% of the USD 250 profit = USD 37.50 reserved for the team.</span></span>
         <select name="incentive_mode" required{{ ro }}>
           <option value="pct"{{ ' selected' if settings.incentive_mode == 'pct' }}>% of profit (minimum price − cost)</option>
@@ -103,7 +103,7 @@
         <input type="number" name="incentive_value" min="0" step="0.0001" required value="{{ settings.incentive_value }}" placeholder="e.g. 15"{{ ro }}></label>
     </fieldset>
 
-    <fieldset><legend>Supplier Prices</legend>
+    <fieldset><legend>Supplier prices</legend>
       <label class="setting-row"><span class="setting-label">{{ labels.stale_days }} *<small class="muted">A supplier price older than this is marked "stale" on the product list; update it before quoting.</small><span class="help-line">Example: 60 → a price quoted on 1 Sep is stale from 31 Oct; "Pricing ready?" shows ✗ until it is renewed.</span></span>
         <input type="number" name="stale_days" min="1" max="3650" step="1" required value="{{ settings.stale_days }}" placeholder="e.g. 60"{{ ro }}></label>
     </fieldset>
@@ -121,7 +121,7 @@
         <input type="number" name="thick_k_factor" min="1" max="1000" step="0.001" required value="{{ settings.thick_k_factor }}" placeholder="e.g. 40"{{ ro }}></label>
     </fieldset>
 
-    <fieldset><legend>Order Lines</legend>
+    <fieldset><legend>Order lines</legend>
       <label class="setting-row"><span class="setting-label">{{ labels.require_product_pick }} <small class="muted">On: a goods line on a USD order must be picked from Products (so its price is checked against the floor); a goods line typed by hand is refused. Service and charge lines can still be typed. Off: goods lines may be typed by hand and are not price-checked.</small><span class="help-line">Example: on — typing "Granite slab" by hand on a USD order is refused; pick it from Products so its price is checked.</span></span>
         <select name="require_product_pick"{{ ro }}>
           <option value="1"{% if settings.require_product_pick | string == '1' %} selected{% endif %}>On — goods lines must come from Products</option>
@@ -130,7 +130,7 @@
     </fieldset>
 
     {# Owner decision D-402 (21 Nov 2026): the calculated insurance on CIF orders. #}
-    <fieldset id="marine-insurance"><legend>Marine Insurance (CIF orders)</legend>
+    <fieldset id="marine-insurance"><legend>Marine insurance (CIF orders)</legend>
       <p class="muted small">Fills the Insurance amount on a CIF order: rate × cover % × CIF value (FOB + freight + insurance). Staff can change it on the order; the buyer is billed the actual premium by Debit Note. CFR and FOB orders have no insurance.</p>
       <label class="setting-row"><span class="setting-label">{{ labels.insurance_cover_pct }} *<small class="muted">Incoterms 2020 minimum; LC banks expect 110 %.</small><span class="help-line">Example: 110 → a CIF value of EUR 5,468 is insured for EUR 6,015.</span></span>
         <input type="number" name="insurance_cover_pct" min="100" max="200" step="0.01" required value="{{ settings.insurance_cover_pct }}" placeholder="e.g. 110"{{ ro }}></label>
@@ -153,7 +153,7 @@
       <p class="muted small">Category rates (incl. breakage): {% for c in insuranceCategories %}{% if not loop.first %} · {% endif %}{{ c.name }} {% if c.insurance_rate_pct != null %}{{ pricingFmt.trimRate(c.insurance_rate_pct) }} %{% else %}— uses the default{% endif %}{% endfor %}. <a href="/products/categories">Set per category</a></p>
     </fieldset>
 
-    <fieldset><legend>Specifications and Associate Prices (D-255)</legend>
+    <fieldset><legend>Specifications and associate prices</legend>
       <label class="setting-row"><span class="setting-label">{{ labels.cbm_from_mm }} *<small class="muted">From this thickness the price is per CBM, from the product's per-CBM supplier price (Market prices). A product can set its own.</small><span class="help-line">Example: 50 → 20, 30 and 40 mm are priced per SQM; 50, 60, 80 mm per CBM (12.5 SQM in one CBM at 80 mm).</span></span>
         <input type="number" name="cbm_from_mm" min="1" max="2000" step="1" required value="{{ settings.cbm_from_mm }}" placeholder="e.g. 50"{{ ro }}></label>
       <label class="setting-row"><span class="setting-label">{{ labels.price_request_daily_limit }} *<small class="muted">Automatic price requests an associate may make in one day; non-standard requests to our team do not count. An associate can have their own limit.</small><span class="help-line">Example: 10 → the 11th automatic "Get price" that day is refused; a non-standard request still goes to staff.</span></span>
@@ -173,7 +173,7 @@
     {# D-410 (24 Nov 2026): the % of an associate's commission included in the client's price. #}
     {% set __ar = settings.associate_price_rule if associatePriceRules.labels[settings.associate_price_rule] else 'fixed' %}
     {% set __ap = settings.associate_price_fixed_pct | float %}
-    <fieldset id="associate-price-rule" data-testid="associate-price-rule-setting"><legend>Associate commission in the client's price (D-410)</legend>
+    <fieldset id="associate-price-rule" data-testid="associate-price-rule-setting"><legend>Associate commission in the client's price</legend>
       <p class="help-line">&#8505; An associate earns their full commission %. This setting decides how much of it is built into the price the client is quoted; any commission above it is paid from our margin. It applies to new prices only — orders with an approved Quotation or an issued Proforma Invoice keep their prices. Each associate can have their own choice (associate page › Commission).</p>
       <div class="choice-group"><label><input type="radio" name="associate_price_rule" value="starting"{{ ' checked' if __ar == 'starting' }}{{ roA }}> Starting rate <span class="muted">(the first ladder step)</span></label>
         <span class="choice-help">{{ associatePriceRules.text.starting }}</span></div>
@@ -201,7 +201,7 @@
     {% if canManageRules %}<button type="submit">Save what the client's price includes</button>{% else %}<p class="muted small">Only the MD, the ED and people with &quot;Manage associate rules&quot; can change this.</p>{% endif %}
   </form>
 
-  <h2>Who Can Do What</h2>
+  <h2>Who can do what</h2>
   <table class="list">
     <tr><th>Permission</th><th>Default roles</th></tr>
     <tr><td>Record supplier / market prices and costs to FOB</td><td>Procurement (Executive, Manager, Director), MD</td></tr>

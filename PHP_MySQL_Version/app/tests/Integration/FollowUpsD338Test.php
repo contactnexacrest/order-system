@@ -29,7 +29,7 @@ use App\Tests\Support\DbTestCase;
  *  1c one wording when a line "As per annexure" needs its piece size for the price check;
  *  2a no new "add up the cost parts" supplier price; older ones keep working;
  *  2b a line priced from a per-CBM price only CALCULATED from a thinner base goes to the MD;
- *  2d Pricing settings headings and legends in Title Case.
+ *  2d Pricing settings headings and legends in sentence case (D-512).
  * Node twin: tests/integration/followUpsD338.test.js.
  */
 final class FollowUpsD338Test extends DbTestCase
@@ -276,14 +276,14 @@ final class FollowUpsD338Test extends DbTestCase
 
     // ------------------------------------------------------------------ 2d
 
-    public function testPricingSettingsHeadingsAreInTitleCase(): void
+    public function testPricingSettingsHeadingsAreInSentenceCase(): void
     {
         $view = (string) file_get_contents(self::APP . '/views/pricing/settings.php');
-        foreach (['<legend>Margin and Costs</legend>', '<legend>Exchange Rate (USD → INR)</legend>', '<legend>Team Incentive Reserve</legend>',
-            '<legend>Supplier Prices</legend>', '<legend>Order Lines</legend>', '<legend>Specifications and Associate Prices (D-255)</legend>', '<h2>Who Can Do What</h2>'] as $heading) {
+        foreach (['<legend>Margin and costs</legend>', '<legend>Exchange rate (USD → INR)</legend>', '<legend>Team incentive reserve</legend>',
+            '<legend>Supplier prices</legend>', '<legend>Order lines</legend>', '<legend>Specifications and associate prices</legend>', '<h2>Who can do what</h2>'] as $heading) {
             self::assertStringContainsString($heading, $view);
         }
-        foreach (['<h2>Exchange rate</h2>', '<legend>Margin and costs</legend>', '<legend>Team incentive reserve</legend>', '<h2>Who can do what</h2>'] as $old) {
+        foreach (['<h2>Exchange rate</h2>', '<legend>Margin and Costs</legend>', '<legend>Team Incentive Reserve</legend>', '<h2>Who Can Do What</h2>', '(D-255)</legend>', '(D-410)</legend>'] as $old) {
             self::assertStringNotContainsString($old, $view);
         }
     }

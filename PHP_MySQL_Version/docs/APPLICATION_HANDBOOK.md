@@ -3196,8 +3196,9 @@ Quotation's printed validity. Tests: `ProspectD394Test` /
 - **Purpose.** Work out a safe selling price per unit (FOB, USD) from the
   supplier price, and stop anyone selling below it.
 - **Screens.** Products › Global pricing settings (`/pricing/settings`; MD edits, MD/ED view; section headings
-  and legends in Title Case — Exchange Rate, Margin and Costs, Team Incentive Reserve, Supplier Prices, Order
-  Lines, Specifications and Associate Prices, Who Can Do What — D-338),
+  and legends in sentence case — Exchange rate (USD → INR), Margin and costs, Team incentive reserve, Supplier prices,
+  Order lines, Marine insurance (CIF orders), Specifications and associate prices, Associate commission in the
+  client's price, Who can do what — D-512, which replaced the D-338 Title Case),
   product page build-up, Procurement › Market prices
   (`/products/{id}/market-prices`), order Products card **Price check**,
   `/orders/{id}/products/{productId}/price-approval` (MD), Associates →
@@ -3957,7 +3958,9 @@ PERMISSION_DENIED audit row are unchanged, and the old plain page is sent if the
   `manage_field_protection`, `approve_buyer_details_change` — and to anyone else once something waits for
   them, e.g. an assigned document review). Route `GET /approvals`
   (signed-in staff; every row is checked per person).
-- **Tabs and counts.** All · Prices · Payment terms · Documents (= My
+- **Tabs and counts (D-512, 5 Dec 2026).** The tabs are the Approvals section menu bar at the top; the page has no
+  second copy of them. Which view (list or board) the person last chose is remembered for the session; "Switch
+  to board view" opens `/approvals?view=board`. Tabs: All · Prices · Payment terms · Documents (= My
   Reviews) · E-mails (= Email Approvals, Level 2 waiting for approval) ·
   Bank details · Other (amendments, cancellation requests, purchase
   approvals, short payments, associate registrations, associate price
@@ -4575,7 +4578,7 @@ open.er-api.com; failure → a `failed` row, the last rate stays (warning); a mo
 catalogue header and Global pricing settings, for build-up viewers.
 
 **Rate used for prices right now (D-340).** On Global pricing settings the separate "Exchange Rate" block above the
-form is gone; the **Exchange Rate (USD → INR)** fieldset starts with a box titled "RATE USED FOR PRICES RIGHT
+form is gone; the **Exchange rate (USD → INR)** fieldset starts with a box titled "RATE USED FOR PRICES RIGHT
 NOW" (`FxRateService::status()` / `fxRateService.status()`, which adds to `current()`): the rate in big type
 with a badge — **Automatic · fetched today**, **Automatic · rate of 11 Nov 2026**, **Manual fall-back**
 (Automatic, nothing fetched yet) or **Manual**; for Automatic with a fetched rate the facts Market rate ·

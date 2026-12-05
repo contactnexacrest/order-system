@@ -27,6 +27,13 @@ final class ApprovalsController
         if ($tab !== 'all' && !isset(ApprovalsInbox::TABS[$tab])) {
             $tab = 'all';
         }
+        // D-512: the page's own tab bar is gone (the menu bar has the tabs), so the List / Board choice is remembered for
+        // the session — a menu-bar tab keeps the view the person chose (UI-002).
+        if (isset($_GET['view'])) {
+            $_SESSION['approvals_view'] = (string) $_GET['view'] === 'list' ? 'list' : 'board';
+        } elseif (($_SESSION['approvals_view'] ?? '') === 'list') {
+            $_GET['view'] = 'list';
+        }
         $board = UiTemplateService::showsBoard($user['ui_template_preference_id'] ?? null);
         $shown = $tab === 'all' ? $items : array_values(array_filter($items, static fn (array $i): bool => $i['tab'] === $tab));
         $columns = [];

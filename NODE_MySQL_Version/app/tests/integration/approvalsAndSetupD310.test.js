@@ -147,15 +147,17 @@ describe('D-310 / D-312 / D-313: Approvals page and Setup checklist', () => {
     expect(board).toContain('Kanban Board');
     expect(board).toContain('Switch to list view');
     expect(list).toContain('Switch to board view');
-    // UI-002: the list view's tab chips keep the list view (one &amp; in the HTML, never &amp;amp;).
-    expect(list).toContain('href="/approvals?tab=prices&amp;view=list"');
+    // UI-002 / D-512: the list view is remembered for the session, so a menu-bar tab (no ?view) stays in the list view.
+    expect((await agent.get('/approvals?tab=prices')).text).toContain('Switch to board view');
+    expect(list).toContain('&amp;view=board">Switch to board view');
     expect(list).not.toContain('&amp;amp;');
     for (const html of [board, list]) {
       expect(html).toContain(`href="/orders/${orderId}/products/${lineId}/price-approval"`);
       expect(html).toContain(`href="/orders/${orderId}"`);
       for (const label of Object.values(approvalsInbox.TABS)) {
-        // App audit 5 Dec 2026: the D-472 tab bar (links) instead of chips; the count is a badge when above 0.
-        expect(html).toMatch(new RegExp(`<a class="tab-btn" aria-selected="(?:true|false)" href="/approvals\\?tab=[a-z_]+[^"]*">${label}(?: <span class="nav-badge">\\d+</span>)?</a>`));
+        // D-512: the tabs are the section menu bar's (same set and counts on list and board); no second bar on the page.
+        expect(html).toMatch(new RegExp(`<a href="/approvals(?:\\?tab=[a-z_]+)?"[^>]*>${label}`));
+        expect(html).not.toContain('approvals-tabs');
       }
     }
   });

@@ -14,6 +14,12 @@ async function index(req, res) {
   const items = await approvalsInbox.items(req);
   let tab = String((req.query && req.query.tab) || 'all');
   if (tab !== 'all' && !approvalsInbox.TABS[tab]) tab = 'all';
+  // D-512: the page's own tab bar is gone (the menu bar has the tabs), so the List / Board choice is remembered for the
+  // session — a menu-bar tab keeps the view the person chose (UI-002).
+  if (req.session) {
+    if (req.query && req.query.view !== undefined) req.session.approvalsView = String(req.query.view) === 'list' ? 'list' : 'board';
+    else if (req.session.approvalsView === 'list') req.query.view = 'list';
+  }
   const board = await uiTemplateService.showsBoard(req);
   const shown = tab === 'all' ? items : items.filter((i) => i.tab === tab);
   const columns = [];

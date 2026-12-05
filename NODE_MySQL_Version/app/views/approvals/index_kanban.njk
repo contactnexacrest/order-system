@@ -8,7 +8,7 @@
       <a class="btn-sm btn-secondary" href="/approvals?tab={{ tab }}&amp;view=list">Switch to list view</a>
     </div>
   </div>
-  {{ ap.tabsRow(tabs, counts, tab, false) }}
+  {# D-512 (owner 5 Dec 2026, "go with your recommendation"): the section menu bar above already shows these tabs with their counts (D-310), so the page's own copy of the bar is gone. #}
   {{ ap.intro() }}
   <div class="kanban-board">
     {% for col in columns %}

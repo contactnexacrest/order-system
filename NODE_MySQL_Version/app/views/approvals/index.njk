@@ -1,8 +1,8 @@
 {% import "approvals/_parts.njk" as ap %}
 <div class="card page-wide">
   <h1>Approvals waiting for you ({{ counts.all }})</h1>
-  {% if kanbanUser %}<div class="btn-row"><a class="btn-sm btn-secondary" href="/approvals?tab={{ tab }}">Switch to board view</a></div>{% endif %}
-  {{ ap.tabsRow(tabs, counts, tab, kanbanUser) }}
+  {% if kanbanUser %}<div class="btn-row"><a class="btn-sm btn-secondary" href="/approvals?tab={{ tab }}&amp;view=board">Switch to board view</a></div>{% endif %}
+  {# D-512 (owner 5 Dec 2026, "go with your recommendation"): the section menu bar above already shows these tabs with their counts (D-310), so the page's own copy of the bar is gone. #}
   {{ ap.intro() }}
   <div class="table-scroll">
   <table class="list approvals-table">

@@ -277,7 +277,7 @@ describe('Brand catalogue (D-435)', () => {
     const body = (await agent.get(`/products/${pid}/specifications`)).text;
     expect(body).toContain(`<optgroup label="${stone.name}">`);
     expect(body).toContain(`data-category-brand>Brand: ${stone.name} (from the category)</span>`);
-    expect((await agent.get('/products')).text).toContain(`<optgroup label="${stone.name}">`);
+    expect((await agent.get('/products?status=all')).text).toContain(`<optgroup label="${stone.name}">`);
 
     // D-492 (owner 4 Dec 2026): Edit details offers the category too; a change needs a reason (Audit Log).
     const edit = (await agent.get(`/products/${pid}/edit`)).text;

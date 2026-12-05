@@ -131,7 +131,7 @@ describe('Standard / Kanban parity (owner hard rule 2026-11-01)', () => {
     // Owner decision 2 Nov 2026 (point 4): the Agreements register, list and board.
     ['Agreements', '/agreements?view=list', '/agreements', '/agreements'],
     // Owner decision D-310 (point 27): the Approvals page, list and board.
-    ['Approvals', '/approvals?view=list', '/approvals', '/approvals'],
+    ['Approvals', '/approvals?view=list', '/approvals?view=board', '/approvals'], // D-512: the list/board choice is remembered for the session
   ];
 
   it('offers on every board what its list offers', async () => {
