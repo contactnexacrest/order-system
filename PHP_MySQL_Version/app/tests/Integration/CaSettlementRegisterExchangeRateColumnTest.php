@@ -20,6 +20,7 @@ final class CaSettlementRegisterExchangeRateColumnTest extends DbTestCase
 {
     protected function tearDown(): void
     {
+        $_GET = [];
         unset($_SESSION['_auth_user_id']);
         parent::tearDown();
     }
@@ -35,6 +36,8 @@ final class CaSettlementRegisterExchangeRateColumnTest extends DbTestCase
         OrderPaymentStatusRepository::setAdvanceInrActual($orderId, 91200.00, $userId);
 
         $_SESSION['_auth_user_id'] = $userId;
+        // D-509: the register is paged (30 a page) — find this order by its reference, as staff would.
+        $_GET = ['q' => (string) \App\Config\Database::connection()->query('SELECT buyer_inquiry_ref FROM orders WHERE id = ' . (int) $orderId)->fetchColumn()];
         $controller = new CaController();
         ob_start();
         $controller->index([]);

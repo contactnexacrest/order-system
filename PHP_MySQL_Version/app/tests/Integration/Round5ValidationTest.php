@@ -266,7 +266,7 @@ final class Round5ValidationTest extends DbTestCase
         $has('dropdown_options/index.php', 'name="option_value[<?= (int) $o[\'id\'] ?>]" required');
         $has('dropdown_options/index.php', '<input type="number" min="0" step="1" required name="sort_order[');
         $has('reference_docs/edit.php', 'name="content" required');
-        $has('clients/edit.php', 'name="agreement_file" required');
+        $has('clients/show.php', 'name="agreement_file" required'); // D-509: the agreement upload moved to the client page
         $has('orders/show.php', 'data-required-unless="attachments[]" data-required-unless-message="Write a message or attach a file before posting."');
         $has('orders/show.php', '<input type="number" min="0" step="any" name="factory_distance_km"');
         $has('reports/aggregate.php', 'name="name" required');
