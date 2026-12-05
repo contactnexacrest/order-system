@@ -94,8 +94,9 @@ describe('11 Nov 2026 screenshot fixes', () => {
     expect(css).toContain('.field-grid > fieldset.full{grid-column:1 / -1;}');
     expect(css).toContain('.thickness-grid input.grid-price{min-width:14ch;}');
     expect(css).toContain('legend.legend-sentence{text-transform:none;}');
-    // The global legend style (capitalised short titles) is left as it is.
-    expect(css).toContain('legend{padding:0 0.5rem;font-weight:700;color:var(--navy);text-transform:capitalize;}');
+    // Sheet a00 (owner "approve all", 5 Dec 2026): legends are sentence case everywhere — the global legend style no longer capitalises.
+    expect(css).toContain('legend{padding:0 0.5rem;font-weight:700;color:var(--navy);}');
+    expect(css).not.toMatch(/(^|\})legend\{[^}]*capitalize/m);
     // D-335: the supplier price page shows the thickness prices as the price card; the add form keeps a sentence-case legend.
     expect(read('views/products/market_prices.njk')).toContain('<legend class="legend-sentence">The price the supplier quoted — type one thickness and tick the others to work out from it. It becomes the base for orders.</legend>');
     expect(read('views/products/_price_add.njk')).toContain('<legend class="legend-sentence">Base for orders</legend>');
@@ -175,7 +176,7 @@ describe('11 Nov 2026 screenshot fixes', () => {
     try {
       const page = (await (await signedIn(md)).get('/approvals')).text;
       const chip = Number(page.match(/href="\/approvals\?tab=emails">E-mails (\d+)<\/a>/)[1]);
-      const bar = page.match(/<a href="\/email-approvals"[^>]*>E-mails(?: <span class="nav-badge">(\d+)<\/span>)?<\/a>/);
+      const bar = page.match(/<a href="\/approvals\?tab=emails"[^>]*>E-mails(?: <span class="nav-badge">(\d+)<\/span>)?<\/a>/);
       expect(bar).not.toBeNull();
       expect(chip).toBeGreaterThanOrEqual(1);
       expect(Number(bar[1] || 0)).toBe(chip);

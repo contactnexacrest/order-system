@@ -1,36 +1,44 @@
+{#- Redesign (owner "approve all", 5 Dec 2026, mockup a09): at most 7 columns; the cost build-up of each order
+    sits behind its "Costs" fold; one "est." marker, explained once under the table. Every figure is the one
+    the report always showed (Total cost = cost before + commission + incentive; Profit = profit after). PHP twin: reports/profitability.php -#}
+{% set est = ' <span class="muted small" data-est>est.</span>' %}
 <div class="card page-wide">
-  <p class="muted small"><a href="/reports">&larr; Back to Reports</a></p>
-  <h1>Order Profitability Report</h1>
-  <p class="muted">Revenue, cost, the associate commission and team incentive, and the profit left per order — filtered by order creation date. Commission and incentive are <strong>estimated</strong> until the MD locks the order, then the locked figure replaces the estimate (never both). See each order's own page for the full cost breakdown behind these figures.</p>
+  <h1>Order profitability</h1>
+  <p class="muted">Revenue, cost and profit per order, for orders created in the period you choose.</p>
+  <details class="how-it-works">
+    <summary>How it works</summary>
+    <ul class="muted small">
+      <li>Orders are picked by the date they were created. Choose <strong>Locked orders only</strong> to leave out orders whose commission and incentive are still estimates.</li>
+      <li>The associate commission and team incentive are estimated until the MD locks the order; then the locked figure replaces the estimate (never both).</li>
+      <li>Click <strong>Costs</strong> on a row to see how its total cost is made up. The order's own page shows the full cost breakdown.</li>
+      <li>A cancelled or lost order counts only money that actually moved: what the buyer paid minus any refund already paid back, what we paid the supplier, and real bills and expenses.</li>
+    </ul>
+  </details>
 
-  <form method="get" action="/reports/order-profitability" class="section">
-    <div class="kv-grid">
-      <label>Created From<input type="date" name="date_from" value="{{ filters.dateFrom or '' }}"></label>
-      <label>Created To<input type="date" name="date_to" value="{{ filters.dateTo or '' }}"></label>
-      <label>Orders
-        <select name="scope">
-          <option value="all"{% if (filters.scope or 'all') == 'all' %} selected{% endif %}>Include open orders (estimated)</option>
-          <option value="locked"{% if filters.scope == 'locked' %} selected{% endif %}>Locked orders only</option>
-        </select>
-      </label>
-    </div>
-    <div class="btn-row">
-      <button type="submit" class="btn-sm">Run</button>
-      <a class="btn-sm btn-secondary js-slow-download" data-loading-text="Exporting…" href="/reports/order-profitability?date_from={{ filters.dateFrom or '' }}&date_to={{ filters.dateTo or '' }}&scope={{ filters.scope or 'all' }}&format=csv">Export CSV</a>
-    </div>
+  <form method="get" action="/reports/order-profitability" class="filter-row" style="display:flex;flex-wrap:wrap;gap:.6rem;align-items:flex-end;margin:.8rem 0">
+    <label>Created from<input type="date" name="date_from" value="{{ filters.dateFrom or '' }}"></label>
+    <label>Created to<input type="date" name="date_to" value="{{ filters.dateTo or '' }}"></label>
+    <label>Orders
+      <select name="scope" style="min-width:17rem">
+        <option value="all"{% if (filters.scope or 'all') == 'all' %} selected{% endif %}>Include open orders (estimated)</option>
+        <option value="locked"{% if filters.scope == 'locked' %} selected{% endif %}>Locked orders only</option>
+      </select>
+    </label>
+    <button type="submit" class="btn-sm">Run</button>
+    <a class="btn-sm btn-secondary js-slow-download" data-loading-text="Exporting…" href="/reports/order-profitability?date_from={{ filters.dateFrom or '' }}&date_to={{ filters.dateTo or '' }}&scope={{ filters.scope or 'all' }}&format=csv">Export CSV</a>
   </form>
 
   <div class="section">
-    <h2>Totals for This Period <span class="muted small">({% if filters.scope == 'locked' %}locked orders only{% else %}open orders included — their commission and incentive are estimates{% endif %})</span></h2>
+    <h2>Totals for this period <span class="muted small">({% if filters.scope == 'locked' %}locked orders only{% else %}open orders included — their commission and incentive are estimates{% endif %})</span></h2>
     <div class="kv-grid">
-      <div><span class="k">Total Revenue (INR)</span><span class="v">{{ totals.revenue_inr | inr }}</span></div>
-      <div><span class="k">Cost before commission &amp; incentive (INR)</span><span class="v">{{ totals.cost_before_incentives_inr | inr }}</span></div>
-      <div><span class="k">Profit before commission &amp; incentive (INR)</span><span class="v">{{ totals.profit_before_commission_inr | inr }}</span></div>
+      <div><span class="k">Total revenue (₹)</span><span class="v">{{ totals.revenue_inr | inr }}</span></div>
+      <div><span class="k">Cost before commission &amp; incentive (₹)</span><span class="v">{{ totals.cost_before_incentives_inr | inr }}</span></div>
+      <div><span class="k">Profit before commission &amp; incentive (₹)</span><span class="v">{{ totals.profit_before_commission_inr | inr }}</span></div>
       {% if seeIncentives %}
-      <div><span class="k">Associate commission (INR)</span><span class="v">{{ totals.commission_inr | inr }}</span></div>
-      <div><span class="k">Team incentive (INR)</span><span class="v">{{ totals.incentive_inr | inr }}</span></div>
-      <div><span class="k">Profit after commission &amp; incentive (INR)</span><span class="v">{{ totals.profit_after_incentive_inr | inr }}</span></div>
-      <div><span class="k">Overall margin after %</span><span class="v">{% if totals.margin_after_pct != null %}{{ totals.margin_after_pct | money }}%{% else %}—{% endif %}</span></div>
+      <div><span class="k">Associate commission (₹)</span><span class="v">{{ totals.commission_inr | inr }}</span></div>
+      <div><span class="k">Team incentive (₹)</span><span class="v">{{ totals.incentive_inr | inr }}</span></div>
+      <div><span class="k">Profit after commission &amp; incentive (₹)</span><span class="v">{{ totals.profit_after_incentive_inr | inr }}</span></div>
+      <div><span class="k">Overall margin after commission &amp; incentive</span><span class="v">{% if totals.margin_after_pct != null %}{{ totals.margin_after_pct | money }}%{% else %}—{% endif %}</span></div>
       {% else %}
       <div><span class="k">Associate commission &amp; team incentive</span><span class="v muted small">Shown to whoever manages or pays incentives.</span></div>
       {% endif %}
@@ -41,37 +49,52 @@
   <div class="section" data-testid="division-profit">
     <h2>Profit by division</h2>
     <p class="muted">Company costs not linked to an order or a division (₹{{ divisionProfit.overhead_fmt }} in this period) are shared out by revenue{{ ' — not shared: no revenue in this period' if divisionProfit.overhead_unshared else '' }}. A division's own costs are charged to it alone.</p>
-    <table class="list">
+    <div class="table-scroll"><table class="list">
       <tr><th>Division</th><th>Orders / deals</th><th>Revenue (INR)</th><th>Share of revenue</th><th>{{ divisionProfit.profit_label }} (INR)</th><th>Division's own costs (INR)</th><th>Share of company overhead (INR)</th><th>Profit after overhead (INR)</th></tr>
       {% for d in divisionProfit.rows %}
       <tr data-division="{{ d.code }}"><td>{{ d.name }}</td><td>{{ d.orders }}{% if d.deals %} + {{ d.deals }} deal{% if d.deals != 1 %}s{% endif %}{% endif %}</td><td>{{ d.revenue_fmt }}</td><td>{{ d.revenue_share_pct }}%</td>
         <td>{{ d.profit_fmt }}</td><td>{{ d.own_fmt }}</td><td>{{ d.overhead_fmt }}</td><td>{{ d.after_fmt }}</td></tr>
       {% endfor %}
-    </table>
+    </table></div>
   </div>
   {% endif %}
   <div class="section">
-    <table class="list">
-      <tr><th>Order</th><th>Client</th><th>Created</th><th>Revenue (INR)</th><th>Cost before commission &amp; incentive (INR)</th><th>Profit before (INR)</th>{% if seeIncentives %}<th>Associate commission (INR)</th><th>Team incentive (INR)</th><th>Profit after (INR)</th><th>Margin after %</th>{% endif %}</tr>
+    <div class="table-scroll"><table class="list" data-profitability-table>
+      {% if seeIncentives %}
+      <tr><th>Order</th><th>Client</th><th class="num">Revenue (₹)</th><th class="num">Total cost (₹)</th><th class="num">Profit (₹)</th><th class="num">Margin</th><th>Costs</th></tr>
+      {% else %}
+      <tr><th>Order</th><th>Client</th><th class="num">Revenue (₹)</th><th class="num">Cost (₹)<span class="cell-sub">before commission &amp; incentive</span></th><th class="num">Profit (₹)<span class="cell-sub">before commission &amp; incentive</span></th></tr>
+      {% endif %}
       {% for r in rows %}
       <tr>
-        <td><a href="/orders/{{ r.order_id }}">{{ r.order_reference }}</a></td>
+        <td><a href="/orders/{{ r.order_id }}">{{ r.order_reference }}</a>
+          <span class="cell-sub">Created {{ r.created_at | shortDate }}</span>
+          {% if r.actual_money_only %}<span class="badge badge-muted" data-actual-money-tag>{{ 'Lost' if r.order_status == 'lost' else 'Cancelled' }} — actual money only</span>{% endif %}</td>
         <td>{{ r.company_legal_name }}</td>
-        <td>{{ r.created_at }}</td>
-        <td>{{ r.revenue_inr | inr }}{% if r.revenue_is_estimated %} <span class="muted small">(est.)</span>{% endif %}{% if r.actual_money_only %} <span class="badge" data-actual-money-tag>{{ 'Lost' if r.order_status == 'lost' else 'Cancelled' }} — actual money only</span>{% endif %}</td>
-        <td>{{ r.cost_before_incentives_inr | inr }}</td>
-        <td>{{ r.profit_before_commission_inr | inr }}</td>
+        <td class="num">{{ r.revenue_inr | inr }}{% if r.revenue_is_estimated %}{{ est | safe }}{% endif %}</td>
         {% if seeIncentives %}
-        <td>{% if r.commission_state %}{{ r.commission_inr | inr }} <span class="muted small">({{ profitStateLabel(r.commission_state) }})</span>{% else %}<span class="muted">—</span>{% endif %}</td>
-        <td>{{ r.incentive_inr | inr }} <span class="muted small">({{ profitStateLabel(r.incentive_state) }})</span></td>
-        <td>{{ r.profit_after_incentive_inr | inr }}</td>
-        <td>{% if r.margin_after_pct != null %}{{ r.margin_after_pct | money }}%{% else %}—{% endif %}</td>
+        <td class="num" data-total-cost>{{ ((r.cost_before_incentives_inr | float) + (r.commission_inr | float) + (r.incentive_inr | float)) | round_money | inr }}{% if r.commission_state == 'estimated' or r.incentive_state == 'estimated' %}{{ est | safe }}{% endif %}</td>
+        <td class="num">{{ r.profit_after_incentive_inr | inr }}</td>
+        <td class="num">{% if r.margin_after_pct != null %}{{ r.margin_after_pct | money }}%{% else %}—{% endif %}</td>
+        <td><details class="row-costs" data-row-costs><summary class="btn-sm btn-secondary">Costs &#9662;</summary>
+          <dl class="small" style="margin:.4rem 0 0;min-width:15rem">
+            <dt class="muted">Cost before commission &amp; incentive</dt><dd>₹{{ r.cost_before_incentives_inr | inr }}</dd>
+            <dt class="muted">Associate commission</dt><dd>{% if r.commission_state %}₹{{ r.commission_inr | inr }} <span class="muted">· {{ profitStateLabel(r.commission_state) }}</span>{% else %}<span class="muted">No associate</span>{% endif %}</dd>
+            <dt class="muted">Team incentive</dt><dd>₹{{ r.incentive_inr | inr }} <span class="muted">· {{ profitStateLabel(r.incentive_state) }}</span></dd>
+            <dt class="muted">Profit before commission &amp; incentive</dt><dd>₹{{ r.profit_before_commission_inr | inr }}</dd>
+          </dl>
+          <a class="small" href="/orders/{{ r.order_id }}">Full breakdown on the order page &rarr;</a>
+        </details></td>
+        {% else %}
+        <td class="num">{{ r.cost_before_incentives_inr | inr }}</td>
+        <td class="num">{{ r.profit_before_commission_inr | inr }}</td>
         {% endif %}
       </tr>
       {% else %}
-      <tr><td colspan="{{ 10 if seeIncentives else 6 }}" class="muted">No orders in this period.</td></tr>
+      <tr><td colspan="{{ 7 if seeIncentives else 5 }}" class="muted">No orders were created in this period — choose other dates and click Run.</td></tr>
       {% endfor %}
-    </table>
-    <p class="muted small" data-actual-money-legend><span class="badge">Cancelled / Lost — actual money only</span> = only money that actually moved is counted: what the buyer paid minus any refund already paid back, what we paid the supplier, and real bills and expenses. Estimates are not counted (D-413).</p>
+    </table></div>
+    <p class="muted small" data-est-legend><strong>est.</strong> = an estimate: revenue uses the order's exchange rate until the payment has cleared at the bank; commission and incentive are estimated until the MD locks the order.</p>
+    <p class="muted small" data-actual-money-legend><span class="badge badge-muted">Cancelled / Lost — actual money only</span> = only money that actually moved is counted: what the buyer paid minus any refund already paid back, what we paid the supplier, and real bills and expenses. Estimates are not counted.</p>
   </div>
 </div>

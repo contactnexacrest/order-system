@@ -41,6 +41,8 @@ final class PermissionAdminController
             'roles' => LookupRepository::roles(),
             'overrides' => PermissionRepository::activeGrantOverrides(),
             'minReasonLength' => self::MIN_REASON_LENGTH,
+            // App redesign (5 Dec 2026, mockup a11): "Who can do what" can show one role's column (?matrix_role=<role name>).
+            'matrixRole' => is_string($_GET['matrix_role'] ?? null) ? trim($_GET['matrix_role']) : '',
         ], 'layout/base');
     }
 
@@ -53,12 +55,12 @@ final class PermissionAdminController
 
         if ($userId <= 0 || $permissionId <= 0) {
             Flash::set('error', 'Pick a user and a permission.');
-            header('Location: /admin/permissions');
+            header('Location: /admin/permissions#perm-extras');
             return;
         }
         if (mb_strlen($reason) < self::MIN_REASON_LENGTH) {
             Flash::set('error', 'Reason must be at least ' . self::MIN_REASON_LENGTH . ' characters — describe why this extra permission is needed.');
-            header('Location: /admin/permissions');
+            header('Location: /admin/permissions#perm-extras');
             return;
         }
 
@@ -66,7 +68,7 @@ final class PermissionAdminController
         $expiresAt = trim((string) ($_POST['expires_at'] ?? '')) ?: null;
         if ($expiresAt !== null && (preg_match('/^(\d{4})-(\d{2})-(\d{2})$/', $expiresAt, $m) !== 1 || !checkdate((int) $m[2], (int) $m[3], (int) $m[1]) || $expiresAt < date('Y-m-d'))) {
             Flash::set('error', 'The "Until" date must be today or later (or leave it empty for no end date).');
-            header('Location: /admin/permissions');
+            header('Location: /admin/permissions#perm-extras');
             return;
         }
 
@@ -74,24 +76,24 @@ final class PermissionAdminController
         $permission = PermissionRepository::find($permissionId);
         if ($permission === null) {
             Flash::set('error', 'Pick a user and a permission.');
-            header('Location: /admin/permissions');
+            header('Location: /admin/permissions#perm-extras');
             return;
         }
         if ($userId === (int) $user['id'] && !\App\Services\GrantGuard::isSuperAdmin($user)) {
             Flash::set('error', 'You cannot give yourself an extra permission. Ask another administrator.');
-            header('Location: /admin/permissions');
+            header('Location: /admin/permissions#perm-extras');
             return;
         }
         if (\App\Services\GrantGuard::firstNotHeld($user, [(string) $permission['permission_key']]) !== null) {
             Flash::set('error', \App\Services\GrantGuard::notHeldMessage((string) $permission['permission_key']));
-            header('Location: /admin/permissions');
+            header('Location: /admin/permissions#perm-extras');
             return;
         }
 
         $id = PermissionRepository::grantOverride($userId, $permissionId, (int) $user['id'], $reason, $expiresAt);
         AuditLogRepository::log((int) $user['id'], 'USER_PERMISSION_GRANTED', 'user_permissions', $id, 'permission_id', null, (string) $permissionId . ($expiresAt !== null ? " until {$expiresAt}" : ''), $reason);
         Flash::set('success', 'Extra permission granted.');
-        header('Location: /admin/permissions');
+        header('Location: /admin/permissions#perm-extras');
     }
 
     public function removeOverride(array $params): void
@@ -108,7 +110,7 @@ final class PermissionAdminController
         PermissionRepository::removeGrantOverride($id);
         AuditLogRepository::log((int) $user['id'], 'USER_PERMISSION_REVOKED', 'user_permissions', $id, 'user_id', $override !== null ? (string) $override['user_id'] : null, null);
         Flash::set('success', 'Extra permission removed.');
-        header('Location: /admin/permissions');
+        header('Location: /admin/permissions#perm-extras');
     }
 
     // --- Role CRUD ---
@@ -300,24 +302,24 @@ final class PermissionAdminController
 
         if ($permissionKey === '' || $name === '') {
             Flash::set('error', 'Permission key and name are required.');
-            header('Location: /admin/permissions');
+            header('Location: /admin/permissions#perm-definitions');
             return;
         }
         if (!preg_match(self::PERMISSION_KEY_PATTERN, $permissionKey)) {
             Flash::set('error', 'Permission key must be lowercase letters, digits, and underscores only, starting with a letter (e.g. "manage_widgets").');
-            header('Location: /admin/permissions');
+            header('Location: /admin/permissions#perm-definitions');
             return;
         }
         if (PermissionRepository::findByKey($permissionKey)) {
             Flash::set('error', "A permission with the key \"{$permissionKey}\" already exists.");
-            header('Location: /admin/permissions');
+            header('Location: /admin/permissions#perm-definitions');
             return;
         }
 
         $id = PermissionRepository::create($permissionKey, $name, $description, $category);
         AuditLogRepository::log((int) $user['id'], 'PERMISSION_CREATED', 'permissions', $id, 'permission_key', null, $permissionKey);
         Flash::set('success', "Permission \"{$name}\" created. It won't do anything until a developer adds a check for \"{$permissionKey}\" in code — grant it to a role from the matrix below in the meantime.");
-        header('Location: /admin/permissions');
+        header('Location: /admin/permissions#perm-definitions');
     }
 
     public function permissionEditForm(array $params): void
@@ -326,7 +328,7 @@ final class PermissionAdminController
         $permission = PermissionRepository::find($permissionId);
         if (!$permission) {
             Flash::set('error', 'Permission not found.');
-            header('Location: /admin/permissions');
+            header('Location: /admin/permissions#perm-definitions');
             return;
         }
         View::render('permission_admin/permission_edit', ['permission' => $permission], 'layout/base');
@@ -339,7 +341,7 @@ final class PermissionAdminController
         $permission = PermissionRepository::find($permissionId);
         if (!$permission) {
             Flash::set('error', 'Permission not found.');
-            header('Location: /admin/permissions');
+            header('Location: /admin/permissions#perm-definitions');
             return;
         }
 
@@ -357,7 +359,7 @@ final class PermissionAdminController
             AuditLogRepository::log((int) $user['id'], 'PERMISSION_UPDATED', 'permissions', $permissionId, 'name', $permission['name'], $name);
         }
         Flash::set('success', "Permission \"{$name}\" updated.");
-        header('Location: /admin/permissions');
+        header('Location: /admin/permissions#perm-definitions');
     }
 
     public function permissionDelete(array $params): void
@@ -367,24 +369,24 @@ final class PermissionAdminController
         $permission = PermissionRepository::find($permissionId);
         if (!$permission) {
             Flash::set('error', 'Permission not found.');
-            header('Location: /admin/permissions');
+            header('Location: /admin/permissions#perm-definitions');
             return;
         }
         if ((int) $permission['is_system_permission'] === 1) {
             Flash::set('error', "\"{$permission['name']}\" is a system permission the application code depends on and can never be deleted.");
-            header('Location: /admin/permissions');
+            header('Location: /admin/permissions#perm-definitions');
             return;
         }
         $usage = PermissionRepository::usageCount($permissionId);
         if ($usage > 0) {
             Flash::set('error', "Can't delete \"{$permission['name']}\" — it's still granted to {$usage} role/user override(s). Remove those grants first.");
-            header('Location: /admin/permissions');
+            header('Location: /admin/permissions#perm-definitions');
             return;
         }
 
         PermissionRepository::deletePermission($permissionId);
         AuditLogRepository::log((int) $user['id'], 'PERMISSION_DELETED', 'permissions', $permissionId, 'permission_key', $permission['permission_key'], null);
         Flash::set('success', "Permission \"{$permission['name']}\" deleted.");
-        header('Location: /admin/permissions');
+        header('Location: /admin/permissions#perm-definitions');
     }
 }

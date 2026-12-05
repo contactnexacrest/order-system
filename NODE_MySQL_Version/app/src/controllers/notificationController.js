@@ -26,7 +26,25 @@ async function index(req, res) {
     }
   }
 
-  res.renderView('notifications/index', { notifications, prospectExpiryDays: await prospectService.expiryDays() }, 'layout/base');
+  // App audit 5 Dec 2026 (mockup a01): the kind in plain words, the order by its reference (not "Order #46"),
+  // and Unread / All tabs — "unread" = not yet read when the page was opened (opening it marks them read).
+  const notificationLabels = require('../helpers/notificationLabels');
+  const orderIds = [...new Set(notifications.map((n) => parseInt(n.related_order_id || 0, 10)).filter((v) => v > 0))];
+  const refs = {};
+  if (orderIds.length) {
+    for (const o of await require('../config/db').query(`SELECT id, order_reference FROM orders WHERE id IN (${orderIds.join(',')})`)) {
+      refs[Number(o.id)] = String(o.order_reference || '');
+    }
+  }
+  let unreadOnPage = 0;
+  for (const n of notifications) {
+    n.type_label = notificationLabels.label(n.type);
+    n.order_reference = n.related_order_id ? (refs[Number(n.related_order_id)] || '') : '';
+    n.unread = Number(n.is_read || 0) === 0;
+    if (n.unread) unreadOnPage += 1;
+  }
+
+  res.renderView('notifications/index', { notifications, unreadOnPage, prospectExpiryDays: await prospectService.expiryDays() }, 'layout/base');
 }
 
 module.exports = { index };

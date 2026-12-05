@@ -150,7 +150,7 @@
     {% endif %}
   </div>
   <div class="btn-row">
-    {% if showApprovalTiles %}<a class="btn-sm" href="/approvals">Open my approvals ({{ approvalCounts.all }})</a>{% endif %}{# D-310 #}
+    {% if showApprovalTiles %}<a class="btn-sm btn-secondary" href="/approvals">Open my approvals ({{ approvalCounts.all }})</a>{% endif %}{# D-310 #}
     <a class="btn-sm btn-secondary" href="/reviews">My Reviews</a>
     {% if pendingEmailApprovalCount != null %}<a class="btn-sm btn-secondary" href="/email-approvals">Email Approvals</a>{% endif %}
   </div>
@@ -167,7 +167,7 @@
     </div>
     {% endfor %}
   </div>
-  <div class="btn-row"><a class="btn-sm" href="/clients">Clients</a> <a class="btn-sm btn-secondary" href="/orders">All Orders</a></div>
+  <div class="btn-row"><a class="btn-sm btn-secondary" href="/clients">Clients</a> <a class="btn-sm btn-secondary" href="/orders">All Orders</a></div>
 </div>
 
 <div class="card page-wide">
@@ -240,7 +240,7 @@
       <td class="nowrap">{{ a.created_at | auditWhen }}</td>
       <td>{{ a.user_name or 'System' }}</td>
       <td>{{ a.action_type | auditAction }}</td>
-      <td>{{ a.entity_type | auditEntity(a.entity_id) }}</td>
+      <td>{% if a.entity_label %}{# app audit 5 Dec 2026: the record's name, its kind in grey #}{{ a.entity_label }}<span class="cell-sub">{{ a.entity_kind }}</span>{% else %}{{ a.entity_kind or '—' }}{% endif %}</td>
     </tr>
     {% endfor %}
   </table>

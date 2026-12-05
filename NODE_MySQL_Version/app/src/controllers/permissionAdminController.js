@@ -38,6 +38,8 @@ async function index(req, res) {
   ]);
   res.renderView('permission_admin/index', {
     roleMatrix, allPermissions, allUsers, roles, overrides, minReasonLength: MIN_REASON_LENGTH, today: todayIst(),
+    // App redesign (5 Dec 2026, mockup a11): "Who can do what" can show one role's column (?matrix_role=<role name>).
+    matrixRole: typeof req.query.matrix_role === 'string' ? req.query.matrix_role.trim() : '',
   }, 'layout/base');
 }
 
@@ -57,12 +59,12 @@ async function grantOverride(req, res) {
 
   if (userId <= 0 || permissionId <= 0) {
     flash.set(req, 'error', 'Pick a user and a permission.');
-    res.redirect('/admin/permissions');
+    res.redirect('/admin/permissions#perm-extras');
     return;
   }
   if (reason.length < MIN_REASON_LENGTH) {
     flash.set(req, 'error', `Reason must be at least ${MIN_REASON_LENGTH} characters — describe why this extra permission is needed.`);
-    res.redirect('/admin/permissions');
+    res.redirect('/admin/permissions#perm-extras');
     return;
   }
 
@@ -70,7 +72,7 @@ async function grantOverride(req, res) {
   const expiresAt = String((req.body && req.body.expires_at) || '').trim() || null;
   if (expiresAt !== null && (!isRealDate(expiresAt) || expiresAt < todayIst())) {
     flash.set(req, 'error', 'The "Until" date must be today or later (or leave it empty for no end date).');
-    res.redirect('/admin/permissions');
+    res.redirect('/admin/permissions#perm-extras');
     return;
   }
 
@@ -78,24 +80,24 @@ async function grantOverride(req, res) {
   const permission = await permissionRepository.find(permissionId);
   if (!permission) {
     flash.set(req, 'error', 'Pick a user and a permission.');
-    res.redirect('/admin/permissions');
+    res.redirect('/admin/permissions#perm-extras');
     return;
   }
   if (userId === Number(user.id) && !req.isSuperAdmin) {
     flash.set(req, 'error', 'You cannot give yourself an extra permission. Ask another administrator.');
-    res.redirect('/admin/permissions');
+    res.redirect('/admin/permissions#perm-extras');
     return;
   }
   if (grantGuard.firstNotHeld(req, [permission.permission_key]) !== null) {
     flash.set(req, 'error', await grantGuard.notHeldMessage(permission.permission_key));
-    res.redirect('/admin/permissions');
+    res.redirect('/admin/permissions#perm-extras');
     return;
   }
 
   const id = await permissionRepository.grantOverride(userId, permissionId, user.id, reason, expiresAt);
   await auditLogRepository.log(user.id, 'USER_PERMISSION_GRANTED', 'user_permissions', id, 'permission_id', null, String(permissionId) + (expiresAt !== null ? ` until ${expiresAt}` : ''), reason);
   flash.set(req, 'success', 'Extra permission granted.');
-  res.redirect('/admin/permissions');
+  res.redirect('/admin/permissions#perm-extras');
 }
 
 async function removeOverride(req, res) {
@@ -294,24 +296,24 @@ async function permissionCreate(req, res) {
 
   if (permissionKey === '' || name === '') {
     flash.set(req, 'error', 'Permission key and name are required.');
-    res.redirect('/admin/permissions');
+    res.redirect('/admin/permissions#perm-definitions');
     return;
   }
   if (!PERMISSION_KEY_PATTERN.test(permissionKey)) {
     flash.set(req, 'error', 'Permission key must be lowercase letters, digits, and underscores only, starting with a letter (e.g. "manage_widgets").');
-    res.redirect('/admin/permissions');
+    res.redirect('/admin/permissions#perm-definitions');
     return;
   }
   if (await permissionRepository.findByKey(permissionKey)) {
     flash.set(req, 'error', `A permission with the key "${permissionKey}" already exists.`);
-    res.redirect('/admin/permissions');
+    res.redirect('/admin/permissions#perm-definitions');
     return;
   }
 
   const id = await permissionRepository.create(permissionKey, name, description, category);
   await auditLogRepository.log(user.id, 'PERMISSION_CREATED', 'permissions', id, 'permission_key', null, permissionKey);
   flash.set(req, 'success', `Permission "${name}" created. It won't do anything until a developer adds a check for "${permissionKey}" in code — grant it to a role from the matrix below in the meantime.`);
-  res.redirect('/admin/permissions');
+  res.redirect('/admin/permissions#perm-definitions');
 }
 
 async function permissionEditForm(req, res) {
@@ -319,7 +321,7 @@ async function permissionEditForm(req, res) {
   const permission = await permissionRepository.find(permissionId);
   if (!permission) {
     flash.set(req, 'error', 'Permission not found.');
-    res.redirect('/admin/permissions');
+    res.redirect('/admin/permissions#perm-definitions');
     return;
   }
   res.renderView('permission_admin/permission_edit', { permission }, 'layout/base');
@@ -331,7 +333,7 @@ async function permissionUpdate(req, res) {
   const permission = await permissionRepository.find(permissionId);
   if (!permission) {
     flash.set(req, 'error', 'Permission not found.');
-    res.redirect('/admin/permissions');
+    res.redirect('/admin/permissions#perm-definitions');
     return;
   }
 
@@ -349,7 +351,7 @@ async function permissionUpdate(req, res) {
     await auditLogRepository.log(user.id, 'PERMISSION_UPDATED', 'permissions', permissionId, 'name', permission.name, name);
   }
   flash.set(req, 'success', `Permission "${name}" updated.`);
-  res.redirect('/admin/permissions');
+  res.redirect('/admin/permissions#perm-definitions');
 }
 
 async function permissionDelete(req, res) {
@@ -358,18 +360,18 @@ async function permissionDelete(req, res) {
   const permission = await permissionRepository.find(permissionId);
   if (!permission) {
     flash.set(req, 'error', 'Permission not found.');
-    res.redirect('/admin/permissions');
+    res.redirect('/admin/permissions#perm-definitions');
     return;
   }
   if (parseInt(permission.is_system_permission, 10) === 1) {
     flash.set(req, 'error', `"${permission.name}" is a system permission the application code depends on and can never be deleted.`);
-    res.redirect('/admin/permissions');
+    res.redirect('/admin/permissions#perm-definitions');
     return;
   }
   const usage = await permissionRepository.usageCount(permissionId);
   if (usage > 0) {
     flash.set(req, 'error', `Can't delete "${permission.name}" — it's still granted to ${usage} role/user override(s). Remove those grants first.`);
-    res.redirect('/admin/permissions');
+    res.redirect('/admin/permissions#perm-definitions');
     return;
   }
 

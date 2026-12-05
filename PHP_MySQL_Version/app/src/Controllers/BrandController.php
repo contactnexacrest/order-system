@@ -289,14 +289,14 @@ final class BrandController
         }
         if ($refusal !== null) {
             Flash::set('error', $refusal);
-            header("Location: /users/{$userId}/edit");
+            header("Location: /users/{$userId}/edit#user-brand");
             return;
         }
         $old = !empty($target['brand_id']) ? AssociateBrandRepository::find((int) $target['brand_id']) : null;
         \App\Config\Database::connection()->prepare('UPDATE users SET brand_id = :b WHERE id = :id')->execute(['b' => $brand !== null ? (int) $brand['id'] : null, 'id' => $userId]);
         AuditLogRepository::log((int) $me['id'], 'USER_BRAND_SET', 'users', $userId, 'brand_id', (string) ($old['name'] ?? 'all brands'), (string) ($brand['name'] ?? 'all brands'));
         Flash::set('success', $brand !== null ? "Saved: this person now looks after {$brand['name']} only." : 'Saved: this person sees all brands.');
-        header("Location: /users/{$userId}/edit");
+        header("Location: /users/{$userId}/edit#user-brand");
     }
 
     public function saveLadder(array $params): void

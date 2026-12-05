@@ -110,10 +110,21 @@ final class CoordinationController
         $userId = (int) AuthService::currentUserId();
         $ownOnly = self::ownTasksOnly($userId);
         $mine = $ownOnly || ($_GET['show'] ?? '') === 'mine';
-        $tasks = self::visible(DepartmentTaskRepository::open(self::departmentsFor($userId)));
-        if ($mine) {
-            $tasks = array_values(array_filter($tasks, static fn (array $t): bool => (int) ($t['owner_id'] ?? 0) === $userId));
-        }
+        $all = self::visible(DepartmentTaskRepository::open(self::departmentsFor($userId)));
+        $own = array_values(array_filter($all, static fn (array $t): bool => (int) ($t['owner_id'] ?? 0) === $userId));
+        $tasks = $mine ? $own : $all;
+        // App audit 5 Dec 2026 (owner "approve all", mockup a01): a Find box (order or task text) and a task-type
+        // picker, the same on the list and the board. Node twin: coordinationController.myTasks.
+        [$tasks, $find, $type, $typeOptions] = self::filterTasks($tasks, (string) ($_GET['q'] ?? ''), (string) ($_GET['type'] ?? ''));
+        $common = [
+            'mine' => $mine,
+            'ownOnly' => $ownOnly,
+            'acting' => ActiveDepartmentService::actingLabel($userId),
+            'counts' => ['department' => count($all), 'mine' => count($own)],
+            'find' => $find,
+            'type' => $type,
+            'typeOptions' => $typeOptions,
+        ];
         // The Kanban UI template shows the queue as a board: escalated, overdue, due today, coming up.
         if (\App\Services\UiTemplateService::showsBoard(AuthService::currentUser()['ui_template_preference_id'] ?? null)) {
             $today = date('Y-m-d');
@@ -123,22 +134,66 @@ final class CoordinationController
                 $key = (int) $t['escalated'] === 1 ? 'escalated' : ((int) $t['overdue'] === 1 ? 'overdue' : ((string) $t['due_on'] === $today ? 'today' : 'upcoming'));
                 $columns[$key]['rows'][] = $t;
             }
-            View::render('coordination/my_tasks_kanban', [
-                'columns' => $columns,
-                'mine' => $mine,
-                'ownOnly' => $ownOnly,
-                'acting' => ActiveDepartmentService::actingLabel($userId),
-            ], 'layout/base');
+            View::render('coordination/my_tasks_kanban', $common + ['columns' => $columns], 'layout/base');
             return;
         }
-        View::render('coordination/my_tasks', [
+        View::render('coordination/my_tasks', $common + [
             'tasks' => $tasks,
-            'mine' => $mine,
-            'ownOnly' => $ownOnly,
+            'groups' => self::dueGroups($tasks, date('Y-m-d')),
             // Owner hard rule 2026-11-01: a Kanban user who switched to the list can switch back.
             'kanbanUser' => \App\Services\UiTemplateService::resolve(AuthService::currentUser()['ui_template_preference_id'] ?? null) === 'kanban',
-            'acting' => ActiveDepartmentService::actingLabel($userId),
         ], 'layout/base');
+    }
+
+    /**
+     * App audit 5 Dec 2026: keeps the tasks whose order, task, detail, department or owner holds every typed word,
+     * and (when picked) only one kind of task. The picker lists the kinds of task in the queue shown.
+     *
+     * @param list<array<string,mixed>> $tasks
+     * @return array{0: list<array<string,mixed>>, 1: string, 2: string, 3: array<string,string>}
+     */
+    public static function filterTasks(array $tasks, string $find, string $type): array
+    {
+        $find = trim(mb_substr($find, 0, 100));
+        $options = [];
+        foreach ($tasks as $t) {
+            $options[(string) $t['task_key']] = (string) $t['title'];
+        }
+        asort($options, SORT_NATURAL | SORT_FLAG_CASE);
+        $type = isset($options[$type]) ? $type : '';
+        $words = preg_split('/\s+/', mb_strtolower($find), -1, PREG_SPLIT_NO_EMPTY) ?: [];
+        $tasks = array_values(array_filter($tasks, static function (array $t) use ($type, $words): bool {
+            if ($type !== '' && (string) $t['task_key'] !== $type) {
+                return false;
+            }
+            $text = mb_strtolower(implode(' ', [(string) ($t['order_reference'] ?? ''), (string) ($t['title'] ?? ''), (string) ($t['subject'] ?? ''), (string) ($t['department_name'] ?? ''), (string) ($t['owner_name'] ?? '')]));
+            foreach ($words as $w) {
+                if (!str_contains($text, $w)) {
+                    return false;
+                }
+            }
+            return true;
+        }));
+        return [$tasks, $find, $type, $options];
+    }
+
+    /**
+     * App audit 5 Dec 2026 (mockup a01): the list in three folds — Overdue (escalated too), Due this week (the next
+     * 7 days) and Later — each still earliest due first.
+     *
+     * @param list<array<string,mixed>> $tasks
+     * @return array<string, array{label: string, rows: list<array<string,mixed>>}>
+     */
+    public static function dueGroups(array $tasks, string $today): array
+    {
+        $weekEnd = date('Y-m-d', (int) strtotime($today . ' +6 days'));
+        $groups = ['overdue' => ['label' => 'Overdue', 'rows' => []], 'week' => ['label' => 'Due this week', 'rows' => []], 'later' => ['label' => 'Later', 'rows' => []]];
+        foreach ($tasks as $t) {
+            $due = substr((string) $t['due_on'], 0, 10);
+            $key = ((int) $t['overdue'] === 1 || (int) $t['escalated'] === 1) ? 'overdue' : ($due <= $weekEnd ? 'week' : 'later');
+            $groups[$key]['rows'][] = $t;
+        }
+        return $groups;
     }
 
     public function cockpit(array $params): void

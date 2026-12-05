@@ -1,0 +1,23 @@
+{# One card on the Quotation requests board. Expects s. #}
+<div class="entity-card kanban-card" data-intake-request>
+  {% if not s.status or s.status == 'pending' %}
+    {% include "client_intake_review/_details.njk" %}
+    <div class="kanban-card-actions">
+      {% include "client_intake_review/_decision.njk" %}
+    </div>
+  {% else %}
+    <div class="entity-card-header">
+      <span class="entity-card-title">{{ s.company_legal_name }}</span>
+      <span class="badge {{ 'badge-success' if s.status == 'converted' else 'badge-danger' }}">{{ 'Accepted' if s.status == 'converted' else 'Rejected' }}</span>
+    </div>
+    <div class="entity-card-sub">{{ s.contact_person }}</div>
+    <div class="muted small">Resolved by {{ s.reviewed_by_name or '—' }} · {{ s.reviewed_at | auditWhen }}</div>
+    <div class="entity-card-footer">
+      {% if s.status == 'converted' and s.client_unique_number %}
+        <a href="/clients/{{ s.converted_client_id }}">&rarr; {{ s.client_unique_number }}</a>
+      {% elif s.status == 'rejected' %}
+        <span class="muted small">{{ s.rejection_reason or '' }}</span>
+      {% endif %}
+    </div>
+  {% endif %}
+</div>

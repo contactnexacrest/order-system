@@ -15,14 +15,14 @@ foreach ($payouts as $p) {
 }
 ?>
 <div class="card">
-  <h1>My Incentives</h1>
+  <h1>My incentives</h1>
   <div class="kv-grid">
     <div><span class="k">Paid in <?= $__year ?></span><span class="v">&#8377;<?= \App\Helpers\MoneyFormat::indian($__paidThisYear, 0) ?></span></div>
     <?php foreach ($__due as $month => $amount): ?>
       <div><span class="k">Your <?= htmlspecialchars(IncentiveService::monthLabel($month)) ?> payout run</span><span class="v">&#8377;<?= \App\Helpers\MoneyFormat::indian($amount, 0) ?></span></div>
     <?php endforeach; ?>
   </div>
-  <table class="list" style="margin-top:12px">
+  <div class="table-scroll" style="margin-top:12px"><table class="list">
     <tr><th>Order</th><th>Client</th><th>Your role</th><th>Amount (&#8377;)</th><th>Status</th></tr>
     <?php foreach ($payouts as $p): ?>
       <tr>
@@ -36,6 +36,6 @@ foreach ($payouts as $p) {
       </tr>
     <?php endforeach; ?>
     <?php if ($payouts === []): ?><tr><td colspan="5" class="muted">Nothing yet. Your incentives appear here once an order you worked on is locked by the MD.</td></tr><?php endif; ?>
-  </table>
+  </table></div>
   <p class="muted small">An order appears here once the MD has locked it (after the buyer has fully paid). Each incentive is paid in the payout run after the lock (<?= htmlspecialchars(\App\Services\AssociateCommission::runLabel()) ?>).</p>
 </div>

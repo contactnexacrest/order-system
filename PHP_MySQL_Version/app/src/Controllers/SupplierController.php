@@ -34,6 +34,9 @@ final class SupplierController
         $suppliers = SupplierRepository::all(true, $type !== '' ? $type : null, $search !== '' ? $search : null);
         $counts = SupplierOffers::countsBySupplier();
         $noPrices = count(array_filter($suppliers, static fn (array $s): bool => ($counts[(int) $s['id']] ?? 0) === 0));
+        // App redesign (5 Dec 2026, mockup a07): the show filter as tabs with counts (within the type and search).
+        $active = count(array_filter($suppliers, static fn (array $s): bool => (int) $s['is_active'] === 1));
+        $tabCounts = ['all' => count($suppliers), 'active' => $active, 'inactive' => count($suppliers) - $active, 'no-prices' => $noPrices];
         $suppliers = array_values(array_filter($suppliers, static fn (array $s): bool => match ($show) {
             'active' => (int) $s['is_active'] === 1,
             'inactive' => (int) $s['is_active'] !== 1,
@@ -49,6 +52,7 @@ final class SupplierController
             'search' => $search,
             'show' => $show,
             'noPricesCount' => $noPrices,
+            'tabCounts' => $tabCounts,
             'offerCounts' => $counts,
             // D-360: each supplier's product offers (purchase-price viewers only).
             'offers' => $canSeePrices ? SupplierOffers::forSuppliers(array_map(static fn (array $s): int => (int) $s['id'], $suppliers)) : null,

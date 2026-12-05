@@ -145,9 +145,12 @@ async function index(req, res) {
   // distinct from no query param at all, so a deliberate click on "All"
   // is remembered for that pageview exactly like every other tab.
   const statusFilter = String(req.query.status || '').trim() || 'active';
+  // App audit 5 Dec 2026 (mockup a03): "Find an order" — order ref, client or buyer ref; the tab counts follow the search.
+  const search = String(req.query.q || '').trim().slice(0, 100);
+  const found = searchOrders(all, search, req.seesClient !== false);
 
-  const counts = statusCounts(all);
-  const filtered = filterByStatus(all, statusFilter);
+  const counts = statusCounts(found);
+  const filtered = filterByStatus(found, statusFilter);
 
   // External QA report U-02: with ~200 orders this page was 17,600px tall
   // on desktop (52,000px on a phone) — one unpaginated card-grid of every
@@ -174,10 +177,26 @@ async function index(req, res) {
     page,
     totalPages,
     totalFiltered,
+    perPage: ORDERS_PER_PAGE,
+    search,
     seesAllOrders,
     // Owner hard rule 2026-11-01: a Kanban user who switched to the list can switch back.
     kanbanUser: (await uiTemplateService.resolve(req.user.ui_template_preference_id || null)) === 'kanban',
   }, 'layout/base');
+}
+
+/**
+ * App audit 5 Dec 2026 (mockup a03): the Find box on the Orders list and board — the order reference, the buyer's
+ * inquiry / PO reference and (only for someone who may see the client, D-214) the client's name.
+ */
+function searchOrders(all, search, seesClient) {
+  const needle = String(search || '').trim().toLowerCase();
+  if (needle === '') return all;
+  return all.filter((o) => {
+    const fields = [o.order_reference, o.buyer_inquiry_ref, o.buyers_po_ref];
+    if (seesClient) fields.push(o.company_legal_name);
+    return fields.some((f) => f !== null && f !== undefined && f !== '' && String(f).toLowerCase().includes(needle));
+  });
 }
 
 /** The count per status filter (Standard list and Kanban board alike). */
@@ -271,7 +290,9 @@ async function indexKanban(req, res, seesAllOrders) {
   // Owner hard rule 2026-11-01: the board has the same status filters (with counts) as the list.
   // QA Round 7, R7-N08: no filter = Active, exactly as the Standard list opens; Lost and Cancelled get columns when chosen.
   const statusFilter = String(req.query.status || '').trim() || 'active';
-  const visible = filterByStatus(all, statusFilter);
+  const search = String(req.query.q || '').trim().slice(0, 100); // the same Find box as the list
+  const found = searchOrders(all, search, req.seesClient !== false);
+  const visible = filterByStatus(found, statusFilter);
   const remindDays = await require('../services/prospectService').reminderDays(); // D-394
 
   const columns = [];
@@ -306,15 +327,16 @@ async function indexKanban(req, res, seesAllOrders) {
     col.total = col.orders.length;
     col.orders = col.orders.slice(0, shown);
     col.moreUrl = col.total > shown
-      ? `/orders?${new URLSearchParams({ status: statusFilter, ...moreParams, [`more_${col.key}`]: String(shown + PER_COLUMN) }).toString()}#col-${col.key}`
+      ? `/orders?${new URLSearchParams({ status: statusFilter, ...(search ? { q: search } : {}), ...moreParams, [`more_${col.key}`]: String(shown + PER_COLUMN) }).toString()}#col-${col.key}`
       : null;
   }
 
   res.renderView('orders/index_kanban', {
     columns,
-    counts: statusCounts(all),
+    counts: statusCounts(found),
     statusFilter,
-    totalActive: all.filter((o) => o.status === 'active').length,
+    search,
+    totalActive: found.filter((o) => o.status === 'active').length,
     seesAllOrders,
   }, 'layout/base');
 }

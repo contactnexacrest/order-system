@@ -42,7 +42,7 @@
       <strong style="font-size:0.85em;">{{ label }} Exchange Rate</strong><br>
       {# Owner decision (2026-10-26, t4): the rate is recorded with the remittance itself, so there is no separate "Record/Update Rate" box any more — only a collapsed, reasoned correction for a mistyped rate, for inr_actual_edit holders. #}
       {% if rate != null %}
-        <span class="muted small">Received @ &#8377;{{ rate | rate4 }} per 1 {{ order.currency_code or '' }} — set {{ payment[leg ~ '_exchange_rate_set_at'] }}{% if setBy %} by {{ usersById[setBy] or ('User #' ~ setBy) }}{% endif %}. Worked out from the INR credited by the bank (D-244) — or, where the INR was not known yet, the rate typed with the remittance, used for an estimate until the INR actual is recorded.</span>
+        <span class="muted small">Received @ &#8377;{{ rate | rate4 }} per 1 {{ order.currency_code or '' }} — set {{ payment[leg ~ '_exchange_rate_set_at'] }}{% if setBy %} by {{ usersById[setBy] or ('User #' ~ setBy) }}{% endif %}. Worked out from the INR credited by the bank — or, where the INR was not known yet, the rate typed with the remittance, used for an estimate until the INR actual is recorded.</span>
       {% else %}
         <span class="muted small">No exchange rate on record for this older entry.</span>
       {% endif %}
@@ -705,7 +705,7 @@
           <select name="user_id" style="margin-left:4px;">
             {% for u in activeUsers %}
               {% if u.id not in assignedUserIds %}
-                <option value="{{ u.id }}">{{ u.name }} ({{ u.role_name or '—' }})</option>
+                <option value="{{ u.id }}">{{ orderTabsView.personLabel(u.name, u.role_name) }}</option>
               {% endif %}
             {% endfor %}
           </select>
@@ -803,7 +803,7 @@
           <form method="post" action="/orders/{{ order.id }}/cancellation/{{ approvedCancellation.id }}/complete-refund" style="display:inline" onsubmit="return confirm('Mark this refund as completed? Record this only once the money has actually been sent back.');">
             <input type="hidden" name="_csrf" value="{{ csrfToken }}">
             <label class="small">Refund paid on *<input type="date" name="refund_paid_at" required max="{{ today() }}"></label>
-            <label class="small">Bank reference of the refund * <input type="text" name="refund_reference" required minlength="4" maxlength="100" pattern="[A-Za-z0-9][A-Za-z0-9 .\/_#:\(\)\-]*" placeholder="SWIFT / UTR" style="width:200px" title="Rule D-212: lets anyone match this refund to the bank statement later"></label>
+            <label class="small">Bank reference of the refund * <input type="text" name="refund_reference" required minlength="4" maxlength="100" pattern="[A-Za-z0-9][A-Za-z0-9 .\/_#:\(\)\-]*" placeholder="SWIFT / UTR" style="width:200px" title="Lets anyone match this refund to the bank statement later"></label>
             <input type="text" name="refund_notes" placeholder="Note (optional)" style="width:200px" aria-label="Note" maxlength="500">
             <button type="submit" class="btn-sm btn-secondary">Mark Refund Completed</button>
           </form>
@@ -1080,7 +1080,7 @@
 
   <details class="step-card step-card-reference" id="payment-overview">
     <summary><h2>Payment Overview <small class="muted">(reference — every leg, always current)</small></h2></summary>
-    <p class="muted small">Pinned here at the top rather than wherever it happened to sit in the sequence, since it's referenced from every payment step below and staff need it at a glance regardless of which step they're on.</p>
+    <p class="muted small">Every payment leg of this order in one place, whichever step you are on.</p>
 
     <div class="tabs" data-tabs>
       <div class="tabs-nav" role="tablist">
@@ -1322,7 +1322,7 @@
           {% if d.status == 'superseded' %}
           <span class="badge badge-danger" title="A newer revision of this document was approved — this copy is no longer valid and is watermarked INVALID DOCUMENT.">INVALID — SUPERSEDED</span>
           {% else %}
-          {{ d.status | replace('_', ' ') }}
+          {{ orderTabsView.statusBadge(d.status) | safe }}
           {% endif %}
           {% if d.drift_flagged_at %}
           <br><span class="badge badge-sensitive" title="{{ d.drift_flagged_reason or '' }}">&#9888; DATA MAY BE STALE</span>
@@ -1364,7 +1364,7 @@
       }
     </script>
 
-    <p class="muted small" style="margin-top:18px;">Free-form additional documents (not one of the fixed document types above) are attached from <a href="#step-additional-documents">Step 14 — Additional Documents</a> below.</p>
+    <p class="muted small" style="margin-top:12px;" data-additional-docs-note>Free-form additional files (not one of the fixed document types above) are attached in the Steps tab, at <a href="#step-additional-documents">Step 14 &middot; Additional Documents</a>.</p>
     <h3 style="font-size:0.95em; margin-top:18px;">Review &amp; Approval</h3>
     <p class="muted">A document generated above starts life <strong>draft</strong> with the DRAFT watermark. Assign at least one reviewer to move it to review; once every assigned reviewer approves (minimum required per document type), it's re-watermarked as final and can be sent to the buyer. The buyer only ever receives that final watermarked PDF — never the internal DOCX, never an unwatermarked copy.</p>
     {% for d in documents %}
@@ -1384,6 +1384,11 @@
         {% set reviewState = 'superseded' %}
       {% elif (not reviews or reviews.length == 0) and d.document_type_code == 'CAFIN' %}
         {% set reviewState = 'internal' %}{# D-449: the CAFIN needs no review (test run 3 Dec 2026: no "Not sent for review" warning) #}
+      {% elif d.status == 'approved' or d.status == 'sent' %}
+        {# App audit 5 Dec 2026 (mockup a03): an approved (or sent) document is shown as approved even when no
+           reviewer row exists (e.g. approved before reviews were recorded), never also "Not sent for review".
+           Display only: who may approve, and when, is unchanged. #}
+        {% set reviewState = 'approved' %}
       {% elif not reviews or reviews.length == 0 %}
         {% set reviewState = 'not_sent' %}
       {% elif anyRejected and d.status == 'draft' %}
@@ -1406,7 +1411,7 @@
       {% endfor %}
       <details>
         <summary>
-          {{ d.document_type_code }} {{ d.document_reference or '—' }} Rev.{{ d.revision_number }} — {{ d.status | replace('_', ' ') }}
+          {{ d.document_type_code }} {{ d.document_reference or '—' }} Rev.{{ d.revision_number }}
           {% if reviewState == 'superseded' %}<span class="review-pill bad">⚠ INVALID — superseded by a newer revision</span>
           {% elif reviewState == 'not_sent' %}<span class="review-pill warn">⚠ Not sent for review</span>
           {% elif reviewState == 'internal' %}<span class="review-pill info">Internal — no review needed</span>
@@ -1419,11 +1424,11 @@
         <div class="review-steps">
           <!-- Step 1: Assign Reviewers -->
           <div class="review-step">
-            <div class="review-step-num {{ 'is-warn' if ((not reviews or reviews.length == 0) and reviewState != 'internal') else 'is-done' }}">1</div>
+            <div class="review-step-num {{ 'is-warn' if ((not reviews or reviews.length == 0) and reviewState != 'internal' and reviewState != 'approved') else 'is-done' }}">1</div>
             <div class="review-step-body">
               <h3>Assign Reviewers{% if reviews and reviews.length > 0 %}<span class="review-pill info">Assigned</span>{% endif %}</h3>
               {% if not reviews or reviews.length == 0 %}
-                {% if d.document_type_code == 'CAFIN' %}{# D-449 #}<p class="muted small" data-no-review>Internal document — it never goes to the client and needs no review (D-449).</p>{% elif permissions.approve_documents %}{# QA Round 5, R5-20 #}
+                {% if d.document_type_code == 'CAFIN' %}{# D-449 #}<p class="muted small" data-no-review>Internal document — it never goes to the client and needs no review.</p>{% elif permissions.approve_documents %}{# QA Round 5, R5-20 #}
                 <form method="post" action="/documents/{{ d.id }}/reviewers">
                   <input type="hidden" name="_csrf" value="{{ csrfToken }}">
                   <label>Assign reviewer(s) * (minimum required: {{ d.min_reviewers_default or 1 }})
@@ -1432,7 +1437,7 @@
                         {# QA Round 8, R8-N06: the generator only when the self-approval rules allow them. #}
                         {% set isGen = d.generated_by and (d.generated_by | int) == (u.id | int) %}
                         {% if not isGen or d.generator_may_self_review %}
-                        <option value="{{ u.id }}">{{ u.name }} ({{ u.role_name or '—' }}){{ ' (generated it — self-review)' if isGen else '' }}</option>
+                        <option value="{{ u.id }}">{{ orderTabsView.personLabel(u.name, u.role_name) }}{{ ' (generated it — self-review)' if isGen else '' }}</option>
                         {% endif %}
                       {% endfor %}
                     </select>
@@ -1445,8 +1450,8 @@
                   <tr><th>Reviewer</th><th>Status</th><th>Comments</th><th>Reviewed</th></tr>
                   {% for r in reviews %}
                     <tr>
-                      <td>{{ r.reviewer_name }}{% if d.generated_by and (d.generated_by | int) == (r.reviewer_id | int) %} <span class="badge badge-pending" title="Owner decision D-221: allowed by Admin → Self-approval rules">self-review</span>{% endif %}</td>
-                      <td>{{ r.status }}</td>
+                      <td>{{ r.reviewer_name }}{% if d.generated_by and (d.generated_by | int) == (r.reviewer_id | int) %} <span class="badge badge-pending" title="Allowed by Admin → Self-approval rules">self-review</span>{% endif %}</td>
+                      <td>{{ orderTabsView.statusBadge(r.status) | safe }}</td>
                       <td>{{ r.comments or '' }}</td>
                       <td>{{ r.reviewed_at or '—' }}</td>
                     </tr>
@@ -1464,7 +1469,7 @@
               {% if reviewState == 'superseded' %}
                 <div class="review-banner bad">✕ <span><strong>INVALID — superseded.</strong> A newer revision of this document was approved after this one, so this copy no longer counts as valid and has been re-watermarked INVALID DOCUMENT — SUPERSEDED. It can no longer be sent to the buyer; use the latest revision instead.</span></div>
               {% elif reviewState == 'internal' %}
-                <div class="review-banner info">ℹ <span><strong>No review needed.</strong> The CAFIN is an internal document — it never goes to the client (D-449).</span></div>
+                <div class="review-banner info">ℹ <span><strong>No review needed.</strong> The CAFIN is an internal document — it never goes to the client.</span></div>
               {% elif reviewState == 'not_sent' %}
                 <div class="review-banner warn">⚠ <span><strong>Not yet sent for review.</strong> This document cannot be finalized or sent to the buyer until at least one reviewer is assigned above. Assign one now, before moving on to your next task.</span></div>
               {% elif reviewState == 'under_review' %}
@@ -1524,7 +1529,7 @@
                   {% for log in emailLogs %}
                     <tr>
                       <td>{{ log.recipient_email }}</td>
-                      <td>{{ log.status | replace('_', ' ') }}</td>
+                      <td>{{ orderTabsView.statusWord(log.status) }}</td>
                       <td>{{ log.created_at }}</td>
                       <td>
                         {% if log.status == 'sent' %}
@@ -1715,12 +1720,12 @@
         <a class="btn-sm btn-secondary annexure-edit-btn" href="/orders/{{ order.id }}/annexure">Edit Annexure A &rsaquo;</a>
       {% endif %}
     </div>
-    <p class="muted small">Review, approval, and sending to the buyer happen in <a href="#document-review-approval">Document Review &amp; Approval</a> below, once generated.</p>
+    <p class="muted small">Review, approval, and sending to the buyer happen in <a href="#document-review-approval">Document Review &amp; Approval</a> (Documents tab), once generated.</p>
   </details>
 
   <details class="step-card step-card-reference" id="step-2-quotation-send"{{ stepCardOpen('s2') }}>
     <summary>{{ stepStatusIcon(stepStates['s2']) }}<span class="step-group-num">STEP 2</span><h2>Send Quotation to Client</h2></summary>
-    <p class="muted small">Sending happens through the shared <a href="#document-review-approval">Document Review &amp; Approval</a> workflow below &mdash; every generated document (not just the Quotation) is assigned a reviewer, approved, and dispatched from that one place, regardless of which step generated it. {{ 'Once the Quotation is approved there, use its own "Send to Buyer" action.' if mailSendingEnabled else 'Email sending is turned off, so the Quotation counts as sent as soon as it is approved there &mdash; send the PDF to the client yourself.' | safe }}</p>
+    <p class="muted small">Sending happens through the shared <a href="#document-review-approval">Document Review &amp; Approval</a> workflow in the Documents tab &mdash; every generated document (not just the Quotation) is assigned a reviewer, approved, and dispatched from that one place, regardless of which step generated it. {{ 'Once the Quotation is approved there, use its own "Send to Buyer" action.' if mailSendingEnabled else 'Email sending is turned off, so the Quotation counts as sent as soon as it is approved there &mdash; send the PDF to the client yourself.' | safe }}</p>
   </details>
 
   <details class="step-card step-card-reference" id="step-3-quotation-accept"{{ stepCardOpen('s3') }}>
@@ -1791,6 +1796,8 @@
           {{ stepBadge('4a') | safe }}<button type="submit" class="{{ 'btn-sm btn-doc-regenerate' if docGenerated(documents, 'BUYERPO') else 'btn-sm btn-doc-new' }}" data-loading-text="Generating…">Generate Buyer PO</button>{{ docAlreadyNote(documents, 'BUYERPO') }}
         </form>
         {% endif %}
+      {% else %}
+        <p class="muted">Generate the Quotation first to unlock this gate.</p>
       {% endif %}
     </details>
 
@@ -2025,7 +2032,7 @@
           {% set rd = { label: 'Advance', due: advanceDue, so_far: (partPayments.advance.received if partPayments else 0), currency: order.currency_code or '', max_pct: maxBankChargesPct } %}{% include 'orders/_remittance_difference.njk' %}
           <label>Received On<input type="date" name="advance_received_at"></label>
           {% set ri = { prefix: 'advance_', currency: order.currency_code or '' } %}{% include 'orders/_remittance_inr.njk' %}
-          <label>Bank reference * <small class="muted">(SWIFT / UTR / reference on the bank's credit advice)</small><input type="text" name="advance_bank_reference" required minlength="4" maxlength="100" pattern="[A-Za-z0-9][A-Za-z0-9 .\/_#:\(\)\-]*" placeholder="e.g. HDFCN26304123456"><small class="muted">Rule D-212: lets anyone match this payment to the bank statement later. It goes into the payment's description here and in Zoho Books.</small></label>
+          <label>Bank reference * <small class="muted">(SWIFT / UTR / reference on the bank's credit advice)</small><input type="text" name="advance_bank_reference" required minlength="4" maxlength="100" pattern="[A-Za-z0-9][A-Za-z0-9 .\/_#:\(\)\-]*" placeholder="e.g. HDFCN26304123456"><small class="muted">Lets anyone match this payment to the bank statement later. It goes into the payment's description here and in Zoho Books.</small></label>
           <p class="muted small remit-statement" data-remit-statement data-currency="{{ order.currency_code or '' }}"></p>
           {{ stepBadge('5d') | safe }}<button type="submit" class="btn-sm">{{ 'Record Another Advance Receipt' if (payment and payment.advance_remittance_received_at != null) else 'Record Advance Remittance' }}</button>
         </form>
@@ -2149,6 +2156,8 @@
         {{ stepBadge('6a') | safe }}<button type="submit" class="{{ 'btn-sm btn-doc-regenerate' if docGenerated(documents, 'OC') else 'btn-sm btn-doc-new' }}" data-loading-text="Generating…">Generate Order Confirmation</button>{{ docAlreadyNote(documents, 'OC') }}
       </form>
       {% endif %}
+    {% else %}
+      <p class="muted">Clear the advance payment first to unlock this gate.</p>
     {% endif %}
   </details>
 
@@ -2877,7 +2886,7 @@
         {% set rd = { label: 'Freight', due: (partPayments.freight.expected if (partPayments and partPayments.freight.expected != null) else 0), so_far: (partPayments.freight.received if partPayments else 0), currency: order.currency_code or '', max_pct: maxBankChargesPct } %}{% include 'orders/_remittance_difference.njk' %}
         <label>Received On<input type="date" name="freight_received_at"></label>
           {% set ri = { prefix: 'freight_', currency: order.currency_code or '' } %}{% include 'orders/_remittance_inr.njk' %}
-          <label>Bank reference * <small class="muted">(SWIFT / UTR / reference on the bank's credit advice)</small><input type="text" name="freight_bank_reference" required minlength="4" maxlength="100" pattern="[A-Za-z0-9][A-Za-z0-9 .\/_#:\(\)\-]*" placeholder="e.g. HDFCN26304123456"><small class="muted">Rule D-212: lets anyone match this payment to the bank statement later. It goes into the payment's description here and in Zoho Books.</small></label>
+          <label>Bank reference * <small class="muted">(SWIFT / UTR / reference on the bank's credit advice)</small><input type="text" name="freight_bank_reference" required minlength="4" maxlength="100" pattern="[A-Za-z0-9][A-Za-z0-9 .\/_#:\(\)\-]*" placeholder="e.g. HDFCN26304123456"><small class="muted">Lets anyone match this payment to the bank statement later. It goes into the payment's description here and in Zoho Books.</small></label>
           <p class="muted small remit-statement" data-remit-statement data-currency="{{ order.currency_code or '' }}"></p>
         {{ stepBadge('9c') | safe }}<button type="submit" class="btn-sm">{{ 'Record Another Freight Receipt' if (payment and payment.freight_remittance_received_at != null) else 'Record Freight Remittance' }}</button>
       </form>
@@ -3314,7 +3323,7 @@
         {% set rd = { label: 'Balance', due: (partPayments.balance.expected if (partPayments and partPayments.balance.expected != null) else 0), so_far: (partPayments.balance.received if partPayments else 0), currency: order.currency_code or '', max_pct: maxBankChargesPct } %}{% include 'orders/_remittance_difference.njk' %}
         <label>Received On<input type="date" name="balance_received_at"></label>
           {% set ri = { prefix: 'balance_', currency: order.currency_code or '' } %}{% include 'orders/_remittance_inr.njk' %}
-          <label>Bank reference * <small class="muted">(SWIFT / UTR / reference on the bank's credit advice)</small><input type="text" name="balance_bank_reference" required minlength="4" maxlength="100" pattern="[A-Za-z0-9][A-Za-z0-9 .\/_#:\(\)\-]*" placeholder="e.g. HDFCN26304123456"><small class="muted">Rule D-212: lets anyone match this payment to the bank statement later. It goes into the payment's description here and in Zoho Books.</small></label>
+          <label>Bank reference * <small class="muted">(SWIFT / UTR / reference on the bank's credit advice)</small><input type="text" name="balance_bank_reference" required minlength="4" maxlength="100" pattern="[A-Za-z0-9][A-Za-z0-9 .\/_#:\(\)\-]*" placeholder="e.g. HDFCN26304123456"><small class="muted">Lets anyone match this payment to the bank statement later. It goes into the payment's description here and in Zoho Books.</small></label>
           <p class="muted small remit-statement" data-remit-statement data-currency="{{ order.currency_code or '' }}"></p>
         {{ stepBadge('11c') | safe }}<button type="submit" class="btn-sm">{{ 'Record Another Balance Receipt' if (payment and payment.balance_remittance_received_at != null) else 'Record Balance Remittance' }}</button>
       </form>
@@ -3514,7 +3523,7 @@
               <td>{{ e.expense_date }}</td>
               <td>{{ e.category }}{% if e.reason %}<br><small class="muted">{{ e.reason }}</small>{% endif %}</td>
               <td>{{ e.vendor_name or '—' }}</td>
-              <td class="small">{% if not (e.description or '') | trim %}<span class="badge badge-danger" title="Rule D-212: every expense says what it was for. Add the description in Zoho Books (Purchases → Expenses), then run the Zoho sync.">No description in Zoho</span>{% else %}{{ e.description }}{% endif %}</td>
+              <td class="small">{% if not (e.description or '') | trim %}<span class="badge badge-danger" title="Every expense says what it was for. Add the description in Zoho Books (Purchases → Expenses), then run the Zoho sync.">No description in Zoho</span>{% else %}{{ e.description }}{% endif %}</td>
               <td>{{ e.amount | money }} {{ e.currency_code }}</td>
             </tr>
             {% endfor %}
@@ -3682,7 +3691,7 @@
         <label>Amount paid under the LC ({{ lcCur }}) *<input type="number" name="lc_received_amount" required min="0.01" step="0.01" value="{{ orderLcDetails.lc_received_amount if orderLcDetails.lc_received_amount != null else '' }}" placeholder="e.g. 45000.00"></label>
         <label>Rupees credited (&#8377;) *<input type="number" name="lc_inr_credited" required min="0.01" step="0.01" value="{{ orderLcDetails.lc_inr_credited if orderLcDetails.lc_inr_credited != null else '' }}" placeholder="e.g. 3700000.00"><small class="muted">As on the bank's credit advice.</small></label>
         <label>Bank charges deducted (&#8377;)<input type="number" name="lc_bank_charges_inr" min="0" step="0.01" value="{{ orderLcDetails.lc_bank_charges_inr if orderLcDetails.lc_bank_charges_inr != null else '0' }}" placeholder="e.g. 2500.00"></label>
-        <label style="grid-column:1 / -1">Bank reference of the credit * <small class="muted">(UTR / bank ref. / FIRC no. on the bank's advice)</small><input type="text" name="lc_bank_reference" required minlength="4" maxlength="100" pattern="[A-Za-z0-9][A-Za-z0-9 .\/_#:\(\)\-]*" value="{{ orderLcDetails.lc_bank_reference or '' }}" placeholder="e.g. 0915-2026-778"><small class="muted">Rule D-212: it goes into this payment's description here and in Zoho Books.</small></label>
+        <label style="grid-column:1 / -1">Bank reference of the credit * <small class="muted">(UTR / bank ref. / FIRC no. on the bank's advice)</small><input type="text" name="lc_bank_reference" required minlength="4" maxlength="100" pattern="[A-Za-z0-9][A-Za-z0-9 .\/_#:\(\)\-]*" value="{{ orderLcDetails.lc_bank_reference or '' }}" placeholder="e.g. 0915-2026-778"><small class="muted">It goes into this payment's description here and in Zoho Books.</small></label>
         <div><button type="submit" class="btn-sm">{{ 'Update LC Payment' if orderLcDetails.lc_received_at else 'Record LC Payment' }}</button></div>
       </form>
       {% endif %}
@@ -4062,7 +4071,7 @@
             <td class="fin-claim-cell">
               <input type="number" step="0.01" min="0" name="benefits[{{ row }}][received_amount]" placeholder="Amount received" aria-label="{{ b.scheme_name }} received amount">
               <input type="date" name="benefits[{{ row }}][received_at]" value="{{ today() }}" aria-label="{{ b.scheme_name }} received on">
-              <input type="text" name="benefits[{{ row }}][received_reference]" minlength="4" maxlength="100" pattern="[A-Za-z0-9][A-Za-z0-9 .\/_#:\(\)\-]*" data-required-if="benefits[{{ row }}][received_amount]" data-required-if-message="Say how it was credited (bank UTR / e-scrip no.) — rule D-212." placeholder="Credited by: UTR / e-scrip no." aria-label="{{ b.scheme_name }} credited by (bank UTR / e-scrip no.)">
+              <input type="text" name="benefits[{{ row }}][received_reference]" minlength="4" maxlength="100" pattern="[A-Za-z0-9][A-Za-z0-9 .\/_#:\(\)\-]*" data-required-if="benefits[{{ row }}][received_amount]" data-required-if-message="Say how it was credited (bank UTR / e-scrip no.)." placeholder="Credited by: UTR / e-scrip no." aria-label="{{ b.scheme_name }} credited by (bank UTR / e-scrip no.)">
             </td>
             {% endif %}
           </tr>
@@ -4080,7 +4089,7 @@
             <td class="fin-claim-cell">
               <input type="number" step="0.01" min="0" name="benefits[{{ row }}][received_amount]" placeholder="If already received" aria-label="{{ sch.scheme_name }} received amount"{{ benefitsDisabled }}>
               <input type="date" name="benefits[{{ row }}][received_at]" value="{{ today() }}" aria-label="{{ sch.scheme_name }} received on"{{ benefitsDisabled }}>
-              <input type="text" name="benefits[{{ row }}][received_reference]" minlength="4" maxlength="100" pattern="[A-Za-z0-9][A-Za-z0-9 .\/_#:\(\)\-]*" data-required-if="benefits[{{ row }}][received_amount]" data-required-if-message="Say how it was credited (bank UTR / e-scrip no.) — rule D-212." placeholder="Credited by: UTR / e-scrip no." aria-label="{{ sch.scheme_name }} credited by (bank UTR / e-scrip no.)"{{ benefitsDisabled }}>
+              <input type="text" name="benefits[{{ row }}][received_reference]" minlength="4" maxlength="100" pattern="[A-Za-z0-9][A-Za-z0-9 .\/_#:\(\)\-]*" data-required-if="benefits[{{ row }}][received_amount]" data-required-if-message="Say how it was credited (bank UTR / e-scrip no.)." placeholder="Credited by: UTR / e-scrip no." aria-label="{{ sch.scheme_name }} credited by (bank UTR / e-scrip no.)"{{ benefitsDisabled }}>
             </td>
           </tr>
           {% set row = row + 1 %}
@@ -4104,7 +4113,7 @@
               <label>Claim Ref.<input type="text" name="reference_number" value="{{ b.reference_number or '' }}" placeholder="e.g. REF-2026-001" maxlength="100"></label>
               <label>Received (&#8377;) <small class="muted">(empty = not received yet)</small><input type="number" step="0.01" min="0" name="received_amount" value="{{ b.received_amount if b.received_amount != null else '' }}" placeholder="e.g. 1500.00"></label>
               <label>Received On<input type="date" name="received_at" value="{{ b.received_at or today() }}"></label>
-              <label>Credited by <small class="muted">(bank UTR / e-scrip no.; needed with a received amount)</small><input type="text" name="received_reference" minlength="4" maxlength="100" pattern="[A-Za-z0-9][A-Za-z0-9 .\/_#:\(\)\-]*" data-required-if="received_amount" data-required-if-message="Say how it was credited (bank UTR / e-scrip no.) — rule D-212." value="{{ b.received_reference or '' }}" placeholder="e.g. HDFCN26304123456"></label>
+              <label>Credited by <small class="muted">(bank UTR / e-scrip no.; needed with a received amount)</small><input type="text" name="received_reference" minlength="4" maxlength="100" pattern="[A-Za-z0-9][A-Za-z0-9 .\/_#:\(\)\-]*" data-required-if="received_amount" data-required-if-message="Say how it was credited (bank UTR / e-scrip no.)." value="{{ b.received_reference or '' }}" placeholder="e.g. HDFCN26304123456"></label>
               <label class="full">Reason for the correction *<input type="text" name="reason" required minlength="10" placeholder="e.g. Typed 50,000 instead of 5,000"></label>
               <div><button type="submit" class="btn-sm">Save Correction</button></div>
             </form>
@@ -4267,7 +4276,7 @@
 
   <details class="step-card" id="step-additional-documents"{{ stepCardOpen('s14') }}>
     <summary>{{ stepStatusIcon(stepStates['s14']) }}<span class="step-group-num">STEP 14</span><h2>Additional Documents</h2></summary>
-    <p class="muted small">Free-form extras that don't fit any fixed document type above — e.g. a buyer-supplied certificate template, a special packing instruction sheet.{% if permissions.manage_orders %} <a href="/orders/{{ order.id }}/additional-documents/removed" class="muted small" style="font-weight:normal;">(show removed)</a>{% endif %}</p>
+    <p class="muted small">Free-form extras that do not fit a fixed document type, e.g. a buyer-supplied certificate template or a special packing instruction sheet. Every generated document for this order is listed in the Documents tab.</p>
     <table class="list">
       <tr><th>Title</th><th>Notes</th><th>File</th><th>Uploaded</th><th></th></tr>
       {% for ad in additionalDocuments %}
@@ -4281,7 +4290,7 @@
           <form method="post" action="/orders/{{ order.id }}/additional-documents/{{ ad.id }}/delete" style="display:inline" onsubmit="return confirmRemoveAdditionalDocument(this);">
             <input type="hidden" name="_csrf" value="{{ csrfToken }}">
             <input type="hidden" name="reason" class="remove-additional-document-reason">
-            <button type="button" class="btn-sm btn-danger" onclick="promptRemoveAdditionalDocument(this)">Remove</button>
+            <button type="button" class="btn-sm btn-danger-outline" onclick="promptRemoveAdditionalDocument(this)">Remove</button>
           </form>
           {% endif %}
         </td>
@@ -4316,6 +4325,7 @@
       <button type="submit" class="btn-sm">Attach Document</button>
     </form>
     {% endif %}
+    {% if permissions.manage_orders %}<p class="muted small" style="margin-top:8px;"><a href="/orders/{{ order.id }}/additional-documents/removed">Show removed documents</a></p>{% endif %}
   </details>
 
   <details class="step-card" id="order-feedback"{{ stepCardOpen('s16') }}>
@@ -4456,7 +4466,7 @@
                 <input type="hidden" name="department_id" value="{{ o.department_id }}">
                 <select name="user_id" required aria-label="Owner for {{ o.name }}">
                   <option value="">Choose…</option>
-                  {% for c in o.candidates %}<option value="{{ c.id }}" {{ 'selected' if c.id == o.user_id else '' }}>{{ c.name }} ({{ c.designation_title }})</option>{% endfor %}
+                  {% for c in o.candidates %}<option value="{{ c.id }}" {{ 'selected' if c.id == o.user_id else '' }}>{{ orderTabsView.personLabel(c.name, c.designation_title) }}</option>{% endfor %}
                 </select>
                 <button type="submit" class="btn-sm">Set</button>
               </form>
@@ -4551,7 +4561,7 @@
             {% for d in visibleDocuments %}
               <li>
                 {% if d.pdf_file_id and permissions.download_pdf %}<a href="/documents/{{ d.id }}/download?format=pdf">{{ d.document_type_code }} {{ d.document_reference or '—' }}</a>{% else %}{{ d.document_type_code }} {{ d.document_reference or '—' }}{% endif %}
-                <span class="muted small">Rev.{{ d.revision_number }} &middot; {{ d.status | replace('_', ' ') }}</span>
+                <span class="muted small">Rev.{{ d.revision_number }} &middot; {{ orderTabsView.statusWord(d.status) }}</span>
               </li>
             {% endfor %}
           </ul>

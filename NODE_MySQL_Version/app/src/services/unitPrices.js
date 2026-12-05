@@ -25,6 +25,10 @@ const { roundTo } = require('./lineTable');
 function convert(price, unit, mm) {
   const out = { CBM: null, SQM: null, SQFT: null };
   if (price === null || price === undefined || String(unit ?? '').trim() === '') return out;
+  // Whole-app redesign bug fix (5 Dec 2026): a unit with no known size (e.g. "unit" for a product without a CBM/SQM/SQFT
+  // reference unit) cannot be turned into another unit — lineUnits.factor() compares it "as it is" (1.0), which showed the
+  // same number per CBM, per SQM and per SQFT. Now "—" (null). PHP: UnitPrices::convert().
+  if (lineUnits.canonical(unit) === null) return out;
   const t = mm !== null && mm !== undefined && mm > 0 ? mm / 10 : null;
   for (const target of Object.keys(out)) {
     const f = lineUnits.factor(target, unit, null, null, t, null);
@@ -41,7 +45,10 @@ async function thicknessChoices(product) {
   const productSpecs = require('./productSpecs');
   for (const s of await productSpecs.offered(product)) {
     if (s.kind !== 'thickness') continue;
-    return s.options.map((o) => ({ label: String(o.name), mm: o.thickness_mm, selection: { [Number(s.id)]: Number(o.id) } }));
+    // Thinnest first (whole-app redesign, 5 Dec 2026); an option without a thickness goes last, in its own order.
+    const noMm = (o) => o.mm === null || o.mm === undefined;
+    return s.options.map((o) => ({ label: String(o.name), mm: o.thickness_mm, selection: { [Number(s.id)]: Number(o.id) } }))
+      .sort((a, b) => (noMm(a) - noMm(b)) || (noMm(a) ? 0 : Number(a.mm) - Number(b.mm)));
   }
   return [{ label: 'Base price', mm: null, selection: null }];
 }

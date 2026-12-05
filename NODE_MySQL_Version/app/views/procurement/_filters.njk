@@ -7,5 +7,5 @@
         {% for key, label in statuses %}<option value="{{ key }}" {{ 'selected' if status == key else '' }}>{{ label }}</option>{% endfor %}
       </select>
     </label>
-    {% if permissions.manage_purchasing %}<a class="btn-sm btn-secondary" href="/procurement/suppliers">Supplier performance</a>{% endif %}{# QA R7-N07: the page needs manage_purchasing #}
+    {# App redesign (5 Dec 2026, mockup a07): no "Supplier performance" button here — the section menu has it (shown only with manage_purchasing, QA R7-N07). #}
   </form>

@@ -1,19 +1,33 @@
 {# Owner decision D-245 P3: associate commission settings. When commission is paid, the counting-order
    threshold, buyer registration and GST: "Manage associate rules" (D-411: MD, ED, others given it); TDS and the bank waiting days as
    before. Levels and the ladder: Admin → Pricing. PHP twin: views/associates/ladder.php.
+   Whole-app redesign (owner "approve all", 5 Dec 2026, mockup a05): D-472 tabs, one job per tab; the page keeps its two forms
+   (Option 2, and the other four tabs as one form); each tab's Save button sends return_tab so the save comes back to that tab.
    Expects: tdsValue, wait, commission (settings), thresholdValue, gstValue, canPricing, csrfToken. #}
 {% set __dis = '' if canPricing else ' disabled' %}
+{% set __who = '' if canPricing else ' <small class="muted">(the MD, the ED and people with "Manage associate rules" change these)</small>' %}
 <div class="card">
-  <h1>Associates — commission settings</h1>
-  <p class="muted">Commission is worked out on the final FOB value of the goods, line by line, at the commission level fixed on each order when its Proforma Invoice is issued, and only once the buyer has paid the order in full. The levels and the ladder are set in <a href="/pricing/commission-levels">Admin &rarr; Pricing &rarr; Commission levels</a>.</p>
+  <h1>Commission settings</h1>
+  <p class="muted">Commission is worked out on the FOB value of the goods, at the level fixed on each order when its Proforma Invoice is issued, and paid once the buyer has paid the order in full.</p>
+  <p class="related-pages">Related pages: <a href="/pricing/commission-levels">Commission levels and ladder →</a> <a href="/settings/associate-tds">Associate TDS →</a> <a href="/incentives/payouts#payouts-associates">Payouts →</a></p>
+  <div data-page-tabs>
+  <nav class="tabs-nav" role="tablist">
+    <button type="button" class="tab-btn" data-tab-target="ladder-top-rate" aria-selected="true">Ladder &amp; top rate</button>
+    <button type="button" class="tab-btn" data-tab-target="option-2" aria-selected="false">Option 2</button>
+    <button type="button" class="tab-btn" data-tab-target="payout-run" aria-selected="false">Payout run</button>
+    <button type="button" class="tab-btn" data-tab-target="tax-zoho" aria-selected="false">Tax &amp; Zoho</button>
+    <button type="button" class="tab-btn" data-tab-target="portal-bank" aria-selected="false">Portal &amp; bank checks</button>
+  </nav>
+  <div id="option-2" data-page-tab-panel>
   {# D-450 (3 Dec 2026, mockup 1): the option new associates get, and Option 2's default rate card. Internal (D-452). #}
   {% set __rcDis = '' if canPricing else ' disabled' %}
+  <p class="related-pages" data-option2-related>Related pages: <a href="/pricing/commission-levels#commission-option2">Option 2 rate cards of every brand and associate →</a></p>
   <form method="post" action="/associates/rate-card-settings" id="rate-card" data-rate-card-settings>
     <input type="hidden" name="_csrf" value="{{ csrfToken }}">
-    <fieldset><legend>Commission option for new associates {% if not canPricing %}<small class="muted">(the MD, the ED and people with "Manage associate rules" change these)</small>{% endif %}</legend>
+    <fieldset><legend>Commission option for new associates{{ __who | safe }}</legend>
       {% for k, l in rcModes %}
         <label class="checkbox-label"><input type="radio" name="associate_default_mode" value="{{ k }}" required{{ ' checked' if rc.associate_default_mode == k }}{{ __rcDis }}> <b>{{ l }}</b>{{ ' (default)' if k == 'rate_card' }}
-          <span class="help-line">{% if k == 'rate_card' %}The associate earns one % on a client's first order and another % on that client's repeat orders, for a set number of months from the first order. Each agreement can have its own rates; a client always keeps the rates of the agreement under which the associate brought him in.{% else %}2% → 5% → 7% → 10% by counting orders (D-410 / D-442). Commission only while the agreement is active.{% endif %}</span></label>
+          <span class="help-line">{% if k == 'rate_card' %}The associate earns one % on a client's first order and another % on that client's repeat orders, for a set number of months from the first order. Each agreement can have its own rates; a client always keeps the rates of the agreement under which the associate brought him in.{% else %}2% → 5% → 7% → 10% by counting orders. Commission only while the agreement is active.{% endif %}</span></label>
       {% endfor %}
     </fieldset>
     <fieldset><legend>Option 2 — default rate card</legend>
@@ -23,18 +37,47 @@
         <label>How long a client earns commission (months) *<input type="number" name="rc_earning_months" required min="1" max="120" step="1" value="{{ rc.rc_earning_months }}" placeholder="e.g. 36"{{ __rcDis }}><span class="help-line">Counted from the client's first order. e.g. 36 = 3 years. You can enter 1 to 120 months (10 years).</span></label>
         <label>Length of one agreement (months) *<input type="number" name="rc_agreement_months" required min="1" max="60" step="1" value="{{ rc.rc_agreement_months }}" placeholder="e.g. 12"{{ __rcDis }}><span class="help-line">e.g. 12 = 1 year. A renewed agreement may keep these rates or have new ones. You can enter 1 to 60 months (5 years).</span></label>
         <label>Highest commission % allowed <small class="muted">(MD only)</small> *<input type="number" name="rc_max_pct" required min="0.01" max="50" step="0.01" value="{{ rc.rc_max_pct }}" placeholder="e.g. 5"{{ '' if (canMd and canPricing) else ' disabled' }}><span class="help-line">No rate above this can be saved. 5 matches the 5 % already in the client's price, so commission never comes out of our margin. Never shown to associates.</span></label>
-        <label>Minimum order value for Option 2 (₹, 0 = none) *<input type="number" name="rc_min_order_inr" required min="0" step="1" value="{{ rc.rc_min_order_inr | int }}" placeholder="e.g. 0"{{ __rcDis }}><span class="help-line">0 = every order of the client earns within his months (D-450). Never shown to associates.</span></label>
+        <label>Minimum order value for Option 2 (₹, 0 = none) *<input type="number" name="rc_min_order_inr" required min="0" step="1" value="{{ rc.rc_min_order_inr | int }}" placeholder="e.g. 0"{{ __rcDis }}><span class="help-line">0 = every order of the client earns within his months. Never shown to associates.</span></label>
         <label class="full">Reason for the change <small class="muted">(10–300 characters, needed when something changes)</small><input type="text" name="reason" minlength="10" maxlength="300" placeholder="e.g. New default agreed by the MD for 2027"{{ __rcDis }}></label>
       </div>
       <p class="note" data-rate-card-end-note>If the agreement simply ends (not renewed), his clients still earn commission until their months run out. If we end the agreement for fraud or a breach, all commission stops at once.</p>
       {% if canPricing %}<div class="btn-row"><button type="submit">Save Option 2 defaults</button></div>{% endif %}
     </fieldset>
   </form>
-  <hr>
-  <h2>Option 1 — ladder, and settings for both options</h2>
-  <form method="post" action="/associates/ladder">
+  </div>
+  <form method="post" action="/associates/ladder" id="ladder-settings">
     <input type="hidden" name="_csrf" value="{{ csrfToken }}">
-    <fieldset><legend>When commission is paid {% if not canPricing %}<small class="muted">(the MD, the ED and people with "Manage associate rules" change these)</small>{% endif %}</legend>
+    <div id="ladder-top-rate" data-page-tab-panel>
+    <fieldset><legend>Ladder (Option 1) and registration{{ __who | safe }}</legend>
+      <div class="field-grid">
+        {# D-410 (owner 24 Nov 2026): the minimum order value now decides both commission and ladder steps; orders of one client within N days are one step. #}
+        <label>Minimum order value for commission and ladder steps (₹, FOB of the goods) *<input type="number" name="associate_counting_threshold_inr" required min="0" step="1" value="{{ thresholdValue }}" placeholder="e.g. 1300000"{{ __dis }}><span class="help-line">Example: ₹13,00,000 → an order of ₹15 lakh earns commission and counts as a ladder step; one of ₹8 lakh earns nothing and does not count — except the client's first order, which always earns.</span></label>
+        <label>Same client within (days) = one ladder step *<input type="number" name="associate_group_days" required min="{{ groupDaysMin }}" max="{{ groupDaysMax }}" step="1" value="{{ groupDays }}" placeholder="e.g. 15"{{ __dis }}><span class="help-line">Example: 15 → a client's orders on 1 Mar and 12 Mar are one step (both still earn); an order on 20 Mar is a new step. 7 to 45 days.</span></label>
+        <p class="small muted full" data-step-rule>When a step counts: once the order's advance has cleared; LC orders once the LC is confirmed; no advance and no LC once the buyer has paid in full. Commission itself is paid only after full payment. A cancelled order loses its step; earlier orders keep their %.</p>
+        {# D-442 (owner 2 Dec 2026): keeping the top rate, and the highest commission % allowed. #}
+        <div class="full" data-top-rate-settings>
+          <h3>Keeping the top rate</h3>
+          <div class="field-grid">
+            <label>New clients a year to keep the top rate *<input type="number" name="associate_new_client_target" required min="1" max="50" step="1" value="{{ newClientTarget }}" placeholder="e.g. 4"{{ __dis }}><span class="help-line">Counts from the day the associate reaches the top rate of his ladder (order 21 on the company ladder). New clients, not orders: a client counts when its first order has had its advance cleared. A brand or an associate may have its own number.</span></label>
+            <label>Remind the associate before his year ends (months) *<input type="number" name="associate_new_client_reminder_months" required min="0" max="11" step="1" value="{{ newClientReminder }}" placeholder="e.g. 3"{{ __dis }}><span class="help-line">Example: 3 → three months before his year ends, an associate short of the number gets a notice. 0 = no reminder.</span></label>
+            <label>Highest commission % allowed <small class="muted">(MD only)</small> *<input type="number" name="associate_max_commission_pct" required min="0.01" max="50" step="0.01" value="{{ maxCommissionPct }}" placeholder="e.g. 10"{{ __dis if canMd else ' disabled' }}><span class="help-line">No level, ladder or associate's own ladder may pay more; a level above it cannot be saved.</span></label>
+          </div>
+          <table class="list" data-top-rate-table>
+            <tr><th>In a year at the top rate</th><th>Result</th></tr>
+            <tr><td>The number of new clients or more</td><td>keeps his rate</td></tr>
+            <tr><td>Fewer, but at least 1</td><td>down one step of his ladder (10 → 7 → 5 → 2); at the lowest step he stays</td></tr>
+            <tr><td>No new client</td><td>to the lowest step; already at the lowest step: the agreement ends (no commission on orders whose PI is issued after it)</td></tr>
+            <tr><td>Reaches the number again during the year</td><td>up one step straight away</td></tr>
+          </table>
+        </div>
+        <label class="full">Reason for changing the minimum, the days, the new clients a year or the highest % <small class="muted">(needed when one changes; kept in the Audit Log)</small><input type="text" name="ladder_reason" minlength="10" maxlength="300" placeholder="e.g. Fewer small trial orders from the new markets"{{ __dis }}></label>
+        <label>Buyer registration valid (months) *<input type="number" name="associate_protection_months" required min="1" max="60" step="1" value="{{ commission.registration_months }}" placeholder="e.g. 6"{{ __dis }}><span class="help-line">Example: 6 → a buyer registered on 1 Jan who has not ordered by 1 Jul is no longer linked to the associate.</span></label>
+      </div>
+    </fieldset>
+    <div class="btn-row"><button type="submit" name="return_tab" value="ladder-top-rate">Save</button></div>
+    </div>
+    <div id="payout-run" data-page-tab-panel>
+    <fieldset><legend>When commission is paid{{ __who | safe }}</legend>
       <div class="field-grid">
         <label>Waiting days after the client's last payment is cleared *<input type="number" name="associate_commission_due_days" required min="0" max="365" step="1" value="{{ commission.due_days }}" placeholder="e.g. 0" data-pay-wait{{ __dis }}><span class="help-line">0 = no waiting period. Counted from the day the last payment (advance, balance, freight, milestone, LC) is marked <b>Cleared</b> — the day the money is in our bank, not the day the client sends it.</span></label>
         <label>Payment run *<select name="associate_payout_run" required{{ __dis }}><option value="">Choose…</option><option value="monthly"{{ ' selected' if commission.run == 'monthly' }}>Monthly</option><option value="weekly"{{ ' selected' if commission.run == 'weekly' }}>Weekly</option></select><span class="help-line">The cut-off day below applies to the monthly run only; a weekly run pays in the first run on or after the day the commission is ready.</span></label>
@@ -67,47 +110,31 @@
           {% endfor %}
           </tbody>
         </table>
-        <p class="help-line">The associate portal and e-mails show the same date ("Earned — to be paid on …", D-453). A Sunday or a Holiday Calendar day moves the payment day as set above.</p>
+        <p class="help-line">The associate portal and e-mails show the same date ("Earned — to be paid on …"). A Sunday or a Holiday Calendar day moves the payment day as set above.</p>
       </div>
       <div class="field-grid">
-        <p class="small" data-abroad-charges><b>Bank charges of a transfer abroad:</b> NexaCrest pays all charges until the money reaches the associate's bank (OUR); his own bank's charges for receiving and converting it are his (D-470).</p>
+        <p class="small" data-abroad-charges><b>Bank charges of a transfer abroad:</b> NexaCrest pays all charges until the money reaches the associate's bank (OUR); his own bank's charges for receiving and converting it are his.</p>
         <label>Minimum payout abroad (USD) *<input type="number" name="associate_abroad_min_payout_usd" required min="0" max="100000" step="0.01" value="{{ commission.abroad_min_usd | fixed2 }}" placeholder="e.g. 100.00"{{ __dis }}><span class="help-line">Example: 100 → an associate abroad with only USD 60 due in a run is paid in the next run, so one transfer's charges are not spent on a small amount.</span></label>
       </div>
       <p class="small muted">After payment a commission is never taken back, except for the associate's fraud or breach of the agreement — with a written reason.</p>
     </fieldset>
-    <fieldset><legend>Ladder and registration {% if not canPricing %}<small class="muted">(the MD, the ED and people with "Manage associate rules" change these)</small>{% endif %}</legend>
+    <div class="btn-row"><button type="submit" name="return_tab" value="payout-run">Save</button></div>
+    </div>
+    <div id="tax-zoho" data-page-tab-panel>
+    <fieldset><legend>Tax and Zoho Books{{ __who | safe }}</legend>
       <div class="field-grid">
-        {# D-410 (owner 24 Nov 2026): the minimum order value now decides both commission and ladder steps; orders of one client within N days are one step. #}
-        <label>Minimum order value for commission and ladder steps (₹, FOB of the goods) *<input type="number" name="associate_counting_threshold_inr" required min="0" step="1" value="{{ thresholdValue }}" placeholder="e.g. 1300000"{{ __dis }}><span class="help-line">Example: ₹13,00,000 → an order of ₹15 lakh earns commission and counts as a ladder step; one of ₹8 lakh earns nothing and does not count — except the client's first order, which always earns.</span></label>
-        <label>Same client within (days) = one ladder step *<input type="number" name="associate_group_days" required min="{{ groupDaysMin }}" max="{{ groupDaysMax }}" step="1" value="{{ groupDays }}" placeholder="e.g. 15"{{ __dis }}><span class="help-line">Example: 15 → a client's orders on 1 Mar and 12 Mar are one step (both still earn); an order on 20 Mar is a new step. 7 to 45 days.</span></label>
-        <p class="small muted full" data-step-rule>When a step counts: once the order's advance has cleared; LC orders once the LC is confirmed; no advance and no LC once the buyer has paid in full. Commission itself is paid only after full payment. A cancelled order loses its step; earlier orders keep their %.</p>
-        {# D-442 (owner 2 Dec 2026): keeping the top rate, and the highest commission % allowed. #}
-        <div class="full" data-top-rate-settings>
-          <h3>Keeping the top rate (D-442)</h3>
-          <div class="field-grid">
-            <label>New clients a year to keep the top rate *<input type="number" name="associate_new_client_target" required min="1" max="50" step="1" value="{{ newClientTarget }}" placeholder="e.g. 4"{{ __dis }}><span class="help-line">Counts from the day the associate reaches the top rate of his ladder (order 21 on the company ladder). New clients, not orders: a client counts when its first order has had its advance cleared. A brand or an associate may have its own number.</span></label>
-            <label>Remind the associate before his year ends (months) *<input type="number" name="associate_new_client_reminder_months" required min="0" max="11" step="1" value="{{ newClientReminder }}" placeholder="e.g. 3"{{ __dis }}><span class="help-line">Example: 3 → three months before his year ends, an associate short of the number gets a notice. 0 = no reminder.</span></label>
-            <label>Highest commission % allowed <small class="muted">(MD only)</small> *<input type="number" name="associate_max_commission_pct" required min="0.01" max="50" step="0.01" value="{{ maxCommissionPct }}" placeholder="e.g. 10"{{ __dis if canMd else ' disabled' }}><span class="help-line">No level, ladder or associate's own ladder may pay more; a level above it cannot be saved.</span></label>
-          </div>
-          <table class="list" data-top-rate-table>
-            <tr><th>In a year at the top rate</th><th>Result</th></tr>
-            <tr><td>The number of new clients or more</td><td>keeps his rate</td></tr>
-            <tr><td>Fewer, but at least 1</td><td>down one step of his ladder (10 → 7 → 5 → 2); at the lowest step he stays</td></tr>
-            <tr><td>No new client</td><td>to the lowest step; already at the lowest step: the agreement ends (no commission on orders whose PI is issued after it)</td></tr>
-            <tr><td>Reaches the number again during the year</td><td>up one step straight away</td></tr>
-          </table>
-        </div>
-        <label class="full">Reason for changing the minimum, the days, the new clients a year or the highest % <small class="muted">(needed when one changes; kept in the Audit Log)</small><input type="text" name="ladder_reason" minlength="10" maxlength="300" placeholder="e.g. Fewer small trial orders from the new markets"{{ __dis }}></label>
-        <label>Buyer registration valid (months) *<input type="number" name="associate_protection_months" required min="1" max="60" step="1" value="{{ commission.registration_months }}" placeholder="e.g. 6"{{ __dis }}><span class="help-line">Example: 6 → a buyer registered on 1 Jan who has not ordered by 1 Jul is no longer linked to the associate.</span></label>
         <label>GST on commission (%) * <small class="muted">(GST-registered associates, once their tax invoice is on file)</small><input type="number" name="associate_gst_pct" required min="0" max="28" step="0.01" value="{{ gstValue }}" placeholder="e.g. 18.00"{{ __dis }}><span class="help-line">Example: 18 → commission ₹10,000 + GST ₹1,800 when the associate is GST-registered and their tax invoice is on file.</span></label>
-        <label>Zoho GST tax for commission <small class="muted">(the Zoho Books tax id booked on the associate's bill when GST is paid on top; empty = the sync refuses such a bill)</small><input type="text" name="zoho_gst_commission_tax_id" maxlength="40" pattern="[0-9A-Za-z_\-]*" value="{{ commission.zoho_gst_tax_id }}" placeholder="e.g. 460000000012345"{{ __dis }}><span class="help-line">Example: an associate's tax invoice of ₹10,000 + GST ₹1,800 → the Zoho bill shows ₹11,800 with this GST tax, so the bill matches the payment and the ₹1,800 input credit is booked.</span></label>
-        <label>Zoho account for associate payout costs <small class="muted">(D-264: the Zoho Books account id the exchange difference and transfer charges of each associate payout are booked to, against the bank; empty = they stay in the app only)</small><input type="text" name="zoho_payout_costs_account_id" maxlength="40" pattern="[0-9A-Za-z_\-]*" value="{{ commission.zoho_payout_costs_account_id }}" placeholder="e.g. 460000000067890"{{ __dis }}><span class="help-line">Example: USD 1,250.00 sent abroad cost ₹1,05,125.00 + ₹1,850.00 charges against the fixed ₹1,04,312.50 → one Zoho journal of ₹2,662.50, Associate payout costs debited, the bank credited.</span></label>
+        <label>Zoho Books GST tax for commission <small class="cell-sub">Zoho tax ID</small><input type="text" name="zoho_gst_commission_tax_id" maxlength="40" pattern="[0-9A-Za-z_\-]*" value="{{ commission.zoho_gst_tax_id }}" placeholder="e.g. 460000000012345"{{ __dis }}><span class="help-line">The GST tax booked on the associate's bill when GST is paid on top; empty = such a bill is not sent. Example: a tax invoice of ₹10,000 + GST ₹1,800 → the Zoho bill shows ₹11,800 with this tax, so the ₹1,800 input credit is booked.</span></label>
+        <label>Zoho Books account for associate payout costs <small class="cell-sub">Zoho account ID</small><input type="text" name="zoho_payout_costs_account_id" maxlength="40" pattern="[0-9A-Za-z_\-]*" value="{{ commission.zoho_payout_costs_account_id }}" placeholder="e.g. 460000000067890"{{ __dis }}><span class="help-line">The exchange difference and transfer charges of each payout are booked to it, against the bank; empty = they stay in the app only. Example: USD 1,250.00 sent abroad cost ₹1,05,125.00 + ₹1,850.00 charges against the fixed ₹1,04,312.50 → one Zoho journal of ₹2,662.50.</span></label>
+        <label>TDS on commission, India (section 194H) % *<input type="number" name="associate_tds_pct" required min="0" max="30" step="0.01" value="{{ tdsValue }}" placeholder="e.g. 2.00"><span class="help-line">Threshold, rate without PAN and the rules for associates abroad: <a href="/settings/associate-tds">Associate TDS settings</a>.</span></label>
       </div>
     </fieldset>
-    <fieldset><legend>Portal access {% if not canPricing %}<small class="muted">(the MD, the ED and people with "Manage associate rules" change these)</small>{% endif %}</legend>
+    <div class="btn-row"><button type="submit" name="return_tab" value="tax-zoho">Save</button></div>
+    </div>
+    <div id="portal-bank" data-page-tab-panel>
+    <fieldset><legend>Portal access{{ __who | safe }}</legend>
       <div class="field-grid">
-        {# Owner decision 11 Nov 2026 (P4): the two settings that were only in the database are editable here. #}
-        <label>Suggest "Quoting" access after this many paid orders *<input type="number" name="associate_upgrade_after_orders" required min="1" max="50" step="1" value="{{ upgradeAfter }}" placeholder="e.g. 3"{{ __dis }}><span class="help-line">Example: 3 → after a Starter associate's 3rd completed, paid order the MD is asked "Ready for Quoting?" (D-261).</span></label>
+        <label>Suggest "Quoting" access after this many paid orders *<input type="number" name="associate_upgrade_after_orders" required min="1" max="50" step="1" value="{{ upgradeAfter }}" placeholder="e.g. 3"{{ __dis }}><span class="help-line">Example: 3 → after a Starter associate's 3rd completed, paid order the MD is asked "Ready for Quoting?".</span></label>
       </div>
     </fieldset>
     <fieldset><legend>Bank details (associates and suppliers)</legend>
@@ -121,9 +148,8 @@
         <label>Wait before a CHANGED bank account is used (days) *<input type="number" name="associate_bank_wait_change_days" required min="0" max="90" step="1" value="{{ waitChange }}" placeholder="e.g. 15"><span class="help-line">Example: 15 → details verified on 1 Dec are used from 16 Dec; until then payments go to the old account.</span></label>
       </div>
     </fieldset>
-    <div class="field-grid">
-      <label>TDS on commission, India (section 194H) % *<input type="number" name="associate_tds_pct" required min="0" max="30" step="0.01" value="{{ tdsValue }}" placeholder="e.g. 2.00"></label> <small class="muted">Threshold, rate without PAN and the rules for associates abroad: <a href="/settings/associate-tds">Settings &rarr; Associate TDS</a>.</small>
+    <div class="btn-row"><button type="submit" name="return_tab" value="portal-bank">Save</button></div>
     </div>
-    <div class="btn-row"><button type="submit">Save</button> <a href="/associates">Back to associates</a></div>
   </form>
+  </div>
 </div>

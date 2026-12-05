@@ -19,7 +19,7 @@ use App\Services\DestinationMarkets;
         <td class="num"><?= $m['win_rate'] !== null ? (int) $m['win_rate'] . '%' : '—' ?></td><td class="num"><?= (int) $m['at_minimum'] ?></td><td class="num"><?= (int) $m['switched'] ?></td><td class="num"><?= (int) $m['destination_changed'] ?></td></tr>
     <?php endforeach; ?>
   </table></div>
-  <p class="help-line">Orders created in the period, by the market of their country of destination. Won = a Proforma Invoice issued; win rate = won ÷ (won + lost). Many lines at the minimum in a market = its % (or margin) is too low for our costs; a low win rate = it may be too high. Review monthly; full reset every July (D-441).</p>
+  <p class="help-line">Orders created in the period, by the market of their country of destination. Won = a Proforma Invoice issued; win rate = won ÷ (won + lost). Many lines at the minimum in a market = its % (or margin) is too low for our costs; a low win rate = it may be too high. Review monthly; full reset every July.</p>
   <h2>Gulf and Value orders by associate</h2>
   <?php if ($associates === []): ?><p class="muted">No associate orders in the period.</p><?php else: ?>
   <div class="table-scroll"><table class="list">

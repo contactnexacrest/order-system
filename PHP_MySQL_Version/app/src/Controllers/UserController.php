@@ -238,7 +238,7 @@ final class UserController
         $n = \App\Services\RememberBrowserService::forgetAll($userId);
         AuditLogRepository::log((int) AuthService::currentUserId(), 'LOGIN_BROWSERS_FORGOTTEN', 'users', $userId, null, (string) $n, '0', 'By an administrator (Users › Edit)');
         Flash::set('success', ($n === 1 ? '1 remembered computer' : "{$n} remembered computers") . ' forgotten — the e-mailed login code is asked again at the next login.');
-        header("Location: /users/{$userId}/edit");
+        header("Location: /users/{$userId}/edit#user-security");
     }
 
     public function toggleActive(array $params): void

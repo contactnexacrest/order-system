@@ -1,7 +1,17 @@
-{# The status filter row, shared by the Standard list and the Kanban board (owner hard rule 2026-11-01). Expects counts, statusFilter, listOfBoard. #}
+{# The Find box and the status tabs, shared by the Standard list and the Kanban board (owner hard rule 2026-11-01).
+   App audit 5 Dec 2026 (mockup a03): the status filters are the D-472 tab bar (links, as the filter is server-side)
+   with the count of each; the Find box searches the order ref, the client and the buyer's ref.
+   Expects counts, statusFilter, search, listOfBoard. #}
 {% set statusLabels = [['all', 'All'], ['active', 'Active'], ['overdue', 'Overdue'], ['prospects', 'Prospects'], ['shipped_docs_sent', 'Docs Sent'], ['complete', 'Complete'], ['lost', 'Lost'], ['cancellation_requested', 'Cancellation requested'], ['cancelled', 'Cancelled']] %}
-  <div class="filter-chip-row">
+  <form method="get" action="/orders" class="catalog-search list-find" role="search" data-orders-find>
+    <input type="hidden" name="status" value="{{ statusFilter }}">
+    {% if listOfBoard %}<input type="hidden" name="view" value="list">{% endif %}
+    <input type="search" name="q" value="{{ search }}" placeholder="Find an order — e.g. NC/26/0412 or a client name" aria-label="Find an order (order ref, client or buyer ref)" maxlength="100">
+    <button type="submit" class="btn-sm">Find</button>
+    {% if search %}<a class="btn-sm btn-secondary" href="/orders?status={{ statusFilter | urlencode }}{{ '&amp;view=list' | safe if listOfBoard else '' }}">Clear</a>{% endif %}
+  </form>
+  <div class="tabs-nav" aria-label="Order status">
     {% for key, label in statusLabels %}
-      <a class="filter-chip{{ ' active' if statusFilter == key else '' }}" href="/orders?status={{ key }}{{ '&amp;view=list' | safe if listOfBoard else '' }}">{{ label }} ({{ counts[key] }})</a>
+      <a class="tab-btn" aria-selected="{{ 'true' if statusFilter == key else 'false' }}" href="/orders?status={{ key }}{% if search %}&amp;q={{ search | urlencode }}{% endif %}{{ '&amp;view=list' | safe if listOfBoard else '' }}">{{ label }} <span class="nav-badge">{{ counts[key] }}</span></a>
     {% endfor %}
   </div>

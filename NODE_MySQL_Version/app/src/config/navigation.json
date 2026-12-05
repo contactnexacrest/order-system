@@ -1,5 +1,5 @@
 {
-  "_about": "Owner decision D-320 (11 Nov 2026, point 26): the one menu config. The left menu (13 entries) and every section's menu bar are built from this file by App\\Services\\Navigation (PHP) and src/services/navigation.js (Node). The file is the same, byte for byte, in both stacks (navigationConfig tests). A section owns the pages whose path starts with one of its prefixes (the longest prefix wins). 'count' on a section shows that count beside its left-menu entry on every page (Approvals, My tasks, Zoho waiting, settings near expiry). A section is shown when the person can open at least one of its items; its left-menu link is the first such item that opens in the same tab. 'when': any = at least one of these permissions, all = every one, flags = every one of these facts (worked out by each stack: superAdmin, sopOpen, approver, mod_<module>, div_gst, div_import_duty, div_export = the person works in the Export division (QA R10-N05)). 'count' names a live count. 'children' makes a drop-down. 'activeQuery' marks the item active only for these values of a query parameter ('' = not given). An item whose link has a #part is never marked active. Owner decision D-379: 'when': report = the person's report access (App\\Services\\ReportAccess / src/services/reportAccess.js) must open that report's page ('any' = at least one report), reportMin = the lowest level it needs (own / department / all); each stack gives these as the facts report:<key>, report:<key>:<level> and report:any.",
+  "_about": "Owner decision D-320 (11 Nov 2026, point 26): the one menu config. The left menu (13 entries) and every section's menu bar are built from this file by App\\Services\\Navigation (PHP) and src/services/navigation.js (Node). The file is the same, byte for byte, in both stacks (navigationConfig tests). A section owns the pages whose path starts with one of its prefixes (the longest prefix wins). 'count' on a section shows that count beside its left-menu entry on every page (Approvals, My tasks, Zoho waiting, settings near expiry). A section is shown when the person can open at least one of its items; its left-menu link is the first such item that opens in the same tab. 'when': any = at least one of these permissions, all = every one, flags = every one of these facts (worked out by each stack: superAdmin, sopOpen, approver, mod_<module>, div_gst, div_import_duty, div_export = the person works in the Export division (QA R10-N05)). 'count' names a live count. 'children' makes a drop-down. 'activeQuery' marks the item active only for these values of a query parameter ('' = not given). 'match' (extra path prefixes) and 'matchPattern' (paths where * stands for one part, e.g. /orders/*/disputes) also mark the item active on those pages, whatever the query (sheet a00, 5 Dec 2026). An item whose link has a #part is never marked active. Owner decision D-379: 'when': report = the person's report access (App\\Services\\ReportAccess / src/services/reportAccess.js) must open that report's page ('any' = at least one report), reportMin = the lowest level it needs (own / department / all); each stack gives these as the facts report:<key>, report:<key>:<level> and report:any.",
   "groups": {
     "work": "Work",
     "overview": "Overview",
@@ -27,8 +27,8 @@
         { "label": "All", "href": "/approvals", "activeQuery": { "tab": ["", "all"] }, "when": { "flags": ["approver"] }, "count": "approvals" },
         { "label": "Prices", "href": "/approvals?tab=prices", "when": { "any": ["manage_pricing"], "flags": ["approver"] }, "count": "approvals_prices" },
         { "label": "Payment terms", "href": "/approvals?tab=payment_terms", "when": { "any": ["approve_payment_terms"], "flags": ["approver"] }, "count": "approvals_payment_terms" },
-        { "label": "Documents", "href": "/reviews", "count": "myReviews" },
-        { "label": "E-mails", "href": "/email-approvals", "when": { "any": ["approve_email_send"] }, "count": "approvals_emails" },
+        { "label": "Documents", "href": "/approvals?tab=documents", "match": ["/reviews"], "count": "myReviews" },
+        { "label": "E-mails", "href": "/approvals?tab=emails", "match": ["/email-approvals"], "when": { "any": ["approve_email_send"] }, "count": "approvals_emails" },
         { "label": "Bank details", "href": "/approvals?tab=bank", "when": { "flags": ["approver"] }, "count": "approvals_bank" },
         { "label": "New products", "href": "/approvals?tab=products", "when": { "any": ["approve_new_products"], "flags": ["approver"] }, "count": "approvals_products" },
         { "label": "Other", "href": "/approvals?tab=other", "when": { "flags": ["approver"] }, "count": "approvals_other" }
@@ -57,8 +57,8 @@
         { "label": "Quotation requests", "href": "/client-intake", "when": { "any": ["manage_orders"], "flags": ["div_export"] }, "count": "clientIntake" },
         { "label": "PI-stage details", "href": "/pi-intake-review", "when": { "any": ["manage_orders"] }, "count": "piIntake" },
         { "label": "Reorder requests", "href": "/reorder-requests", "when": { "any": ["manage_orders"] }, "count": "reorderRequests" },
-        { "label": "Disputes", "href": "/disputes", "when": { "any": ["manage_disputes", "respond_to_disputes"] }, "count": "disputesOpen" },
-        { "label": "Complaints", "href": "/complaints", "when": { "any": ["manage_complaints", "respond_to_complaints"] }, "count": "complaintsOpen" }
+        { "label": "Disputes", "href": "/disputes", "matchPattern": ["/orders/*/disputes"], "when": { "any": ["manage_disputes", "respond_to_disputes"] }, "count": "disputesOpen" },
+        { "label": "Complaints", "href": "/complaints", "matchPattern": ["/orders/*/complaints"], "when": { "any": ["manage_complaints", "respond_to_complaints"] }, "count": "complaintsOpen" }
       ]
     },
     {
@@ -91,7 +91,7 @@
           { "label": "Commission settings and ladder", "href": "/associates/ladder", "when": { "any": ["manage_associates", "manage_associate_rules"], "flags": ["mod_associates"] } },
           { "label": "Commission — Option 1 and 2", "href": "/pricing/commission-levels", "when": { "any": ["view_price_buildup", "manage_pricing", "manage_associate_rules"], "flags": ["mod_associates"] } }
         ] },
-        { "label": "Payouts", "href": "/incentives/payouts#associate-payouts", "when": { "any": ["pay_incentives"], "flags": ["mod_associates", "mod_team_incentive"] } },
+        { "label": "Payouts", "href": "/incentives/payouts#payouts-associates", "when": { "any": ["pay_incentives"], "flags": ["mod_associates", "mod_team_incentive"] } },
         { "label": "TDS register", "href": "/associates/tds", "when": { "any": ["manage_incentives", "pay_incentives", "ca_module_view"], "flags": ["mod_associates"] } },
         { "label": "Access levels", "href": "/associates/access-levels", "when": { "any": ["view_associates", "manage_associates", "manage_associate_rules"], "flags": ["mod_associates"] } },
         { "label": "Report", "href": "/reports/associates", "when": { "any": ["manage_associates"], "flags": ["mod_associates"] } }

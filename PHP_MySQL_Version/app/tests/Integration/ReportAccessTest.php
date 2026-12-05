@@ -477,9 +477,9 @@ final class ReportAccessTest extends DbTestCase
         $this->signIn($exec);
         $page = $this->call('GET', '/reports/client/' . $client);
         self::assertSame(200, $page['code']);
-        self::assertStringContainsString('Order History', $page['body']);
+        self::assertStringContainsString('Order history', $page['body']);
         self::assertStringNotContainsString('data-testid="client-report-payments"', $page['body']);
-        self::assertStringNotContainsString('Total Payments Cleared', $page['body']);
+        self::assertStringNotContainsString('Total payments cleared', $page['body']);
         self::assertStringNotContainsString('4,321.00', $page['body']);
         self::assertMatchesRegularExpression('#<td>QT</td>#', $page['body'], 'the Quotation is listed');
         self::assertDoesNotMatchRegularExpression('#<td>CI</td>#', $page['body'], 'the Commercial Invoice is not (D-496)');

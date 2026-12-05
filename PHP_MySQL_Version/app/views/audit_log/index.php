@@ -6,13 +6,13 @@ $__q = static fn (array $extra): string => http_build_query(array_filter(array_m
 $__more = ($filters['entity_type'] ?? null) !== null || ($filters['entity_id'] ?? null) !== null;
 ?>
 <div class="card page-wide">
-  <h1>Audit Log</h1>
-  <p class="muted">A permanent record of every action — nobody, not even Admin, can change or delete an entry. Search by a person's name, an action (e.g. "approved"), an order reference or a client's name.</p>
+  <h1>Audit log</h1>
+  <p class="muted">A permanent record of every action — nobody, not even Admin, can change or delete an entry.</p>
 
-  <form method="get" action="/audit-log">
-    <div class="kv-grid">
-      <label>Search<input type="text" name="q" value="<?= htmlspecialchars((string) ($filters['q'] ?? '')) ?>" maxlength="100" placeholder="e.g. a name, approved, NC/SC/ORD/26/0312001"></label>
-      <label>Person
+  <form method="get" action="/audit-log" data-audit-filters>
+    <div class="filter-row" style="display:flex;flex-wrap:wrap;gap:.6rem;align-items:flex-end">
+      <label style="flex:2 1 16rem">Search<input type="text" name="q" value="<?= htmlspecialchars((string) ($filters['q'] ?? '')) ?>" maxlength="100" placeholder="e.g. a name, approved or an order no."></label>
+      <label style="flex:1 1 10rem">Person
         <select name="user_id">
           <option value="">Everyone</option>
           <?php foreach ($people as $__p): ?>
@@ -20,7 +20,7 @@ $__more = ($filters['entity_type'] ?? null) !== null || ($filters['entity_id'] ?
           <?php endforeach; ?>
         </select>
       </label>
-      <label>Action
+      <label style="flex:1 1 10rem">Action
         <select name="action_type">
           <option value="">All actions</option>
           <?php foreach ($actionTypes as $at): ?>
@@ -28,8 +28,8 @@ $__more = ($filters['entity_type'] ?? null) !== null || ($filters['entity_id'] ?
           <?php endforeach; ?>
         </select>
       </label>
-      <label>From<input type="date" name="date_from" value="<?= htmlspecialchars($filters['date_from'] ?? '') ?>"></label>
-      <label>To<input type="date" name="date_to" value="<?= htmlspecialchars($filters['date_to'] ?? '') ?>"></label>
+      <label style="flex:1 1 9rem">From<input type="date" name="date_from" value="<?= htmlspecialchars($filters['date_from'] ?? '') ?>"></label>
+      <label style="flex:1 1 9rem">To<input type="date" name="date_to" value="<?= htmlspecialchars($filters['date_to'] ?? '') ?>"></label>
     </div>
     <details<?= $__more ? ' open' : '' ?>><summary>More filters</summary>
       <div class="kv-grid">
@@ -41,25 +41,25 @@ $__more = ($filters['entity_type'] ?? null) !== null || ($filters['entity_id'] ?
   </form>
 
   <p class="muted small" data-audit-count><?= number_format($total) ?> <?= $total === 1 ? 'entry' : 'entries' ?><?= $total > 0 ? ' · page ' . (int) $page . ' of ' . (int) $pages : '' ?></p>
-  <table class="list">
-    <tr><th>When</th><th>Who</th><th>What</th><th>On</th><th>Field</th><th>Old</th><th>New</th><th>Reason</th><th>IP</th></tr>
+  <div class="table-scroll"><table class="list" data-audit-table>
+    <tr><th>When</th><th>Who</th><th>What</th><th>On</th><th>Change</th><th>Reason</th><th>IP</th></tr>
     <?php foreach ($rows as $r): ?>
+      <?php $__field = AuditWords::field($r['field_name'] ?? null, $permissionNames ?? []); ?>
+      <?php $__old = mb_strimwidth((string) ($r['old_value'] ?? ''), 0, 40, '…'); $__new = mb_strimwidth((string) ($r['new_value'] ?? ''), 0, 40, '…'); ?>
       <tr>
         <td class="nowrap"><?= htmlspecialchars(AuditWords::when((string) $r['created_at'])) ?></td>
         <td><?= htmlspecialchars($r['user_name'] ?? 'System') ?></td>
-        <td title="<?= htmlspecialchars((string) $r['action_type']) ?>"><?= htmlspecialchars(AuditWords::action((string) $r['action_type'])) ?></td>
-        <td><?= htmlspecialchars(AuditWords::entity($r['entity_type'] ?? null, $r['entity_id'] ?? null)) ?></td>
-        <td><?= htmlspecialchars($r['field_name'] ?? '') ?></td>
-        <td><?= htmlspecialchars(mb_strimwidth((string) ($r['old_value'] ?? ''), 0, 40, '…')) ?></td>
-        <td><?= htmlspecialchars(mb_strimwidth((string) ($r['new_value'] ?? ''), 0, 40, '…')) ?></td>
+        <td title="<?= htmlspecialchars((string) $r['action_type']) ?>"><?= htmlspecialchars(AuditWords::action((string) $r['action_type'])) ?><?php if ($__field !== ''): ?><span class="cell-sub" data-audit-field title="<?= htmlspecialchars((string) $r['field_name']) ?>"><?= htmlspecialchars($__field) ?></span><?php endif; ?></td>
+        <td><?= htmlspecialchars(AuditWords::on($r['entity_type'] ?? null, $r['entity_id'] ?? null, $entityNames ?? [])) ?></td>
+        <td><?php if ($__old !== '' || $__new !== ''): ?><?= $__old !== '' ? '<span class="muted">' . htmlspecialchars($__old) . '</span> &rarr; ' : '' ?><?= htmlspecialchars($__new) ?><?php endif; ?></td>
         <td><?= htmlspecialchars(mb_strimwidth((string) ($r['reason'] ?? ''), 0, 60, '…')) ?></td>
-        <td><?= htmlspecialchars($r['ip_address'] ?? '') ?></td>
+        <td class="small muted"><?= htmlspecialchars($r['ip_address'] ?? '') ?></td>
       </tr>
     <?php endforeach; ?>
     <?php if (empty($rows)): ?>
-      <tr><td colspan="9" class="muted">No matching entries. Try fewer words, or clear the filters.</td></tr>
+      <tr><td colspan="7" class="muted">No matching entries. Try fewer words, or clear the filters.</td></tr>
     <?php endif; ?>
-  </table>
+  </table></div>
 
   <?php if ($pages > 1): ?>
   <p class="btn-row" data-audit-pages>

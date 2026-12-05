@@ -131,7 +131,7 @@ const REPORTS = {
   ca_reports: { label: 'CA reports', section: 'finance', href: '/ca', all: ['ca_module_view'], any: [], money: [], orders: true,
     description: 'The CA / Accounting module: settlement register, revenue report, export benefits and the company-level CA pages.' },
   destination_markets: { label: 'Prices by destination market', section: 'management', href: '/reports/destination-markets', all: ['view_price_buildup'], any: [], money: [], orders: false,
-    description: 'Quotes, won / lost, lines at the minimum, market switches and destination changes per destination market and per associate — the monthly review (D-441).' },
+    description: 'Quotes, won / lost, lines at the minimum, market switches and destination changes per destination market and per associate — the monthly review.' },
   cockpit: { label: 'Management cockpit', section: 'management', href: '/cockpit', all: ['view_cockpit'], any: [], money: [], orders: false,
     description: 'Open work per department, escalations and supplier delays.' },
   queues: { label: 'Operations queues', section: 'management', href: '/reports/queues', all: ['view_reports'], any: [], money: [], orders: true,

@@ -88,6 +88,9 @@ async function index(req, res) {
   let suppliers = await supplierRepository.all(true, type || null, search || null);
   const counts = await supplierOffers.countsBySupplier();
   const noPricesCount = suppliers.filter((x) => !(counts[Number(x.id)] > 0)).length;
+  // App redesign (5 Dec 2026, mockup a07): the show filter as tabs with counts (within the type and search).
+  const activeCount = suppliers.filter((x) => Number(x.is_active) === 1).length;
+  const tabCounts = { all: suppliers.length, active: activeCount, inactive: suppliers.length - activeCount, 'no-prices': noPricesCount };
   suppliers = suppliers.filter((x) => {
     if (show === 'active') return Number(x.is_active) === 1;
     if (show === 'inactive') return Number(x.is_active) !== 1;
@@ -111,7 +114,7 @@ async function index(req, res) {
     show,
     noPricesCount,
     offerCounts: counts,
-    showPills: [['all', 'All'], ['active', 'Active'], ['inactive', 'Inactive'], ['no-prices', `No product prices yet (${noPricesCount})`]].map(([k, l]) => ({ key: k, label: l, href: qs(k) })),
+    showPills: [['all', 'All'], ['active', 'Active'], ['inactive', 'Inactive'], ['no-prices', 'No product prices yet']].map(([k, l]) => ({ key: k, label: l, href: qs(k), count: tabCounts[k] })),
     // D-360: each supplier's product offers (purchase-price viewers only).
     offers: canSeePrices ? await supplierOffers.forSuppliers(suppliers.map((x) => Number(x.id))) : null,
     canEditPrice: canRecordPrices(req),

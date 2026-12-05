@@ -3,13 +3,13 @@
   <div class="page-header-row">
     <div>
       <h1>Approvals waiting for you (<?= (int) $counts['all'] ?>) — Kanban Board</h1>
-      <p class="muted" style="margin:0;">One column per kind of approval. Each card opens the place where it is approved.</p>
     </div>
     <div class="btn-row" style="margin-top:0;">
       <a class="btn-sm btn-secondary" href="/approvals?tab=<?= htmlspecialchars($tab) ?>&amp;view=list">Switch to list view</a>
     </div>
   </div>
   <?php $listView = false; include __DIR__ . '/_tabs.php'; ?>
+  <?php include __DIR__ . '/_footer.php'; ?>
   <div class="kanban-board">
     <?php foreach ($columns as $__col): ?>
     <div class="kanban-column">
@@ -32,5 +32,4 @@
     </div>
     <?php endforeach; ?>
   </div>
-  <?php include __DIR__ . '/_footer.php'; ?>
 </div>

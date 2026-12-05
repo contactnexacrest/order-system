@@ -291,6 +291,12 @@ final class DivisionIsolationTest extends DbTestCase
         self::assertFalse($allowed);
         // R9-N04: the module is in use in Export, where this person does not work — the refusal says so.
         self::assertStringContainsString('You do not work in the Export division — ask an administrator to add you (Admin › Divisions).', $out);
+        // Sheet a00 fix (5 Dec 2026): the refusal is drawn inside the normal app layout (menu, a link back to the Dashboard), still 403.
+        self::assertSame(403, http_response_code());
+        self::assertStringContainsString('data-testid="main-menu"', $out, 'the page has the app menu, not a bare line of text');
+        self::assertStringContainsString('id="refused-page"', $out);
+        self::assertStringContainsString('<h1>This part of the system is not in use here</h1>', $out);
+        self::assertStringContainsString('<a class="btn" href="/">&larr; Back to dashboard</a>', $out);
 
         $pdo->prepare('UPDATE users SET division_id = 1 WHERE id = :id')->execute(['id' => $proc]);
         $this->actAs($proc);

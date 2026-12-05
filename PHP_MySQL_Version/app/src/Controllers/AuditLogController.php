@@ -103,6 +103,9 @@ final class AuditLogController
             'pageSize'    => self::PAGE_SIZE,
             'actionTypes' => AuditLogRepository::distinctActionTypes(),
             'people'      => self::people($scope),
+            // Redesign 5 Dec 2026 (mockup a09): fields and records in words.
+            'permissionNames' => self::permissionNames(),
+            'entityNames' => self::entityNames($rows),
             'filters'     => [
                 'q'           => $q,
                 'user_id'     => $userId,
@@ -130,5 +133,52 @@ final class AuditLogController
         $sql = 'SELECT id, name FROM users' . ($scope !== null ? ' WHERE id IN (' . implode(',', array_map('intval', $scope)) . ')' : '') . ' ORDER BY name';
         return array_map(static fn (array $r): array => ['id' => (int) $r['id'], 'name' => (string) $r['name']],
             \App\Config\Database::connection()->query($sql)->fetchAll());
+    }
+
+    /** permission_key => its plain name, for the "Field" column. @return array<string,string> */
+    public static function permissionNames(): array
+    {
+        $out = [];
+        foreach (\App\Config\Database::connection()->query('SELECT permission_key, name FROM permissions')->fetchAll() as $r) {
+            $out[(string) $r['permission_key']] = (string) $r['name'];
+        }
+        return $out;
+    }
+
+    /**
+     * The names of the records on this page, one query per record type (only the cheap, common ones:
+     * people, department memberships, orders, clients, suppliers, associates, documents).
+     *
+     * @param list<array<string,mixed>> $rows
+     * @return array<string,string> "table:id" => name
+     */
+    public static function entityNames(array $rows): array
+    {
+        $sql = [
+            'users' => 'SELECT id, name FROM users WHERE id IN (%s)',
+            'user_department_memberships' => 'SELECT m.id, u.name FROM user_department_memberships m JOIN users u ON u.id = m.user_id WHERE m.id IN (%s)',
+            'orders' => 'SELECT id, order_reference AS name FROM orders WHERE id IN (%s)',
+            'clients' => 'SELECT id, company_legal_name AS name FROM clients WHERE id IN (%s)',
+            'suppliers' => 'SELECT id, supplier_legal_name AS name FROM suppliers WHERE id IN (%s)',
+            'associates' => 'SELECT id, name FROM associates WHERE id IN (%s)',
+            'documents' => 'SELECT id, document_reference AS name FROM documents WHERE id IN (%s)',
+        ];
+        $ids = [];
+        foreach ($rows as $r) {
+            $t = (string) ($r['entity_type'] ?? '');
+            if (isset($sql[$t]) && (int) ($r['entity_id'] ?? 0) > 0) {
+                $ids[$t][(int) $r['entity_id']] = true;
+            }
+        }
+        $out = [];
+        foreach ($ids as $t => $set) {
+            $list = implode(',', array_map('intval', array_keys($set)));
+            foreach (\App\Config\Database::connection()->query(sprintf($sql[$t], $list))->fetchAll() as $r) {
+                if ($r['name'] !== null && $r['name'] !== '') {
+                    $out[$t . ':' . (int) $r['id']] = (string) $r['name'];
+                }
+            }
+        }
+        return $out;
     }
 }

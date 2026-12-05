@@ -15,6 +15,6 @@ $__label = match ($c['status']) { 'acknowledged' => 'Acknowledged', 'resolved' =
       <div class="entity-card-sub"><?= htmlspecialchars((string) ($c['company_legal_name'] ?? '')) ?></div>
       <div class="muted small"><?= htmlspecialchars(mb_strimwidth($c['description'], 0, 110, '…')) ?></div>
       <div class="entity-card-footer">
-        <span class="muted small">Raised: <?= htmlspecialchars((string) $c['created_at']) ?></span>
+        <span class="muted small">Raised: <?= htmlspecialchars(\App\Helpers\AuditWords::when((string) $c['created_at'])) ?></span>
       </div>
     </a>

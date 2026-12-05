@@ -22,10 +22,20 @@ final class LogisticsPartnerController
     public function index(array $params): void
     {
         $serviceType = trim((string) ($_GET['service_type'] ?? ''));
+        // App redesign (5 Dec 2026, mockup a07): All / Active / Inactive as link tabs with counts (a view switch only).
+        $show = in_array((string) ($_GET['show'] ?? ''), ['active', 'inactive'], true) ? (string) $_GET['show'] : 'all';
+        $partners = LogisticsPartnerRepository::all(true, $serviceType !== '' ? $serviceType : null);
+        $active = count(array_filter($partners, static fn (array $p): bool => (int) $p['is_active'] === 1));
+        $tabCounts = ['all' => count($partners), 'active' => $active, 'inactive' => count($partners) - $active];
+        if ($show !== 'all') {
+            $partners = array_values(array_filter($partners, static fn (array $p): bool => ((int) $p['is_active'] === 1) === ($show === 'active')));
+        }
         View::render('logistics_partners/index', [
-            'partners' => LogisticsPartnerRepository::all(true, $serviceType !== '' ? $serviceType : null),
+            'partners' => $partners,
             'serviceTypes' => LogisticsPartnerRepository::SERVICE_TYPES,
             'filterServiceType' => $serviceType,
+            'show' => $show,
+            'tabCounts' => $tabCounts,
         ], 'layout/base');
     }
 

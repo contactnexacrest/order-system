@@ -333,6 +333,7 @@ njkEnv.addGlobal('formatLeadTimeRange', require('./helpers/leadTimeDisplay').for
 // per-sub-step ticks) — see helpers/stepFlow.js.
 njkEnv.addGlobal('computeStepFlow', require('./helpers/stepFlow').computeStepFlow);
 njkEnv.addGlobal('orderTopView', require('./services/orderTopView')); // D-473
+njkEnv.addGlobal('orderTabsView', require('./services/orderTabsView')); // app audit 5 Dec 2026: order page tabs (a03)
 njkEnv.addGlobal('vendorBillsView', require('./helpers/vendorBillsView'));
 // A "Generate …" sub-step is only done once its document is complete —
 // approved, or sent while email sending is on (owner decision 2026-10-25,

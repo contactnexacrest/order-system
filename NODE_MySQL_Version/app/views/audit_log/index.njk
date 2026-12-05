@@ -1,12 +1,12 @@
 {# D-466 (owner 4 Dec 2026): one search box, a person picker by name, 25 per page with "Page X of Y", entries in plain words. #}
 <div class="card page-wide">
-  <h1>Audit Log</h1>
-  <p class="muted">A permanent record of every action — nobody, not even Admin, can change or delete an entry. Search by a person's name, an action (e.g. "approved"), an order reference or a client's name.</p>
+  <h1>Audit log</h1>
+  <p class="muted">A permanent record of every action — nobody, not even Admin, can change or delete an entry.</p>
 
-  <form method="get" action="/audit-log">
-    <div class="kv-grid">
-      <label>Search<input type="text" name="q" value="{{ filters.q or '' }}" maxlength="100" placeholder="e.g. a name, approved, NC/SC/ORD/26/0312001"></label>
-      <label>Person
+  <form method="get" action="/audit-log" data-audit-filters>
+    <div class="filter-row" style="display:flex;flex-wrap:wrap;gap:.6rem;align-items:flex-end">
+      <label style="flex:2 1 16rem">Search<input type="text" name="q" value="{{ filters.q or '' }}" maxlength="100" placeholder="e.g. a name, approved or an order no."></label>
+      <label style="flex:1 1 10rem">Person
         <select name="user_id">
           <option value="">Everyone</option>
           {% for p in people %}
@@ -14,7 +14,7 @@
           {% endfor %}
         </select>
       </label>
-      <label>Action
+      <label style="flex:1 1 10rem">Action
         <select name="action_type">
           <option value="">All actions</option>
           {% for at in actionTypes %}
@@ -22,8 +22,8 @@
           {% endfor %}
         </select>
       </label>
-      <label>From<input type="date" name="date_from" value="{{ filters.date_from or '' }}"></label>
-      <label>To<input type="date" name="date_to" value="{{ filters.date_to or '' }}"></label>
+      <label style="flex:1 1 9rem">From<input type="date" name="date_from" value="{{ filters.date_from or '' }}"></label>
+      <label style="flex:1 1 9rem">To<input type="date" name="date_to" value="{{ filters.date_to or '' }}"></label>
     </div>
     <details{{ ' open' if moreOpen else '' }}><summary>More filters</summary>
       <div class="kv-grid">
@@ -35,25 +35,24 @@
   </form>
 
   <p class="muted small" data-audit-count>{{ total | money0 }} {{ 'entry' if total == 1 else 'entries' }}{% if total > 0 %} · page {{ page }} of {{ pages }}{% endif %}</p>
-  <table class="list">
-    <tr><th>When</th><th>Who</th><th>What</th><th>On</th><th>Field</th><th>Old</th><th>New</th><th>Reason</th><th>IP</th></tr>
+  <div class="table-scroll"><table class="list" data-audit-table>
+    <tr><th>When</th><th>Who</th><th>What</th><th>On</th><th>Change</th><th>Reason</th><th>IP</th></tr>
     {% for r in rows %}
+      {% set oldV = (r.old_value or '') | truncate(40, true, '…') %}{% set newV = (r.new_value or '') | truncate(40, true, '…') %}
       <tr>
         <td class="nowrap">{{ r.created_at | auditWhen }}</td>
         <td>{{ r.user_name or 'System' }}</td>
-        <td title="{{ r.action_type }}">{{ r.action_type | auditAction }}</td>
-        <td>{{ r.entity_type | auditEntity(r.entity_id) }}</td>
-        <td>{{ r.field_name or '' }}</td>
-        <td>{{ (r.old_value or '') | truncate(40, true, '…') }}</td>
-        <td>{{ (r.new_value or '') | truncate(40, true, '…') }}</td>
+        <td title="{{ r.action_type }}">{{ r.action_type | auditAction }}{% if r.field_label %}<span class="cell-sub" data-audit-field title="{{ r.field_name }}">{{ r.field_label }}</span>{% endif %}</td>
+        <td>{{ r.on_label }}</td>
+        <td>{% if oldV or newV %}{% if oldV %}<span class="muted">{{ oldV }}</span> &rarr; {% endif %}{{ newV }}{% endif %}</td>
         <td>{{ (r.reason or '') | truncate(60, true, '…') }}</td>
-        <td>{{ r.ip_address or '' }}</td>
+        <td class="small muted">{{ r.ip_address or '' }}</td>
       </tr>
     {% endfor %}
     {% if not rows or rows.length == 0 %}
-      <tr><td colspan="9" class="muted">No matching entries. Try fewer words, or clear the filters.</td></tr>
+      <tr><td colspan="7" class="muted">No matching entries. Try fewer words, or clear the filters.</td></tr>
     {% endif %}
-  </table>
+  </table></div>
 
   {% if pages > 1 %}
   <p class="btn-row" data-audit-pages>

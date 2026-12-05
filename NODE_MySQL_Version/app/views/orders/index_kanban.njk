@@ -1,14 +1,14 @@
-{# Owner hard rule 2026-11-01: the same filters and the same cards as the Standard list (orders/_filters.njk, orders/_card.njk). #}
+{# Owner hard rule 2026-11-01: the same filters and the same cards as the Standard list (orders/_filters.njk, orders/_card.njk).
+   App audit 5 Dec 2026 (mockup a03): Find box + status tabs; the Archived list is in the section menu bar. #}
 <div class="card page-wide">
   <div class="page-header-row">
     <div>
       <h1>Orders — Kanban Board</h1>
-      <p class="muted" style="margin:0;">{{ counts.all }} total &middot; {{ totalActive }} active &middot; every order where it actually sits in the pipeline.</p>
+      <p class="muted" style="margin:0;">{{ counts.all }} orders{% if search %} match &ldquo;{{ search }}&rdquo;{% endif %} &middot; {{ totalActive }} active. New orders start from a client's page.</p>
     </div>
     <div class="btn-row" style="margin-top:0;">
-      <a class="btn btn-accent" href="/clients">Go to Clients to start a new order</a>
-      <a class="btn-sm btn-secondary" href="/orders?view=list&amp;status={{ statusFilter }}">Switch to list view</a>
-      {% if permissions.view_archived_orders %}<a class="btn-sm btn-secondary" href="/orders/archived">View Archived Orders</a>{% endif %}
+      <a class="btn" href="/clients">Go to Clients to start a new order</a>
+      <a class="btn-sm btn-secondary" href="/orders?view=list&amp;status={{ statusFilter | urlencode }}{% if search %}&amp;q={{ search | urlencode }}{% endif %}">Switch to list view</a>
     </div>
   </div>
 

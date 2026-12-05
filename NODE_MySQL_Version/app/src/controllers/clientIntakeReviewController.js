@@ -101,7 +101,8 @@ async function index(req, res) {
 
   res.renderView('client_intake_review/index', {
     pending: await withAssociateInfo(await clientIntakeRepository.pending()),
-    resolved: await clientIntakeRepository.recentResolved(),
+    resolved: await clientIntakeRepository.recentResolved(resolvedLimit(req)),
+    resolvedAll: showsAllResolved(req),
     // Owner hard rule 2026-11-01: a Kanban user who switched to the list can switch back.
     kanbanUser: (await uiTemplateService.resolve(req.user.ui_template_preference_id || null)) === 'kanban',
   }, 'layout/base');
@@ -110,11 +111,20 @@ async function index(req, res) {
 /** The Kanban UI template's Client Intake Review board: Pending / Converted / Rejected columns. */
 async function indexKanban(req, res) {
   const pending = await withAssociateInfo(await clientIntakeRepository.pending());
-  const resolved = await clientIntakeRepository.recentResolved();
+  const resolved = await clientIntakeRepository.recentResolved(resolvedLimit(req));
   const converted = resolved.filter((s) => s.status === 'converted');
   const rejected = resolved.filter((s) => s.status === 'rejected');
 
-  res.renderView('client_intake_review/index_kanban', { pending, converted, rejected }, 'layout/base');
+  res.renderView('client_intake_review/index_kanban', { pending, converted, rejected, resolvedAll: showsAllResolved(req) }, 'layout/base');
+}
+
+/** App audit 5 Dec 2026 (mockup a03): the Resolved tab shows the last 20; "Show all" (?resolved=all) shows every one. */
+function showsAllResolved(req) {
+  return String((req.query || {}).resolved || '') === 'all';
+}
+
+function resolvedLimit(req) {
+  return showsAllResolved(req) ? 100000 : 20;
 }
 
 async function accept(req, res) {

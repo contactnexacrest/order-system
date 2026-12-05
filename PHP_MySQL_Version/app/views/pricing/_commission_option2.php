@@ -13,7 +13,7 @@ $__co = $__o['company'];
 $__pc = static fn (float $v): string => AssociateRateCard::pct($v);
 $__own = static fn (array $b, string $k, string $txt): string => $b[$k . '_own'] ? '<b>' . View::e($txt) . '</b>' : '<span class="muted">' . View::e($txt) . ' (company)</span>';
 ?>
-<p class="muted">Option 2 (D-450): one % on a client's <b>first order</b>, another on that client's <b>repeat orders</b>, for a number of months from the first order. Never above <b><?= View::e($__pc(AssociateRateCard::maxPct())) ?></b> — the commission already in the client's price, so Option 2 is never paid from our margin.</p>
+<p class="muted">Option 2: one % on a client's <b>first order</b>, another on that client's <b>repeat orders</b>, for a number of months from the first order. Never above <b><?= View::e($__pc(AssociateRateCard::maxPct())) ?></b> — the commission already in the client's price, so Option 2 is never paid from our margin.</p>
 <div class="option-levels" data-option2-levels><span><b>1 Company</b> default</span>→<span><b>2 Brand</b> own card (empty = company)</span>→<span><b>3 Associate</b> own card (empty = brand)</span>→<span><b>4 Each agreement</b> (renewal) its own rates</span>→<span><b>5 Each client</b> keeps the rates he was registered under</span></div>
 
 <h2>1 · Company default <small class="muted">(<?= $__co['default_mode'] === AssociateRateCard::MODE ? 'new associates get Option 2 by default' : 'new associates get Option 1 by default' ?>)</small></h2>
@@ -51,4 +51,4 @@ $__own = static fn (array $b, string $k, string $txt): string => $b[$k . '_own']
   <?php endforeach; ?>
 </table>
 <?php endif; ?>
-<p class="help-line">"+ Next agreement" sets the rates for his renewal (e.g. 4% / 3%, later 5% / 4%), with a reason (Audit Log). Clients registered before keep their rates until their earning period ends. Changes: MD, ED and "Manage associate rules". Internal only — an associate sees only his own rates (D-452).</p>
+<p class="help-line">"+ Next agreement" sets the rates for his renewal (e.g. 4% / 3%, later 5% / 4%), with a reason (Audit Log). Clients registered before keep their rates until their earning period ends. Changes: MD, ED and "Manage associate rules". Internal only — an associate sees only his own rates.</p>

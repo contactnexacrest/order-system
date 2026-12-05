@@ -87,7 +87,7 @@ async function perClient(clientId, visibility = null) {
     orderIds.forEach((id, i) => { params[`id${i}`] = id; });
 
     documents = await db.query(
-      `SELECT d.order_id, dt.code AS type_code, d.document_reference, d.revision_number, d.status, d.generated_at
+      `SELECT d.order_id, dt.code AS type_code, dt.name AS type_name, d.document_reference, d.revision_number, d.status, d.generated_at
        FROM documents d JOIN document_types dt ON dt.id = d.document_type_id
        WHERE d.order_id IN (${placeholders}) ORDER BY d.order_id, d.generated_at`,
       params
@@ -1277,10 +1277,21 @@ async function productSalesReport(dateFrom, dateTo) {
 // ================================================================
 
 /** @returns {Promise<Array<object>>} one row per supplier, most POs first */
-async function supplierPerformanceReport() {
+async function supplierPerformanceReport(dateFrom = null, dateTo = null) {
   const isTestMode = await isTestModeFlag();
   // D-379: only the supplier POs of orders the person's Supplier performance level shows (closes an unscoped report).
   const scope = await reportAccess.scopeSql('supplier_performance', 'o');
+  // Redesign 5 Dec 2026: optional From / To on the date each supplier PO was made (none = all time).
+  let period = '';
+  const periodParams = {};
+  if (dateFrom && /^\d{4}-\d{2}-\d{2}$/.test(dateFrom)) {
+    period += ' AND DATE(spo.created_at) >= :po_from';
+    periodParams.po_from = dateFrom;
+  }
+  if (dateTo && /^\d{4}-\d{2}-\d{2}$/.test(dateTo)) {
+    period += ' AND DATE(spo.created_at) <= :po_to';
+    periodParams.po_to = dateTo;
+  }
   const rows = await db.query(
     `SELECT s.id AS supplier_id, s.supplier_legal_name,
             spo.order_id, spo.created_at, spo.signed_at, spo.required_delivery_date, spo.status,
@@ -1289,9 +1300,9 @@ async function supplierPerformanceReport() {
      JOIN suppliers s ON s.id = spo.supplier_id
      JOIN orders o ON o.id = spo.order_id
      LEFT JOIN order_packing pk ON pk.order_id = spo.order_id
-     WHERE o.is_test_data = :is_test_data${divisionService.sql('o.division_id')}${scope.sql}
+     WHERE o.is_test_data = :is_test_data${divisionService.sql('o.division_id')}${scope.sql}${period}
      ORDER BY s.supplier_legal_name`,
-    { is_test_data: isTestMode, ...scope.params }
+    { is_test_data: isTestMode, ...scope.params, ...periodParams }
   );
 
   const bySupplier = {};

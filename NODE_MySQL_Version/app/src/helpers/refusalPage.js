@@ -14,6 +14,9 @@
 const PILL = 'Not open to you';
 const REPORT_TITLE = 'This report is not open to your role';
 const PAGE_TITLE = 'This page is not open to your role';
+// Sheet a00 fix (5 Dec 2026): a division module that is switched off (Import, Merchant trade …).
+const MODULE_OFF_PILL = 'Not in use';
+const MODULE_OFF_TITLE = 'This part of the system is not in use here';
 
 function escapeHtml(s) {
   return String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -24,11 +27,11 @@ function plain(message, backUrl = '/', backLabel = 'Back to dashboard') {
   return `<h1>403 — Not permitted</h1><p>${escapeHtml(message)}</p><p><a href="${escapeHtml(backUrl)}">${escapeHtml(backLabel)}</a></p>`;
 }
 
-function send(res, title, message, backUrl, backLabel) {
+function send(res, title, message, backUrl, backLabel, pill = PILL) {
   res.status(403);
   if (typeof res.renderView === 'function') {
     try {
-      res.renderView('errors/refused', { title, message, backUrl, backLabel }, 'layout/base');
+      res.renderView('errors/refused', { title, message, backUrl, backLabel, pill }, 'layout/base');
       return;
     } catch (err) {
       if (res.headersSent) return;
@@ -47,4 +50,12 @@ function permission(res, message) {
   send(res, PAGE_TITLE, message, '/', 'Back to dashboard');
 }
 
-module.exports = { PILL, REPORT_TITLE, PAGE_TITLE, plain, send, report, permission };
+/**
+ * Sheet a00 fix (owner "fix all bugs too", 5 Dec 2026): a module switched off for the division (D-257) used to answer
+ * with a bare line of text and no menu; it is now the same page inside the layout, same wording, still 403.
+ */
+function moduleOff(res, message) {
+  send(res, MODULE_OFF_TITLE, message, '/', 'Back to dashboard', MODULE_OFF_PILL);
+}
+
+module.exports = { PILL, REPORT_TITLE, PAGE_TITLE, MODULE_OFF_PILL, MODULE_OFF_TITLE, plain, send, report, permission, moduleOff };

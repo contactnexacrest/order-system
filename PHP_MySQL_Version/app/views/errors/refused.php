@@ -7,7 +7,7 @@
  */
 ?>
 <div class="card page-wide refused-page" id="refused-page" data-refused>
-  <span class="refused-pill">Not open to you</span>
+  <span class="refused-pill"><?= htmlspecialchars($pill ?? 'Not open to you') ?></span>
   <h1><?= htmlspecialchars($title) ?></h1>
   <p class="refused-text"><?= htmlspecialchars($message) ?></p>
   <p><a class="btn" href="<?= htmlspecialchars($backUrl) ?>">&larr; <?= htmlspecialchars($backLabel) ?></a></p>

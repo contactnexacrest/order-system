@@ -20,7 +20,7 @@ const { createTestClient, createTestOrder } = require('../support/fixtures');
 describe('D-320: the short left menu, the section menu bars and the order action bar', () => {
   // Every page the old left menu linked to, plus the pages it only reached through links inside other pages.
   const OLD_MENU_PAGES = [
-    '/approvals', '/getting-started', '/reference-docs', '/sop', '/gallery', '/reviews', '/my-tasks', '/email-approvals',
+    '/approvals', '/getting-started', '/reference-docs', '/sop', '/gallery', '/my-tasks',
     '/ca', '/ca/zoho-sync', '/products', '/clients', '/associates', '/agreements', '/orders', '/orders/archived',
     '/client-intake', '/pi-intake-review', '/reorder-requests', '/disputes', '/complaints', '/procurement', '/import', '/merchant',
     '/reports', '/reports/freight-cost', '/reports/suppliers', '/incentives/payouts', '/my-incentives', '/cockpit', '/audit-log',
@@ -47,6 +47,9 @@ describe('D-320: the short left menu, the section menu bars and the order action
   // Settings audit mockup s1 (5 Dec 2026, owner "approve all"): UI templates left Settings › Documents ▾; it is reached
   // from the Company page's Screen layout tab and still shows the Settings bar.
   const SETTINGS_COMPANY_LINK_ONLY = ['/ui-templates'];
+  // Sheet a00 (owner "approve all", 5 Dec 2026): Approvals › Documents and E-mails open those tabs of the Approvals page;
+  // My Reviews and the e-mail approval page stay reachable from the Review buttons and still show the Approvals bar.
+  const APPROVALS_REVIEW_BUTTON_ONLY = ['/reviews', '/email-approvals'];
   const ALL_FLAGS = {
     superAdmin: true, sopOpen: true, approver: true, mod_supplier_purchase: true, mod_import_stock: true,
     mod_merchant_trade: true, mod_associates: true, mod_team_incentive: true, div_gst: true, div_import_duty: true,
@@ -127,6 +130,10 @@ describe('D-320: the short left menu, the section menu bars and the order action
       expect([page, linked.has(page)]).toEqual([page, false]);
       expect([page, navigation.sectionKeyFor(page)]).toEqual([page, 'products']);
     }
+    for (const page of APPROVALS_REVIEW_BUTTON_ONLY) {
+      expect([page, linked.has(page)]).toEqual([page, false]);
+      expect([page, navigation.sectionKeyFor(page)]).toEqual([page, 'approvals']);
+    }
     for (const page of SETTINGS_COMPANY_LINK_ONLY) {
       expect([page, linked.has(page)]).toEqual([page, false]);
       expect([page, navigation.sectionKeyFor(page)]).toEqual([page, 'settings']);
@@ -160,7 +167,7 @@ describe('D-320: the short left menu, the section menu bars and the order action
   it('an entry shows only when the person can open a page in it, and links to the first one', () => {
     const nothing = navigation.build(only(), {}, {}, '/', {});
     expect(nothing.sidebar.map((s) => s.key)).toEqual(['dashboard', 'approvals', 'help']);
-    expect(nothing.sidebar.map((s) => s.href)).toEqual(['/', '/reviews', '/reference-docs']);
+    expect(nothing.sidebar.map((s) => s.href)).toEqual(['/', '/approvals?tab=documents', '/reference-docs']);
 
     const ports = navigation.build(only('manage_ports'), {}, {}, '/', {});
     expect(ports.sidebar.map((s) => s.key)).toEqual(['dashboard', 'approvals', 'help', 'settings']);
@@ -278,5 +285,39 @@ describe('D-320: the short left menu, the section menu bars and the order action
     expect(find(allBuilt, 'clients').count).toBe(0);
     const sales = navigation.build((p) => ['manage_orders', 'view_orders'].includes(p), { ...allFlags(), div_export: true }, counts, '/', {});
     expect(find(sales, 'orders').count).toBe(7);
+  });
+
+  // Sheet a00 fixes (owner "approve all and fix all bugs too", 5 Dec 2026).
+  const activeLabels = (p, query = {}) => {
+    const bar = navigation.build(() => true, { ...allFlags(), div_export: true }, {}, p, query).bar;
+    const out = [];
+    for (const item of (bar && bar.items) || []) {
+      for (const leaf of item.children || [item]) if (leaf.active) out.push(leaf.label);
+    }
+    return out;
+  };
+  const hrefsOf = (section) => Object.fromEntries(leaves().filter((l) => l.section === section).map((l) => [l.label, l.href]));
+
+  it('Approvals › Documents and E-mails open their tabs and stay marked on the review pages', () => {
+    expect(hrefsOf('approvals').Documents).toBe('/approvals?tab=documents');
+    expect(hrefsOf('approvals')['E-mails']).toBe('/approvals?tab=emails');
+    expect(activeLabels('/approvals', { tab: 'documents' })).toEqual(['Documents']);
+    expect(activeLabels('/approvals', { tab: 'emails' })).toEqual(['E-mails']);
+    expect(activeLabels('/approvals', {})).toEqual(['All']);
+    expect(activeLabels('/reviews')).toEqual(['Documents']);
+    expect(activeLabels('/email-approvals')).toEqual(['E-mails']);
+  });
+
+  it("an order's disputes and complaints pages mark Disputes / Complaints, not Active", () => {
+    expect(activeLabels('/orders/42/disputes')).toEqual(['Disputes']);
+    expect(activeLabels('/orders/42/complaints')).toEqual(['Complaints']);
+    expect(activeLabels('/orders/42')).toEqual(['Active']);
+    expect(activeLabels('/orders')).toEqual(['Active']);
+    expect(activeLabels('/disputes')).toEqual(['Disputes']);
+  });
+
+  it('Associates › Payouts opens the associates tab of the payouts page', () => {
+    expect(hrefsOf('associates').Payouts).toBe('/incentives/payouts#payouts-associates');
+    expect(hrefsOf('finance')['Incentive payouts']).toBe('/incentives/payouts');
   });
 });

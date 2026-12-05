@@ -232,7 +232,7 @@ final class DivisionController
         $divisionId = $raw === '' ? null : (int) $raw;
         if (!DivisionService::isMulti() || ($divisionId !== null && DivisionService::find($divisionId) === null)) {
             Flash::set('error', 'Choose a division.');
-            header("Location: /users/{$userId}/edit");
+            header("Location: /users/{$userId}/edit#user-division");
             return;
         }
         // QA ACC-8: a real user; not yourself (unless Super Admin) and not a
@@ -254,13 +254,13 @@ final class DivisionController
         }
         if ($refusal !== null) {
             Flash::set('error', $refusal);
-            header("Location: /users/{$userId}/edit");
+            header("Location: /users/{$userId}/edit#user-division");
             return;
         }
         DivisionRepository::setUserDivision($userId, $divisionId);
         AuditLogRepository::log((int) $user['id'], 'USER_DIVISION_SET', 'users', $userId, 'division_id', $target['division_id'] === null ? 'company level' : (string) $target['division_id'], $divisionId === null ? 'company level' : (string) $divisionId);
         Flash::set('success', 'Division saved.');
-        header("Location: /users/{$userId}/edit");
+        header("Location: /users/{$userId}/edit#user-division");
     }
 
     public function setDepartmentDivision(array $params): void

@@ -5,7 +5,7 @@
   PHP twin: PHP_MySQL_Version/app/views/errors/refused.php
 #}
 <div class="card page-wide refused-page" id="refused-page" data-refused>
-  <span class="refused-pill">Not open to you</span>
+  <span class="refused-pill">{{ pill or 'Not open to you' }}</span>
   <h1>{{ title }}</h1>
   <p class="refused-text">{{ message }}</p>
   <p><a class="btn" href="{{ backUrl }}">&larr; {{ backLabel }}</a></p>

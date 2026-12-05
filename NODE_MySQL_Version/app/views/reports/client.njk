@@ -1,10 +1,15 @@
+{#- Redesign (owner "approve all", 5 Dec 2026, mockup a09): document names instead of codes, status badges, dates in words. PHP twin: reports/client.php -#}
+{% set orderStatus = { active: ['Active', 'badge-success'], shipped_docs_sent: ['Shipped, documents sent', 'badge-success'], complete: ['Complete', 'badge-muted'],
+  disputed: ['Disputed', 'badge-danger'], lost: ['Lost', 'badge-muted'], cancelled: ['Cancelled', 'badge-muted'] } %}
+{% set docStatus = { draft: ['Draft', 'badge-muted'], in_review: ['In review', 'badge-warning'], approved: ['Approved', 'badge-success'],
+  sent: ['Sent', 'badge-success'], superseded: ['Superseded', 'badge-muted'] } %}
+{% macro badge(map, key) %}{% set b = map[key] if map[key] else [(key | replace('_', ' ') | capitalize), 'badge-muted'] %}<span class="badge {{ b[1] }}">{{ b[0] }}</span>{% endmacro %}
 <div class="card page-wide">
-  <p class="muted small"><a href="/reports">&larr; Back to Reports</a></p>
-  <h1>Client Report — {{ client.company_legal_name }}</h1>
-  <p class="muted">Buyer Inquiry Ref: <strong>{{ client.client_unique_number }}</strong></p>
+  <h1>Client report — {{ client.company_legal_name }}</h1>
+  <p class="muted">Buyer inquiry ref: <strong>{{ client.client_unique_number }}</strong></p>
   <div class="btn-row">
-    <a class="btn-sm btn-secondary js-slow-download" data-loading-text="Exporting…" href="/reports/client/{{ client.id }}?format=csv">Export Orders CSV</a>
-    <a class="btn-sm btn-secondary" href="/clients/{{ client.id }}">View Client</a>
+    <a class="btn-sm btn-secondary js-slow-download" data-loading-text="Exporting…" href="/reports/client/{{ client.id }}?format=csv">Export orders CSV</a>
+    <a class="btn-sm btn-secondary" href="/clients/{{ client.id }}">View client</a>
   </div>
 
   <div class="section">
@@ -12,7 +17,7 @@
     <p class="muted small">Totals are broken down by currency — a client's orders can be in different currencies, so a single combined number would be meaningless.</p>
     <div class="kv-grid">
       <div>
-        <span class="k">Total FOB Value (all orders)</span>
+        <span class="k">Total FOB value (all orders)</span>
         <span class="v">
           {% if not total_fob_value_by_currency or (total_fob_value_by_currency | length) == 0 %}—{% else %}
             {% for cc, amt in total_fob_value_by_currency %}{{ cc }} {{ amt | money }}<br>{% endfor %}
@@ -21,7 +26,7 @@
       </div>
       {% if seesPayments %}{# D-498: only for who may see buyer payments (D-497) #}
       <div>
-        <span class="k">Total Payments Cleared</span>
+        <span class="k">Total payments cleared</span>
         <span class="v">
           {% if not total_cleared_by_currency or (total_cleared_by_currency | length) == 0 %}—{% else %}
             {% for cc, amt in total_cleared_by_currency %}{{ cc }} {{ amt | money }}<br>{% endfor %}
@@ -29,76 +34,76 @@
         </span>
       </div>
       {% endif %}
-      <div><span class="k">Order Count</span><span class="v">{{ orders.length }}</span></div>
-      <div><span class="k">Contact Email</span><span class="v">{{ (client.email or '—') if canViewFullEmail else (client.email | maskEmail) }}</span></div>
+      <div><span class="k">Orders</span><span class="v">{{ orders.length }}</span></div>
+      <div><span class="k">Contact e-mail</span><span class="v">{{ (client.email or '—') if canViewFullEmail else (client.email | maskEmail) }}</span></div>
     </div>
   </div>
 
   <div class="section">
-    <h2>Order History</h2>
-    <table class="list">
-      <tr><th>Order Ref</th><th>Status</th><th>Stage</th><th>Incoterm</th><th>Currency</th><th>Created</th><th></th></tr>
+    <h2>Order history</h2>
+    <div class="table-scroll"><table class="list">
+      <tr><th>Order</th><th>Status</th><th>Stage</th><th>Incoterm</th><th>Currency</th><th>Created</th><th></th></tr>
       {% for o in orders %}
       <tr>
         <td>{{ o.order_reference }}</td>
-        <td>{{ o.status | capitalize }}</td>
+        <td>{{ badge(orderStatus, o.status) }}</td>
         <td>{{ o.current_stage_name or 'Quotation' }}</td>
         <td>{{ o.incoterm_code }}</td>
         <td>{{ o.currency_code }}</td>
-        <td>{{ o.created_at }}</td>
-        <td><a href="/orders/{{ o.id }}">View</a> · <a href="/reports/order/{{ o.id }}">Full Report</a></td>
+        <td class="nowrap">{{ (o.created_at | shortDate) if o.created_at else '—' }}</td>
+        <td><a href="/orders/{{ o.id }}">View</a> · <a href="/reports/order/{{ o.id }}">Full report</a></td>
       </tr>
       {% endfor %}
       {% if not orders or orders.length == 0 %}<tr><td colspan="7" class="muted">No orders yet.</td></tr>{% endif %}
-    </table>
+    </table></div>
   </div>
 
   <div class="section">
     <h2>Documents (all orders)</h2>
-    <table class="list">
-      <tr><th>Type</th><th>Reference</th><th>Rev.</th><th>Status</th><th>Generated</th></tr>
+    <div class="table-scroll"><table class="list">
+      <tr><th>Document</th><th>Reference</th><th>Revision</th><th>Status</th><th>Made on</th></tr>
       {% for d in documents %}
       <tr>
-        <td>{{ d.type_code }}</td>
+        <td>{{ d.type_name or d.type_code }}</td>
         <td>{{ d.document_reference or '—' }}</td>
         <td>{{ d.revision_number }}</td>
-        <td>{{ d.status }}</td>
-        <td>{{ d.generated_at }}</td>
+        <td>{{ badge(docStatus, d.status) }}</td>
+        <td class="nowrap">{{ d.generated_at | auditWhen }}</td>
       </tr>
       {% endfor %}
       {% if not documents or documents.length == 0 %}<tr><td colspan="5" class="muted">No documents yet.</td></tr>{% endif %}
-    </table>
+    </table></div>
   </div>
 
   {% if seesPayments %}
   <div class="section" data-testid="client-report-payments">
     <h2>Payments</h2>
-    <table class="list">
-      <tr><th>Currency</th><th>Advance</th><th>Advance Cleared</th><th>Balance</th><th>Balance Cleared</th><th>Freight</th><th>Freight Cleared</th></tr>
+    <div class="table-scroll"><table class="list">
+      <tr><th>Currency</th><th>Advance</th><th>Advance cleared</th><th>Balance</th><th>Balance cleared</th><th>Freight</th><th>Freight cleared</th></tr>
       {% for p in payments %}
       <tr>
         <td>{{ p.currency_code }}</td>
         <td>{{ (p.advance_amount | money) if p.advance_amount != null else '—' }}</td>
-        <td>{{ p.advance_cleared_at or '—' }}</td>
+        <td class="nowrap">{{ (p.advance_cleared_at | shortDate) if p.advance_cleared_at else '—' }}</td>
         <td>{{ (p.balance_amount | money) if p.balance_amount != null else '—' }}</td>
-        <td>{{ p.balance_cleared_at or '—' }}</td>
+        <td class="nowrap">{{ (p.balance_cleared_at | shortDate) if p.balance_cleared_at else '—' }}</td>
         <td>{{ (p.freight_amount | money) if p.freight_amount != null else '—' }}</td>
-        <td>{{ p.freight_cleared_at or '—' }}</td>
+        <td class="nowrap">{{ (p.freight_cleared_at | shortDate) if p.freight_cleared_at else '—' }}</td>
       </tr>
       {% endfor %}
       {% if not payments or payments.length == 0 %}<tr><td colspan="7" class="muted">No payment records yet.</td></tr>{% endif %}
-    </table>
+    </table></div>
   </div>
   {% endif %}
 
   <div class="section">
     <h2>Products (all orders)</h2>
-    <table class="list">
-      <tr><th>Description</th><th>Qty</th><th>Unit</th><th>Unit Price</th><th>FOB Value</th><th>Currency</th></tr>
+    <div class="table-scroll"><table class="list">
+      <tr><th>Description</th><th>Qty</th><th>Unit</th><th>Unit price</th><th>FOB value</th><th>Currency</th></tr>
       {% for p in products %}
       <tr>
         <td>{{ p.description }}</td>
-        <td>{{ 'To Be Confirmed' if p.quantity_is_tbc else (p.quantity | qty) }}</td>
+        <td>{{ 'To be confirmed' if p.quantity_is_tbc else (p.quantity | qty) }}</td>
         <td>{{ p.unit or '—' }}</td>
         <td>{{ (p.unit_price | money) if p.unit_price != null else '—' }}</td>
         <td>{{ (p.fob_value | money) if p.fob_value != null else '—' }}</td>
@@ -106,6 +111,6 @@
       </tr>
       {% endfor %}
       {% if not products or products.length == 0 %}<tr><td colspan="6" class="muted">No product lines yet.</td></tr>{% endif %}
-    </table>
+    </table></div>
   </div>
 </div>

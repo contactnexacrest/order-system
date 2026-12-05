@@ -1,29 +1,32 @@
+{# App audit 5 Dec 2026 (mockup a03): Find box + status tabs (orders/_filters.njk); one plain intro line; the
+   Archived list is in the section menu bar, so no second button here. #}
+{% set pageBase = '/orders?status=' + (statusFilter | urlencode) + (('&q=' + (search | urlencode)) if search else '') %}
+{% set viewSuffix = '&view=list' if kanbanUser else '' %}
 <div class="card page-wide">
   <div class="page-header-row">
     <div>
       <h1>Orders</h1>
-      <p class="muted" style="margin:0;">{{ counts.all }} total &middot; a card for every order, not a spreadsheet row.</p>
+      <p class="muted" style="margin:0;">{{ counts.all }} orders{% if search %} match &ldquo;{{ search }}&rdquo;{% endif %}. New orders start from a client's page.</p>
     </div>
     <div class="btn-row" style="margin-top:0;">
-      <a class="btn btn-accent" href="/clients">Go to Clients to start a new order</a>
+      <a class="btn" href="/clients">Go to Clients to start a new order</a>
       {% if kanbanUser %}<a class="btn-sm btn-secondary" href="/orders">Switch to board view</a>{% endif %}
-      {% if permissions.view_archived_orders %}<a class="btn-sm btn-secondary" href="/orders/archived">View Archived Orders</a>{% endif %}
     </div>
   </div>
 
   {% set listOfBoard = kanbanUser %}{% include "orders/_filters.njk" %}
 
   {% if not orders or orders.length == 0 %}
-    <p class="muted">No orders match this filter.</p>
+    <p class="muted empty-line">{% if search %}No order matches this search — check the spelling or clear the search.{% else %}No orders in this tab yet. Open a client from Clients and choose "+ New order" to start one.{% endif %}</p>
   {% else %}
   <div class="card-grid">
     {% for o in orders %}{% set kanbanCard = false %}{% include "orders/_card.njk" %}{% endfor %}
   </div>
-  {% if totalPages > 1 %}
-  <div class="btn-row" style="justify-content:center; margin-top:16px;">
-    {% if page > 1 %}<a class="btn-sm btn-secondary" href="/orders?status={{ statusFilter }}&amp;page={{ page - 1 }}{{ '&amp;view=list' | safe if kanbanUser else '' }}">&larr; Previous</a>{% endif %}
-    <span class="muted small">Page {{ page }} of {{ totalPages }} ({{ totalFiltered }} orders)</span>
-    {% if page < totalPages %}<a class="btn-sm btn-secondary" href="/orders?status={{ statusFilter }}&amp;page={{ page + 1 }}{{ '&amp;view=list' | safe if kanbanUser else '' }}">Next &rarr;</a>{% endif %}
+  {% if totalPages > 1 %}{% set pFrom = (page - 1) * perPage + 1 %}{% set pTo = [totalFiltered, page * perPage] | sort | first %}
+  <div class="btn-row list-pager" style="justify-content:center; margin-top:16px;">
+    {% if page > 1 %}<a class="btn-sm btn-secondary" href="{{ pageBase }}&amp;page={{ page - 1 }}{{ viewSuffix }}">&lsaquo; Previous</a>{% endif %}
+    <span class="muted small">{{ pFrom }}&ndash;{{ pTo }} of {{ totalFiltered }}</span>
+    {% if page < totalPages %}<a class="btn-sm btn-secondary" href="{{ pageBase }}&amp;page={{ page + 1 }}{{ viewSuffix }}">Next &rsaquo;</a>{% endif %}
   </div>
   {% endif %}
   {% endif %}

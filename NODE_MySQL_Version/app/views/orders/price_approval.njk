@@ -53,8 +53,8 @@
           <fieldset data-market-switch><legend>How to approve</legend>
             <label class="checkbox-label"><input type="radio" name="how" value="switch" checked> <b>Switch line {{ line.line_no }} to the {{ sw.name }} market</b> — its range (lowest {{ sw.floor | money }} · quote {{ sw.quote | money }} · minimum {{ sw.minimum | money }}) holds the asked {{ line.unit_price | money }}; commission and team incentive are then worked out from that market.</label>
             <input type="hidden" name="switch_market" value="{{ sw.code }}">
-            <label class="checkbox-label"><input type="radio" name="how" value="approve"> Keep this market and approve below the lowest price (D-440: the difference comes out of the commission on this line)</label>
-            <p class="help-line">A cheaper market goes with the grade / selection actually shipped — set it in the line's specification so the documents state it as shipped (D-441).</p>
+            <label class="checkbox-label"><input type="radio" name="how" value="approve"> Keep this market and approve below the lowest price (the difference comes out of the commission on this line)</label>
+            <p class="help-line">A cheaper market goes with the grade / selection actually shipped — set it in the line's specification so the documents state it as shipped.</p>
           </fieldset>
         {% endif %}
         {% if l %}
@@ -79,7 +79,7 @@
             The price is at or above the floor, but the supplier quoted no {{ f.cbm_from_mm or 50 }} mm+ price — the per-CBM price was worked out from a thinner one. Approving lets the line go on the Quotation and Proforma Invoice at USD {{ line.unit_price | money }}.
           {% else %}
             {% if effect.associate %}
-              The USD {{ effect.short_per_unit | money }} per unit below the associate's lowest price comes out of the associate's commission on this line first (never below 0); only what the commission cannot cover comes out of the team incentive (D-440).
+              The USD {{ effect.short_per_unit | money }} per unit below the associate's lowest price comes out of the associate's commission on this line first (never below 0); only what the commission cannot cover comes out of the team incentive.
             {% else %}
               The USD {{ effect.short_per_unit | money }} per unit below the floor comes out of the team incentive.
             {% endif %}
@@ -94,6 +94,5 @@
     {% else %}
       <p class="muted">This line does not need an approval.</p>
     {% endif %}
-    <p class="muted small">Only the MD (permission "Manage pricing") sees this page.</p>
   </div>
 </div>

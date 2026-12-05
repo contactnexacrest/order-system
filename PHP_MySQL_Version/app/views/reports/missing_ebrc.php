@@ -3,7 +3,6 @@
 // Node twin: views/reports/missing_ebrc.njk (same text).
 ?>
 <div class="card page-wide">
-  <p class="muted small"><a href="/reports">&larr; Back to Reports</a></p>
   <h1>Missing eBRC / FIRC</h1>
   <p class="muted">Every buyer payment that has reached the bank but has no FIRC / eBRC reference recorded yet. Marking an order fully settled does not wait for these — this list is how nothing is forgotten. Rows older than <?= (int) $alertDays ?> days are past the FEMA realisation reminder.</p>
   <p><a class="btn-sm" href="/reports/missing-ebrc?format=csv">Download CSV</a></p>

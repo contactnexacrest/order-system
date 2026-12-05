@@ -1,56 +1,58 @@
 {# Owner decision 2 Nov 2026 (D-235): TDS on associate commission, by financial-year quarter, with the challan. Port of views/associates/tds.php. #}
 <div class="card">
   <h1>TDS on associate commission</h1>
-  <p class="muted"><a href="/associates">&larr; Associates</a> &middot; <a href="/reports/associates">Associate report</a></p>
-  <form method="get" action="/associates/tds" class="btn-row">
-    <label>Financial year
-      <select name="fy" aria-label="Financial year">
+  <p class="muted">The TDS kept back from each associate payment, by quarter, with the challan it was deposited with.</p>
+  <p class="related-pages">Related pages: <a href="/reports/associates">Associates report →</a> <a href="/settings/associate-tds">Associate TDS settings →</a></p>
+  <details class="how-it-works"><summary>How it works</summary>
+    <p>Deposit each month's TDS by the 7th of the next month (challan 281) and enter the challan here; file Form 26Q after each quarter (by 31 Jul, 31 Oct, 31 Jan, 31 May) and upload each associate's Form 16A on their Documents tab — they see it in their portal. The section, rate and threshold come from the Associate TDS settings.</p>
+  </details>
+  <form method="get" action="/associates/tds" class="filter-bar">
+    <select name="fy" aria-label="Financial year">
         {% for y in years %}<option value="{{ y.value }}"{% if y.value == fyStart %} selected{% endif %}>{{ y.label }}</option>{% endfor %}
-      </select></label>
-    <label>Quarter
-      <select name="q" aria-label="Quarter">
+    </select>
+    <select name="q" aria-label="Quarter">
         <option value="">Whole year</option>
         {% for qq in [[1, 'Q1 Apr–Jun'], [2, 'Q2 Jul–Sep'], [3, 'Q3 Oct–Dec'], [4, 'Q4 Jan–Mar']] %}
           <option value="{{ qq[0] }}"{% if quarter == qq[0] %} selected{% endif %}>{{ qq[1] }}</option>
         {% endfor %}
-      </select></label>
+    </select>
     <button type="submit" class="btn-sm">Show</button>
-    <a class="btn-sm" href="/associates/tds?fy={{ fyStart | urlencode }}{% if quarter %}&amp;q={{ quarter }}{% endif %}&amp;format=csv">Download (CSV)</a>
+    <a class="btn-sm btn-secondary" href="/associates/tds?fy={{ fyStart | urlencode }}{% if quarter %}&amp;q={{ quarter }}{% endif %}&amp;format=csv">Download (CSV)</a>
   </form>
-  <p class="small muted">Deposit each month's TDS by the 7th of the next month (challan 281) and enter the challan here; file Form 26Q after each quarter (by 31 Jul, 31 Oct, 31 Jan, 31 May) and upload each associate's Form 16A on their Documents tab — they see it in their portal. Values from Settings &rarr; Associate TDS.</p>
-  <table class="list">
-    <tr><th>Qtr</th><th>Paid on</th><th>Associate</th><th>PAN</th><th>Order</th><th>Gross</th><th>TDS</th><th>Section · rate</th><th>Net paid</th><th>Reason</th><th>Challan</th><th>Form 16A</th></tr>
+  {# Whole-app redesign (5 Dec 2026): 7 columns so Challan and Form 16A show at 1366px — quarter, PAN, order, section and reason fold into grey sub-lines; the challan form folds into "Enter challan…". #}
+  <div class="table-scroll"><table class="list" data-tds-register>
+    <tr><th>Paid on</th><th>Associate</th><th class="num">Gross</th><th class="num">TDS</th><th class="num">Net paid</th><th>Challan</th><th>Form 16A</th></tr>
     {% for r in rows %}
+      {% set __sec = (r.tds_section or '') ~ ((' · ' if r.tds_section else '') ~ r.rateLabel if r.rateLabel else '') %}
       <tr>
-        <td>Q{{ r.quarter }}</td>
-        <td>{{ r.paid_on | shortDate }}</td>
-        <td><a href="/associates/{{ r.associate_id }}">{{ r.name }}</a>{% if r.based_in != 'india' %} <small class="muted">(abroad, {{ r.country }})</small>{% endif %}</td>
-        <td>{{ r.pan or '—' }}</td>
-        <td>{{ r.buyer_inquiry_ref or r.order_reference }}</td>
-        <td>&#8377;{{ r.gross | inr }}</td>
-        <td>&#8377;{{ (r.tds_inr or 0) | inr }}</td>
-        <td>{% if r.tds_section or r.rateLabel %}{{ r.tds_section or '' }}{% if r.rateLabel %}{% if r.tds_section %} · {% endif %}{{ r.rateLabel }}{% endif %}{% else %}—{% endif %}</td>
-        <td>&#8377;{{ r.paid_inr | inr }}</td>
-        <td class="small">{{ r.tds_reason or '—' }}</td>
+        <td>{{ r.paid_on | shortDate }}<span class="cell-sub">Q{{ r.quarter }}</span></td>
+        <td><a href="/associates/{{ r.associate_id }}">{{ r.name }}</a>
+          <span class="cell-sub">PAN {{ r.pan or '—' }}{% if r.based_in != 'india' %} · abroad, {{ r.country }}{% endif %} · {{ r.buyer_inquiry_ref or r.order_reference }}</span></td>
+        <td class="num">&#8377;{{ r.gross | inr }}</td>
+        <td class="num">&#8377;{{ (r.tds_inr or 0) | inr }}<span class="cell-sub">{{ __sec if __sec else '—' }}{% if r.tds_reason %} · {{ r.tds_reason }}{% endif %}</span></td>
+        <td class="num">&#8377;{{ r.paid_inr | inr }}</td>
         <td>
           {% if (r.tds_inr or 0) <= 0 %}
             <span class="muted">—</span>
-          {% elif canEditChallan %}
-            <form method="post" action="/associates/tds/{{ r.id }}/challan" style="display:flex;gap:4px;flex-wrap:wrap">
+          {% else %}
+            {% if r.tds_challan_no %}{{ r.tds_challan_no }}{% if r.tds_challan_date %}<span class="cell-sub">{{ r.tds_challan_date | shortDate }}</span>{% endif %}{% else %}<span class="badge badge-warning">Not yet deposited</span>{% endif %}
+            {% if canEditChallan %}
+            <details class="row-challan"><summary class="btn-sm btn-secondary">{{ 'Change…' if r.tds_challan_no else 'Enter challan…' }}</summary>
+            <form method="post" action="/associates/tds/{{ r.id }}/challan" style="display:flex;gap:4px;flex-wrap:wrap;margin-top:4px">
               <input type="hidden" name="_csrf" value="{{ csrfToken }}">
               <input type="hidden" name="fy" value="{{ fyStart }}">
               <input type="text" name="tds_challan_no" required minlength="5" maxlength="40" pattern="[0-9A-Za-z\/ \-]+" value="{{ r.tds_challan_no or '' }}" placeholder="e.g. 0510308 07112026 00045" aria-label="Challan no. (BSR code, date, serial)" style="width:12em;max-width:100%">
               <input type="date" name="tds_challan_date" required min="{{ r.paid_on }}" max="{{ today }}" value="{{ r.tds_challan_date or '' }}" aria-label="Challan date">
               <button type="submit" class="btn-sm">Save</button>
             </form>
-          {% else %}
-            {{ r.tds_challan_no or 'not yet deposited' }}
+            </details>
+            {% endif %}
           {% endif %}
         </td>
         <td>{% if r.form16a_count > 0 %}<span class="badge badge-success">Uploaded</span>{% elif (r.tds_inr or 0) > 0 %}<span class="badge badge-warning">Not yet</span>{% else %}—{% endif %}</td>
       </tr>
     {% endfor %}
-    {% if rows.length == 0 %}<tr><td colspan="12" class="muted">No associate commission paid in {{ fyLabel }}{% if quarter %} Q{{ quarter }}{% endif %}.</td></tr>{% endif %}
-  </table>
+    {% if rows.length == 0 %}<tr><td colspan="7" class="muted">No associate commission paid in {{ fyLabel }}{% if quarter %} Q{{ quarter }}{% endif %}. Payments appear here once marked paid on Payouts.</td></tr>{% endif %}
+  </table></div>
   <p><strong>Total:</strong> gross &#8377;{{ gross | inr }} &middot; TDS &#8377;{{ tds | inr }} &middot; net paid &#8377;{{ (gross - tds) | inr }}</p>
 </div>

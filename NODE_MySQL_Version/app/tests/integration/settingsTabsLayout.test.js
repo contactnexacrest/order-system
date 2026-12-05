@@ -64,7 +64,9 @@ describe('Settings › Company tabs, find box and password rules (Settings redes
     // Owner 5 Dec 2026 ("is this really a How it works?"): the fold explains only this page; links to other pages sit in "Related pages".
     expect(html).toMatch(/<details class="small settings-how"[^>]*>\s*<summary>How it works<\/summary>[\s\S]*?Unlock[\s\S]*?Field protection[\s\S]*?Find a setting[\s\S]*?<\/details>/);
     expect(html.match(/<details class="small settings-how"[\s\S]*?<\/details>/)[0]).not.toMatch(/Remittance difference reasons|Associate TDS|SOP access|D-\d{3}/);
-    expect(html).toMatch(/<p class="muted small settings-related"[^>]*>Related pages: [\s\S]*?Remittance difference reasons[\s\S]*?Associate TDS[\s\S]*?Document copies clean-up[\s\S]*?SOP access[\s\S]*?Field protection/);
+    expect(html).toContain('<p class="related-pages settings-related">Related pages: <a href="/settings/remittance-reasons">Remittance difference reasons &rarr;</a> <a href="/settings/associate-tds">Associate TDS &rarr;</a> <a href="/settings/document-cleanup">Document copies clean-up &rarr;</a> <a href="/admin/sop-access">SOP access &rarr;</a> <a href="/admin/field-protection">Field protection &rarr;</a></p>');
+    // Mockup related-pages (5 Dec 2026): the Related pages chips sit ABOVE the How it works fold, not under it.
+    expect(html.indexOf('class="related-pages settings-related"')).toBeLessThan(html.indexOf('<details class="small settings-how"'));
     expect(html).not.toMatch(/<details class="small settings-how"[^>]*\sopen/);
     expect(html).toMatch(/<input type="search"[^>]*data-settings-filter[^>]*placeholder="Find a setting — e.g. session, bank, LUT">/);
     expect(html).not.toMatch(/<input[^>]*data-settings-filter[^>]*\sname=/);

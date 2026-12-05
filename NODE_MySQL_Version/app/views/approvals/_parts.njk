@@ -1,11 +1,12 @@
 {# D-310: the parts of one approval, shared by the list row and the board card. Port of approvals/_cell.php / _tabs.php. #}
 {% macro tabsRow(tabs, counts, tab, listView) %}
-<div class="filter-chip-row" role="tablist" aria-label="Approval types">
-  <a class="filter-chip{{ ' active' if tab == 'all' else '' }}" href="/approvals?tab=all{{ '&view=list' if listView else '' }}">All {{ counts.all }}</a>
+{# App audit 5 Dec 2026 (owner "approve all", mockup a02): the D-472 tab bar (links, same set of tabs) instead of chips. #}
+<nav class="tabs-nav approvals-tabs" aria-label="Approval types">
+  <a class="tab-btn" aria-selected="{{ 'true' if tab == 'all' else 'false' }}" href="/approvals?tab=all{{ '&amp;view=list' | safe if listView else '' }}">All{% if counts.all > 0 %} <span class="nav-badge">{{ counts.all }}</span>{% endif %}</a>
   {% for key, label in tabs %}
-  <a class="filter-chip{{ ' active' if tab == key else '' }}" href="/approvals?tab={{ key }}{{ '&view=list' if listView else '' }}">{{ label }} {{ counts[key] }}</a>
+  <a class="tab-btn" aria-selected="{{ 'true' if tab == key else 'false' }}" href="/approvals?tab={{ key }}{{ '&amp;view=list' | safe if listView else '' }}">{{ label }}{% if counts[key] > 0 %} <span class="nav-badge">{{ counts[key] }}</span>{% endif %}</a>
   {% endfor %}
-</div>
+</nav>
 {% endmacro %}
 
 {% macro whoPart(i) %}{% if i.order_id %}<a href="/orders/{{ i.order_id }}">{{ i.order_ref }}</a>{% else %}{{ i.order_ref }}{% endif %}{% if i.order_ref and i.who %} · {% endif %}{{ i.who }}{% if not i.order_ref and not i.who %}—{% endif %}{% endmacro %}
@@ -14,4 +15,10 @@
 
 {% macro button(i) %}<a class="btn-sm" href="{{ i.url }}">{{ i.button }}</a>{% endmacro %}
 
-{% macro footer(canEmail) %}<p class="muted small">Shows only what you are allowed to approve: line prices, a daily exchange-rate move over 2 %, payment terms, document reviews, buyer e-mails (Level 2), bank-detail checks, amendments, cancellation requests, purchase approvals, short payments, associate registrations, associate price requests, field-protection requests and reorder requests. Each button opens the place where it is approved; it disappears from here once it is approved or refused. The older pages still work: <a href="/reviews">My Reviews</a>{% if canEmail %} · <a href="/email-approvals">Email Approvals</a>{% endif %}.</p>{% endmacro %}
+{# App audit 5 Dec 2026 (mockup a02): one line + How it works (was a 6-line paragraph at the bottom). PHP twin: _footer.php. #}
+{% macro intro() %}<p class="muted approvals-intro">Everything waiting for your approval, oldest first. Each button opens the screen where you approve it.</p>
+<details class="how-it-works">
+  <summary>How it works</summary>
+  <p>This page shows only what you are allowed to approve: line prices, a daily exchange-rate move over 2 %, payment terms, document reviews, buyer e-mails that need a second approval, bank-detail checks, amendments, cancellation requests, purchase approvals, short payments, associate registrations, associate price requests, field-protection requests and reorder requests.</p>
+  <p>Nothing is approved on this page: each button opens the screen where the item is approved or refused, and the item leaves this list once that is done.</p>
+</details>{% endmacro %}

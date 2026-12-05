@@ -1,5 +1,4 @@
 <div class="card page-wide">
-  <p class="muted small"><a href="/reports">&larr; Back to Reports</a></p>
   <h1>Conversion Rate Report</h1>
   <p class="muted">The same underlying activity as the Operations Queues funnel section, shown as the percentages a sales lead actually wants at a glance rather than raw counts.</p>
 

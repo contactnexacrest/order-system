@@ -1,16 +1,33 @@
 {% set isEdit = supplier != null %}
 {% set selectedTypes = supplier.types if isEdit else [] %}
+{# App redesign (owner "approve all", 5 Dec 2026, mockup a07): the supplier page in D-472 tabs like the product
+   page (D-492) — Details · Bank · Factory addresses (n) · Products & prices (n) · Agreements; one navy Save per
+   form. The Details and Bank tabs share the one supplier form (each has its own Save); the Vendor Details Link and
+   bank changes have their own forms and show with the Bank tab. Every redirect anchor (#bank-details,
+   #cha-transport, #vendor-details-link, #factory-addresses, #product-prices, #add-product, #agreements) opens its
+   tab. Adding a supplier is one plain form. PHP twin: form.php. #}
+{% set pricesShown = isEdit and productPrices %}
 <div class="card page-wide">
-  <p class="muted small"><a href="/suppliers">&larr; Back to Suppliers</a></p>
-  <h1>{{ ('Edit Supplier — ' + supplier.supplier_legal_name) if isEdit else 'Add Supplier' }}</h1>
+  <h1>{% if isEdit %}{{ supplier.supplier_legal_name }} <span class="badge {{ 'badge-active' if supplier.is_active else 'badge-inactive' }}">{{ 'Active' if supplier.is_active else 'Inactive' }}</span>{% else %}Add supplier{% endif %}</h1>
   {% if isEdit and usedOnAnOrder %}
     <p class="muted small">This supplier has been used on an order. Changes here apply to new Supplier POs only — orders that already saved their Supplier PO terms keep the details they recorded.</p>
+  {% endif %}
+  {% if isEdit %}
+  <div class="staff-tabs" data-page-tabs>
+  <div class="tabs-nav" role="tablist">
+    <button type="button" class="tab-btn" data-tab-target="supplier-details" aria-selected="true">Details</button>
+    <button type="button" class="tab-btn" data-tab-target="supplier-bank" aria-selected="false">Bank</button>
+    <button type="button" class="tab-btn" data-tab-target="factory-addresses" aria-selected="false">Factory addresses <span class="nav-badge">{{ factoryAddresses.length }}</span></button>
+    {% if pricesShown %}<button type="button" class="tab-btn" data-tab-target="product-prices" aria-selected="false">Products &amp; prices <span class="nav-badge">{{ productPrices.length }}</span></button>{% endif %}
+    {% if agreementCard %}<button type="button" class="tab-btn" data-tab-target="supplier-agreements" aria-selected="false">Agreements</button>{% endif %}
+  </div>
   {% endif %}
   <form method="post" action="{{ ('/suppliers/' + supplier.id + '/update') if isEdit else '/suppliers' }}">
     <input type="hidden" name="_csrf" value="{{ csrfToken }}">
     {% if editFingerprint %}<input type="hidden" name="edit_fingerprint" value="{{ editFingerprint }}">{% endif %}
+    {% if isEdit %}<div id="supplier-details" data-page-tab-panel>{% endif %}
     <fieldset>
-      <legend>Supplier Details</legend>
+      <legend>Supplier details</legend>
       <div class="field-grid">
         <label class="full">Supplier Legal Name *
           <input type="text" name="supplier_legal_name" value="{{ supplier.supplier_legal_name if isEdit else '' }}" placeholder="e.g., Shree Granite Quarries Pvt Ltd" required maxlength="255">
@@ -84,7 +101,7 @@
       <p class="small muted">Used for this supplier's prices that have no CHA + transport figure of their own (else the product's default). Older prices that already include the CHA never get it added. Empty = none for this supplier.</p>
     </fieldset>
     {% endif %}
-    {% include "partials/_vendor_bank_fields.njk" %}
+    {% if not isEdit %}{% include "partials/_vendor_bank_fields.njk" %}{% endif %}
     <label>Notes <textarea name="notes" rows="3" placeholder="Anything else worth recording — material specialities, capacity, payment terms, etc.">{{ supplier.notes if isEdit and supplier.notes else '' }}</textarea></label>
     {# D-303 (point 15): a supplier added quickly from a product price is "Details pending" until completed here or by its details link. #}
     {% if isEdit %}
@@ -92,19 +109,29 @@
       <label class="checkbox-row"><input type="checkbox" name="details_pending" value="1"{% if supplier.details_pending == 1 %} checked{% endif %}> Details pending <small class="muted">(GSTIN, bank or contacts still to be completed — untick once they are)</small></label>
     {% endif %}
     <div class="btn-row">
-      <button type="submit" class="btn-sm btn-success">{{ 'Save Changes' if isEdit else 'Add Supplier' }}</button>
+      <button type="submit" class="btn-sm">{{ 'Save changes' if isEdit else 'Add supplier' }}</button>
       <a href="/suppliers" class="btn-sm btn-secondary">Cancel</a>
     </div>
+    {% if isEdit %}</div>
+    <div id="supplier-bank" data-page-tab-panel>
+      {% include "partials/_vendor_bank_fields.njk" %}
+      <div class="btn-row">
+        <button type="submit" class="btn-sm">Save changes</button>
+        <a href="/suppliers" class="btn-sm btn-secondary">Cancel</a>
+      </div>
+    </div>{% endif %}
   </form>
 
   {% if isEdit %}
+  <div data-page-tab-extra="supplier-bank">
   {% include "partials/_vendor_details_link.njk" %}
   {% include "partials/_vendor_bank_changes.njk" %}{# D-294 #}
-  <div class="section" id="factory-addresses">
-    <h2 style="font-size:1rem;">Factory Addresses</h2>
+  </div>
+  <div class="section" id="factory-addresses" data-page-tab-panel>
+    <h2>Factory addresses</h2>
     <p class="muted small">Offered as the Delivery Location when saving Supplier PO terms for this supplier. Removing one never changes a Supplier PO that already recorded it.</p>
     {% if factoryAddresses.length %}
-      <table class="list">
+      <div class="table-scroll"><table class="list">
         <tr><th>Label</th><th>Address</th><th></th></tr>
         {% for fa in factoryAddresses %}
           <tr>
@@ -113,20 +140,20 @@
             <td>
               <form method="post" action="/suppliers/{{ supplier.id }}/factory-addresses/{{ fa.id }}/delete" style="display:inline" onsubmit="return confirm('Remove this factory address?');">
                 <input type="hidden" name="_csrf" value="{{ csrfToken }}">
-                <button type="submit" class="btn-sm btn-danger">Remove</button>
+                <button type="submit" class="btn-sm btn-danger-outline">Remove</button>
               </form>
             </td>
           </tr>
         {% endfor %}
-      </table>
+      </table></div>
     {% else %}
-      <p class="muted small">No factory addresses added yet.</p>
+      <p class="muted small">No factory addresses yet — add the first one below; it is then offered as the delivery location on this supplier's POs.</p>
     {% endif %}
     <form method="post" action="/suppliers/{{ supplier.id }}/factory-addresses" class="field-grid">
       <input type="hidden" name="_csrf" value="{{ csrfToken }}">
       <label>Label <small class="muted">(optional)</small><input type="text" name="label" placeholder="e.g. Udaipur Factory"></label>
       <label>Address *<input type="text" name="address" required placeholder="e.g. Plot 12, Industrial Area, Udaipur, Rajasthan"></label>
-      <button type="submit" class="btn-sm">Add Factory Address</button>
+      <button type="submit" class="btn-sm">Add factory address</button>
     </form>
   </div>
   {% endif %}
@@ -134,13 +161,11 @@
   {# D-303 (point 15): the prices this supplier has given for products (purchase-price viewers only).
      D-360 (mockup p2): editable here — "+ Add product", "Edit price", the offer switch and "Open product";
      the "Used for pricing" column is gone from this table (the product keeps its own pricing supplier). #}
-  {% if isEdit and productPrices %}
-    <div class="section-head-row">
-      <h2 style="font-size:1rem;" id="product-prices">Prices given for products</h2>
-      {% if addProduct and supplier.is_active %}<a href="#add-product" class="btn-sm" data-open-details="add-product">+ Add product</a>{% endif %}
-    </div>
+  {% if pricesShown %}
+  <div class="section" id="product-prices" data-page-tab-panel>
+    <h2>Prices given for products</h2>
     {% if not supplier.is_active and productPrices.length %}<p class="muted small">Inactive: none of their prices are used anywhere.</p>{% endif %}
-    <table class="list{{ ' offer-table-off' if not supplier.is_active else '' }}">
+    <div class="table-scroll"><table class="list{{ ' offer-table-off' if not supplier.is_active else '' }}">
       <tr><th>Product</th><th>Base thickness</th><th>Price</th><th>Quoted on</th><th>Valid until</th><th>Offer active</th><th>Actions</th></tr>
       {% for pp in productPrices %}
         {% set off = offerRows[pp.id] %}
@@ -149,15 +174,19 @@
           <td><div class="row-actions">{% if canEditPrice and off and off.editable %}<a class="btn-sm" href="/products/suppliers/{{ pp.id }}/edit-price?from=supplier">Edit price</a>{% endif %}
             <a class="btn-sm btn-secondary" href="/products/{{ pp.product_id }}">Open product</a></div></td></tr>
       {% endfor %}
-      {% if not productPrices.length %}<tr><td colspan="7" class="muted">No product prices from this supplier yet{{ ' — add one with "+ Add product".' if (addProduct and supplier.is_active) else '.' }}</td></tr>{% endif %}
-    </table>
+      {% if not productPrices.length %}<tr><td colspan="7" class="muted">No product prices from this supplier yet{{ ' — add one with "+ Add product" below.' if (addProduct and supplier.is_active) else '.' }}</td></tr>{% endif %}
+    </table></div>
     {% if addProduct and supplier.is_active %}
     <details class="add-offer-panel" id="add-product"{% if addOpen or addProduct.hasOld %} open{% endif %}>
       <summary>+ Add product — {{ supplier.supplier_legal_name }}</summary>
       {% include "suppliers/_add_product.njk" %}
     </details>
     {% endif %}
+  </div>
   {% endif %}
+  {% if isEdit and agreementCard %}
+  <div id="supplier-agreements" data-page-tab-panel>{% include "agreements/_party_card.njk" %}</div>
+  {% endif %}
+  {% if isEdit %}</div>{% endif %}
 </div>
-
-{% include "agreements/_party_card.njk" %}
+{% if not isEdit %}{% include "agreements/_party_card.njk" %}{% endif %}

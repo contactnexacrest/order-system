@@ -314,7 +314,7 @@ function required() {
       if (req.divisionUi && req.divisionUi.isDisabledPath(reqPath)) {
         // R9-N04: the real reason — switched off everywhere, or in use in a division this person is not in.
         const refusal = (await divisionService.refusalForPath(reqPath)) || divisionService.MODULE_OFF;
-        res.status(403).send(refusal.replace(/&/g, '&amp;').replace(/</g, '&lt;'));
+        require('../helpers/refusalPage').moduleOff(res, refusal); // sheet a00: inside the layout, same wording, still 403
         return;
       }
       // D-257: a client or an associate outside the request's division(s) is not available.

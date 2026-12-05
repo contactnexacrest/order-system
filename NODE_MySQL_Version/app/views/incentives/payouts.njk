@@ -1,36 +1,14 @@
-<div class="card">
-  <h1>Incentive Payouts</h1>
-  <form method="get" action="/incentives/payouts">
-    <label>Incentive month
-      <select name="month" onchange="this.form.submit()">
-        {% for m in months %}
-          <option value="{{ m }}"{{ ' selected' if m == month else '' }}>{{ incentive.monthLabel(m) }} payout run — orders locked before it</option>
-        {% endfor %}
-      </select></label>
-    {% if brands and brands.length %}{# D-431 #}
-    <label>Brand <select name="brand" onchange="this.form.submit()" data-brand-filter><option value="">All (staff and associates)</option><option value="none"{{ ' selected' if brand == 'none' else '' }}>Associates of NexaCrest (no brand)</option>
-      {% for __b in brands %}<option value="{{ __b.id }}"{{ ' selected' if brand == (__b.id | string) else '' }}>Associates of {{ __b.name }}</option>{% endfor %}
-    </select></label>
-    {% endif %}
-    <noscript><button type="submit" class="btn-sm">Show</button></noscript>
-  </form>
-  <p class="muted">Pay these in the {{ incentive.monthLabel(month) }} payout run ({{ runLabel }}; staff with the salary, associates against their invoice on or after their due date), then mark them paid. Each order's incentive then goes to Zoho Books as Commission Expense. Staff incentives go through payroll (salary TDS). For associates the app works out the TDS (Settings &rarr; Associate TDS: section {{ tdsSettings.section }} at {{ tdsRatePct }} once the financial year passes &#8377;{{ tdsSettings.threshold | inr0 }}) — pay the net amount and deposit the TDS by the 7th of next month.</p>
-
-  <table class="list">
-    <tr><th>Person</th><th>Order</th><th>Role</th><th>Amount</th><th>Status</th><th>Paid on · amount paid · TDS</th></tr>
-    {% for r in rows %}
-      <tr>
-        <td>{{ r.user_name or r.associate_name }}{% if r.payee_kind == 'associate' %} <small class="muted">(associate, {{ 'India' if r.based_in == 'india' else (r.country or 'abroad') }})</small>{% endif %}</td>
-        <td>{{ r.buyer_inquiry_ref or r.order_reference }}</td>
-        <td>{{ 'Associate (agreement)' if r.payee_kind == 'associate' else incentive.roleLabel(r.role) }}</td>
-        <td>&#8377;{{ r.amount_inr | inr }}{% if r.payee_kind == 'associate' and r.currency_code and r.currency_code != 'INR' %}<br><small class="muted">{{ r.currency_code }} {{ r.amount_fc | money }} (order currency)</small>{% endif %}</td>
-        <td>{% if r.status == 'paid' %}<span class="badge badge-success">Paid {{ r.paid_on | shortDate }}</span><br><small class="muted">&#8377;{{ r.paid_inr | inr }}{% if r.tds_inr !== null %} · TDS &#8377;{{ r.tds_inr | inr }}{% endif %}</small>{% else %}<span class="badge badge-warning">Due</span>{% endif %}</td>
-        <td>
+{# Payouts (whole-app redesign, owner "approve all", 5 Dec 2026, mockup a05): D-472 tabs — Associates due / paid, Staff
+   incentives, Bank transfers, Payout costs; the per-row "Mark paid" form folds into a <details>. Bug fix: the Status cell
+   holds only the badge; the paid date, amount paid and TDS sit in their own column. PHP twin: views/incentives/payouts.php. #}
+{% macro person(r) %}{{ r.user_name or r.associate_name }}{% if r.payee_kind == 'associate' %}<span class="cell-sub">{{ 'India' if r.based_in == 'india' else (r.country or 'abroad') }}</span>{% endif %}{% endmacro %}
+{% macro amount(r) %}&#8377;{{ r.amount_inr | inr }}{% if r.payee_kind == 'associate' and r.currency_code and r.currency_code != 'INR' %}<span class="cell-sub">{{ r.currency_code }} {{ r.amount_fc | money }} (order currency)</span>{% endif %}{% endmacro %}
+{% macro status(r) %}{% if r.status == 'paid' %}<span class="badge badge-success">Paid</span>{% else %}<span class="badge badge-warning">Due</span>{% endif %}{% endmacro %}
+{% macro paidCell(r) %}{% if r.status != 'paid' %}<span class="muted">—</span>{% else %}<span data-paid-details>{{ r.paid_on | shortDate }} · &#8377;{{ r.paid_inr | inr }}{% if r.tds_inr !== null %} · TDS &#8377;{{ r.tds_inr | inr }}{% endif %}</span>{% if r.payee_kind == 'associate' and r.tds_reason %}<span class="cell-sub">TDS: {{ r.tds_reason }}</span>{% endif %}{% endif %}{% endmacro %}
+{% macro markPaid(r, month, csrfToken, paidVia, tdsSettings, today) %}
           {% set t = r.tdsCalc %}
-          {% if r.status == 'paid' and r.payee_kind == 'associate' and r.tds_reason %}
-            <small class="muted">TDS: {{ r.tds_reason }}</small>
-          {% endif %}
-          {% if r.status == 'due' %}
+          <details class="row-mark-paid">
+            <summary class="btn-sm">Mark paid…</summary>
             <form method="post" action="/incentives/payouts/{{ r.id }}/paid"{% if t and t.abroad %} enctype="multipart/form-data"{% endif %}>
               <input type="hidden" name="_csrf" value="{{ csrfToken }}">
               <input type="hidden" name="month" value="{{ month }}">
@@ -41,7 +19,7 @@
                 {% endif %}
               {% endif %}
               <div style="display:flex;flex-wrap:wrap;gap:6px;align-items:flex-start">
-                <input type="date" name="paid_on" required min="{{ r.earliestPaidOn }}" max="{{ today() }}" value="{{ today() }}" aria-label="Paid on" title="Paid on" style="width:10.5em;max-width:100%">
+                <input type="date" name="paid_on" required min="{{ r.earliestPaidOn }}" max="{{ today }}" value="{{ today }}" aria-label="Paid on" title="Paid on" style="width:10.5em;max-width:100%">
                 <input type="number" name="paid_inr" required min="{{ '0' if t else '0.01' }}" max="{{ r.amountPlain }}" step="0.01" value="{{ t.net.toFixed(2) if t else r.amountPlain }}" aria-label="Amount paid (₹)" title="{{ 'Net amount paid (₹) — the commission less TDS' if t else 'Amount paid (₹)' }}" style="width:8.5em;max-width:100%" placeholder="e.g. 25000.00">
                 <input type="number" name="tds_inr" min="0" step="0.01" placeholder="TDS ₹" aria-label="TDS (₹)" title="TDS (₹){{ ' — worked out by the app; change it only with a reason' if t else ', if any' }}" style="width:7em;max-width:100%"{% if t %} value="{{ t.tds.toFixed(2) }}"{% endif %} data-not-more-than="[name=paid_inr]" data-not-more-than-message="TDS cannot be more than the amount paid.">
                 {% if t %}
@@ -51,58 +29,141 @@
                     {% if tdsSettings.cb_required %}<label class="small">Form 15CB <input type="file" name="form_15cb_file" accept=".pdf,.jpg,.jpeg,.png"></label>{% endif %}
                   {% endif %}
                 {% endif %}
-                {% if r.payee_kind == 'associate' %}{# D-264: what the payment cost — never deducted from the commission #}
-                  {# D-469: abroad too, the fixed rupees are sent — no "rupees debited" box. #}
+                {% if r.payee_kind == 'associate' %}{# D-264: what the payment cost — never deducted from the commission. D-469: abroad too, the fixed rupees are sent. #}
                   <input type="number" name="bank_charges_inr" min="0" step="0.01" placeholder="{{ 'Our + intermediary charges ₹' if r.based_in != 'india' else 'Our bank charges ₹' }}" aria-label="Bank charges (₹)" title="Paid by NexaCrest — not deducted from the commission" style="width:11em;max-width:100%">
                 {% endif %}
                 <select name="paid_via" required aria-label="Paid via" title="Paid via"><option value="">Paid via…</option>{% for k, v in paidVia %}<option value="{{ k }}">{{ v | capitalize }}</option>{% endfor %}</select>
-                <input type="text" name="paid_reference" required minlength="4" maxlength="100" pattern="[A-Za-z0-9][A-Za-z0-9 .\/_#:\(\)\-]*" placeholder="Payroll Nov-2026 / UTR / cheque no." aria-label="Payment reference" title="Payment reference: payroll month, UTR or cheque no. (rule D-212)" style="width:13em;max-width:100%">
-                <button type="submit" class="btn-sm">Mark paid</button>
+                <input type="text" name="paid_reference" required minlength="4" maxlength="100" pattern="[A-Za-z0-9][A-Za-z0-9 .\/_#:\(\)\-]*" placeholder="Payroll Nov-2026 / UTR / cheque no." aria-label="Payment reference" title="Payment reference: payroll month, UTR or cheque no." style="width:13em;max-width:100%">
+                <button type="submit" class="btn-sm" name="return_tab" value="{{ 'payouts-staff' if r.payee_kind == 'staff' else 'payouts-associates' }}">Mark paid</button>
               </div>
             </form>
-          {% endif %}
-        </td>
+          </details>
+{% endmacro %}
+{% set assocDue = [] %}{% set assocPaid = [] %}{% set staffRows = [] %}
+{% for r in rows %}{% if r.payee_kind == 'staff' %}{% set _x = staffRows.push(r) %}{% elif r.status == 'due' %}{% set _x = assocDue.push(r) %}{% else %}{% set _x = assocPaid.push(r) %}{% endif %}{% endfor %}
+{% set todayYmd = today() %}
+<div class="card">
+  <h1>Payouts</h1>
+  <p class="muted">Commission and incentives of the {{ incentive.monthLabel(month) }} payout run — mark each one paid once the money has gone.</p>
+  <p class="related-pages">Related pages: <a href="/associates/ladder#payout-run">Commission settings →</a> <a href="/settings/associate-tds">Associate TDS →</a> <a href="/associates/tds">TDS register →</a></p>
+  <details class="how-it-works"><summary>How it works</summary>
+    <p>Pay these in the {{ incentive.monthLabel(month) }} payout run ({{ runLabel }}; staff with the salary, associates against their invoice on or after their due date), then mark them paid. Each order's incentive then goes to Zoho Books as Commission Expense.</p>
+    <p>Staff incentives go through payroll (salary TDS). For associates the app works out the TDS (section {{ tdsSettings.section }} at {{ tdsRatePct }} once the financial year passes &#8377;{{ tdsSettings.threshold | inr0 }}) — pay the net amount and deposit the TDS by the 7th of next month.</p>
+  </details>
+  <form method="get" action="/incentives/payouts" class="filter-bar">
+    <select name="month" onchange="this.form.submit()" aria-label="Payout run">
+      {% for m in months %}
+        <option value="{{ m }}"{{ ' selected' if m == month else '' }}>{{ incentive.monthLabel(m) }} payout run — orders locked before it</option>
+      {% endfor %}
+    </select>
+    {% if brands and brands.length %}{# D-431 #}
+    <select name="brand" onchange="this.form.submit()" data-brand-filter aria-label="Brand"><option value="">All (staff and associates)</option><option value="none"{{ ' selected' if brand == 'none' else '' }}>Associates of NexaCrest (no brand)</option>
+      {% for __b in brands %}<option value="{{ __b.id }}"{{ ' selected' if brand == (__b.id | string) else '' }}>Associates of {{ __b.name }}</option>{% endfor %}
+    </select>
+    {% endif %}
+    <noscript><button type="submit" class="btn-sm">Show</button></noscript>
+  </form>
+
+  <div data-page-tabs>
+  <nav class="tabs-nav" role="tablist">
+    <button type="button" class="tab-btn" data-tab-target="payouts-associates" aria-selected="true">Associates — due <span class="nav-badge">{{ assocDue.length }}</span></button>
+    <button type="button" class="tab-btn" data-tab-target="payouts-associates-paid" aria-selected="false">Associates — paid ({{ assocPaid.length }})</button>
+    <button type="button" class="tab-btn" data-tab-target="payouts-staff" aria-selected="false">Staff incentives ({{ staffRows.length }})</button>
+    <button type="button" class="tab-btn" data-tab-target="bank-transfers" aria-selected="false">Bank transfers ({{ transfers.length if transfers else 0 }})</button>
+    <button type="button" class="tab-btn" data-tab-target="associate-payouts" aria-selected="false">Payout costs ({{ payoutCosts.length if payoutCosts else 0 }})</button>
+  </nav>
+
+  <div id="payouts-associates" data-page-tab-panel>
+  <div class="table-scroll"><table class="list" data-payouts-associates-due>
+    <tr><th>Associate</th><th>Order</th><th>Amount</th><th>Status</th><th>Mark paid</th></tr>
+    {% for r in assocDue %}
+      <tr>
+        <td>{{ person(r) }}</td>
+        <td>{{ r.buyer_inquiry_ref or r.order_reference }}</td>
+        <td>{{ amount(r) }}</td>
+        <td>{{ status(r) }}</td>
+        <td>{{ markPaid(r, month, csrfToken, paidVia, tdsSettings, todayYmd) }}</td>
       </tr>
     {% endfor %}
-    {% if rows.length == 0 %}<tr><td colspan="6" class="muted">No incentives for this month.</td></tr>{% endif %}
-  </table>
+    {% if not assocDue.length %}<tr><td colspan="5" class="muted">No associate commission is due in this run. It appears here once an order's buyer has paid in full.</td></tr>{% endif %}
+  </table></div>
+  </div>
 
-  {% if transfers and transfers.length %}{# D-410 (8) #}
-  <h2 id="bank-transfers">Bank transfers made this run — {{ incentive.monthLabel(month) }}</h2>
-  <p class="small muted">One line per bank transfer to an associate, with its Commission Payment Advice (sent to the associate's portal).</p>
-  <table class="list" data-bank-transfers>
+  <div id="payouts-associates-paid" data-page-tab-panel>
+  <div class="table-scroll"><table class="list" data-payouts-associates-paid>
+    <tr><th>Associate</th><th>Order</th><th>Amount</th><th>Status</th><th>Paid on · amount paid · TDS</th></tr>
+    {% for r in assocPaid %}
+      <tr>
+        <td>{{ person(r) }}</td>
+        <td>{{ r.buyer_inquiry_ref or r.order_reference }}</td>
+        <td>{{ amount(r) }}</td>
+        <td>{{ status(r) }}</td>
+        <td>{{ paidCell(r) }}</td>
+      </tr>
+    {% endfor %}
+    {% if not assocPaid.length %}<tr><td colspan="5" class="muted">No associate commission paid in this run yet. A payout moves here when it is marked paid.</td></tr>{% endif %}
+  </table></div>
+  </div>
+
+  <div id="payouts-staff" data-page-tab-panel>
+  <div class="table-scroll"><table class="list" data-payouts-staff>
+    <tr><th>Person</th><th>Order</th><th>Role</th><th>Amount</th><th>Status</th><th>Paid on · amount paid · TDS</th></tr>
+    {% for r in staffRows %}
+      <tr>
+        <td>{{ person(r) }}</td>
+        <td>{{ r.buyer_inquiry_ref or r.order_reference }}</td>
+        <td>{{ incentive.roleLabel(r.role) }}</td>
+        <td>{{ amount(r) }}</td>
+        <td>{{ status(r) }}</td>
+        <td>{% if r.status == 'due' %}{{ markPaid(r, month, csrfToken, paidVia, tdsSettings, todayYmd) }}{% else %}{{ paidCell(r) }}{% endif %}</td>
+      </tr>
+    {% endfor %}
+    {% if not staffRows.length %}<tr><td colspan="6" class="muted">No staff incentives in this run. They appear here once an order's incentive is locked.</td></tr>{% endif %}
+  </table></div>
+  </div>
+
+  <div id="bank-transfers" data-page-tab-panel>
+  <p class="small muted">One line per bank transfer to an associate in the {{ incentive.monthLabel(month) }} run, with its Commission Payment Advice (sent to the associate's portal).</p>
+  {% if not (transfers and transfers.length) %}<p class="muted">No bank transfer to an associate in this run yet. Each "Mark paid" for an associate adds one here.</p>{% else %}{# D-410 (8) #}
+  <div class="table-scroll"><table class="list" data-bank-transfers>
     <tr><th>Paid on</th><th>Associate</th><th>Bank reference</th><th class="num">Paid</th><th>Payment advice</th></tr>
     {% for v in transfers %}
       <tr><td>{{ v.paid_on | shortDate }}</td><td><a href="/associates/{{ v.associate_id }}#payment-advices">{{ v.associate_name }}</a> <small class="muted">A{{ ('0000' + v.associate_id).slice(-4) }}</small></td>
         <td>{{ v.paid_reference or '—' }}</td><td class="num">{% if v.currency_code == 'INR' %}₹{{ v.total_paid | inr }}{% else %}{{ v.currency_code }} {{ v.total_paid | money }}{% endif %}</td>
         <td>{{ v.advice_no }}{% if v.revision > 0 %} Rev {{ v.revision }}{% endif %}{% if v.superseded_at %} <small class="muted">(superseded)</small>{% endif %}</td></tr>
     {% endfor %}
-  </table>
+  </table></div>
   {% endif %}
+  </div>
 
-  {% if payoutCosts and payoutCosts.length %}
-  <h2 id="associate-payouts">Associate payout costs — {{ incentive.monthLabel(month) }}</h2>
-  <p class="small muted">D-264: what paying associates cost on top of their fixed commission (exchange difference and transfer charges). A company cost of the month — the orders keep the fixed commission.</p>
+  <div id="associate-payouts" data-page-tab-panel>
+  <p class="small muted">What paying associates cost on top of their fixed commission (exchange difference and transfer charges) — a company cost of the month; the orders keep the fixed commission.</p>
+  {% if not (payoutCosts and payoutCosts.length) %}<p class="muted">No payout costs in this run. A transfer abroad or a bank charge adds one here.</p>{% else %}
   {% if payoutCostsUnmapped %}<div class="alert alert-warning small" data-payout-costs-unmapped>{{ payoutCostsUnmapped }}</div>{% endif %}
-  <table class="list" data-payout-costs>
+  <div class="table-scroll"><table class="list" data-payout-costs>
     <tr><th>Payout</th><th class="r">Payout difference (₹)</th><th>Zoho Books</th></tr>
-    {% for pc in payoutCosts %}<tr><td>{{ pc.description }}</td><td class="r">{{ pc.payout_difference_inr | inr }}</td><td class="small">{% if (pc.payout_difference_inr | float) == 0 %}—{% elif pc.zoho_cost_journal_id %}Journal {{ pc.zoho_cost_journal_id }}{% else %}Goes at the next sync{% endif %}</td></tr>{% endfor %}
+    {% for pc in payoutCosts %}<tr><td>{{ pc.description }}</td><td class="r">{{ pc.payout_difference_inr | inr }}</td><td class="small">{% if (pc.payout_difference_inr | float) == 0 %}—{% elif pc.zoho_cost_journal_id %}Sent<span class="cell-sub">Journal {{ pc.zoho_cost_journal_id }}</span>{% else %}Goes at the next sync{% endif %}</td></tr>{% endfor %}
     <tr><td><b>Total</b></td><td class="r"><b>{{ payoutCostsTotal | money }}</b></td><td></td></tr>
-  </table>
+  </table></div>
   {% endif %}
+  </div>
+  </div>
+
   <p><strong>Total {{ incentive.monthLabel(month) }} incentive:</strong> staff &#8377;{{ staffTotal | inr0 }} · associates &#8377;{{ associateInr | inr0 }}{% for f in associateFc %} ({{ f.currency }} {{ f.amount | money }}){% endfor %}</p>
   <div class="btn-row">
     {% if dueIds.length %}
+      <details class="mark-all-paid"><summary class="btn-sm btn-secondary">Mark every due payout paid…</summary>
       <form method="post" action="/incentives/payouts/paid-all" data-confirm="Mark every due payout of this month as paid, at the amounts shown?">
         <input type="hidden" name="_csrf" value="{{ csrfToken }}">
         <input type="hidden" name="month" value="{{ month }}">
         {% for id in dueIds %}<input type="hidden" name="payout_ids[]" value="{{ id }}">{% endfor %}
         <label class="small">Paid on <input type="date" name="paid_on" required min="{{ earliestPaidOn }}" max="{{ today() }}" value="{{ today() }}"></label>
         <label class="small">Paid via <select name="paid_via" required aria-label="Paid via" title="Paid via"><option value="">Paid via…</option>{% for k, v in paidVia %}<option value="{{ k }}">{{ v | capitalize }}</option>{% endfor %}</select></label>
-        <label class="small">Payment reference <input type="text" name="paid_reference" required minlength="4" maxlength="100" pattern="[A-Za-z0-9][A-Za-z0-9 .\/_#:\(\)\-]*" placeholder="Payroll Nov-2026 / UTR / cheque no." title="Payment reference: payroll month, UTR or cheque no. (rule D-212)" style="width:13em;max-width:100%"></label>
+        <label class="small">Payment reference <input type="text" name="paid_reference" required minlength="4" maxlength="100" pattern="[A-Za-z0-9][A-Za-z0-9 .\/_#:\(\)\-]*" placeholder="Payroll Nov-2026 / UTR / cheque no." title="Payment reference: payroll month, UTR or cheque no." style="width:13em;max-width:100%"></label>
         <button type="submit" class="btn-sm">Mark all paid</button>
       </form>
+      </details>
     {% endif %}
-    <a class="btn-sm" href="/incentives/payouts?month={{ month | urlencode }}&amp;format=csv">Download list (CSV)</a>
+    <a class="btn-sm btn-secondary" href="/incentives/payouts?month={{ month | urlencode }}&amp;format=csv">Download list (CSV)</a>
   </div>
 </div>

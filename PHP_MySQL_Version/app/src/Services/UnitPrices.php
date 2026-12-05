@@ -34,6 +34,12 @@ final class UnitPrices
         if ($price === null || trim((string) $unit) === '') {
             return $out;
         }
+        // Whole-app redesign bug fix (5 Dec 2026): a unit with no known size (e.g. "unit" for a product without a
+        // CBM/SQM/SQFT reference unit) cannot be turned into another unit. LineUnits::factor() compares such a unit
+        // "as it is" (factor 1.0), which showed the same number per CBM, per SQM and per SQFT — now "—" (null).
+        if (LineUnits::canonical($unit) === null) {
+            return $out;
+        }
         $t = $mm !== null && $mm > 0 ? $mm / 10 : null;
         foreach (array_keys($out) as $target) {
             $f = LineUnits::factor($target, $unit, null, null, $t, null);
@@ -123,6 +129,8 @@ final class UnitPrices
             foreach ($s['options'] as $o) {
                 $out[] = ['label' => (string) $o['name'], 'mm' => $o['thickness_mm'], 'selection' => [(int) $s['id'] => (int) $o['id']]];
             }
+            // Thinnest first (whole-app redesign, 5 Dec 2026); an option without a thickness goes last, in its own order.
+            usort($out, static fn (array $a, array $b): int => ($a['mm'] === null) <=> ($b['mm'] === null) ?: ((float) $a['mm'] <=> (float) $b['mm']));
             return $out;
         }
         return [['label' => 'Base price', 'mm' => null, 'selection' => null]];

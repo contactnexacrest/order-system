@@ -10,7 +10,7 @@ if ($__me !== null && SopAccessService::isPrivileged((int) $__me['id'], isset($_
     $__extras = SopAccessService::userExtras((int) $target['id']);
     $__titles = \App\Controllers\SopAccessController::titles();
 ?>
-<div class="card" id="sop-extras" data-sop-extras>
+<div class="section" id="sop-extras" data-sop-extras>
   <h2>Extra SOP chapters for this person</h2>
   <p class="muted small">Added to what their role and departments already show. Useful when someone covers for a colleague.</p>
   <?php if ($__extras === []): ?><p class="muted">None.</p><?php endif; ?>

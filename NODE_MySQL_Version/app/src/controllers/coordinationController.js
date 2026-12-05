@@ -85,12 +85,23 @@ async function myTaskCount(req) {
 async function myTasks(req, res) {
   const ownOnly = await ownTasksOnly(req, req.user.id);
   const mine = ownOnly || req.query.show === 'mine';
-  let tasks = await visible(req, await departmentTaskRepository.open(await departmentsFor(req, req.user.id)));
-  if (mine) {
-    tasks = tasks.filter((t) => Number(t.owner_id || 0) === Number(req.user.id));
-  }
+  const all = await visible(req, await departmentTaskRepository.open(await departmentsFor(req, req.user.id)));
+  const own = all.filter((t) => Number(t.owner_id || 0) === Number(req.user.id));
   const m = await activeDepartmentService.current(req, req.user.id);
   const p = await activeDepartmentService.preview(req);
+  // App audit 5 Dec 2026 (owner "approve all", mockup a01): a Find box (order or task text) and a task-type
+  // picker, the same on the list and the board. PHP twin: CoordinationController::myTasks.
+  const f = filterTasks(mine ? own : all, typeof req.query.q === 'string' ? req.query.q : '', typeof req.query.type === 'string' ? req.query.type : '');
+  const tasks = f.tasks;
+  const common = {
+    mine,
+    ownOnly,
+    acting: p ? `Preview: ${p.title} · ${p.department_name}` : (m ? activeDepartmentService.label(m) : null),
+    counts: { department: all.length, mine: own.length },
+    find: f.find,
+    type: f.type,
+    typeOptions: f.options,
+  };
   // The Kanban UI template shows the queue as a board: escalated, overdue, due today, coming up.
   if (await require('../services/uiTemplateService').showsBoard(req)) {
     const today = require('../helpers/dbDateTime').todayIst();
@@ -102,22 +113,58 @@ async function myTasks(req, res) {
       const key = Number(t.escalated) === 1 ? 'escalated' : (Number(t.overdue) === 1 ? 'overdue' : (String(t.due_on) === today ? 'today' : 'upcoming'));
       columns.find((c) => c.key === key).rows.push(t);
     }
-    res.renderView('coordination/my_tasks_kanban', {
-      columns,
-      mine,
-      ownOnly,
-      acting: p ? `Preview: ${p.title} · ${p.department_name}` : (m ? activeDepartmentService.label(m) : null),
-    }, 'layout/base');
+    res.renderView('coordination/my_tasks_kanban', { ...common, columns }, 'layout/base');
     return;
   }
   res.renderView('coordination/my_tasks', {
+    ...common,
     tasks,
-    mine,
-    ownOnly,
+    groups: dueGroups(tasks, require('../helpers/dbDateTime').todayIst()),
     // Owner hard rule 2026-11-01: a Kanban user who switched to the list can switch back.
     kanbanUser: (await require('../services/uiTemplateService').resolve(req.user.ui_template_preference_id || null)) === 'kanban',
-    acting: p ? `Preview: ${p.title} · ${p.department_name}` : (m ? activeDepartmentService.label(m) : null),
   }, 'layout/base');
+}
+
+/**
+ * App audit 5 Dec 2026: keeps the tasks whose order, task, detail, department or owner holds every typed word,
+ * and (when picked) only one kind of task. The picker lists the kinds of task in the queue shown.
+ * Returns { tasks, find, type, options: [{ key, title }] } sorted by title.
+ */
+function filterTasks(tasks, find, type) {
+  const text = String(find || '').slice(0, 100).trim();
+  const byKey = {};
+  for (const t of tasks) byKey[String(t.task_key)] = String(t.title);
+  const options = Object.keys(byKey).map((key) => ({ key, title: byKey[key] }))
+    .sort((a, b) => a.title.localeCompare(b.title, 'en', { numeric: true, sensitivity: 'base' }));
+  const picked = Object.prototype.hasOwnProperty.call(byKey, String(type || '')) ? String(type) : '';
+  const words = text.toLowerCase().split(/\s+/).filter(Boolean);
+  const kept = tasks.filter((t) => {
+    if (picked !== '' && String(t.task_key) !== picked) return false;
+    const hay = [t.order_reference, t.title, t.subject, t.department_name, t.owner_name].map((v) => String(v || '')).join(' ').toLowerCase();
+    return words.every((w) => hay.includes(w));
+  });
+  return { tasks: kept, find: text, type: picked, options };
+}
+
+/**
+ * App audit 5 Dec 2026 (mockup a01): the list in three folds — Overdue (escalated too), Due this week (the next
+ * 7 days) and Later — each still earliest due first.
+ */
+function dueGroups(tasks, today) {
+  const end = new Date(`${today}T00:00:00`);
+  end.setDate(end.getDate() + 6);
+  const weekEnd = require('../helpers/dbDateTime').ymd(end);
+  const groups = [
+    { key: 'overdue', label: 'Overdue', rows: [] },
+    { key: 'week', label: 'Due this week', rows: [] },
+    { key: 'later', label: 'Later', rows: [] },
+  ];
+  for (const t of tasks) {
+    const due = String(t.due_on || '').slice(0, 10);
+    const key = (Number(t.overdue) === 1 || Number(t.escalated) === 1) ? 'overdue' : (due <= weekEnd ? 'week' : 'later');
+    groups.find((g) => g.key === key).rows.push(t);
+  }
+  return groups;
 }
 
 async function cockpit(req, res) {
@@ -218,4 +265,4 @@ async function setOwner(req, res) {
   res.redirect(back);
 }
 
-module.exports = { myTasks, myTaskCount, cockpit, taskTypes, updateTaskTypes, setOwner };
+module.exports = { myTasks, myTaskCount, cockpit, taskTypes, updateTaskTypes, setOwner, filterTasks, dueGroups };

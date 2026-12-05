@@ -1,42 +1,42 @@
 <div class="card page-wide">
-  <p class="muted small"><a href="/procurement">&larr; Procurement</a> · <a href="/orders/{{ r.order_id }}">Order {{ r.order_reference }}</a></p>
+  <p class="muted small"><a href="/orders/{{ r.order_id }}">Order {{ r.order_reference }}</a></p>
   <h1>PR-{{ r.id }} · {{ r.description }}</h1>
   <div class="kv-grid">
     <div><span class="k">Quantity</span><span class="v">{{ qty }} {{ r.unit or '' }}</span></div>
-    <div><span class="k">Needed by</span><span class="v">{{ r.needed_by }}</span></div>
-    <div><span class="k">Status</span><span class="v">{{ statuses[r.status] or r.status }}</span></div>
+    <div><span class="k">Needed by</span><span class="v">{{ r.needed_by | shortDate }}</span></div>
+    <div><span class="k">Status</span><span class="v"><span class="badge badge-muted">{{ statuses[r.status] or r.status }}</span></span></div>
     {% if r.specification %}<div><span class="k">Specification</span><span class="v">{{ r.specification }}</span></div>{% endif %}
     {% if r.note %}<div><span class="k">Note from Sales</span><span class="v">{{ r.note }}</span></div>{% endif %}
     {% if r.awarded_supplier_name %}<div><span class="k">Awarded to</span><span class="v">{{ r.awarded_supplier_name }}{% if awardValue != null and sees.purchase %} — &#8377;{{ awardValue | inr }} incl. GST{% endif %}</span></div>{% endif %}
-    {% if r.status == 'received' %}<div><span class="k">Received</span><span class="v">{{ receivedQty }} on {{ r.received_on }} · QC {{ qcResults[r.qc_result] or '' }}{% if r.qc_note %} — {{ r.qc_note }}{% endif %}</span></div>{% endif %}
+    {% if r.status == 'received' %}<div><span class="k">Received</span><span class="v">{{ receivedQty }} on {{ r.received_on | shortDate }} · QC {{ qcResults[r.qc_result] or '' }}{% if r.qc_note %} — {{ r.qc_note }}{% endif %}</span></div>{% endif %}
   </div>
 </div>
 
 {% if sees.purchase %}
 <div class="card page-wide">
   <h2>Supplier quotes (cheapest first, with GST)</h2>
-  <table class="list">
+  <div class="table-scroll"><table class="list">
     <tr><th>Supplier</th><th>Unit price</th><th>GST</th><th>Unit price with GST</th><th>Total for {{ qty }}</th><th>Lead time</th><th>Valid until</th><th>Ref</th><th></th></tr>
     {% for q in quotes %}{% set isAwarded = q.id == r.awarded_quote_id %}
-    <tr{% if isAwarded %} style="background:var(--success-soft)"{% endif %}>
-      <td>{{ q.supplier_legal_name }}{% if loop.first %} <span class="badge badge-active">lowest</span>{% endif %}</td>
+    <tr>
+      <td>{{ q.supplier_legal_name }}{% if loop.first %} <span class="badge badge-muted">Lowest</span>{% endif %}</td>
       <td>&#8377;{{ q.unit_price_inr | inr }}</td>
       <td>{{ q.gst_percent | float }}%</td>
       <td>&#8377;{{ q.unit_price_with_gst_inr | inr }}</td>
       <td>&#8377;{{ q.total | inr }}</td>
       <td>{{ q.lead_time_days }} days</td>
-      <td>{{ q.valid_until or '—' }}</td>
+      <td>{{ (q.valid_until | shortDate) if q.valid_until else '—' }}</td>
       <td>{{ q.quote_reference or '' }}</td>
       <td>
-        {% if isAwarded %}<strong>Awarded</strong>
+        {% if isAwarded %}<span class="badge badge-success">Awarded</span>
         {% elif canWork and r.status in ['quoted', 'awarded'] %}
-          <form method="post" action="/procurement/{{ r.id }}/award" style="display:inline"><input type="hidden" name="_csrf" value="{{ csrfToken }}"><input type="hidden" name="quote_id" value="{{ q.id }}"><button type="submit" class="btn-sm btn-success">Award</button></form>
+          <form method="post" action="/procurement/{{ r.id }}/award" style="display:inline"><input type="hidden" name="_csrf" value="{{ csrfToken }}"><input type="hidden" name="quote_id" value="{{ q.id }}"><button type="submit" class="btn-sm">Award</button></form>
         {% endif %}
       </td>
     </tr>
     {% endfor %}
-    {% if not quotes.length %}<tr><td colspan="9" class="muted">No quotes yet.</td></tr>{% endif %}
-  </table>
+    {% if not quotes.length %}<tr><td colspan="9" class="muted">No quotes yet — record the first supplier quote below.</td></tr>{% endif %}
+  </table></div>
   {% if myLimit != null %}<p class="muted small">Your approval limit{% if actingLabel %} as {{ actingLabel }}{% endif %}: &#8377;{{ myLimit | inr }}. An award above it waits for an approver.</p>{% endif %}
 
   {% if canWork and r.status in ['open', 'quoted'] %}
@@ -55,7 +55,7 @@
     <label>Valid until<input type="date" name="valid_until" min="{{ today }}"></label>
     <label>Supplier's quote ref<input type="text" name="quote_reference" maxlength="100" placeholder="e.g. Q-2026-118"></label>
     <label>Note<input type="text" name="note" maxlength="500" placeholder="Optional note"></label>
-    <div class="btn-row"><button type="submit" class="btn-sm btn-accent">+ Record quote</button></div>
+    <div class="btn-row"><button type="submit" class="btn-sm">+ Record quote</button></div>
   </form>
   {% endif %}
 </div>
@@ -64,7 +64,7 @@
 {% if r.awarded_quote_id !== null and (r.price_limit_inr === null or r.price_limit_inr === undefined) and r.above_price_limit == 1 %}{# D-448: no limit could be worked out #}
 <div class="card page-wide" data-price-limit data-no-limit>
   <h2>Price limit for this order</h2>
-  <p><b class="text-danger">No price limit could be worked out for this line — needs MD / ED approval before the Supplier PO.</b>{% if seesLimits %} Check the negotiated price (₹{{ r.awarded_unit_price_inr | inr }} per unit) against the line's selling price before approving (D-448).{% endif %}</p>
+  <p><b class="text-danger">No price limit could be worked out for this line — needs MD / ED approval before the Supplier PO.</b>{% if seesLimits %} Check the negotiated price (₹{{ r.awarded_unit_price_inr | inr }} per unit) against the line's selling price before approving.{% endif %}</p>
 </div>
 {% endif %}
 {% if r.awarded_quote_id !== null and r.price_limit_inr !== null and r.price_limit_inr !== undefined %}{# D-441 point 7(b): the price limit — its figure only for See purchase limits #}
@@ -76,7 +76,7 @@
       <tr><td class="num">{{ r.awarded_unit_price_inr | inr }}</td><td class="num">{{ r.price_limit_inr | inr }}</td>
         <td class="num">{% if over > 0.004 %}<b class="text-danger">₹{{ over | inr }} (₹{{ (over * (r.quantity | float)) | inr }} in all)</b>{% else %}— within the limit{% endif %}</td></tr>
     </table>
-    <p class="help-line">The limit is the highest supplier price that keeps this order line's margin (D-441). Procurement sees only whether a price is within it.</p>
+    <p class="help-line">The limit is the highest supplier price that keeps this order line's margin. Procurement sees only whether a price is within it.</p>
   {% else %}
     <p data-limit-check>{% if r.above_price_limit == 1 %}<b class="text-danger">Above the limit — needs MD / ED approval before the Supplier PO.</b>{% else %}Within the limit ✓{% endif %}</p>
   {% endif %}
@@ -89,12 +89,12 @@
   {% if approvalRefusal == null and r.above_price_limit == 1 %}{# D-441 point 7(b): above the price limit #}
     <form method="post" action="/procurement/{{ r.id }}/approve" data-approve-anyway><input type="hidden" name="_csrf" value="{{ csrfToken }}">
       <label>Reason for approving above the limit * <small class="muted">(Audit Log)</small><textarea name="reason" rows="2" required minlength="{{ minReasonLength }}" maxlength="500" placeholder="e.g. Only supplier with this block; the buyer's date cannot move"></textarea></label>
-      <button type="submit" class="btn-sm btn-success">Approve anyway</button></form>
+      <button type="submit" class="btn-sm">Approve anyway</button></form>
     <form method="post" action="/procurement/{{ r.id }}/renegotiate" data-ask-renegotiate><input type="hidden" name="_csrf" value="{{ csrfToken }}">
       <label>Note for procurement <small class="muted">(optional)</small><input type="text" name="note" maxlength="300" placeholder="e.g. Ask for ₹200 less per unit"></label>
       <button type="submit" class="btn-sm">Ask to renegotiate</button></form>
   {% elif approvalRefusal == null %}
-    <form method="post" action="/procurement/{{ r.id }}/approve"><input type="hidden" name="_csrf" value="{{ csrfToken }}"><button type="submit" class="btn-sm btn-success">Approve this purchase</button></form>
+    <form method="post" action="/procurement/{{ r.id }}/approve"><input type="hidden" name="_csrf" value="{{ csrfToken }}"><button type="submit" class="btn-sm">Approve this purchase</button></form>
   {% else %}
     <p class="muted">{{ approvalRefusal }}</p>
   {% endif %}
@@ -112,7 +112,7 @@
       <select name="qc_result" required><option value="">Choose…</option>{% for k, l in qcResults %}<option value="{{ k }}">{{ l }}</option>{% endfor %}</select>
     </label>
     <label>What the check found <small class="muted">(needed unless passed)</small><input type="text" name="qc_note" maxlength="500" placeholder="e.g. 2 slabs chipped, replaced"></label>
-    <div class="btn-row"><button type="submit" class="btn-sm btn-success">Record receipt</button></div>
+    <div class="btn-row"><button type="submit" class="btn-sm">Record receipt</button></div>
   </form>
 </div>
 {% endif %}
@@ -124,7 +124,7 @@
     <form method="post" action="/procurement/{{ r.id }}/cancel" class="field-grid">
       <input type="hidden" name="_csrf" value="{{ csrfToken }}">
       <label>Reason *<input type="text" name="reason" required minlength="{{ minReasonLength }}" maxlength="500" placeholder="At least 10 characters — say why"></label>
-      <div class="btn-row"><button type="submit" class="btn-sm btn-danger">Cancel requirement</button></div>
+      <div class="btn-row"><button type="submit" class="btn-sm btn-danger-outline">Cancel requirement</button></div>
     </form>
   </details>
 </div>

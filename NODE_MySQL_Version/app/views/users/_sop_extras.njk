@@ -1,7 +1,7 @@
 {# Owner decision D-266: extra SOP chapters for one person (added to what their role and department roles show).
    Loaded by sopAccessController.loadUserExtrasCard only for people who manage SOP access. PHP twin: views/users/_sop_extras.php. #}
 {% if sopExtrasCard %}
-<div class="card" id="sop-extras" data-sop-extras>
+<div class="section" id="sop-extras" data-sop-extras>
   <h2>Extra SOP chapters for this person</h2>
   <p class="muted small">Added to what their role and departments already show. Useful when someone covers for a colleague.</p>
   {% if sopExtrasCard.extras | length == 0 %}<p class="muted">None.</p>{% endif %}

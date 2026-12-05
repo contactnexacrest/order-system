@@ -174,6 +174,8 @@ final class PricingController
             'sample' => $sample,
             'floors' => $floors,
             'canManage' => self::can('manage_associate_rules'), // D-411: the levels and the ladder are associate rules
+            // Whole-app redesign bug fix (5 Dec 2026): the ladder text shows the real minimum order value, not a fixed "₹5 lakh".
+            'countingThresholdInr' => (float) (\App\Repositories\IncentiveRepository::settings()['associate_counting_threshold_inr'] ?? 1300000),
         ], 'layout/base');
     }
 

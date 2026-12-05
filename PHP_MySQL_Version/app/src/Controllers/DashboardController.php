@@ -78,12 +78,11 @@ final class DashboardController
             // app-wide feed only with the audit-log permission (Admin, MD, ED). 10 at first, "Show more" adds 10 (up to 100).
             $shown = self::activityShown($_GET['activity'] ?? null);
             $data['activityAll'] = PermissionService::can($userId, $roleId, 'view_audit_log');
-            $rows = $data['activityAll']
-                ? AuditLogRepository::search(null, null, null, null, null, null, $shown + 1, 0)
-                : AuditLogRepository::recentOwn($userId, $shown + 1);
+            // App audit 5 Dec 2026: routine sign-ins / sign-outs are left out here (the Audit Log still lists them).
+            $rows = AuditLogRepository::recentWithout(\App\Services\ActivityNames::SIGN_IN_ACTIONS, $data['activityAll'] ? null : $userId, $shown + 1);
             $data['activityMore'] = count($rows) > $shown && $shown < self::ACTIVITY_MAX ? $shown + self::ACTIVITY_STEP : null;
             $rows = array_slice($rows, 0, $shown);
-            $data['recentActivity'] = \App\Services\AuditMoneyMask::maskAll($rows);
+            $data['recentActivity'] = \App\Services\ActivityNames::label(\App\Services\AuditMoneyMask::maskAll($rows));
         }
 
         // Owner decision D-378: "Your target" — the signed-in person's own target only, containers only

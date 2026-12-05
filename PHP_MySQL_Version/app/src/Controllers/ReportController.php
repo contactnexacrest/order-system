@@ -755,7 +755,9 @@ final class ReportController
     /** Supplier performance report — closes a real gap: supplier POs were tracked per order but never rolled up. */
     public function suppliers(array $params): void
     {
-        $rows = ReportRepository::supplierPerformanceReport();
+        $dateFrom = trim((string) ($_GET['date_from'] ?? '')) ?: null;
+        $dateTo = trim((string) ($_GET['date_to'] ?? '')) ?: null;
+        $rows = ReportRepository::supplierPerformanceReport($dateFrom, $dateTo);
 
         if (($_GET['format'] ?? '') === 'csv') {
             ['headers' => $headers, 'rows' => $csvRows] = self::suppliersCsvRows($rows);
@@ -764,6 +766,7 @@ final class ReportController
 
         View::render('reports/suppliers', [
             'rows' => $rows,
+            'filters' => ['dateFrom' => $dateFrom, 'dateTo' => $dateTo],
         ], 'layout/base');
     }
 

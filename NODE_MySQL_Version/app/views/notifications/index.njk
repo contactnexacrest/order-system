@@ -1,27 +1,44 @@
-<div class="card page-wide">
-  <h1>Notifications</h1>
-  <table class="list">
-    <tr><th>When</th><th>Type</th><th>Message</th><th>Order</th></tr>
-    {% for n in notifications %}
-      <tr>
-        <td>{{ n.created_at }}</td>
-        <td>{{ n.type }}</td>
-        <td>{{ n.message }}</td>
-        <td>{% if n.type == 'email_send_pending_approval' %}<a href="/email-approvals">Review &amp; approve</a>
-          {% elif n.type == 'prospect_expiry_reminder' and n.related_order_id %}{# D-394 #}
-            <a href="/orders/{{ n.related_order_id }}">Open the order</a>
-            {% if n.prospect_client %}
+{#
+  App audit 5 Dec 2026 (owner "approve all", mockup a01): Unread / All tabs (D-472 look), the kind in plain words,
+  "When" as "04 Dec 2026, 22:12", the order by its reference. PHP twin: notifications/index.php.
+#}
+{% macro row(n, csrfToken, prospectExpiryDays) %}
+      <tr{% if n.unread %} class="notification-unread"{% endif %}>
+        <td class="nowrap">{{ n.created_at | auditWhen }}</td>
+        <td><strong>{{ n.type_label }}</strong><span class="cell-sub">{{ n.message }}</span></td>
+        <td>{% if n.related_order_id and n.order_reference %}<a href="/orders/{{ n.related_order_id }}">{{ n.order_reference }}</a>{% else %}<span class="muted">—</span>{% endif %}</td>
+        <td>{% if n.type == 'email_send_pending_approval' %}<a class="btn-sm btn-secondary" href="/email-approvals">Review &amp; approve</a>
+          {% elif n.type == 'prospect_expiry_reminder' and n.related_order_id and n.prospect_client %}{# D-394 #}
             <form method="post" action="/clients/{{ n.prospect_client.id }}/prospect-keep" style="display:inline">
               <input type="hidden" name="_csrf" value="{{ csrfToken }}">
               <input type="hidden" name="back" value="notifications">
               <button type="submit" class="btn-sm btn-secondary">Keep for {{ prospectExpiryDays }} more days</button>
             </form>
-            {% endif %}
-          {% elif n.related_order_id %}<a href="/orders/{{ n.related_order_id }}">Order #{{ n.related_order_id }}</a>{% endif %}</td>
+          {% endif %}</td>
       </tr>
+{% endmacro %}
+{% set unreadList = (notifications or []) | selectattr('unread') %}
+<div class="card page-wide">
+  <h1>Notifications</h1>
+  <p class="muted">Things that happened on your orders and approvals, newest first. Opening this page marks them as read.</p>
+  <div data-page-tabs>
+    <div class="tabs-nav" role="tablist">
+      <button type="button" class="tab-btn" data-tab-target="notifications-unread" aria-selected="true">Unread{% if unreadOnPage > 0 %} <span class="nav-badge">{{ unreadOnPage }}</span>{% endif %}</button>
+      <button type="button" class="tab-btn" data-tab-target="notifications-all" aria-selected="false">All</button>
+    </div>
+    {% for panel in [{ id: 'notifications-unread', list: unreadList }, { id: 'notifications-all', list: notifications or [] }] %}
+    <div class="tab-panel" id="{{ panel.id }}" data-page-tab-panel>
+      {% if not panel.list.length %}
+        <p class="muted empty-state">{% if panel.id == 'notifications-unread' and notifications and notifications.length %}Nothing new since you last looked — earlier notifications are under All.{% else %}No notifications yet. They appear here when something needs you, such as an approval or a message from a buyer.{% endif %}</p>
+      {% else %}
+      <div class="table-scroll">
+      <table class="list notifications-table">
+        <tr><th>When</th><th>What</th><th>Order</th><th></th></tr>
+        {% for n in panel.list %}{{ row(n, csrfToken, prospectExpiryDays) }}{% endfor %}
+      </table>
+      </div>
+      {% endif %}
+    </div>
     {% endfor %}
-    {% if not notifications or notifications.length == 0 %}
-      <tr><td colspan="4" class="muted">No notifications yet.</td></tr>
-    {% endif %}
-  </table>
+  </div>
 </div>

@@ -1,0 +1,23 @@
+{# App audit 5 Dec 2026 (mockup a03): the decision on one waiting quotation request — shared by the list (index.njk)
+   and the board (index_kanban.njk), so both offer the same (owner hard rule 2026-11-01). Accept (navy; secondary when
+   the e-mail matches a prospect, D-394), Reject… (red outline, the reason on its own full-width line), Resend link
+   (secondary). Same POST routes and field names as before. Expects s. #}
+  <div class="intake-decision" data-intake-decision>
+    {% include "client_intake_review/_prospect_match.njk" %}{# D-394 #}
+    <form method="post" action="/client-intake/{{ s.id }}/accept" class="reason-form">
+      <input type="hidden" name="_csrf" value="{{ csrfToken }}">
+      {% include "client_intake_review/_staff_check.njk" %}{# D-463 #}
+      <div class="btn-row" style="margin:0;">
+        <button type="submit" class="btn-sm{{ ' btn-secondary' if s.prospect_match else '' }}">{{ 'Accept as a new client' if s.prospect_match else 'Accept' }}</button>
+      </div>
+    </form>
+    <form method="post" action="/client-intake/{{ s.id }}/reject" class="reason-form" style="margin-top:.6rem;" onsubmit="return confirm('Reject this quotation request?');">
+      <input type="hidden" name="_csrf" value="{{ csrfToken }}">
+      <input type="text" name="reason" class="reason-field" placeholder="Reason for rejecting — e.g. Duplicate of an earlier request" required aria-label="Reason for rejecting">
+      <button type="submit" class="btn-sm btn-danger-outline">Reject&hellip;</button>
+    </form>
+    <form method="post" action="/client-intake/{{ s.id }}/resend-link" style="margin-top:.6rem;">
+      <input type="hidden" name="_csrf" value="{{ csrfToken }}">
+      <button type="submit" class="btn-sm btn-secondary" title="Re-send the self-correction link if the client never got it or it has expired">Resend link</button>
+    </form>
+  </div>

@@ -27,7 +27,7 @@ final class MyReviewsSidebarBadgeTest extends DbTestCase
             $output = (string) ob_get_clean();
             unset($_SERVER['REQUEST_URI']);
         }
-        $start = strpos($output, '<a href="/reviews"');
+        $start = strpos($output, '<a href="/approvals?tab=documents"'); // sheet a00 (5 Dec 2026): Documents opens the Approvals tab
         self::assertNotFalse($start);
         return substr($output, $start, (int) strpos($output, '</a>', $start) - $start);
     }

@@ -20,7 +20,6 @@ $presets = [
 ];
 ?>
 <div class="card page-wide">
-  <p class="muted small"><a href="/reports">&larr; Back to Reports</a></p>
   <h1>Sales Performance Report</h1>
   <p class="muted">How the business is doing over any period — quotations and PIs sent, wins, losses (with each one's own reason), win rate, and FOB value won — automatically compared against the immediately preceding period of equal length whenever both dates are set.</p>
 
@@ -34,7 +33,7 @@ $presets = [
       <div class="kv-grid">
         <label>Date From<input type="date" name="date_from" value="<?= htmlspecialchars($filters['dateFrom'] ?? '') ?>"></label>
         <label>Date To<input type="date" name="date_to" value="<?= htmlspecialchars($filters['dateTo'] ?? '') ?>"></label>
-        <label>By salesperson (D-378)
+        <label>By salesperson
           <select name="salesperson">
             <option value="">Not shown</option>
             <option value="all"<?= ($salesperson ?? '') === 'all' ? ' selected' : '' ?>>Everyone</option>

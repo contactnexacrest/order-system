@@ -37,7 +37,7 @@ describe('My Reviews sidebar badge', () => {
 
   async function myReviewsLink(agent) {
     const { text } = await agent.get('/reviews');
-    const start = text.indexOf('<a href="/reviews"');
+    const start = text.indexOf('<a href="/approvals?tab=documents"'); // sheet a00 (5 Dec 2026): Documents opens the Approvals tab
     expect(start).toBeGreaterThan(-1);
     return text.slice(start, text.indexOf('</a>', start));
   }
