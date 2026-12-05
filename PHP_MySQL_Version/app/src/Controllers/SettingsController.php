@@ -45,6 +45,8 @@ final class SettingsController
         $user = AuthService::currentUser();
         View::render('settings/index', [
             'grouped' => $grouped,
+            // Settings redesign (5 Dec 2026, mockup s2): the same sections, grouped in tabs.
+            'tabs' => \App\Helpers\SettingLabels::tabs($grouped),
             'zohoServer' => [
                 'enabled' => ZohoGuard::integrationEnabled(),
                 'environment' => ZohoGuard::environment(),

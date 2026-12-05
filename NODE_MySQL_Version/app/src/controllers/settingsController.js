@@ -34,6 +34,8 @@ async function index(req, res) {
     row.plainHelp = settingLabels.help(row.setting_key, row.description);
     row.placeholder = settingLabels.placeholder(row.setting_key, row.value_type); // QA UI-012
     row.range = settingValueValidator.RANGES[row.setting_key] || null; // item 10a: the browser's min / max
+    // Settings redesign (5 Dec 2026): "Password rules" as tick-boxes (same stored JSON); null = text as before.
+    if (row.setting_key === 'password_complexity_json') row.passwordRules = settingLabels.passwordRuleFields(row.setting_value);
     (grouped[row.category] ||= []).push(row);
   }
   if (!zohoMailService.IN_USE) {
@@ -66,6 +68,7 @@ async function index(req, res) {
   for (const category of Object.keys(sortedGroups)) sectionTitles[category] = settingLabels.sectionTitle(category);
   res.renderView('settings/index', {
     grouped: sortedGroups,
+    tabs: settingLabels.tabs(sortedGroups), // Settings redesign (5 Dec 2026, mockup s2): the same sections, grouped in tabs
     sectionTitles,
     zohoServer: {
       enabled: zohoGuard.integrationEnabled(),

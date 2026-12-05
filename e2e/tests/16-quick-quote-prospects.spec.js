@@ -119,7 +119,8 @@ test.describe.serial('Quick-quote prospects — as a person would', () => {
   });
 
   test('6: Settings › Quick-quote prospects refuses 400 days in the browser', async ({ page }) => {
-    await page.goto('/settings');
+    // Settings redesign (5 Dec 2026): the section sits in the "Documents & orders" tab.
+    await page.goto('/settings#settings-documents');
     const section = page.locator('details[data-category="prospects"]');
     await section.locator('summary').click();
     await expect(section).toContainText('Close a prospect\'s quotation after (days)');

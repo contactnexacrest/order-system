@@ -45,9 +45,14 @@ describe('Settings in plain words (D-332)', () => {
       expect(res.text).toContain(`<summary>${title} <span`);
     }
     for (const old of ['<summary>Zoho_books', '<summary>Rbi', '<summary>Ui ']) expect(res.text).not.toContain(old);
-    const titles = [...res.text.matchAll(/class="collapsible-section settings-section"[^>]*>\s*<summary>([^<]+) <span/g)].map((m) => decode(m[1]).trim());
-    const sorted = [...titles].sort((a, b) => (a.toLowerCase() < b.toLowerCase() ? -1 : (a.toLowerCase() > b.toLowerCase() ? 1 : 0)));
-    expect(titles).toEqual(sorted);
+    // Sections in the order of their plain titles — within each tab (Settings redesign, 5 Dec 2026).
+    const panels = res.text.split('data-page-tab-panel').slice(1);
+    expect(panels.length).toBeGreaterThan(0);
+    for (const panel of panels) {
+      const titles = [...panel.matchAll(/class="collapsible-section settings-section"[^>]*>\s*<summary>([^<]+) <span/g)].map((m) => decode(m[1]).trim());
+      const sorted = [...titles].sort((a, b) => (a.toLowerCase() < b.toLowerCase() ? -1 : (a.toLowerCase() > b.toLowerCase() ? 1 : 0)));
+      expect(titles).toEqual(sorted);
+    }
   });
 
   it('no help sentence on the page is a developer note', async () => {

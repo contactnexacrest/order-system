@@ -292,4 +292,62 @@ function sortSections(grouped) {
   return out;
 }
 
-module.exports = { SECTIONS, LABELS, PLACEHOLDERS, humanise, sectionTitle, label, help, placeholder, sortSections };
+/**
+ * Settings redesign (owner "approve all", 5 Dec 2026, mockup s2): the sections are grouped in
+ * tabs (sitewide D-472 tab style). tab panel id => [tab title, categories]. A category not
+ * listed here lands in "Documents & orders". Same map in SettingLabels.php.
+ */
+const TABS = {
+  'settings-company': ['Company & bank', ['company', 'bank', 'capexil', 'rbi']],
+  'settings-documents': ['Documents & orders', ['documents', 'defaults', 'order_defaults', 'orders', 'formats', 'shipping', 'workflow', 'tolerances', 'disputes', 'prospects', 'products', 'system']],
+  'settings-email': ['E-mail', ['mail', 'mail_redirect']],
+  'settings-security': ['Security', ['security', 'clients']],
+  'settings-zoho': ['Zoho', ['zoho', 'zoho_books']],
+  'settings-export': ['Export & tax', ['compliance', 'lut', 'alerts']],
+  'settings-layout': ['Screen layout', ['ui']],
+};
+const FALLBACK_TAB = 'settings-documents';
+
+/** Password rules (password_complexity_json): the tick-box wording for each rule passwordPolicyService checks. */
+const PASSWORD_RULES = {
+  require_upper: 'At least one capital letter (A–Z)',
+  require_number: 'At least one number (0–9)',
+  require_symbol: 'At least one symbol (e.g. ! @ #)',
+};
+
+/**
+ * The "Password rules" setting as tick-boxes instead of code text. The stored value stays the same
+ * JSON object; null when it is not a plain {"rule": true/false} object (the screen then shows the text as before).
+ */
+function passwordRuleFields(json) {
+  const text = String(json == null ? '' : json).trim();
+  if (text === '' || text[0] !== '{') return null;
+  let decoded;
+  try { decoded = JSON.parse(text); } catch (e) { return null; }
+  if (!decoded || typeof decoded !== 'object' || Array.isArray(decoded)) return null;
+  if (Object.values(decoded).some((v) => typeof v !== 'boolean')) return null;
+  const fields = [];
+  for (const [rule, label] of Object.entries(PASSWORD_RULES)) fields.push({ rule, label, checked: Boolean(decoded[rule]) });
+  for (const [rule, value] of Object.entries(decoded)) {
+    if (!Object.prototype.hasOwnProperty.call(PASSWORD_RULES, rule)) fields.push({ rule, label: humanise(rule), checked: value });
+  }
+  return fields;
+}
+
+/** The (already sorted) sections split into the tabs, each tab keeping the A-Z order. */
+function tabs(grouped) {
+  const tabOf = {};
+  for (const [id, [, categories]] of Object.entries(TABS)) {
+    for (const category of categories) tabOf[category] = id;
+  }
+  const out = {};
+  for (const [id, [title]] of Object.entries(TABS)) out[id] = { id, title, sections: {}, categories: [] };
+  for (const category of Object.keys(grouped)) {
+    const tab = out[tabOf[category] || FALLBACK_TAB];
+    tab.sections[category] = grouped[category];
+    tab.categories.push(category);
+  }
+  return Object.values(out);
+}
+
+module.exports = { SECTIONS, LABELS, PLACEHOLDERS, TABS, FALLBACK_TAB, PASSWORD_RULES, humanise, sectionTitle, label, help, placeholder, sortSections, tabs, passwordRuleFields };
