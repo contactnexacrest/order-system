@@ -94,7 +94,7 @@
           <input type="text" name="consignee_contact_person" disabled value="{{ old.consignee_contact_person or '' }}" placeholder="e.g., Logistics Manager" maxlength="150">
         </label>
         <label>Phone
-          <input type="text" name="consignee_phone" disabled value="{{ old.consignee_phone or '' }}" placeholder="e.g., +1 555 123 4567" maxlength="30">
+          <input type="text" name="consignee_phone" disabled value="{{ old.consignee_phone or '' }}" placeholder="Country code and number, e.g. +[code] [number]" maxlength="30">
         </label>
         <label>Email
           <input type="email" name="consignee_email" disabled value="{{ old.consignee_email or '' }}" placeholder="e.g., name@example.com" maxlength="190">
@@ -128,7 +128,7 @@
           <input type="text" name="notify_party_contact_person" disabled value="{{ old.notify_party_contact_person or '' }}" placeholder="e.g., Logistics Manager" maxlength="150">
         </label>
         <label>Phone
-          <input type="text" name="notify_party_phone" disabled value="{{ old.notify_party_phone or '' }}" placeholder="e.g., +1 555 123 4567" maxlength="30">
+          <input type="text" name="notify_party_phone" disabled value="{{ old.notify_party_phone or '' }}" placeholder="Country code and number, e.g. +[code] [number]" maxlength="30">
         </label>
         <label>Email
           <input type="email" name="notify_party_email" disabled value="{{ old.notify_party_email or '' }}" placeholder="e.g., name@example.com" maxlength="190">
@@ -146,7 +146,7 @@
           <input type="email" name="email" value="{{ old.email or '' }}" placeholder="e.g., name@example.com" maxlength="190" data-required-if-ticked="is_prospect">
         </label>
         <label>Phone
-          <input type="text" name="phone" value="{{ old.phone or '' }}" placeholder="e.g., +1 555 123 4567">
+          <input type="text" name="phone" value="{{ old.phone or '' }}" placeholder="Country code and number, e.g. +[code] [number]">
         </label>
       </div>
     </fieldset>

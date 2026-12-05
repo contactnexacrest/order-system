@@ -46,7 +46,7 @@ $incotermIsOther = $incotermValue !== '' && !in_array($incotermValue, array_colu
           <input type="email" name="email" value="<?= htmlspecialchars($submission['email'] ?? '') ?>" placeholder="e.g., name@example.com" required>
         </label>
         <label>Phone *
-          <input type="text" name="phone" value="<?= htmlspecialchars($submission['phone'] ?? '') ?>" placeholder="e.g., +1 555 123 4567" required>
+          <input type="text" name="phone" value="<?= htmlspecialchars($submission['phone'] ?? '') ?>" placeholder="Country code and number, e.g. +[code] [number]" required>
         </label>
         <label>Company tax number (VAT, EORI or tax registration) *
           <input type="text" name="vat_eori_tax_no" value="<?= htmlspecialchars($submission['vat_eori_tax_no'] ?? '') ?>" placeholder="UK: your EORI number. Other countries: your company tax number" required maxlength="100">
@@ -85,7 +85,7 @@ $incotermIsOther = $incotermValue !== '' && !in_array($incotermValue, array_colu
           <input type="text" name="consignee_contact_person" value="<?= htmlspecialchars($submission['consignee_contact_person'] ?? '') ?>" placeholder="e.g., Logistics Manager" maxlength="150">
         </label>
         <label>Phone
-          <input type="text" name="consignee_phone" value="<?= htmlspecialchars($submission['consignee_phone'] ?? '') ?>" placeholder="e.g., +1 555 123 4567" maxlength="30">
+          <input type="text" name="consignee_phone" value="<?= htmlspecialchars($submission['consignee_phone'] ?? '') ?>" placeholder="Country code and number, e.g. +[code] [number]" maxlength="30">
         </label>
         <label>Email
           <input type="email" name="consignee_email" value="<?= htmlspecialchars($submission['consignee_email'] ?? '') ?>" placeholder="e.g., name@example.com" maxlength="190">
@@ -121,7 +121,7 @@ $incotermIsOther = $incotermValue !== '' && !in_array($incotermValue, array_colu
           <input type="text" name="notify_party_contact_person" value="<?= htmlspecialchars($submission['notify_party_contact_person'] ?? '') ?>" placeholder="e.g., Logistics Manager" maxlength="150">
         </label>
         <label>Phone
-          <input type="text" name="notify_party_phone" value="<?= htmlspecialchars($submission['notify_party_phone'] ?? '') ?>" placeholder="e.g., +1 555 123 4567" maxlength="30">
+          <input type="text" name="notify_party_phone" value="<?= htmlspecialchars($submission['notify_party_phone'] ?? '') ?>" placeholder="Country code and number, e.g. +[code] [number]" maxlength="30">
         </label>
         <label>Email
           <input type="email" name="notify_party_email" value="<?= htmlspecialchars($submission['notify_party_email'] ?? '') ?>" placeholder="e.g., name@example.com" maxlength="190">

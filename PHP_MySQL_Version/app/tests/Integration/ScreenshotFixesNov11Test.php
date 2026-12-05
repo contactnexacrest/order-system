@@ -158,7 +158,7 @@ final class ScreenshotFixesNov11Test extends DbTestCase
         $page = $this->get('/suppliers');
         self::assertStringContainsString("<div class=\"table-scroll\">\n    <table class=\"list suppliers-table\">", $page);
         self::assertStringContainsString('<div class="row-actions">', $page);
-        self::assertStringContainsString('.suppliers-table .row-actions{display:flex;flex-direction:column;align-items:flex-start;gap:4px;}', self::read('public_html/assets/css/app.css'));
+        self::assertStringContainsString('.suppliers-table .row-actions{display:flex;flex-direction:row;flex-wrap:wrap;align-items:center;gap:4px;}', self::read('public_html/assets/css/app.css'));
     }
 
     public function testPaidInCurrencyRule(): void

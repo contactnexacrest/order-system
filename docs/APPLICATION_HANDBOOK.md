@@ -237,6 +237,18 @@ The complete description of the NexaCrest export order system: what it is for, h
 
 ---
 
+## How every page looks (D-509, 5 Dec 2026)
+
+One standard for every staff page, both stacks, Standard and Kanban templates (sheet a00 of `docs/mockups/2026-12-05-app-audit/`):
+
+- **Top of a page:** title → one plain line → **Related pages** (link chips with →; only links to *other* pages, only where a page has neighbours) → **How it works** (a closed fold that explains only this page) → the page.
+- **Buttons:** primary and "+ Add …" navy; secondary navy outline; Deactivate / Delete / Reject / Cancel a red outline, the same small size as Edit, side by side. No green, gold, brown or filled-red buttons. A link written as a button looks like one.
+- **Switching views** (status, Waiting / Resolved, Due / Paid …): the D-472 tab bar, with red counts; server-side filters as link tabs. **Filters:** one compact row with a Find box.
+- **Never on screen:** decision numbers, permission or setting keys, database names, file paths, developer notes. A technical name may appear only small and grey under its plain name. SOP chapters keep their decision numbers in the files; the screen hides them.
+- **Status** as badges in plain words (green done, amber waiting, red problem, grey inactive, blue information). **Dates** "04 Dec 2026, 22:12". **Money** ₹ in Indian grouping; other currencies with their code.
+- **Tables** at most ~8 columns, scrolling inside themselves on a phone; long lists 25–30 per page. **Headings and legends** in sentence case. No "← Back" where the menu bar already has the page. **Empty states:** one sentence saying what appears here and how to start.
+- **Long pages** that do several jobs are in tabs; every save returns to its tab. The order page: tabs Steps · Products · Payments · Documents · Communication · Admin below "At a glance" (steps in order inside Steps; CAFIN box at the top, D-107).
+
 ## 1. Purpose and business context
 
 ### 1.1 What NexaCrest does

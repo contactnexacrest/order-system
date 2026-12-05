@@ -108,7 +108,7 @@ describe('11 Nov 2026 screenshot fixes', () => {
     expect(page).toContain('<div class="table-scroll">\n    <table class="list suppliers-table">');
     expect(page).toContain('<div class="row-actions">');
     const css = read('public/css/app.css');
-    expect(css).toContain('.suppliers-table .row-actions{display:flex;flex-direction:column;align-items:flex-start;gap:4px;}');
+    expect(css).toContain('.suppliers-table .row-actions{display:flex;flex-direction:row;flex-wrap:wrap;align-items:center;gap:4px;}');
   });
 
   describe('4. My commission: one currency in both texts (D-264)', () => {

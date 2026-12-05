@@ -95,7 +95,7 @@
           <input type="text" name="consignee_contact_person" disabled value="<?= htmlspecialchars((string) ($old['consignee_contact_person'] ?? '')) ?>" placeholder="e.g., Logistics Manager" maxlength="150">
         </label>
         <label>Phone
-          <input type="text" name="consignee_phone" disabled value="<?= htmlspecialchars((string) ($old['consignee_phone'] ?? '')) ?>" placeholder="e.g., +1 555 123 4567" maxlength="30">
+          <input type="text" name="consignee_phone" disabled value="<?= htmlspecialchars((string) ($old['consignee_phone'] ?? '')) ?>" placeholder="Country code and number, e.g. +[code] [number]" maxlength="30">
         </label>
         <label>Email
           <input type="email" name="consignee_email" disabled value="<?= htmlspecialchars((string) ($old['consignee_email'] ?? '')) ?>" placeholder="e.g., name@example.com" maxlength="190">
@@ -129,7 +129,7 @@
           <input type="text" name="notify_party_contact_person" disabled value="<?= htmlspecialchars((string) ($old['notify_party_contact_person'] ?? '')) ?>" placeholder="e.g., Logistics Manager" maxlength="150">
         </label>
         <label>Phone
-          <input type="text" name="notify_party_phone" disabled value="<?= htmlspecialchars((string) ($old['notify_party_phone'] ?? '')) ?>" placeholder="e.g., +1 555 123 4567" maxlength="30">
+          <input type="text" name="notify_party_phone" disabled value="<?= htmlspecialchars((string) ($old['notify_party_phone'] ?? '')) ?>" placeholder="Country code and number, e.g. +[code] [number]" maxlength="30">
         </label>
         <label>Email
           <input type="email" name="notify_party_email" disabled value="<?= htmlspecialchars((string) ($old['notify_party_email'] ?? '')) ?>" placeholder="e.g., name@example.com" maxlength="190">
@@ -147,7 +147,7 @@
           <input type="email" name="email" value="<?= htmlspecialchars((string) ($old['email'] ?? '')) ?>" placeholder="e.g., name@example.com" maxlength="190" data-required-if-ticked="is_prospect">
         </label>
         <label>Phone
-          <input type="text" name="phone" value="<?= htmlspecialchars((string) ($old['phone'] ?? '')) ?>" placeholder="e.g., +1 555 123 4567">
+          <input type="text" name="phone" value="<?= htmlspecialchars((string) ($old['phone'] ?? '')) ?>" placeholder="Country code and number, e.g. +[code] [number]">
         </label>
       </div>
     </fieldset>

@@ -95,6 +95,13 @@ A few things that catch people out the first time:
   always see the same generic confirmation message whether or not the
   email you typed is a real account — that's intentional, not a bug.
 
+## How every page is laid out (5 Dec 2026)
+
+- Under the page title: one line saying what the page is for, then **Related pages** (blue chips with → that open other pages), then **How it works** (click to open; it explains this page only).
+- **Tabs** switch between parts of a page; a red number on a tab means something waits there. On a phone, slide the tab bar sideways.
+- Most lists have a **Find** box. **+ Add …** is always the dark blue button. **Edit** and **Deactivate** sit side by side; red outline means it removes or stops something.
+- The order page: the top shows where the order stands; below it, tabs **Steps** (every step in order), **Products**, **Payments**, **Documents**, **Communication** and (for those allowed) **Admin**.
+
 ## Finding your way around
 
 Once you're in, everything lives behind the dark blue strip on the left —
