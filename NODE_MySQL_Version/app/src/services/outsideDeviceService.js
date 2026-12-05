@@ -11,9 +11,13 @@ const { formatForDb, parseDbDateTime } = require('../helpers/dbDateTime');
 // 90, 0 = always ask). Staff keep login_remember_browser_days (D-369). Cookie "selector.validator.signature", HttpOnly,
 // SameSite=Lax, Secure except in local dev; the server keeps a fingerprint of the password hash — a password change
 // forgets every remembered device.
+// D-507 (owner 5 Dec 2026: "approve"): each person has his own cookie ("nexacrest_device_<party>_<id>"), so a browser
+// remembers every buyer / associate who entered his code on it (up to MAX_PEOPLE; the one used longest ago makes room).
+// The older shared cookie ("nexacrest_device_<party>") is still read, so passes issued before D-507 keep working.
 
 const PARTIES = ['client', 'associate'];
 const MAX_DAYS = 180;
+const MAX_PEOPLE = 10; // D-507: at most this many people of one kind remembered on one browser
 
 async function days() {
   const raw = await companySettingsRepository.get('login_remember_device_outside_days');
@@ -21,17 +25,58 @@ async function days() {
   return Math.max(0, Math.min(MAX_DAYS, Number.isNaN(d) ? 90 : d));
 }
 
-const cookieName = (party) => `nexacrest_device_${party}`;
+/** D-507: with an id, that person's own cookie; without, the shared cookie used before D-507 (still read). */
+const cookieName = (party, partyId = null) => `nexacrest_device_${party}${partyId !== null && partyId !== undefined ? `_${partyId}` : ''}`;
 const sha256 = (s) => crypto.createHash('sha256').update(String(s)).digest('hex');
 const sign = (payload) => crypto.createHmac('sha256', `outside-device|${env.get('APP_ENCRYPTION_KEY', '') || ''}`).update(payload).digest('hex');
 
-function cookieFrom(req, party) {
+function allCookies(req) {
+  const out = {};
   const header = (req && req.headers && req.headers.cookie) || '';
   for (const part of header.split(';')) {
     const i = part.indexOf('=');
-    if (i > 0 && part.slice(0, i).trim() === cookieName(party)) return decodeURIComponent(part.slice(i + 1).trim());
+    if (i > 0) out[part.slice(0, i).trim()] = decodeURIComponent(part.slice(i + 1).trim());
   }
-  return '';
+  return out;
+}
+
+/** D-507: the per-person cookies of this kind on this browser: { party id: value }. */
+function personCookies(req, party) {
+  const out = {};
+  const re = new RegExp(`^nexacrest_device_${party}_(\\d+)$`);
+  for (const [name, value] of Object.entries(allCookies(req))) {
+    const m = name.match(re);
+    if (m) out[Number(m[1])] = value;
+  }
+  return out;
+}
+
+function clearCookie(res, name) {
+  if (res && typeof res.clearCookie === 'function') res.clearCookie(name, { path: '/', secure: !env.isLocal(), httpOnly: true, sameSite: 'lax' });
+}
+
+/** D-507: makes room for one more person — drops the pass used longest ago (an unknown one first). */
+async function makeRoom(res, party, partyId) {
+  const others = personCookies(res && res.req, party);
+  delete others[Number(partyId)];
+  while (Object.keys(others).length >= MAX_PEOPLE) {
+    let oldest = null;
+    let oldestAt = Infinity;
+    for (const [id, value] of Object.entries(others)) {
+      const row = await db.queryOne('SELECT COALESCE(last_used_at, created_at) AS at FROM outside_remembered_devices WHERE selector = :s AND party = :p LIMIT 1',
+        { s: String(value).split('.')[0], p: party });
+      const at = row && row.at ? parseDbDateTime(row.at).getTime() : 0;
+      if (at < oldestAt) { oldest = id; oldestAt = at; }
+    }
+    clearCookie(res, cookieName(party, Number(oldest)));
+    delete others[oldest];
+  }
+}
+
+/** D-471 / D-507: forget this person on this browser (his own cookie, and the shared one). */
+function forgetHere(res, party, partyId) {
+  clearCookie(res, cookieName(party, Number(partyId)));
+  clearCookie(res, cookieName(party));
 }
 
 function safeEqual(a, b) {
@@ -50,8 +95,9 @@ async function remember(res, party, partyId, passwordHash) {
   await db.execute(`INSERT INTO outside_remembered_devices (party, party_id, selector, validator_hash, password_fp, expires_at)
     VALUES (:p, :i, :s, :h, :f, :e)`, { p: party, i: Number(partyId), s: selector, h: sha256(validator), f: sha256(passwordHash || ''), e: formatForDb(expires) });
   const value = `${selector}.${validator}.${sign(`${party}|${selector}.${validator}`)}`;
+  await makeRoom(res, party, partyId);
   if (res && typeof res.cookie === 'function') {
-    res.cookie(cookieName(party), value, { expires, path: '/', secure: !env.isLocal(), httpOnly: true, sameSite: 'lax' });
+    res.cookie(cookieName(party, Number(partyId)), value, { expires, path: '/', secure: !env.isLocal(), httpOnly: true, sameSite: 'lax' });
   }
   return value;
 }
@@ -59,7 +105,15 @@ async function remember(res, party, partyId, passwordHash) {
 /** True when this device carries a valid, unexpired remembered sign-in for this buyer / associate and his current password. */
 async function isRemembered(req, party, partyId, passwordHash, cookie = null) {
   if ((await days()) <= 0 || !PARTIES.includes(party)) return false;
-  const parts = String(cookie !== null ? cookie : cookieFrom(req, party)).split('.');
+  if (cookie === null) {
+    // D-507: his own cookie first, then the shared one issued before D-507.
+    const jar = allCookies(req);
+    for (const name of [cookieName(party, Number(partyId)), cookieName(party)]) {
+      if (jar[name] && (await isRemembered(req, party, partyId, passwordHash, jar[name]))) return true;
+    }
+    return false;
+  }
+  const parts = String(cookie).split('.');
   if (parts.length !== 3 || !safeEqual(sign(`${party}|${parts[0]}.${parts[1]}`), parts[2])) return false;
   const row = await db.queryOne('SELECT * FROM outside_remembered_devices WHERE selector = :s AND party = :p LIMIT 1', { s: parts[0], p: party });
   if (!row || Number(row.party_id) !== Number(partyId) || parseDbDateTime(row.expires_at).getTime() < Date.now()
@@ -78,4 +132,4 @@ async function newDeviceNotice(party, email, who) {
   }
 }
 
-module.exports = { PARTIES, MAX_DAYS, days, cookieName, remember, isRemembered, newDeviceNotice };
+module.exports = { PARTIES, MAX_DAYS, MAX_PEOPLE, days, cookieName, remember, isRemembered, forgetHere, newDeviceNotice };

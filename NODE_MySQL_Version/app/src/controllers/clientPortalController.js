@@ -977,7 +977,7 @@ async function showAccount(req, res) {
 async function forgetDevices(req, res) {
   const clientId = clientPortalService.currentClientId(req);
   await db.execute("DELETE FROM outside_remembered_devices WHERE party = 'client' AND party_id = :id", { id: clientId });
-  res.clearCookie(outsideDeviceService.cookieName('client'), { path: '/' });
+  outsideDeviceService.forgetHere(res, 'client', clientId);
   flash.set(req, 'success', 'Done. We will ask for the e-mailed login code again on every computer.');
   res.redirect('/client/account#login');
 }
