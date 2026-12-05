@@ -43,31 +43,18 @@ final class SitewideCollapsibleSectionsTest extends DbTestCase
         return (string) ob_get_clean();
     }
 
-    public function testEachAdminOverridesSectionIsWrappedInACollapsibleDetailsSection(): void
+    /**
+     * Settings audit s3 (5 Dec 2026, D-472): Admin Overrides has since moved from three stacked
+     * <details> sections to page tabs (AdminOverridesTabsTest) — no collapsible section is left,
+     * and each form still renders inside its own tab panel.
+     */
+    public function testAdminOverridesNowUsesTabsInsteadOfCollapsibleSections(): void
     {
         $html = $this->renderAdminOverridesPage();
 
-        foreach ([
-            'admin-overrides-document-types' => 'Document Reference Formats',
-            'admin-overrides-tc-clauses' => 'Terms &amp; Conditions, Legal Terms &amp; Definitions',
-            'admin-overrides-payment-presets' => 'Payment Presets',
-        ] as $category => $heading) {
-            self::assertMatchesRegularExpression(
-                '/<details class="collapsible-section" data-category="' . preg_quote($category, '/') . '"\s+open>\s*<summary><h2>' . preg_quote($heading, '/') . '<\/h2><\/summary>/s',
-                $html,
-                "the {$heading} section must be wrapped in a sitewide collapsible <details>, with its heading intact inside a <summary>"
-            );
-        }
-    }
-
-    public function testFieldsAndFormsStillRenderInsideTheDetailsSection(): void
-    {
-        $html = $this->renderAdminOverridesPage();
-
-        // the regression: form fields must still render inside the <details>
-        // wrapper, not be lost or moved outside their own <form>.
+        self::assertStringNotContainsString('<details class="collapsible-section" data-category="admin-overrides-', $html);
         self::assertMatchesRegularExpression(
-            '/<details class="collapsible-section" data-category="admin-overrides-document-types"[^>]*>.*?<form[^>]*action="\/admin\/overrides\/document-types"[^>]*>.*?name="ref_format\[/s',
+            '/<div id="tab-reference-numbers" data-page-tab-panel>.*?<form[^>]*action="\/admin\/overrides\/document-types"[^>]*>.*?name="ref_format\[/s',
             $html
         );
     }

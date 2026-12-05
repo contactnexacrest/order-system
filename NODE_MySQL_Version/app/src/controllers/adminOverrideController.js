@@ -44,6 +44,9 @@ async function index(req, res) {
     tcClausesLegalTerms: byGroup.legal_terms,
     tcClausesDefinitions: byGroup.definitions,
     paymentPresets,
+    // Settings audit s3 (5 Dec 2026): the Payment presets tab links to Lists › Payment presets
+    // only for people who can open it (that page's own gate).
+    canManagePresets: !!(req.permissions && req.permissions.manage_payment_presets),
   }, 'layout/base');
 }
 
@@ -155,13 +158,13 @@ async function updateTcClauses(req, res) {
 
   if (Object.keys(toApply).length === 0 && Object.keys(docTypeChanges).length === 0) {
     flash.set(req, 'success', 'No changes were made.');
-    res.redirect('/admin/overrides');
+    res.redirect('/admin/overrides#tab-terms');
     return;
   }
   const reasonError = reasonValidator.check(reason);
   if (reasonError) {
     flash.set(req, 'error', reasonError);
-    res.redirect('/admin/overrides');
+    res.redirect('/admin/overrides#tab-terms');
     return;
   }
 
@@ -169,7 +172,7 @@ async function updateTcClauses(req, res) {
     .filter((id) => byId[id].is_protected && !unlockedIds.has(parseInt(id, 10)));
   if (blockedProtected.length > 0) {
     flash.set(req, 'error', `Protected clause(s) must be unlocked before editing (id ${blockedProtected.join(', ')}) — nothing was saved.`);
-    res.redirect('/admin/overrides');
+    res.redirect('/admin/overrides#tab-terms');
     return;
   }
 
@@ -194,7 +197,7 @@ async function updateTcClauses(req, res) {
     }
   }
   flash.set(req, 'success', `${new Set([...Object.keys(toApply), ...Object.keys(docTypeChanges)]).size} clause(s) updated.`);
-  res.redirect('/admin/overrides');
+  res.redirect('/admin/overrides#tab-terms');
 }
 
 async function updatePaymentPresets(req, res) {
@@ -245,20 +248,20 @@ async function updatePaymentPresets(req, res) {
 
   if (Object.keys(toApply).length === 0) {
     flash.set(req, 'success', 'No changes were made.');
-    res.redirect('/admin/overrides');
+    res.redirect('/admin/overrides#tab-payment-presets');
     return;
   }
   const reasonError = reasonValidator.check(reason);
   if (reasonError) {
     flash.set(req, 'error', reasonError);
-    res.redirect('/admin/overrides');
+    res.redirect('/admin/overrides#tab-payment-presets');
     return;
   }
 
   const blockedProtected = Object.keys(toApply).filter((id) => byId[id].is_protected && !unlockedIds.has(parseInt(id, 10)));
   if (blockedProtected.length > 0) {
     flash.set(req, 'error', `Protected preset(s) must be unlocked before editing (id ${blockedProtected.join(', ')}) — nothing was saved.`);
-    res.redirect('/admin/overrides');
+    res.redirect('/admin/overrides#tab-payment-presets');
     return;
   }
 
@@ -279,7 +282,7 @@ async function updatePaymentPresets(req, res) {
     }
   }
   flash.set(req, 'success', `${Object.keys(toApply).length} payment preset(s) updated.`);
-  res.redirect('/admin/overrides');
+  res.redirect('/admin/overrides#tab-payment-presets');
 }
 
 module.exports = { index, updateDocumentTypes, updateTcClauses, updatePaymentPresets };

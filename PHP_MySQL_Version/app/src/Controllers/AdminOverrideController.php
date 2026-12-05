@@ -38,6 +38,12 @@ final class AdminOverrideController
             'tcClausesLegalTerms' => $byGroup['legal_terms'],
             'tcClausesDefinitions' => $byGroup['definitions'],
             'paymentPresets' => AdminOverrideRepository::paymentPresets(),
+            // Settings audit s3 (5 Dec 2026): the Payment presets tab links to Lists › Payment presets
+            // only for people who can open it (that page's own gate).
+            'canManagePresets' => (static function (): bool {
+                $u = AuthService::currentUser();
+                return $u !== null && \App\Services\PermissionService::can((int) $u['id'], $u['role_id'] !== null ? (int) $u['role_id'] : null, 'manage_payment_presets');
+            })(),
         ], 'layout/base');
     }
 
@@ -151,12 +157,12 @@ final class AdminOverrideController
 
         if (empty($toApply) && empty($docTypeChanges)) {
             Flash::set('success', 'No changes were made.');
-            header('Location: /admin/overrides');
+            header('Location: /admin/overrides#tab-terms');
             return;
         }
         if ($error = ReasonValidator::check($reason)) {
             Flash::set('error', $error);
-            header('Location: /admin/overrides');
+            header('Location: /admin/overrides#tab-terms');
             return;
         }
 
@@ -172,7 +178,7 @@ final class AdminOverrideController
         }
         if (!empty($blockedProtected)) {
             Flash::set('error', 'Protected clause(s) must be unlocked before editing (id ' . implode(', ', $blockedProtected) . ') — nothing was saved.');
-            header('Location: /admin/overrides');
+            header('Location: /admin/overrides#tab-terms');
             return;
         }
 
@@ -211,7 +217,7 @@ final class AdminOverrideController
             }
         }
         Flash::set('success', count(array_unique(array_merge(array_keys($toApply), array_keys($docTypeChanges)))) . ' clause(s) updated.');
-        header('Location: /admin/overrides');
+        header('Location: /admin/overrides#tab-terms');
     }
 
     public function updatePaymentPresets(array $params): void
@@ -263,12 +269,12 @@ final class AdminOverrideController
 
         if (empty($toApply)) {
             Flash::set('success', 'No changes were made.');
-            header('Location: /admin/overrides');
+            header('Location: /admin/overrides#tab-payment-presets');
             return;
         }
         if ($error = ReasonValidator::check($reason)) {
             Flash::set('error', $error);
-            header('Location: /admin/overrides');
+            header('Location: /admin/overrides#tab-payment-presets');
             return;
         }
 
@@ -280,7 +286,7 @@ final class AdminOverrideController
         }
         if (!empty($blockedProtected)) {
             Flash::set('error', 'Protected preset(s) must be unlocked before editing (id ' . implode(', ', $blockedProtected) . ') — nothing was saved.');
-            header('Location: /admin/overrides');
+            header('Location: /admin/overrides#tab-payment-presets');
             return;
         }
 
@@ -301,6 +307,6 @@ final class AdminOverrideController
             }
         }
         Flash::set('success', count($toApply) . ' payment preset(s) updated.');
-        header('Location: /admin/overrides');
+        header('Location: /admin/overrides#tab-payment-presets');
     }
 }

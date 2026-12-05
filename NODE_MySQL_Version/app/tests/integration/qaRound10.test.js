@@ -181,8 +181,8 @@ describe('QA Round 10 fixes and D-405', () => {
   it('R10-N09 (b): the "Forms of stone" link only for people who can open it', async () => {
     const forms = await db.queryOne('SELECT COUNT(*) AS n FROM product_forms');
     if (Number(forms.n) === 0) return;
-    expect((await (await loginAs(await createUser('System Administrator'))).get('/admin/dropdown-options')).text).not.toContain('href="/pricing/forms"');
-    expect((await (await loginAs(await createUser('Managing Director'))).get('/admin/dropdown-options')).text).toContain('href="/pricing/forms"');
+    expect((await (await loginAs(await createUser('System Administrator'))).get('/admin/dropdown-options?list=surface_finish')).text).not.toContain('href="/pricing/forms"');
+    expect((await (await loginAs(await createUser('Managing Director'))).get('/admin/dropdown-options?list=surface_finish')).text).toContain('href="/pricing/forms"');
   });
 
   it('R9-N01: the rupees the bank credited and the rate only with inr_actual_view', async () => {

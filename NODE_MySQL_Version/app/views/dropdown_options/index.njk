@@ -1,21 +1,31 @@
 <div class="card page-wide">
-  <h1>Dropdown Option Lists</h1>
-  <p class="muted">Admin-editable option lists used across the app — e.g. Container Type on the Quotation form, Certificate of Origin Type. An option is never deleted outright; deactivate one you no longer want instead, since an older order or submission may still carry its exact text.</p>
+  <h1>Dropdown lists</h1>
+  <p class="muted">The choices shown in drop-downs across the app — e.g. Container type on the Quotation form, Certificate of origin type. An option is never deleted outright; deactivate one you no longer want instead, since an older order or submission may still carry its exact text.</p>
 
-  {% for listKey, options in grouped %}
+  {# Settings audit s4 (5 Dec 2026): pick a list on the left (plain names, option counts); the chosen list on the right. #}
+  <div class="sop-layout list-picker-layout">
+    <nav class="sop-nav list-picker" aria-label="Dropdown lists" data-testid="list-picker">
+      <ul class="sop-chapter-list">
+        {% for k, opts in grouped %}
+          <li><a href="/admin/dropdown-options?list={{ k | urlencode }}"{% if k == selectedKey %} class="active" aria-current="page"{% endif %}>{{ listNames[k] }} <span class="muted small">({{ opts.length }})</span></a></li>
+        {% endfor %}
+      </ul>
+    </nav>
+    <div class="list-picker-body" style="min-width:0">
+  {% for listKey, options in grouped %}{% if listKey == selectedKey %}
     {% set finish = listKey == finishListKey %}{# D-357: the one list of surface-finish names #}
     <div class="section" id="list-{{ listKey }}">
-      <h2>{{ listKey }}</h2>
+      <h2>{{ listNames[listKey] }} <small class="muted" title="Technical name">{{ listKey }}</small></h2>
       {% if finish %}
         <p class="notice notice-info small" data-testid="finish-used-in">Used in: <b>Pick from Products</b> (price per finish in Pricing › Specifications), <b>order lines</b>, the <b>Supplier PO</b>, the <b>buyer's quotation form</b> and every <b>document</b>. This is the one place to name a finish — a rename here reaches Pick from Products, Pricing › Specifications and the lines of orders whose quotation is not approved yet.</p>
       {% endif %}
       <form method="post" action="/admin/dropdown-options/{{ listKey }}/update">
         <input type="hidden" name="_csrf" value="{{ csrfToken }}">
         <table class="list">
-          <tr><th>Value</th><th>Sort Order</th><th>Default</th><th>Active</th>{% if finish %}<th>Price change (from Pricing › Specifications)</th>{% if productForms and productForms.length %}<th>Offered for forms</th>{% endif %}{% endif %}</tr>
+          <tr><th>Option</th><th>Order</th><th>Default</th><th>Active</th>{% if finish %}<th>Price change (from Pricing › Specifications)</th>{% if productForms and productForms.length %}<th>Offered for forms</th>{% endif %}{% endif %}</tr>
           {% for o in options %}
             <tr>
-              <td><input type="text" name="option_value[{{ o.id }}]" required{% if finish %} maxlength="{{ finishMaxName }}"{% endif %} value="{{ o.option_value }}" placeholder="{{ 'e.g., Natural Polish' if finish else 'e.g., 20ft Standard' }}" aria-label="Option value">{% if finish and finishSaved and finishSaved.renamed and finishSaved.renamed[o.id] %} <small class="muted">was "{{ finishSaved.renamed[o.id] }}"</small>{% endif %}</td>
+              <td><input type="text" name="option_value[{{ o.id }}]" required{% if finish %} maxlength="{{ finishMaxName }}"{% endif %} value="{{ o.option_value }}" placeholder="{{ 'e.g., Natural Polish' if finish else 'e.g., 20ft Standard' }}" aria-label="Option value" style="min-width:10rem">{% if finish and finishSaved and finishSaved.renamed and finishSaved.renamed[o.id] %} <small class="muted">was "{{ finishSaved.renamed[o.id] }}"</small>{% endif %}</td>
               <td><input type="number" min="0" step="1" required name="sort_order[{{ o.id }}]" value="{{ o.sort_order }}" placeholder="e.g., 1" style="width:4rem" aria-label="Sort order"></td>
               <td><input type="radio" name="default_id" value="{{ o.id }}" {{ 'checked' if o.is_default }} aria-label="Default option"></td>
               <td><input type="checkbox" name="is_active[{{ o.id }}]" value="1" {{ 'checked' if o.is_active }} aria-label="Is active"></td>
@@ -34,7 +44,7 @@
           <p class="muted small">Offered for forms: an order line sold as a form offers only the finishes ticked for it ({% if canOpenForms %}<a href="/pricing/forms">Forms of stone</a>{% else %}Pricing › Forms of stone{% endif %}); a form with no finish ticked offers every finish. Lines already saved keep their finish.</p>
           <label>Reason <small class="muted">(needed when you change the forms a finish is offered for)</small><input type="text" name="reason" minlength="10" maxlength="500" placeholder="e.g. Flamed is not offered on raw blocks"></label>
         {% endif %}
-        <button type="submit" class="btn-sm">Save {{ listKey }} Changes</button>
+        <button type="submit" class="btn-sm">Save changes</button>
       </form>
       {% if finish and finishSaved and finishSaved.messages and finishSaved.messages.length %}
         <div class="alert alert-success finish-saved" data-testid="finish-saved">
@@ -47,9 +57,20 @@
 
       <form method="post" action="/admin/dropdown-options/{{ listKey }}/create" class="btn-row">
         <input type="hidden" name="_csrf" value="{{ csrfToken }}">
-        <input type="text" name="option_value" required{% if finish %} maxlength="{{ finishMaxName }}"{% endif %} placeholder="{{ 'e.g., Antique — added at no price change' if finish else 'Add a new option to this list' }}" aria-label="Add a new option to this list">
-        <button type="submit" class="btn-sm btn-secondary">Add Option</button>
+        <input type="text" name="option_value" required{% if finish %} maxlength="{{ finishMaxName }}"{% endif %} placeholder="{{ addPlaceholder }}" aria-label="Add an option to {{ listNames[listKey] }}">
+        <button type="submit" class="btn-sm btn-secondary">+ Add option</button>
       </form>
     </div>
-  {% endfor %}
+  {% endif %}{% endfor %}
+    </div>
+  </div>
 </div>
+<script>
+// Settings audit s4: an older link to a list's anchor (e.g. #list-surface_finish from Pricing ›
+// Specifications) opens that list.
+(function () {
+  if (/[?&]list=/.test(window.location.search)) { return; }
+  var m = /^#list-(.+)$/.exec(window.location.hash);
+  if (m) { window.location.replace('/admin/dropdown-options?list=' + m[1] + window.location.hash); }
+})();
+</script>

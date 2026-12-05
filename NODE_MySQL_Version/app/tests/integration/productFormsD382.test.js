@@ -306,7 +306,7 @@ describe('Forms of stone, Specifications (HS), Sold as and the option order (D-3
     expect(((await productForms.finishesForForm(raw)) || []).map((f) => f.name)).toEqual(['Flamed', 'Roughly trimmed']); // in the list order
     expect(await value("SELECT reason FROM audit_log WHERE action_type = 'FINISH_FORMS_CHANGED' AND entity_id = :id ORDER BY id DESC LIMIT 1", { id: flamed })).toBe(REASON);
 
-    const html = (await agent.get(page)).text;
+    const html = (await agent.get(`${page}?list=surface_finish`)).text; // Settings audit s4: one list at a time
     expect(html).toContain('Offered for forms');
     expect(html).toContain(`name="finish_forms[${flamed}][${raw}]" value="1" checked`);
   });

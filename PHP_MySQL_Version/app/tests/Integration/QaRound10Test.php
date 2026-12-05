@@ -213,10 +213,12 @@ final class QaRound10Test extends DbTestCase
         if (\App\Services\ProductForms::forms() === []) {
             Database::connection()->exec("INSERT INTO product_forms (name, is_active, sort_order) VALUES ('TEST Slab', 1, 1)");
         }
+        $_GET['list'] = 'surface_finish'; // Settings audit s4: the page shows one list at a time
         $this->actAs($this->createTestUser('System Administrator'));
         self::assertStringNotContainsString('href="/pricing/forms"', $this->render(fn () => (new \App\Controllers\DropdownOptionController())->index([])));
         $this->actAs($this->createTestUser('Managing Director'));
         $__h = $this->render(fn () => (new \App\Controllers\DropdownOptionController())->index([]));
+        unset($_GET['list']);
         self::assertStringContainsString('href="/pricing/forms"', $__h);
     }
 
