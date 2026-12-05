@@ -181,7 +181,7 @@ box, and without risking a second client when the buyer comes back:
      link yourself.
    - **Keep for 60 more days** — moves the date (from the later of today and
      the current date). Logged.
-4. **Where prospects show:** Clients list — "Show: All · Clients · Prospects",
+4. **Where prospects show:** Clients list — the **Prospects** tab (tabs: All · Clients · Prospects · Deactivated),
    the badge and "Quote expires <date> (in N days)", red in the last 7 days.
    Orders list, Standard and Kanban — the **Prospects (n)** filter, the badge
    and "No reply yet · expires <date>" / "expires in N days" (red in the last
