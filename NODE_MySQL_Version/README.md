@@ -2115,3 +2115,57 @@ re-recorded (on hold, owner 3 Dec 2026).
   error if it still fails. After the update run `scripts/backup_test_restore.sh` once (one-time cron job, deployment guide
   11.5) and check Settings › Backups says **OK**.
 
+## Follow-up (added 2026-12-05): associates' light start, agreement flow, portals, e-mail by department (D-455 … D-507)
+
+Owner decisions of 3 – 5 Dec 2026 (register D-455 … D-507; Handbook; SOP 12, 15, 21, 24, 26, 27). In short:
+
+- **Associate onboarding (D-504, D-505, D-506):** a new associate first finishes his registration in the portal
+  (details, ID proof, address proof, PAN in India); then NexaCrest checks them and makes his agreement available. Video
+  KYC, PAN card, GST certificate and bank proof are needed only before his first payout. Staff may add an associate
+  without his address. Home sends an invited associate to "Finish your registration" ("Look around first" skips it for
+  that visit).
+- **Agreement (D-459, D-460, D-474 – D-478, D-488, D-499 – D-503):** every copy is kept on his page, "Make available to
+  him", he signs every page, NexaCrest uploads the copy signed by both and only then is he Active; the copies list shows
+  the ACTIVE copy first; wording reviewed (D-500, confirmed twice); the agreement and the payment advice carry the Final
+  watermark (D-501); a document without its number prints "copy provided, number not available" (D-502); no draft
+  agreement (D-503).
+- **Associates paid in rupees (D-469, D-470, D-484), buyer links per buyer (D-479 – D-486), Option 2 (D-455, D-494).**
+- **Portals (D-463, D-467, D-471, D-507):** buyers and associates enter the e-mailed login code once per browser
+  (90 days, setting); one browser remembers every person who entered the code on it (up to 10 of each kind).
+- **Staff pages (D-466, D-468, D-472, D-473, D-487, D-489 – D-493):** redesigned associate, order and client pages,
+  noticeable tab bars, left-menu counts, product / category / market pages in tabs.
+- **E-mail and money by department (D-496 – D-498):** each department's mail goes from its own mailbox; buyer payments
+  are Finance only (the person who recorded one does not also clear it); Sales keeps the Per-client report without
+  payments.
+- **Bank confirmation (5 Dec 2026):** the "last 4 characters" of a new account may be letters (an IBAN), for associates
+  and vendors.
+
+Live site, in this order (run `docs/checks/check_all_migrations.sql` first; it says NEEDED for each; all are plain
+statements for phpMyAdmin, D-371):
+
+```
+mysql -u <user> -p <database> < docs/migrations/2026-12-04a-associate-self-recorded-video-kyc.sql
+mysql -u <user> -p <database> < docs/migrations/2026-12-04b-associate-document-remove.sql
+mysql -u <user> -p <database> < docs/migrations/2026-12-04c-associate-agreement-to-portal.sql
+mysql -u <user> -p <database> < docs/migrations/2026-12-04d-associate-registration-address.sql
+mysql -u <user> -p <database> < docs/migrations/2026-12-04e-outside-devices-and-quotation-requests.sql
+mysql -u <user> -p <database> < docs/migrations/2026-12-04f-associate-notice-length.sql
+mysql -u <user> -p <database> < docs/migrations/2026-12-04g-associate-agreement-finals.sql
+mysql -u <user> -p <database> < docs/migrations/2026-12-04h-associate-agreement-file-types.sql
+mysql -u <user> -p <database> < docs/migrations/2026-12-04i-associate-link-buyer-email.sql
+mysql -u <user> -p <database> < docs/migrations/2026-12-04j-department-mailboxes.sql
+mysql -u <user> -p <database> < docs/migrations/2026-12-04k-buyer-invoices-permission.sql
+mysql -u <user> -p <database> < docs/migrations/2026-12-04l-buyer-payments-finance-only.sql
+```
+
+The changes of 5 Dec 2026 (D-499 – D-507 and the bank fix) need **no migration**.
+
+Upload as well: the four associate agreement templates in `storage/assets/reference_library/`
+(`associate_agreement_template.docx`, `associate_agreement_template_wet.docx`, `associate_agreement_option2_template.docx`,
+`associate_agreement_option2_template_wet.docx` — replaced 5 Dec 2026 for D-500). Then, in Admin › Settings, enter the
+department mailboxes (`mailbox_sales`, `mailbox_accounts`, `mailbox_purchase`, `mailbox_logistics`; empty = the
+company e-mail) and check that a Final watermark is set (Settings › Watermarks) — the agreement and the payment advice
+use it.
+
+**Tutorial videos.** Screens and words in the A-, B- and C-series changed (list in `tutorials/VIDEO_PROGRESS.md`); the
+videos are **not** re-recorded (on hold, owner 3 Dec 2026).

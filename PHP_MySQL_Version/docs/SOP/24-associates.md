@@ -476,7 +476,8 @@ On his page, **Commission & agreement → Agreement**:
    Every copy carries the company's Final watermark (Settings › Watermarks), like every approved
    document; the payment advice carries it too (D-501).
    Use its **Download** link to check it before he sees anything (D-477).
-2. Once his KYC is complete, press **Make available to him** on the copy he should sign. He gets a
+2. Once his start items are accepted (ID proof, address proof, his address and, in India, his PAN number —
+   D-504), press **Make available to him** on the copy he should sign. He gets a
    portal notice and an e-mail.
 3. He downloads it, **signs every page** and the signature box with date and place, and uploads it.
    You get a notice and an e-mail; the box shows **Waiting for you**. From now on he no longer sees
