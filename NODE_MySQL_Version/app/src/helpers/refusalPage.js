@@ -15,8 +15,8 @@ const PILL = 'Not open to you';
 const REPORT_TITLE = 'This report is not open to your role';
 const PAGE_TITLE = 'This page is not open to your role';
 // Sheet a00 fix (5 Dec 2026): a division module that is switched off (Import, Merchant trade …).
-const MODULE_OFF_PILL = 'Not in use';
-const MODULE_OFF_TITLE = 'This part of the system is not in use here';
+const MODULE_OFF_PILL = 'Switched off';
+const MODULE_OFF_TITLE = 'Not in use here';
 
 function escapeHtml(s) {
   return String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));

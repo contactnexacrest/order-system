@@ -20,8 +20,8 @@ final class RefusalPage
     public const REPORT_TITLE = 'This report is not open to your role';
     public const PAGE_TITLE = 'This page is not open to your role';
     /** Sheet a00 fix (5 Dec 2026): a division module that is switched off (Import, Merchant trade …). */
-    public const MODULE_OFF_PILL = 'Not in use';
-    public const MODULE_OFF_TITLE = 'This part of the system is not in use here';
+    public const MODULE_OFF_PILL = 'Switched off';
+    public const MODULE_OFF_TITLE = 'Not in use here';
 
     /** A report refusal: back to the Reports page (or the dashboard when no report opens at all). */
     public static function report(string $message, bool $toReports = true): void

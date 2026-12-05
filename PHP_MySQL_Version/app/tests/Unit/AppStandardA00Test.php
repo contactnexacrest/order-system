@@ -79,7 +79,7 @@ final class AppStandardA00Test extends TestCase
         self::assertMatchesRegularExpression('/\.related-pages a\{[^}]*border-radius:999px;[^}]*color:var\(--navy\);[^}]*text-decoration:none;/', $block);
         self::assertStringContainsString('details.how-it-works,details.settings-how{', $block, 'How it works: one rule, Settings › Company uses it too');
         self::assertStringContainsString('p.empty-state,td.empty-state', $block);
-        self::assertStringContainsString('.filter-bar input[type="search"],.filter-bar input[type="text"]{width:16rem;', $block);
+        self::assertStringContainsString('.filter-bar input[type="search"],.filter-bar input[type="text"],.filter-row input[type="search"],.filter-row input[type="text"]{width:16rem;', $block);
         self::assertStringContainsString('.pager{display:flex;', $block);
         // BUG: the order number h1 was cut off at 390px.
         self::assertStringContainsString('h1{overflow-wrap:anywhere;}', $block);

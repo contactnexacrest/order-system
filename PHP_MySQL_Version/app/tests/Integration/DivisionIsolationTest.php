@@ -295,7 +295,7 @@ final class DivisionIsolationTest extends DbTestCase
         self::assertSame(403, http_response_code());
         self::assertStringContainsString('data-testid="main-menu"', $out, 'the page has the app menu, not a bare line of text');
         self::assertStringContainsString('id="refused-page"', $out);
-        self::assertStringContainsString('<h1>This part of the system is not in use here</h1>', $out);
+        self::assertStringContainsString('<h1>Not in use here</h1>', $out);
         self::assertStringContainsString('<a class="btn" href="/">&larr; Back to dashboard</a>', $out);
 
         $pdo->prepare('UPDATE users SET division_id = 1 WHERE id = :id')->execute(['id' => $proc]);

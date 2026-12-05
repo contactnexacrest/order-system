@@ -247,7 +247,7 @@ describe('D-257 divisions — isolation', () => {
     // Sheet a00 fix (5 Dec 2026): the refusal is drawn inside the normal app layout (menu, a link back to the Dashboard), still 403.
     expect(refused.text).toContain('data-testid="main-menu"');
     expect(refused.text).toContain('id="refused-page"');
-    expect(refused.text).toContain('<h1>This part of the system is not in use here</h1>');
+    expect(refused.text).toContain('<h1>Not in use here</h1>');
     expect(refused.text).toContain('<a class="btn" href="/">&larr; Back to dashboard</a>');
     expect((await agent.get('/')).text).not.toContain('href="/procurement"');
     await db.execute('UPDATE users SET division_id = 1 WHERE id = :id', { id: proc.id });
