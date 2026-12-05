@@ -1,0 +1,172 @@
+<!doctype html><html><head><meta charset="utf-8"><title>Settings audit mockups</title>
+<link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+:root{--navy:#0b2a8a;--ink:#1f2937;--gold:#c8962e;--line:#e3e6ee}
+body{font-family:Poppins,Arial,sans-serif;background:#f4f6fa;margin:0;padding:22px;color:var(--ink);font-size:13px;width:1240px}
+section{margin-bottom:10px}
+h1{font-size:19px;margin:0 0 4px}.sub{color:#555;margin:0 0 14px}
+.wrap{display:grid;grid-template-columns:600px 1fr;gap:20px;align-items:start}
+.panel{background:#fff;border:1px solid var(--line);border-radius:10px;padding:14px 16px}
+.panel h2{font-size:15px;margin:0 0 8px}
+.tag{display:inline-block;font-size:11px;font-weight:700;padding:2px 8px;border-radius:10px;margin-left:6px;vertical-align:middle}
+.now{background:#fdecea;color:#b42318}.after{background:#e6f4ea;color:#1e7a3c}
+.shot{width:100%;border:1px solid #ddd;border-radius:6px;display:block}
+.problems{margin:8px 0 0;padding-left:18px;color:#7a1f1f;font-size:12px}.problems li{margin:2px 0}
+.tabs{display:flex;flex-wrap:wrap;gap:4px;background:#e9eef8;border:1px solid #d3dcef;border-radius:12px;padding:5px;margin:6px 0 10px}
+.tabs span{padding:6px 11px;border-radius:9px;color:var(--navy);font-weight:600;font-size:12px}
+.tabs span.on{background:var(--navy);color:#fff;box-shadow:0 1px 3px rgba(15,42,107,.25)}
+.cnt{display:inline-block;background:#d92d20;color:#fff;border-radius:9px;font-size:10px;padding:0 6px;margin-left:4px}
+.tabs span.on .cnt{background:#fff;color:#d92d20}
+.ptitle{font-weight:700;color:var(--navy);font-size:14px;margin:0 0 2px}
+.page h3{font-size:18px;margin:6px 0 4px}
+.help{color:#666;font-size:12px;margin:2px 0 8px}
+.fold{border:1px dashed #b9c2d6;border-radius:8px;padding:6px 10px;color:var(--navy);font-weight:600;font-size:12px;margin:6px 0}
+.search{border:1px solid #d6dbe6;border-radius:8px;padding:7px 10px;color:#999;font-size:12px;margin:6px 0;background:#fff}
+.acc{border:1px solid var(--line);border-radius:8px;padding:8px 12px;margin:5px 0;display:flex;justify-content:space-between;font-weight:600;color:var(--navy)}
+.acc small{color:#888;font-weight:400}
+.btn{display:inline-block;background:var(--navy);color:#fff;font-weight:600;font-size:12px;padding:6px 12px;border-radius:7px;margin-right:4px}
+.btn.sec{background:#fff;color:var(--navy);border:1px solid var(--navy)}
+.btn.danger{background:#fff;color:#b42318;border:1px solid #b42318}
+.btn.sm{font-size:11px;padding:4px 10px}
+table{border-collapse:collapse;width:100%;margin-top:4px}
+th{background:#e8eefb;color:#0b2a6b;text-align:left;padding:6px;font-size:11.5px}
+td{padding:6px;border-bottom:1px solid #eef0f4;font-size:12px;vertical-align:middle}
+.in{display:inline-block;border:1px solid #d6dbe6;border-radius:6px;padding:4px 8px;color:#333;background:#fff;font-size:12px}
+.key{display:block;color:#999;font-size:10.5px;font-weight:400}
+.grid2{display:grid;grid-template-columns:190px 1fr;gap:12px}
+.picker div{padding:6px 9px;border-radius:7px;font-size:12px;color:var(--navy);display:flex;justify-content:space-between}
+.picker div.on{background:var(--navy);color:#fff}
+.picker div small{opacity:.7}
+.ok{color:#1e7a3c;font-weight:600}.warn{color:#b45309;font-weight:600}.muted{color:#888}
+.bar{position:relative;border-top:2px solid var(--line);margin-top:8px;padding-top:8px;display:flex;gap:8px;align-items:center}
+.note{font-size:11.5px;color:#555;margin-top:6px}
+.phone{width:300px;border:1px solid #ccc;border-radius:16px;padding:10px;background:#fff}
+.chip{display:inline-block;background:#e8eefb;border-radius:12px;padding:2px 9px;font-size:11px;margin:2px;color:var(--navy)}
+</style></head><body>
+
+<section id="s1">
+<h1>1 · Settings menu bar (every Settings page) — and the same bar on every section</h1>
+<p class="sub">D-472 (4 Dec): every tab bar is a tinted band with the open item a filled navy button. The section menu bars (D-320) still use the old thin gold underline.</p>
+<div class="wrap">
+<div class="panel"><h2>Now <span class="tag now">old underline look</span></h2>
+<img class="shot" src="now/menu.png">
+<ul class="problems"><li>The open page is only a thin gold underline — easy to miss (the D-472 problem).</li><li>"Security" and "Zoho" only jump down the Company page; "Company" stays highlighted.</li><li>On a phone the bar takes 6 rows (about 240px) before any content.</li></ul>
+<div style="margin-top:8px"><img src="now/menu_phone.png" style="width:220px;border:1px solid #ddd;border-radius:6px"></div></div>
+<div class="panel"><h2>After <span class="tag after">D-472 look, same items</span></h2>
+<div class="ptitle">Settings</div>
+<div class="tabs"><span>Setup checklist <span class="cnt">6</span></span><span class="on">Company</span><span>E-mail</span><span>Security</span><span>Holidays</span><span>Document clean-up</span><span>Backups</span><span>Scheduled jobs</span><span>Zoho</span><span>Documents ▾</span><span>Lists ▾</span><span>Divisions</span><span>Brands</span><span>Admin overrides</span><span>Data export</span><span>Sample data</span><span>Test mode</span><span>Super Admin</span></div>
+<ul style="margin:4px 0 0;padding-left:18px;font-size:12px"><li>Same entries and order as D-320 — only the look changes, in one place (app.css), so <b>every</b> section's bar (Orders, Clients, Associates, Products …) gets it on both stacks and both templates.</li><li>"Security" and "Zoho" open their own tab on the Company page and are highlighted (see 2).</li><li>"UI templates" moves from Documents ▾ to Company › Screen layout tab; "Associate TDS rules" from Lists ▾ to beside "Remittance difference reasons" — both stay one click away.</li></ul>
+<div style="margin-top:10px" class="phone"><div class="ptitle">Settings</div><div class="tabs" style="flex-wrap:nowrap;overflow:hidden"><span>Setup checklist <span class="cnt">6</span></span><span class="on">Company</span><span>E-mail</span><span>Security</span></div><div class="note">Phone: one row that scrolls sideways (as the tab bars do since D-472).</div></div>
+</div></div></section>
+
+<section id="s2">
+<h1>2 · Settings › Company</h1>
+<p class="sub">The biggest page: 8 grey intro paragraphs, then 25 closed sections with no way to find a setting.</p>
+<div class="wrap">
+<div class="panel"><h2>Now <span class="tag now">wall of text, 25 sections</span></h2><img class="shot" src="now/company.png">
+<ul class="problems"><li>8 paragraphs before the first setting (D-465: long rule text goes behind "How it works").</li><li>No search — you must know which of 25 sections holds a setting.</li><li>"Password rules" shows raw code text (JSON).</li><li>The SMTP and Zoho test buttons sit at the very bottom, far from their settings.</li></ul></div>
+<div class="panel"><h2>After <span class="tag after">tabs + find</span></h2>
+<div class="page"><h3>Company settings</h3>
+<p class="help">Every value here is used when documents and e-mails are made. Every change needs a reason and is in the Audit Log.</p>
+<div class="fold">▸ How it works — protected fields, sensitive fields, Super Admin fields, and links to Field protection, Remittance reasons, Associate TDS, Document clean-up, SOP access</div>
+<div class="search">🔍 Find a setting — e.g. "session", "bank", "LUT"</div>
+<div class="tabs"><span class="on">Company &amp; bank</span><span>Documents &amp; orders</span><span>E-mail</span><span>Security</span><span>Zoho</span><span>Export &amp; tax</span><span>Screen layout</span></div>
+<div class="acc">Company details <small>13 settings ▾</small></div>
+<div class="acc">Company bank account <small>7 settings ▾</small></div>
+<div class="acc">CAPEXIL membership (RCMC) <small>2 settings ▾</small></div>
+<div class="acc">RBI purpose codes <small>3 settings ▾</small></div>
+<div class="bar"><span class="in" style="flex:1;color:#999">Reason for this change * — at least 10 characters</span><span class="btn">Save changes</span></div>
+<p class="note">Typing in "Find a setting" shows the matching settings from every tab. The Security tab holds "Security and logging in"; the Zoho tab holds "Zoho Books" <b>and</b> its "Test Zoho Books connection" button; the E-mail tab holds the "Send test e-mail" box. Password rules become plain fields instead of code text (e.g. a minimum length box and tick-boxes for each rule). The reason + Save bar stays visible at the bottom.</p></div>
+</div></div></section>
+
+<section id="s3">
+<h1>3 · Settings › Admin overrides</h1>
+<p class="sub">About 25,000px tall: three large sections stacked and open, a stray ▼, and "Spec Section 13" in the text.</p>
+<div class="wrap">
+<div class="panel"><h2>Now <span class="tag now">one very long page</span></h2><img class="shot" src="now/overrides.png">
+<ul class="problems"><li>Reference numbers, T&amp;C / Legal terms / Definitions and Payment presets all on one page.</li><li>Payment presets can also be edited under Lists › Payment presets — two places for one thing.</li><li>"Spec Section 13" is a developer note; a lone ▼ shows above the first heading.</li><li>Codes such as CHECKLIST_2_FINANCE lead each row.</li></ul></div>
+<div class="panel"><h2>After <span class="tag after">tabs, one place per subject</span></h2>
+<div class="page"><h3>Admin overrides</h3>
+<p class="help">Changes the reference numbers and the standard wording of documents. Every edit needs a reason and a confirmation, and is in the Audit Log. Protected items: click Unlock first (see Field protection).</p>
+<div class="tabs"><span class="on">Reference numbers</span><span>Terms &amp; Conditions</span><span>Legal terms</span><span>Definitions</span></div>
+<table><tr><th>Document</th><th>Reference format</th><th>Reviewers needed</th></tr>
+<tr><td>Payment Terms Amendment<span class="key">AMD</span></td><td><span class="in">SC/AMD/{YY}/{DDMM}{NNN}</span></td><td><span class="in">1</span></td></tr>
+<tr><td>Cross-Verification Checklist 2 of 4 — Accounts / Finance<span class="key">CHECKLIST_2_FINANCE</span></td><td><span class="in muted">(none)</span></td><td><span class="in">1</span></td></tr>
+<tr><td>Commercial Invoice<span class="key">CI</span></td><td><span class="in">SC/CI/{YY}/{DDMM}{NNN}</span></td><td><span class="in">1</span></td></tr></table>
+<p class="note">Payment presets: edited in one place only — Lists › Payment presets (this page links to it). "Changing a format only affects new references" stays as one line above the table. Nothing about who may edit, the reason or the confirmation changes.</p></div>
+</div></div></section>
+
+<section id="s4">
+<h1>4 · Settings › Lists › Dropdown lists</h1>
+<p class="sub">About 13,000px: 13 lists one under another, each titled by its technical name.</p>
+<div class="wrap">
+<div class="panel"><h2>Now <span class="tag now">technical names, endless scroll</span></h2><img class="shot" src="now/dropdown.png">
+<ul class="problems"><li>Lists are named agreement_type, container_type … and the button reads "Save agreement_type Changes".</li><li>No index: to edit the last list you scroll 13,000px.</li></ul></div>
+<div class="panel"><h2>After <span class="tag after">pick a list, plain names</span></h2>
+<div class="page"><h3>Dropdown lists</h3>
+<p class="help">The choices shown in drop-downs across the app. An option is never deleted — switch it off, because older orders may still use its exact text.</p>
+<div class="grid2"><div class="picker">
+<div class="on">Agreement type <small>7</small></div><div>Container type <small>6</small></div><div>Certificate of origin type <small>4</small></div><div>Packing type <small>5</small></div><div>Payment method <small>6</small></div><div>Shipment mode <small>3</small></div><div>… 7 more</div></div>
+<div><div class="ptitle">Agreement type <span class="key" style="display:inline">agreement_type</span></div>
+<table><tr><th>Option</th><th>Order</th><th>Default</th><th>In use</th></tr>
+<tr><td><span class="in" style="width:220px">Sales &amp; Supply Agreement</span></td><td><span class="in">1</span></td><td>○</td><td>☑</td></tr>
+<tr><td><span class="in" style="width:220px">Commercial NDA</span></td><td><span class="in">2</span></td><td>○</td><td>☑</td></tr>
+<tr><td><span class="in" style="width:220px">Staff NDA</span></td><td><span class="in">3</span></td><td>○</td><td>☑</td></tr></table>
+<div class="bar"><span class="btn">Save changes</span><span class="in" style="flex:1;color:#999">Add an option, e.g. "Distribution Agreement"</span><span class="btn sec">+ Add option</span></div></div></div>
+<p class="note">On a phone the list picker becomes a drop-down at the top. The list names come from one map per stack (as D-332 did for settings); the technical name stays small and grey for support.</p></div>
+</div></div></section>
+
+<section id="s5">
+<h1>5 · Settings › Documents › Signatories</h1>
+<p class="sub">About 6,400px: four different jobs on one page; the per-document drop-downs are cut off ("(global d").</p>
+<div class="wrap">
+<div class="panel"><h2>Now <span class="tag now">four jobs, one page</span></h2><img class="shot" src="now/signatories.png">
+<ul class="problems"><li>Designations, the default signatory, a 25-row per-document table and ~40 people on one page.</li><li>Drop-downs too narrow to read; "Designation seal" squeezed next to them.</li><li>A green Save next to navy Save buttons.</li></ul></div>
+<div class="panel"><h2>After <span class="tag after">four tabs</span></h2>
+<div class="page"><h3>Signatories &amp; designations</h3>
+<p class="help">Who signs each document, in what capacity and with which seal. Order used: a choice made when generating → the default for that document → the default signatory.</p>
+<div class="tabs"><span>Designations</span><span>Default signatory</span><span class="on">Per document</span><span>People &amp; signatures</span></div>
+<table><tr><th>Document</th><th>Signatory</th><th>Seal</th><th></th></tr>
+<tr><td>Payment Terms Amendment<span class="key">AMD</span></td><td><span class="in" style="width:230px">Managing Director — Founder &amp; MD ▾</span></td><td>☑ Designation seal</td><td><span class="btn sm">Save</span></td></tr>
+<tr><td>Annexure A<span class="key">ANNEXA</span></td><td><span class="in" style="width:230px">Default signatory ▾</span></td><td>☐ Designation seal</td><td><span class="btn sm">Save</span></td></tr>
+<tr><td>Bill of Lading Endorsement<span class="key">BLE</span></td><td><span class="in" style="width:230px">Default signatory ▾</span></td><td>☐ Designation seal</td><td><span class="btn sm">Save</span></td></tr></table>
+<p class="note">"People &amp; signatures" gets a search box ("Find a person"). All Save buttons the same navy. Who may change what is unchanged.</p></div>
+</div></div></section>
+
+<section id="s6">
+<h1>6 · Settings › E-mail</h1>
+<p class="sub">About 4,900px on a computer and 14,000px on a phone; section E repeats ~40 role tick-boxes three times.</p>
+<div class="wrap">
+<div class="panel"><h2>Now <span class="tag now">five sections stacked</span></h2><img class="shot" src="now/email.png">
+<ul class="problems"><li>Sections A–E on one long page.</li><li>Sales-target alerts: three walls of ~40 role tick-boxes.</li><li>On a phone the Buyer / Supplier columns are off-screen.</li></ul></div>
+<div class="panel"><h2>After <span class="tag after">tabs, compact role pickers</span></h2>
+<div class="page"><h3>E-mail settings</h3>
+<p class="help">Each e-mail the app sends, and to whom. <b>MUST</b> = always sent · <b>SHOULD</b> = on when installed · <b>OPTIONAL</b> = off when installed. Every change needs a reason.</p>
+<div style="background:#fff7e6;border:1px solid #f0d49a;border-radius:8px;padding:6px 10px;font-size:12px">☑ <b>Testing mode — hold all e-mails to buyers and suppliers</b></div>
+<div class="tabs"><span>Log-in &amp; access</span><span>Orders &amp; documents</span><span>Associates</span><span>Staff</span><span class="on">Alerts &amp; targets</span><span>Mailboxes</span></div>
+<table><tr><th>Alert</th><th>Goes to</th><th></th></tr>
+<tr><td>Sales target — 50% reached</td><td><span class="chip">Managing Director</span><span class="chip">Sales Manager</span><span class="chip">+1</span></td><td><span class="btn sec sm">Change</span></td></tr>
+<tr><td>Sales target — missed</td><td><span class="chip">Managing Director</span><span class="chip">Executive Director</span></td><td><span class="btn sec sm">Change</span></td></tr></table>
+<p class="note">"Change" opens the tick-box list for that one alert only. On a phone each e-mail becomes a card with its Staff / Associate / Buyer / Supplier switches under it. Tiers, locks and who may change them unchanged.</p></div>
+</div></div></section>
+
+<section id="s7">
+<h1>7 · One button style and one table style on all Settings list pages</h1>
+<p class="sub">Ports, Port routes, Payment presets, Compliance task types, E-mail templates, Holidays, Reference library categories, Test mode, Super Admin, Scheduled jobs, Backups.</p>
+<div class="wrap">
+<div class="panel"><h2>Now <span class="tag now">gold boxes, mixed sizes</span></h2><img class="shot" src="now/ports.png"><div style="height:8px"></div><img class="shot" src="now/jobs.png">
+<ul class="problems"><li>"+ Add …" is an underlined link inside a gold box; Edit (outline) and Deactivate (filled red) differ in size; green buttons on Test mode and Super Admin.</li><li>Scheduled jobs and Backups use a different, centred table and scroll the whole card sideways on a phone.</li></ul></div>
+<div class="panel"><h2>After <span class="tag after">one style everywhere</span></h2>
+<div class="page"><h3>Ports</h3><p class="help">Ports of loading and discharge used on quotations and documents.</p>
+<p><span class="btn">+ Add port</span></p>
+<table><tr><th>Port</th><th>Country</th><th>Type</th><th>Status</th><th></th></tr>
+<tr><td>Chennai</td><td>India</td><td>Loading</td><td class="ok">Active</td><td><span class="btn sec sm">Edit</span><span class="btn danger sm">Deactivate</span></td></tr>
+<tr><td>Jebel Ali</td><td>UAE</td><td>Discharge</td><td class="ok">Active</td><td><span class="btn sec sm">Edit</span><span class="btn danger sm">Deactivate</span></td></tr></table>
+<h3 style="margin-top:14px">Scheduled jobs</h3>
+<div style="background:#e6f4ea;border-radius:8px;padding:6px 10px;font-size:12px;color:#1e7a3c">No job is late or failed. <span class="muted">(fixed today)</span></div>
+<table><tr><th>Job</th><th>Runs</th><th>Last good run</th><th>Status</th></tr>
+<tr><td>Daily digest<span class="key">scripts/daily_digest.php</span></td><td>e.g. daily</td><td>e.g. today 07:00</td><td class="ok">OK</td></tr>
+<tr><td>Backup<span class="key">scripts/backup.sh</span></td><td>e.g. daily</td><td class="muted">—</td><td class="warn">Never run</td></tr></table>
+<p class="note">"+ Add …" = navy button; Edit and Deactivate the same small size (Deactivate red outline); no green buttons. Script paths small and grey; "Never run — add it in cPanel" said once above the table, not in every row. Tables scroll inside themselves on a phone.</p></div>
+</div></div></section>
+</body></html>
