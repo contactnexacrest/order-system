@@ -35,6 +35,8 @@ describe('Settings tabs — Signatories and E-mail settings (mockups s5, s6)', (
     expect(html).toContain('Order used: a choice made when generating &rarr; the default for that document &rarr; the default signatory.');
     expect(html).toContain('<summary>How it works</summary>');
     expect(html).toContain('href="/company-assets">Assets</a>');
+    expect(html).toContain('data-table-filter="#sig-people-table"'); // Find a person (people tab)
+    expect(html).toContain('id="sig-people-table"');
     expect(html).not.toContain('(global default)');
     expect(html).toContain('<option value="">Default signatory</option>');
     expect(html).not.toContain('btn-success');

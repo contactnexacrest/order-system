@@ -108,8 +108,9 @@
   <div class="tab-panel" id="sig-people" data-page-tab-panel>
     <h2>People &amp; signatures</h2>
     <p class="muted small">Grant a person signatory rights with a designation, then upload their signature and, if they have one, their designation seal.</p>
+    <input type="search" class="table-find" data-table-filter="#sig-people-table" autocomplete="off" aria-label="Find a person" placeholder="Find a person — e.g. name or designation">
     <div class="table-scroll">
-    <table class="list">
+    <table class="list" id="sig-people-table">
       <tr><th>Name</th><th>Designation &amp; Eligibility</th><th>Signature / Designation Seal</th></tr>
       {% for u in users %}
       <tr>

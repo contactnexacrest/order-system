@@ -43,6 +43,16 @@ Since 11 Nov 2026 every chapter of this manual uses these menu names; the old "A
 
 ## What staff do
 
+### How the Settings pages are laid out (D-508, 5 Dec 2026)
+
+- The menu bar at the top shows the page you are on as a filled navy button. On a phone, slide it sideways.
+- **Settings › Company:** type in **Find a setting** (e.g. "session", "bank", "LUT") to see the matching settings from every tab; clear it to go back. Otherwise pick a tab: Company & bank, Documents & orders, E-mail, Security, Zoho, Export & tax, Screen layout. You can change settings in several tabs and save once — the reason box and **Save changes** stay at the bottom. The rules about protected and sensitive fields are under **How it works**. *Send test e-mail* is in the E-mail tab, *Test Zoho Books connection* in the Zoho tab. *UI templates* is linked from the Screen layout tab.
+- **Admin overrides:** three tabs — Reference numbers; Terms, legal terms & definitions; Payment presets. Every save still needs a reason and a confirmation.
+- **Dropdown lists:** click a list on the left, change it on the right, **Save changes**. Add an option with the box under the list. An option is never deleted — untick *Active*.
+- **Signatories:** four tabs — Designations, Default signatory, Per document, People & signatures (type in *Find a person* to find someone).
+- **E-mail settings:** one tab per group of e-mails; for a sales-target alert click **Change** to tick who is told.
+- On every list page, **+ Add …** is the navy button; **Edit** and **Deactivate** sit side by side.
+
 ### Reading Settings › Company (D-332, 12 Nov 2026)
 
 Every setting shows a plain name (for example "Staff: log out after …

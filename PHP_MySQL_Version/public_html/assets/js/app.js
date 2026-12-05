@@ -3398,3 +3398,27 @@
   }
   if (document.readyState === 'loading') { document.addEventListener('DOMContentLoaded', init); } else { init(); }
 })();
+
+// Settings audit follow-ups (owner "approve all", 5 Dec 2026):
+// (1) <input data-table-filter="#table-id"> hides the rows of that table (not its header row) that do not contain the typed words;
+// (2) on a phone the section menu bar scrolls its open item into view.
+(function () {
+  function init() {
+    Array.prototype.forEach.call(document.querySelectorAll('[data-table-filter]'), function (box) {
+      var table = document.querySelector(box.getAttribute('data-table-filter'));
+      if (!table) { return; }
+      box.addEventListener('input', function () {
+        var words = box.value.toLowerCase().split(/\s+/).filter(Boolean);
+        Array.prototype.forEach.call(table.querySelectorAll('tr'), function (tr) {
+          if (tr.querySelector('th')) { return; }
+          var text = tr.textContent.toLowerCase();
+          tr.style.display = words.every(function (w) { return text.indexOf(w) !== -1; }) ? '' : 'none';
+        });
+      });
+    });
+    var active = document.querySelector('.section-nav-items > li > a.active, .section-nav-drop.active > details > summary');
+    var bar = active && active.closest ? active.closest('.section-nav-items') : null;
+    if (bar && bar.scrollWidth > bar.clientWidth) { bar.scrollLeft = Math.max(0, active.offsetLeft - 16); }
+  }
+  if (document.readyState === 'loading') { document.addEventListener('DOMContentLoaded', init); } else { init(); }
+})();

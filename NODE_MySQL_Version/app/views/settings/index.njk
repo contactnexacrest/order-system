@@ -17,7 +17,7 @@
 
   <div data-page-tabs id="settings-tabs">
   {# Not part of the settings form and has no name: it only filters the screen (app.js [data-settings-filter]). #}
-  <input type="search" class="settings-find" style="width:100%;margin-bottom:0.6rem" data-settings-filter autocomplete="off" aria-label="Find a setting" placeholder="Find a setting — e.g. session, bank, LUT">
+  <input type="search" class="settings-find" data-settings-filter autocomplete="off" aria-label="Find a setting" placeholder="Find a setting — e.g. session, bank, LUT">
   <p class="muted small settings-find-status" data-settings-filter-status hidden></p>
   <div class="tabs-nav" role="tablist">
     {% for tab in tabs %}
