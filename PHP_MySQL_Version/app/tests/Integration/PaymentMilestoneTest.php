@@ -105,7 +105,7 @@ final class PaymentMilestoneTest extends DbTestCase
 
         $result = DocumentGenerationService::generate($this->orderId, 'PI', $this->userId, null, true, true);
         $file = FileStoreRepository::find((int) $result['pdf_file_id']);
-        $text = preg_replace('/\s+/u', ' ', str_replace("\u{00A0}", ' ', (string) @shell_exec('pdftotext ' . escapeshellarg($file['server_path']) . ' - 2>/dev/null')));
+        $text = preg_replace('/\s+/u', ' ', str_replace("\u{00A0}", ' ', (string) @shell_exec('pdftotext -nodiag ' . escapeshellarg($file['server_path']) . ' - 2>/dev/null')));
         if (trim((string) $text) === '') {
             self::fail('Could not read the generated PDF with pdftotext — install poppler-utils.');
         }
@@ -139,7 +139,7 @@ final class PaymentMilestoneTest extends DbTestCase
 
         $result = DocumentGenerationService::generate($this->orderId, 'CI', $this->userId, null, true, true);
         $file = FileStoreRepository::find((int) $result['pdf_file_id']);
-        $text = preg_replace('/\s+/u', ' ', str_replace("\u{00A0}", ' ', (string) @shell_exec('pdftotext ' . escapeshellarg($file['server_path']) . ' - 2>/dev/null')));
+        $text = preg_replace('/\s+/u', ' ', str_replace("\u{00A0}", ' ', (string) @shell_exec('pdftotext -nodiag ' . escapeshellarg($file['server_path']) . ' - 2>/dev/null')));
         self::assertStringContainsString('Milestone 2 (50% on shipment) — RECEIVED', $text);
         self::assertStringContainsString('USD 2,250.00', $text);
         self::assertStringContainsString('Received: 28 October 2026 · bank ref UTR778899', $text);

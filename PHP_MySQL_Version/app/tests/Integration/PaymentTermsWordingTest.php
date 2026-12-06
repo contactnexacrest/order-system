@@ -37,7 +37,7 @@ final class PaymentTermsWordingTest extends DbTestCase
     private function generate(int $orderId, string $type): array
     {
         $result = DocumentGenerationService::generate($orderId, $type, $this->createTestUser('Admin'), null, true, true);
-        $pdf = (string) shell_exec('pdftotext ' . escapeshellarg((string) FileStoreRepository::find((int) $result['pdf_file_id'])['server_path']) . ' -');
+        $pdf = (string) shell_exec('pdftotext -nodiag ' . escapeshellarg((string) FileStoreRepository::find((int) $result['pdf_file_id'])['server_path']) . ' -');
         $xml = (string) shell_exec('unzip -p ' . escapeshellarg((string) FileStoreRepository::find((int) $result['docx_file_id'])['server_path']) . ' word/document.xml');
         $flat = static fn (string $s): string => trim((string) preg_replace('/\s+/u', ' ', html_entity_decode($s, ENT_QUOTES | ENT_XML1, 'UTF-8')));
         return [$flat($pdf), $flat((string) preg_replace('/<[^>]+>/', '', str_replace(['<w:br/>', '</w:p>'], ' ', $xml)))];

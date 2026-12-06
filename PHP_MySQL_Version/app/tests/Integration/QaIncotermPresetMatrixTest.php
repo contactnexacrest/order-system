@@ -33,7 +33,7 @@ final class QaIncotermPresetMatrixTest extends DbTestCase
     {
         $file = FileStoreRepository::find($fileId);
         self::assertNotNull($file);
-        return (string) preg_replace('/\s+/u', ' ', (string) shell_exec('pdftotext -layout ' . escapeshellarg((string) $file['server_path']) . ' -'));
+        return (string) preg_replace('/\s+/u', ' ', (string) shell_exec('pdftotext -nodiag -layout ' . escapeshellarg((string) $file['server_path']) . ' -'));
     }
 
 

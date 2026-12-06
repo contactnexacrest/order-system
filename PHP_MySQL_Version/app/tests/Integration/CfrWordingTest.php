@@ -25,7 +25,7 @@ final class CfrWordingTest extends DbTestCase
     private function text(int $fileId, bool $docx): string
     {
         $path = (string) FileStoreRepository::find($fileId)['server_path'];
-        $raw = $docx ? (string) shell_exec('unzip -p ' . escapeshellarg($path) . ' word/document.xml') : (string) shell_exec('pdftotext -layout ' . escapeshellarg($path) . ' -');
+        $raw = $docx ? (string) shell_exec('unzip -p ' . escapeshellarg($path) . ' word/document.xml') : (string) shell_exec('pdftotext -nodiag -layout ' . escapeshellarg($path) . ' -');
         $raw = $docx ? (string) preg_replace('/<[^>]+>/', '', $raw) : $raw;
         return (string) preg_replace('/\s+/', ' ', html_entity_decode($raw, ENT_QUOTES | ENT_XML1));
     }

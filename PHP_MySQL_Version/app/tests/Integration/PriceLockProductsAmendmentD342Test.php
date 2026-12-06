@@ -68,7 +68,7 @@ final class PriceLockProductsAmendmentD342Test extends DbTestCase
     private function pdfText(int $fileId): string
     {
         $file = FileStoreRepository::find($fileId);
-        return (string) preg_replace('/\s+/u', ' ', (string) shell_exec('pdftotext ' . escapeshellarg((string) $file['server_path']) . ' -'));
+        return (string) preg_replace('/\s+/u', ' ', (string) shell_exec('pdftotext -nodiag ' . escapeshellarg((string) $file['server_path']) . ' -'));
     }
 
     /** A product priced per CBM (₹80,000 supplier price): the mockup's USD 1,950.00 and 1,900.00 are above its floor. */

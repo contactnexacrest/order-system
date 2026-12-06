@@ -24,7 +24,7 @@ final class PackingActualQuantityUnitTest extends DbTestCase
         $file = FileStoreRepository::find($pdfFileId);
         self::assertNotNull($file, 'generated PDF file_store row must exist');
         $process = proc_open(
-            ['pdftotext', $file['server_path'], '-'],
+            ['pdftotext', '-nodiag', $file['server_path'], '-'],
             [1 => ['pipe', 'w'], 2 => ['pipe', 'w']],
             $pipes
         );

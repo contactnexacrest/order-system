@@ -127,7 +127,7 @@ final class BlEndorsementTest extends DbTestCase
         // rendered "1" for every field regardless of value. Caught only by
         // actually reading the generated PDF's text, not by checking that a
         // PDF merely exists. Fixed to use the `|default()` filter instead.
-        $text = @shell_exec('pdftotext ' . escapeshellarg($file['server_path']) . ' - 2>/dev/null');
+        $text = @shell_exec('pdftotext -nodiag ' . escapeshellarg($file['server_path']) . ' - 2>/dev/null');
         if ($text !== null && $text !== false && trim($text) !== '') {
             self::assertStringContainsString('MSCU1234567', $text, 'BL Number must render as its real value, not "1".');
             self::assertStringContainsString('MSC MAYA / 012W', $text, 'Vessel/Voyage must render as its real value, not "1".');

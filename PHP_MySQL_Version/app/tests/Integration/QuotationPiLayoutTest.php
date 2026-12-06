@@ -28,7 +28,7 @@ final class QuotationPiLayoutTest extends DbTestCase
     {
         $file = FileStoreRepository::find($fileId);
         self::assertNotNull($file);
-        return (string) shell_exec('pdftotext -layout ' . escapeshellarg((string) $file['server_path']) . ' -');
+        return (string) shell_exec('pdftotext -nodiag -layout ' . escapeshellarg((string) $file['server_path']) . ' -');
     }
 
     private function docxText(int $fileId): string

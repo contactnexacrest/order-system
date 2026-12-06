@@ -49,7 +49,7 @@ final class NaturalStoneClauseWordingTest extends DbTestCase
 
         $result = DocumentGenerationService::generate($orderId, $documentTypeCode, $userId, null, false, true);
         $file = FileStoreRepository::find((int) $result['pdf_file_id']);
-        $text = @shell_exec('pdftotext ' . escapeshellarg($file['server_path']) . ' - 2>/dev/null');
+        $text = @shell_exec('pdftotext -nodiag ' . escapeshellarg($file['server_path']) . ' - 2>/dev/null');
 
         if ($text === null || $text === false || trim($text) === '') {
             self::fail('Could not read the generated PDF with pdftotext — install poppler-utils (e.g. apt install poppler-utils), which these PDF checks require, or the PDF itself is unreadable.');

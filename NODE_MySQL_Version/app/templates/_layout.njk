@@ -232,28 +232,40 @@
   tr { page-break-inside: avoid; break-inside: avoid; }
   tr.col-head, thead tr { page-break-after: avoid; break-after: avoid; }
 
+  {# D-520 (owner 6 Dec 2026, confirm 1 and confirm 2: "centred only"): the watermark text is centred on the logo —
+     every line centred, the block's middle on the logo's middle (the page's middle when there is no centred logo).
+     The centred logo and the text share one fixed box, so Chromium keeps them together on every page.
+     PHP twin: DocumentGenerationService::watermarkTextCss(). #}
+  {% set wmCentreLogo = watermark.enabled and watermark.show_image and (watermark.image_position == 'center' or not watermark.image_position) %}
+  {% if watermark.enabled and (watermark.show_text or wmCentreLogo) %}
+  .watermark-box { position: fixed; z-index: 0;
+    {% if wmCentreLogo %}top: 35%; left: 25%; width: 50%;{% else %}top: 50%; left: 50%; width: 0; height: 0;{% endif %} }
+  {% endif %}
   {% if watermark.enabled and watermark.show_text %}
-  .watermark-text { position: fixed; top: 300px; left: 40px; font-size: {{ watermark.font_size }}px; color: {{ watermark.color }};
-    opacity: {{ watermark.opacity }}; transform: rotate(-{{ watermark.angle }}deg); z-index: 0; }
+  .watermark-text { position: absolute; top: 50%; left: 50%; width: 720px; text-align: center; line-height: 1.2;
+    font-size: {{ watermark.font_size }}px; color: {{ watermark.color }}; opacity: {{ watermark.opacity }};
+    transform: translate(-50%, -50%) rotate(-{{ watermark.angle }}deg); }
   {% endif %}
   {% if watermark.enabled and watermark.show_image %}
+  {% if wmCentreLogo %}
+  .watermark-image { display: block; width: 100%; opacity: {{ watermark.image_opacity }}; }
+  {% else %}
   .watermark-image { position: fixed;
-    {% if watermark.image_position == 'center' %}top: 35%; left: 25%; width: 50%;
-    {% elif watermark.image_position == 'top-left' %}top: 20pt; left: 20pt; width: 25%;
+    {% if watermark.image_position == 'top-left' %}top: 20pt; left: 20pt; width: 25%;
     {% elif watermark.image_position == 'top-right' %}top: 20pt; right: 20pt; width: 25%;
     {% elif watermark.image_position == 'bottom-left' %}bottom: 20pt; left: 20pt; width: 25%;
-    {% elif watermark.image_position == 'bottom-right' %}bottom: 20pt; right: 20pt; width: 25%;
-    {% else %}top: 35%; left: 25%; width: 50%;
+    {% else %}bottom: 20pt; right: 20pt; width: 25%;
     {% endif %}
     opacity: {{ watermark.image_opacity }}; z-index: 0; }
+  {% endif %}
   {% endif %}
   {% block extra_style %}{% endblock %}
 </style>
 </head>
 <body>
 
-{% if watermark.enabled and watermark.show_image %}<img class="watermark-image" src="{{ watermark.image_data_uri }}">{% endif %}
-{% if watermark.enabled and watermark.show_text %}<div class="watermark-text">{{ watermark.text }}</div>{% endif %}
+{% if watermark.enabled and watermark.show_image and not wmCentreLogo %}<img class="watermark-image" src="{{ watermark.image_data_uri }}">{% endif %}
+{% if watermark.enabled and (watermark.show_text or wmCentreLogo) %}<div class="watermark-box">{% if wmCentreLogo %}<img class="watermark-image" src="{{ watermark.image_data_uri }}">{% endif %}{% if watermark.show_text %}<div class="watermark-text">{{ watermark.text }}</div>{% endif %}</div>{% endif %}
 
 <table class="doc-header"><tr>
   {% if assets.logo_data_uri %}<td class="logo-cell"><img src="{{ assets.logo_data_uri }}"></td>{% endif %}

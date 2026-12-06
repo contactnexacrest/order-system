@@ -58,7 +58,7 @@ final class D343DocumentNumbersTest extends DbTestCase
     private function texts(int $orderId, string $code): array
     {
         $r = DocumentGenerationService::generate($orderId, $code, $this->admin, null, true, true);
-        $pdf = (string) shell_exec('pdftotext -raw ' . escapeshellarg((string) FileStoreRepository::find((int) $r['pdf_file_id'])['server_path']) . ' -');
+        $pdf = (string) shell_exec('pdftotext -nodiag -raw ' . escapeshellarg((string) FileStoreRepository::find((int) $r['pdf_file_id'])['server_path']) . ' -');
         $xml = (string) shell_exec('unzip -p ' . escapeshellarg((string) FileStoreRepository::find((int) $r['docx_file_id'])['server_path']) . ' word/document.xml');
         $docx = html_entity_decode((string) preg_replace('/<[^>]+>/', '', (string) preg_replace('#</w:p>#', "\n", $xml)), ENT_QUOTES | ENT_XML1, 'UTF-8');
         return ['pdf' => str_replace("\u{00A0}", ' ', $pdf), 'docx' => str_replace("\u{00A0}", ' ', $docx)];

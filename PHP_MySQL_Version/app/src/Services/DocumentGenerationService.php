@@ -592,6 +592,38 @@ final class DocumentGenerationService
      *
      * @param array<string,mixed>|null $row a watermark_settings row
      */
+    /**
+     * D-520 (owner 6 Dec 2026, confirm 1 and confirm 2: "centred only"): the watermark TEXT is centred on the watermark
+     * logo — every line centred, the block's middle on the logo's middle (on the page's middle when there is no centred
+     * logo). The logo itself is drawn by addRunningHeaderFooter() at x 25 %, y 35 %, half the page wide; the text is a
+     * fixed box of known size around that point, so turning it keeps it there. A4 at Dompdf's 96 px per inch.
+     *
+     * @param array<string,mixed> $wm a watermark array (watermarkFromRow / invalidWatermark)
+     * @param float $marginTopPx  the document's @page top margin in px
+     * @param float $marginLeftPx the document's @page left margin in px
+     */
+    public static function watermarkTextCss(array $wm, float $marginTopPx, float $marginLeftPx): string
+    {
+        $pageW = 793.7;
+        $pageH = 1122.5;
+        $boxW = 720.0;
+        $boxH = 420.0;
+        $centreX = $pageW / 2;
+        $centreY = $pageH / 2;
+        if (!empty($wm['show_image']) && !empty($wm['image_data_uri']) && ($wm['image_position'] ?? 'center') === 'center') {
+            $size = @getimagesize((string) $wm['image_data_uri']);
+            $ratio = ($size[0] ?? 0) > 0 && ($size[1] ?? 0) > 0 ? $size[1] / $size[0] : 1.0;
+            $centreY = $pageH * 0.35 + ($pageW * 0.50 * $ratio) / 2;
+        }
+        $left = round($centreX - $marginLeftPx - $boxW / 2, 1);
+        $top = round($centreY - $marginTopPx - $boxH / 2, 1);
+        return '.watermark-text { position: fixed; left: ' . $left . 'px; top: ' . $top . 'px; width: ' . $boxW . 'px; height: ' . $boxH . 'px;'
+            . ' font-size: ' . (float) ($wm['font_size'] ?? 60) . 'px; line-height: 1.2; color: ' . htmlspecialchars((string) ($wm['color'] ?? '#999999'), ENT_QUOTES, 'UTF-8')
+            . '; opacity: ' . (float) ($wm['opacity'] ?? 0.15) . '; transform: rotate(-' . (float) ($wm['angle'] ?? 45) . 'deg); z-index: 0; }'
+            . ' .watermark-text table { width: ' . $boxW . 'px; height: ' . $boxH . 'px; border-collapse: collapse; }'
+            . ' .watermark-text td { height: ' . $boxH . 'px; vertical-align: middle; text-align: center; padding: 0; border: 0; background: none; }';
+    }
+
     private static function watermarkFromRow(?array $row): array
     {
         if (!$row) {
@@ -604,7 +636,7 @@ final class DocumentGenerationService
             $assetStmt->execute(['id' => $row['image_asset_id']]);
             $imageDataUri = self::assetDataUri($assetStmt->fetch() ?: null);
         }
-        return [
+        $wm = [
             'enabled'        => true,
             'mode'           => $mode,
             'show_text'      => $mode === 'text' || $mode === 'both',
@@ -618,6 +650,8 @@ final class DocumentGenerationService
             'image_opacity'  => $row['image_opacity'] ?? 0.15,
             'image_position' => $row['image_position'] ?? 'center',
         ];
+        $wm['text_css'] = self::watermarkTextCss($wm, 48.0, 56.64); // D-520: _layout.html.twig's @page margin 0.5in 0.59in
+        return $wm;
     }
 
     /** @param array<string,mixed>|null $asset */
@@ -864,7 +898,7 @@ final class DocumentGenerationService
      */
     private static function invalidWatermark(): array
     {
-        return [
+        $wm = [
             'enabled'        => true,
             'mode'           => 'text',
             'show_text'      => true,
@@ -878,6 +912,8 @@ final class DocumentGenerationService
             'image_opacity'  => 0,
             'image_position' => 'center',
         ];
+        $wm['text_css'] = self::watermarkTextCss($wm, 48.0, 56.64); // D-520
+        return $wm;
     }
 
     /**
@@ -1547,9 +1583,9 @@ final class DocumentGenerationService
             return ['style' => '', 'div' => ''];
         }
         $e = static fn ($v): string => htmlspecialchars((string) $v, ENT_QUOTES, 'UTF-8');
-        return ['style' => '.watermark-text { position: fixed; top: 300px; left: 40px; font-size: ' . (float) $wm['font_size'] . 'px; color: ' . $e($wm['color'])
-            . '; opacity: ' . (float) $wm['opacity'] . '; transform: rotate(-' . (float) $wm['angle'] . 'deg); z-index: 0; }',
-            'div' => '<div class="watermark-text">' . $e($wm['text']) . '</div>'];
+        // D-520: centred on the logo (the agreement PDF's @page margin is 12.7 mm top, 15 mm left).
+        return ['style' => self::watermarkTextCss($wm, 48.0, 56.69),
+            'div' => '<div class="watermark-text"><table><tr><td>' . $e($wm['text']) . '</td></tr></table></div>'];
     }
 
     private static function renderPdf(string $html, array $context = []): string

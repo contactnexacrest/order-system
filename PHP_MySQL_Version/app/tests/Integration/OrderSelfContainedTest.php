@@ -70,7 +70,7 @@ final class OrderSelfContainedTest extends DbTestCase
     {
         $file = FileStoreRepository::find($fileId);
         self::assertNotNull($file);
-        return (string) preg_replace('/\s+/u', ' ', (string) shell_exec('pdftotext ' . escapeshellarg((string) $file['server_path']) . ' -'));
+        return (string) preg_replace('/\s+/u', ' ', (string) shell_exec('pdftotext -nodiag ' . escapeshellarg((string) $file['server_path']) . ' -'));
     }
 
     private function engineeringCategory(): int

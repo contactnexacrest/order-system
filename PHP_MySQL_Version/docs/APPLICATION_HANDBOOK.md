@@ -5620,6 +5620,16 @@ The user must be `is_signatory_eligible`. The block prints the user's signature 
 
 Every page carries the reference and the watermark (D-065). A blank watermark setting means the default.
 
+**Text centred on the logo (D-520, 6 Dec 2026, owner confirm 1 and confirm 2; one style, no setting).** On every PDF the
+watermark text is centred on the watermark logo: every line centred, the text block's middle on the logo's middle (the
+logo is half the page wide at 25 % from the left, 35 % from the top), or on the page's middle when there is no centred logo
+(text-only mode, a corner logo, the Invalid watermark). Wording, size, colour, opacity, angle and the logo are unchanged.
+PHP: `DocumentGenerationService::watermarkTextCss()` builds a fixed 720 × 420 px box around that point with the text in a
+middle-aligned table cell (Dompdf), used by `_layout.html.twig` (`watermark.text_css`) and the agreement PDF
+(`watermarkTextHtml`). Node: the centred logo and the text share one fixed `.watermark-box` in `_layout.njk` and
+`watermarkHtml()`, the text at its middle (Chromium). Word copies are unchanged. PDF-text tests read with
+`pdftotext -nodiag`, so the diagonal watermark letters are not mixed into the document's text.
+
 ### 8.5 Category-driven columns, quality documents and T&C clause sets (D-257 Phase 0B / 1)
 
 `CategoryDocumentProfile` reads the product categories of the order's goods lines.

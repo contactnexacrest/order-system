@@ -39,7 +39,7 @@ final class DocxDebitNoteWordingMtx005Test extends DbTestCase
     {
         $file = FileStoreRepository::find($fileId);
         self::assertNotNull($file);
-        return self::flat((string) shell_exec('pdftotext ' . escapeshellarg((string) $file['server_path']) . ' -'));
+        return self::flat((string) shell_exec('pdftotext -nodiag ' . escapeshellarg((string) $file['server_path']) . ' -'));
     }
 
     /** @return array{0:array<string,mixed>,1:array<string,mixed>,2:array<string,mixed>,3:string} FDN, CI (freight pending), CI (freight paid), FDN ref */

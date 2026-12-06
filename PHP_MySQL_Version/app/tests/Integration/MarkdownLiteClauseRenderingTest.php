@@ -53,7 +53,7 @@ final class MarkdownLiteClauseRenderingTest extends DbTestCase
     {
         $file = FileStoreRepository::find($fileId);
         self::assertTrue(is_file($file['server_path']), 'Generated PDF must actually exist on disk.');
-        $text = @shell_exec('pdftotext ' . escapeshellarg($file['server_path']) . ' - 2>/dev/null');
+        $text = @shell_exec('pdftotext -nodiag ' . escapeshellarg($file['server_path']) . ' - 2>/dev/null');
         if ($text === null || $text === false || trim($text) === '') {
             return null;
         }

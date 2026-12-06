@@ -26,7 +26,7 @@ final class DocumentSpecLineItem12Test extends DbTestCase
     {
         $file = FileStoreRepository::find($fileId);
         self::assertNotNull($file);
-        return trim((string) preg_replace('/\s+/u', ' ', (string) shell_exec('pdftotext ' . escapeshellarg((string) $file['server_path']) . ' -')));
+        return trim((string) preg_replace('/\s+/u', ' ', (string) shell_exec('pdftotext -nodiag ' . escapeshellarg((string) $file['server_path']) . ' -')));
     }
 
     /** @return list<string> the spec lines under the goods lines ("1. … HS Code: … · Country of Origin: India") */

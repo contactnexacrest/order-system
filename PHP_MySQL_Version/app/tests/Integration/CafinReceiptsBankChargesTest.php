@@ -93,7 +93,7 @@ final class CafinReceiptsBankChargesTest extends DbTestCase
         $orderId = $this->orderWithAdvance(20.0);
         $result = DocumentGenerationService::generateCaInternalAnnexure($orderId, $this->createTestUser('Admin'));
         $path = FileStoreRepository::find((int) $result['pdf_file_id'])['server_path'];
-        $text = (string) preg_replace('/\s+/u', ' ', (string) shell_exec('pdftotext ' . escapeshellarg($path) . ' -'));
+        $text = (string) preg_replace('/\s+/u', ' ', (string) shell_exec('pdftotext -nodiag ' . escapeshellarg($path) . ' -'));
         @unlink($path);
 
         // Table cells wrap in the PDF text, so check each cell's pieces.

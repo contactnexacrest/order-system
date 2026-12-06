@@ -292,7 +292,7 @@ final class AssociateAgreementGeneratorD451Test extends DbTestCase
             self::assertSame(1, substr_count((string) $z->getFromName('word/document.xml'), '<w:headerReference w:type="default" r:id="rIdNxWatermark"/>'));
             $z->close();
             $html = AssociateAgreementPdf::htmlFromDocx($r['path'], $wm);
-            self::assertStringContainsString('<div class="watermark-text">' . htmlspecialchars((string) $wm['text']) . '</div>', $html);
+            self::assertStringContainsString('<div class="watermark-text"><table><tr><td>' . htmlspecialchars((string) $wm['text']) . '</td></tr></table></div>', $html);
             $pdf = \App\Services\DocumentGenerationService::renderStandalonePdf($html, 'SC/ASA/2026/999', $wm);
             self::assertStringStartsWith('%PDF', $pdf);
             if (($out = getenv('D501_OUT')) !== false && $out !== '') {

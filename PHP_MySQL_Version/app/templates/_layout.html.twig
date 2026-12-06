@@ -228,8 +228,8 @@
   tr.col-head, thead tr { page-break-after: avoid; break-after: avoid; }
 
   {% if watermark.enabled and watermark.show_text %}
-  .watermark-text { position: fixed; top: 300px; left: 40px; font-size: {{ watermark.font_size }}px; color: {{ watermark.color }};
-    opacity: {{ watermark.opacity }}; transform: rotate(-{{ watermark.angle }}deg); z-index: 0; }
+  {# D-520 (owner 6 Dec 2026, confirmed twice): every line centred, the text centred on the logo — DocumentGenerationService::watermarkTextCss() #}
+  {{ watermark.text_css|default('.watermark-text { position: fixed; left: -19.8px; top: 333.3px; width: 720px; height: 420px; font-size: ' ~ watermark.font_size ~ 'px; line-height: 1.2; color: ' ~ watermark.color ~ '; opacity: ' ~ watermark.opacity ~ '; transform: rotate(-' ~ watermark.angle ~ 'deg); z-index: 0; } .watermark-text table { width: 720px; height: 420px; border-collapse: collapse; } .watermark-text td { height: 420px; vertical-align: middle; text-align: center; padding: 0; border: 0; background: none; }')|raw }}
   {% endif %}
   {% block extra_style %}{% endblock %}
 </style>
@@ -247,7 +247,7 @@
   position:fixed below; the report never reported that layer missing,
   only the image.
 #}
-{% if watermark.enabled and watermark.show_text %}<div class="watermark-text">{{ watermark.text }}</div>{% endif %}
+{% if watermark.enabled and watermark.show_text %}<div class="watermark-text"><table><tr><td>{{ watermark.text }}</td></tr></table></div>{% endif %}
 
 <table class="doc-header"><tr>
   {% if assets.logo_data_uri %}<td class="logo-cell"><img src="{{ assets.logo_data_uri }}"></td>{% endif %}

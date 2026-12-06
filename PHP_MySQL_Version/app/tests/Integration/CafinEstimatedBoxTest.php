@@ -80,7 +80,7 @@ final class CafinEstimatedBoxTest extends DbTestCase
         // The PDF itself.
         $result = DocumentGenerationService::generateCaInternalAnnexure($orderId, $this->admin);
         $file = FileStoreRepository::find((int) $result['pdf_file_id']);
-        $text = (string) preg_replace('/\s+/', ' ', (string) shell_exec('pdftotext -layout ' . escapeshellarg((string) $file['server_path']) . ' -'));
+        $text = (string) preg_replace('/\s+/', ' ', (string) shell_exec('pdftotext -nodiag -layout ' . escapeshellarg((string) $file['server_path']) . ' -'));
         @unlink((string) $file['server_path']);
         self::assertStringContainsString('locked & paid figures only', $text);
         self::assertStringContainsString('Not yet locked — estimated, NOT included in the totals above', $text);
@@ -105,7 +105,7 @@ final class CafinEstimatedBoxTest extends DbTestCase
 
         $result = DocumentGenerationService::generateCaInternalAnnexure($orderId, $this->admin);
         $file = FileStoreRepository::find((int) $result['pdf_file_id']);
-        $text = (string) shell_exec('pdftotext -layout ' . escapeshellarg((string) $file['server_path']) . ' -');
+        $text = (string) shell_exec('pdftotext -nodiag -layout ' . escapeshellarg((string) $file['server_path']) . ' -');
         @unlink((string) $file['server_path']);
         self::assertStringNotContainsString('Not yet locked', $text);
         self::assertStringContainsString('locked & paid figures only', $text);
@@ -124,14 +124,14 @@ final class CafinEstimatedBoxTest extends DbTestCase
 
             $result = DocumentGenerationService::generateCaInternalAnnexure($orderId, $this->admin);
             $file = FileStoreRepository::find((int) $result['pdf_file_id']);
-            $text = (string) preg_replace('/\s+/', ' ', (string) shell_exec('pdftotext ' . escapeshellarg((string) $file['server_path']) . ' -'));
+            $text = (string) preg_replace('/\s+/', ' ', (string) shell_exec('pdftotext -nodiag ' . escapeshellarg((string) $file['server_path']) . ' -'));
             @unlink((string) $file['server_path']);
             self::assertStringContainsString($label . ' — only money that actually moved is counted: what the buyer paid minus any refund already paid back, what we paid the supplier, and real bills and expenses. Estimates (balance still to come, the full supplier order, freight not billed) are not counted.', $text);
         }
 
         $result = DocumentGenerationService::generateCaInternalAnnexure($open, $this->admin);
         $file = FileStoreRepository::find((int) $result['pdf_file_id']);
-        $text = (string) shell_exec('pdftotext ' . escapeshellarg((string) $file['server_path']) . ' -');
+        $text = (string) shell_exec('pdftotext -nodiag ' . escapeshellarg((string) $file['server_path']) . ' -');
         @unlink((string) $file['server_path']);
         self::assertStringNotContainsString('only money that actually moved', $text);
     }

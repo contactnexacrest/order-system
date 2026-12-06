@@ -40,7 +40,7 @@ final class PaymentAdviceOnePageD412Test extends DbTestCase
     public function testTheAdviceCarriesTheFinalWatermark(): void
     {
         $wm = \App\Services\DocumentGenerationService::finalWatermark();
-        self::assertStringContainsString('<div class="watermark-text">' . htmlspecialchars((string) $wm['text']) . '</div>', AssociatePaymentAdvice::html(self::advice()));
+        self::assertStringContainsString('<div class="watermark-text"><table><tr><td>' . htmlspecialchars((string) $wm['text']) . '</td></tr></table></div>', AssociatePaymentAdvice::html(self::advice()));
         $pdf = AssociatePaymentAdvice::pdf(self::advice());
         self::assertSame(1, preg_match_all('#/Type\s*/Page(?![a-z])#', $pdf), 'still one page');
         $docx = AssociatePaymentAdvice::docx(self::advice());

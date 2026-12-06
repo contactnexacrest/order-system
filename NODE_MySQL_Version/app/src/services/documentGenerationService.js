@@ -709,17 +709,29 @@ async function finalWatermark() {
 function watermarkHtml(wm) {
   if (!wm || !wm.enabled) return { style: '', html: '' };
   const e = (v) => String(v).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
-  const pos = { 'top-left': 'top: 20pt; left: 20pt; width: 25%;', 'top-right': 'top: 20pt; right: 20pt; width: 25%;', 'bottom-left': 'bottom: 20pt; left: 20pt; width: 25%;',
-    'bottom-right': 'bottom: 20pt; right: 20pt; width: 25%;' }[wm.image_position] || 'top: 35%; left: 25%; width: 50%;';
+  // D-520 (owner 6 Dec 2026, confirmed twice): the text is centred on the logo — the centred logo and the text share one
+  // fixed box (the page's middle when there is no centred logo). Same as templates/_layout.njk.
+  const centreLogo = !!(wm.show_image && wm.image_data_uri && (!wm.image_position || wm.image_position === 'center'));
+  const corner = { 'top-left': 'top: 20pt; left: 20pt;', 'top-right': 'top: 20pt; right: 20pt;', 'bottom-left': 'bottom: 20pt; left: 20pt;',
+    'bottom-right': 'bottom: 20pt; right: 20pt;' }[wm.image_position] || 'bottom: 20pt; right: 20pt;';
   let style = '';
   let html = '';
-  if (wm.show_image && wm.image_data_uri) {
-    style += `.watermark-image { position: fixed; ${pos} opacity: ${Number(wm.image_opacity)}; z-index: 0; }`;
+  if (wm.show_image && wm.image_data_uri && !centreLogo) {
+    style += `.watermark-image { position: fixed; ${corner} width: 25%; opacity: ${Number(wm.image_opacity)}; z-index: 0; }`;
     html += `<img class="watermark-image" src="${e(wm.image_data_uri)}">`;
   }
-  if (wm.show_text) {
-    style += `.watermark-text { position: fixed; top: 300px; left: 40px; font-size: ${Number(wm.font_size)}px; color: ${e(wm.color)}; opacity: ${Number(wm.opacity)}; transform: rotate(-${Number(wm.angle)}deg); z-index: 0; }`;
-    html += `<div class="watermark-text">${e(wm.text)}</div>`;
+  if (wm.show_text || centreLogo) {
+    style += `.watermark-box { position: fixed; z-index: 0; ${centreLogo ? 'top: 35%; left: 25%; width: 50%;' : 'top: 50%; left: 50%; width: 0; height: 0;'} }`;
+    let inner = '';
+    if (centreLogo) {
+      style += `.watermark-box .watermark-image { display: block; width: 100%; opacity: ${Number(wm.image_opacity)}; }`;
+      inner += `<img class="watermark-image" src="${e(wm.image_data_uri)}">`;
+    }
+    if (wm.show_text) {
+      style += `.watermark-text { position: absolute; top: 50%; left: 50%; width: 720px; text-align: center; line-height: 1.2; font-size: ${Number(wm.font_size)}px; color: ${e(wm.color)}; opacity: ${Number(wm.opacity)}; transform: translate(-50%, -50%) rotate(-${Number(wm.angle)}deg); }`;
+      inner += `<div class="watermark-text">${e(wm.text)}</div>`;
+    }
+    html += `<div class="watermark-box">${inner}</div>`;
   }
   return { style, html };
 }

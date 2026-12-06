@@ -57,7 +57,7 @@ final class QaBatch3DocsMailTest extends DbTestCase
 
     private function pdfText(int $fileId): string
     {
-        return (string) shell_exec('pdftotext -layout ' . escapeshellarg((string) FileStoreRepository::find($fileId)['server_path']) . ' -');
+        return (string) shell_exec('pdftotext -nodiag -layout ' . escapeshellarg((string) FileStoreRepository::find($fileId)['server_path']) . ' -');
     }
 
     private function docxText(int $fileId): string

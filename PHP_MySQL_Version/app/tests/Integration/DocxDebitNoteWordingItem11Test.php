@@ -39,7 +39,7 @@ final class DocxDebitNoteWordingItem11Test extends DbTestCase
     {
         $file = FileStoreRepository::find($fileId);
         self::assertNotNull($file);
-        return self::flat((string) shell_exec('pdftotext ' . escapeshellarg((string) $file['server_path']) . ' -'));
+        return self::flat((string) shell_exec('pdftotext -nodiag ' . escapeshellarg((string) $file['server_path']) . ' -'));
     }
 
     public static function incoterms(): array

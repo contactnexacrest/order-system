@@ -78,7 +78,7 @@ final class ExportServiceInvoiceTest extends DbTestCase
         self::assertNotEmpty($result['docx_file_id'] ?? null, 'the DOCX is made too');
 
         $file = FileStoreRepository::find((int) $result['pdf_file_id']);
-        $text = (string) @shell_exec('pdftotext ' . escapeshellarg($file['server_path']) . ' - 2>/dev/null');
+        $text = (string) @shell_exec('pdftotext -nodiag ' . escapeshellarg($file['server_path']) . ' - 2>/dev/null');
         if ($text === '') {
             self::fail('Could not read the generated PDF with pdftotext — install poppler-utils.');
         }
