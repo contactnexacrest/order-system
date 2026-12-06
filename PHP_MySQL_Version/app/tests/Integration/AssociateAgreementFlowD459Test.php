@@ -107,8 +107,8 @@ final class AssociateAgreementFlowD459Test extends DbTestCase
         $this->completeAssociateKyc($id);
         Database::connection()->exec("DELETE FROM associate_documents WHERE associate_id = {$id} AND kind = 'agreement'");
         Database::connection()->exec("UPDATE associate_documents SET reference = 'Z1234567', id_doc_type = 'passport' WHERE associate_id = {$id} AND kind = 'identity'");
-        $r = $this->call('POST', '/associates/' . $id . '/agreement-generate', ['kind' => 'agreement', 'signature' => 'wet', 'format' => 'pdf', 'deliver' => 'download', 'effective_on' => date('Y-m-d'), 'place' => 'Bengaluru, Karnataka, India']);
-        self::assertStringContainsString('Your download starts by itself.', (string) $r['flash']);
+        $r = $this->call('POST', '/associates/' . $id . '/agreement-generate', ['kind' => 'agreement', 'signature' => 'wet', 'format' => 'pdf', 'effective_on' => date('Y-m-d'), 'place' => 'Bengaluru, Karnataka, India']);
+        self::assertStringContainsString("kept on the associate's page and downloaded (not shown to the associate yet).", (string) $r['flash']); // D-517
         self::assertStringNotContainsString('%PDF', $r['body'], 'no file in the reply: the page comes back');
         $docId = (int) Database::connection()->query("SELECT id FROM associate_agreement_documents WHERE associate_id = {$id} ORDER BY id DESC LIMIT 1")->fetchColumn();
         $page = $this->call('GET', '/associates/' . $id);
@@ -116,9 +116,39 @@ final class AssociateAgreementFlowD459Test extends DbTestCase
         self::assertStringContainsString('/agreement-documents/' . $docId . '/make-available', $page['body'], 'staff can check it, then make it available');
         self::assertStringNotContainsString('data-agreement-none-to-send', $page['body']);
         self::assertStringNotContainsString('data-auto-download>', $this->call('GET', '/associates/' . $id)['body'], 'only once');
-        self::assertNull(AssociateKyc::agreementSent($id), 'kept, not shown to him');
+        self::assertNull(AssociateKyc::agreementSent($id), 'kept, not shown to the associate');
         // D-477: the copy signed by both may be a PDF, a photo or a Word file.
         self::assertSame('pdf,jpg,jpeg,png,doc,docx', Database::connection()->query("SELECT allowed_extensions FROM file_upload_contexts WHERE context_key = 'associate_agreement'")->fetchColumn());
+    }
+
+    /** D-517 (owner 6 Dec 2026): no step 4 "Then" — Generate always keeps the copy and downloads it, whatever is posted; the box says "the associate". */
+    public function testD517NoStep4GenerateAlwaysDownloadsAndNeutralWording(): void
+    {
+        $id = (int) $this->invited()['id'];
+        $this->completeAssociateKyc($id);
+        Database::connection()->exec("DELETE FROM associate_documents WHERE associate_id = {$id} AND kind = 'agreement'");
+        Database::connection()->exec("UPDATE associate_documents SET reference = 'Z1234567', id_doc_type = 'passport' WHERE associate_id = {$id} AND kind = 'identity'");
+        $_SESSION = ['_auth_user_id' => $this->md, '_session_version' => AuthService::sessionVersion() ?? 0];
+        $page = $this->call('GET', '/associates/' . $id)['body'];
+        self::assertStringContainsString('data-generate-agreement', $page);
+        self::assertStringNotContainsString('name="deliver"', $page, 'step 4 is gone');
+        self::assertStringNotContainsString('4. Then', $page);
+        self::assertStringContainsString('<th>Associate sees</th>', $page);
+        self::assertStringContainsString('(you see every copy; the associate sees only the one marked "yes")', $page);
+        self::assertStringNotContainsString('He sees', $page);
+
+        // An old form (or a crafted post) asking for "keep only" is ignored: the copy is kept AND downloads.
+        $r = $this->call('POST', '/associates/' . $id . '/agreement-generate', ['kind' => 'agreement', 'signature' => 'wet', 'format' => 'pdf', 'deliver' => 'keep', 'effective_on' => date('Y-m-d'), 'place' => 'Bengaluru, Karnataka, India']);
+        $doc = Database::connection()->query("SELECT id, agreement_no FROM associate_agreement_documents WHERE associate_id = {$id} ORDER BY id DESC LIMIT 1")->fetch();
+        self::assertSame('Agreement ' . $doc['agreement_no'] . " made, kept on the associate's page and downloaded (not shown to the associate yet).", $r['flash']);
+        self::assertSame((int) $doc['id'], (int) ($_SESSION['agreement_download'][$id] ?? 0), 'deliver=keep still downloads');
+        $page = $this->call('GET', '/associates/' . $id)['body'];
+        self::assertStringContainsString('<a href="/associates/' . $id . '/agreement-documents/' . (int) $doc['id'] . '/download" data-auto-download>Download</a>', $page);
+        self::assertStringContainsString('>Make available to the associate</button>', $page);
+        self::assertStringNotContainsString('Make available to him', $page);
+        self::assertStringContainsString('2 · Made available to the associate', $page);
+        self::assertStringContainsString('3 · Signed by the associate', $page);
+        self::assertNull(AssociateKyc::agreementSent($id), 'kept, not shown to the associate');
     }
 
     public function testTheWholeFlowFromKycToActive(): void
@@ -127,7 +157,7 @@ final class AssociateAgreementFlowD459Test extends DbTestCase
         $id = (int) $a['id'];
         self::assertNotContains('agreement', array_column(AssociateKyc::requiredItems($a), 'key'), 'not a KYC item');
 
-        // D-475: Generate keeps the copy on his page; "Make available to him" is a separate step, only once KYC is complete.
+        // D-475: Generate keeps the copy on the associate's page; "Make available to the associate" is a separate step, only once KYC is complete.
         $_SESSION = ['_auth_user_id' => $this->md, '_session_version' => AuthService::sessionVersion() ?? 0];
         $page = $this->call('GET', '/associates/' . $id)['body'];
         self::assertStringContainsString('data-agreement-copies', $page);
@@ -145,25 +175,25 @@ final class AssociateAgreementFlowD459Test extends DbTestCase
         $r = $this->call('POST', '/associates/' . $id . '/status', ['status' => 'active', 'reason' => 'Trying to activate before the agreement']);
         self::assertSame('Not yet — still needed: Signed agreement.', $r['flash']);
 
-        // Generate keeps it on his page only; "Make available" is refused while any KYC item is open again.
-        $r = $this->call('POST', '/associates/' . $id . '/agreement-generate', ['kind' => 'agreement', 'signature' => 'wet', 'format' => 'pdf', 'deliver' => 'keep', 'effective_on' => date('Y-m-d'), 'place' => 'Bengaluru, Karnataka, India']);
-        self::assertStringContainsString('made and kept on his page (not shown to him)', (string) $r['flash']);
+        // Generate keeps it on the associate's page (and downloads it, D-517); "Make available" is refused while any KYC item is open again.
+        $r = $this->call('POST', '/associates/' . $id . '/agreement-generate', ['kind' => 'agreement', 'signature' => 'wet', 'format' => 'pdf', 'effective_on' => date('Y-m-d'), 'place' => 'Bengaluru, Karnataka, India']);
+        self::assertStringContainsString("made, kept on the associate's page and downloaded (not shown to the associate yet).", (string) $r['flash']); // D-517
         $docId = (int) Database::connection()->query("SELECT id FROM associate_agreement_documents WHERE associate_id = {$id} ORDER BY id DESC LIMIT 1")->fetchColumn();
-        self::assertNull(AssociateKyc::agreementSent($id), 'kept, not shown to him');
+        self::assertNull(AssociateKyc::agreementSent($id), 'kept, not shown to the associate');
         Database::connection()->exec("UPDATE associate_documents SET status = 'received' WHERE associate_id = {$id} AND kind = 'address'");
         $r = $this->call('POST', '/associates/' . $id . '/agreement-documents/' . $docId . '/make-available');
-        self::assertSame('Only once his ID proof, address proof and details are in (D-459, D-504): Address proof.', $r['flash']);
+        self::assertSame('Only once the associate\'s ID proof, address proof and details are in (D-459, D-504): Address proof.', $r['flash']);
         Database::connection()->exec("UPDATE associate_documents SET status = 'accepted' WHERE associate_id = {$id} AND kind = 'address'");
 
         // Made available to him (portal notice + e-mail); the copy signed by both cannot be uploaded before he signs.
         $r = $this->call('POST', '/associates/' . $id . '/agreement-documents/' . $docId . '/make-available');
-        self::assertStringContainsString('is now in his portal to sign', (string) $r['flash']);
+        self::assertStringContainsString("is now in the associate's portal to sign", (string) $r['flash']);
         self::assertNotNull(AssociateKyc::agreementSent($id));
         self::assertSame('to_sign', AssociateKyc::agreementStatus($a)['status']);
         self::assertSame('ASSOCIATE_AGREEMENT_MADE_AVAILABLE', Database::connection()->query("SELECT action_type FROM audit_log WHERE entity_id = {$id} AND action_type LIKE 'ASSOCIATE_AGREEMENT_%' ORDER BY id DESC LIMIT 1")->fetchColumn());
         self::assertStringContainsString('sign every page', (string) Database::connection()->query("SELECT message FROM associate_events WHERE associate_id = {$id} AND event = 'agreement_to_sign' ORDER BY id DESC LIMIT 1")->fetchColumn());
         $r = $this->call('POST', '/associates/' . $id . '/agreement-signed-by-both');
-        self::assertSame("He has not uploaded a signed agreement waiting for NexaCrest's signature.", $r['flash']);
+        self::assertSame("The associate has not uploaded a signed agreement waiting for NexaCrest's signature.", $r['flash']);
 
         // His portal: download it; the code and link do not work yet.
         $_SESSION = ['_associate_portal_id' => $id];
@@ -185,12 +215,12 @@ final class AssociateAgreementFlowD459Test extends DbTestCase
         self::assertStringContainsString('data-agreement-waiting', $profile);
         self::assertStringNotContainsString('href="/associate/agreement/to-sign"', $profile);
         self::assertStringNotContainsString('%PDF', $this->call('GET', '/associate/agreement/to-sign')['body']);
-        self::assertStringStartsWith('To accept his signed agreement, sign it for NexaCrest', (string) AssociateKyc::review(AssociateRepository::find($id), $doc, 'accept', '', $this->md));
+        self::assertStringStartsWith("To accept the associate's signed agreement, sign it for NexaCrest", (string) AssociateKyc::review(AssociateRepository::find($id), $doc, 'accept', '', $this->md));
         self::assertSame('invited', AssociateRepository::find($id)['status']);
         $_SESSION = ['_auth_user_id' => $this->md, '_session_version' => AuthService::sessionVersion() ?? 0];
         $page = $this->call('GET', '/associates/' . $id)['body'];
         self::assertStringContainsString('data-agreement-waiting', $page);
-        self::assertStringContainsString('he sees it straight away and becomes Active.', $page); // D-478: what each button is for
+        self::assertStringContainsString('the associate sees it straight away and becomes Active.', $page); // D-478: what each button is for
         self::assertStringContainsString('data-agreement-final-form', $page);
 
         // NexaCrest uploads the copy signed by both: he becomes Active by himself and sees only that copy.
@@ -217,7 +247,7 @@ final class AssociateAgreementFlowD459Test extends DbTestCase
         $page = $this->call('GET', '/associates/' . $id)['body'];
         self::assertStringContainsString('Signed by both parties</td>', $page);
         self::assertStringContainsString('<span class="active-tag">ACTIVE</span> Final copy', $page);
-        self::assertStringContainsString('Replaced by his signed copy', $page);
+        self::assertStringContainsString('Replaced by their signed copy', $page);
     }
 
     /** D-476 (owner 4 Dec 2026: "rename it, yes 1 and 2"): a later agreement round, replacing the copy signed by both, the renamed card. */
@@ -235,10 +265,10 @@ final class AssociateAgreementFlowD459Test extends DbTestCase
         };
         $_SESSION = ['_auth_user_id' => $this->md, '_session_version' => AuthService::sessionVersion() ?? 0];
         $round = function () use ($id, $file, $pdo): void {
-            $this->call('POST', '/associates/' . $id . '/agreement-generate', ['kind' => 'agreement', 'signature' => 'wet', 'format' => 'pdf', 'deliver' => 'keep', 'effective_on' => date('Y-m-d'), 'place' => 'Bengaluru, Karnataka, India']);
+            $this->call('POST', '/associates/' . $id . '/agreement-generate', ['kind' => 'agreement', 'signature' => 'wet', 'format' => 'pdf', 'effective_on' => date('Y-m-d'), 'place' => 'Bengaluru, Karnataka, India']);
             $docId = (int) $pdo->query("SELECT id FROM associate_agreement_documents WHERE associate_id = {$id} ORDER BY id DESC LIMIT 1")->fetchColumn();
             $r = $this->call('POST', '/associates/' . $id . '/agreement-documents/' . $docId . '/make-available');
-            self::assertStringContainsString('is now in his portal to sign', (string) $r['flash']);
+            self::assertStringContainsString("is now in the associate's portal to sign", (string) $r['flash']);
             AssociateDocumentRepository::add($id, 'agreement', $file('signed.pdf'), null, null, true, null);
         };
         $round();
@@ -247,10 +277,10 @@ final class AssociateAgreementFlowD459Test extends DbTestCase
         self::assertSame('active', AssociateRepository::find($id)['status']);
 
         // Yes 2: a later agreement starts a new round; he stays Active and payouts are not blocked.
-        $this->call('POST', '/associates/' . $id . '/agreement-generate', ['kind' => 'agreement', 'signature' => 'wet', 'format' => 'pdf', 'deliver' => 'keep', 'effective_on' => date('Y-m-d'), 'place' => 'Bengaluru, Karnataka, India']);
+        $this->call('POST', '/associates/' . $id . '/agreement-generate', ['kind' => 'agreement', 'signature' => 'wet', 'format' => 'pdf', 'effective_on' => date('Y-m-d'), 'place' => 'Bengaluru, Karnataka, India']);
         $docId = (int) $pdo->query("SELECT id FROM associate_agreement_documents WHERE associate_id = {$id} ORDER BY id DESC LIMIT 1")->fetchColumn();
         $r = $this->call('POST', '/associates/' . $id . '/agreement-documents/' . $docId . '/make-available');
-        self::assertStringContainsString('This is a later agreement: he stays Active', (string) $r['flash']);
+        self::assertStringContainsString('This is a later agreement: the associate stays Active', (string) $r['flash']);
         $a = AssociateRepository::find($id);
         self::assertSame('to_sign', AssociateKyc::agreementStatus($a)['status']);
         self::assertSame('active', $a['status']);
@@ -311,7 +341,7 @@ final class AssociateAgreementFlowD459Test extends DbTestCase
         };
         $_SESSION = ['_auth_user_id' => $this->md, '_session_version' => AuthService::sessionVersion() ?? 0];
         $generate = function () use ($id, $pdo): int {
-            $this->call('POST', '/associates/' . $id . '/agreement-generate', ['kind' => 'agreement', 'signature' => 'wet', 'format' => 'pdf', 'deliver' => 'keep', 'effective_on' => date('Y-m-d'), 'place' => 'Bengaluru, Karnataka, India']);
+            $this->call('POST', '/associates/' . $id . '/agreement-generate', ['kind' => 'agreement', 'signature' => 'wet', 'format' => 'pdf', 'effective_on' => date('Y-m-d'), 'place' => 'Bengaluru, Karnataka, India']);
             return (int) $pdo->query("SELECT id FROM associate_agreement_documents WHERE associate_id = {$id} ORDER BY id DESC LIMIT 1")->fetchColumn();
         };
         $this->call('POST', '/associates/' . $id . '/agreement-documents/' . $generate() . '/make-available');

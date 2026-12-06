@@ -34,7 +34,7 @@ async function summary(a, kyc, documents, banks, usableBank, clients, orders, me
       next.push({ label: shortLabel(i.label), ok: i.status === 'accepted', action: i.status === 'pending' ? 'check it' : (i.status === 'accepted' ? null : 'waiting for him'), tab: 'documents' });
     }
     // D-475: Active once the agreement is signed by both parties.
-    const agAction = { accepted: null, pending: 'sign it for NexaCrest', rejected: 'waiting for him', to_sign: 'made available — waiting for him', not_sent: kycComplete ? 'make it available' : 'after KYC' }[agreement.status];
+    const agAction = { accepted: null, pending: 'sign it for NexaCrest', rejected: 'waiting for the associate', to_sign: 'made available — waiting for the associate', not_sent: kycComplete ? 'make it available' : 'after KYC' }[agreement.status];
     next.push({ label: 'Agreement signed by both', ok: agreement.status === 'accepted', action: agAction === undefined ? null : agAction, tab: 'agreement-copies' });
   }
   for (const n of next) n.link = n.action !== null && STAFF_ACTIONS.includes(n.action);
@@ -43,7 +43,7 @@ async function summary(a, kyc, documents, banks, usableBank, clients, orders, me
   const facts = [
     { k: 'Commission', v: Number(a.no_commission) === 1 ? 'No commission' : (associateCommission.RULE_LABELS[mode] || mode.charAt(0).toUpperCase() + mode.slice(1)), s: 'see Commission & agreement', tab: 'commission-rule' },
     { k: 'KYC', v: `${accepted} of ${kyc.length} accepted`, s: toCheck > 0 ? `${toCheck} waiting for you` : (accepted === kyc.length ? 'complete' : 'waiting for him'), tab: 'documents', alert: toCheck > 0 },
-    { k: 'Agreement', v: { accepted: 'Signed by both', pending: 'Signed by him — sign it for NexaCrest', rejected: 'Sent back to him', to_sign: 'Made available — not signed yet', not_sent: 'Not made available yet' }[agreement.status] || '—',
+    { k: 'Agreement', v: { accepted: 'Signed by both', pending: 'Signed by the associate — sign it for NexaCrest', rejected: 'Sent back to the associate', to_sign: 'Made available — not signed yet', not_sent: 'Not made available yet' }[agreement.status] || '—',
       s: agreement.status === 'not_sent' ? 'after KYC' : (a.agreement_ends_on ? `ends ${dates.short(String(a.agreement_ends_on))}` : ''), tab: 'agreement-copies', alert: agreement.status === 'pending' },
     { k: 'Bank details', v: usableBank ? associateBankRepository.masked(usableBank) : (banks.length === 0 ? 'Not given' : 'Not checked yet'),
       s: bankToVerify > 0 ? `${bankToVerify} to verify` : (usableBank ? 'checked' : 'needed before the first payout'), tab: 'bank', alert: bankToVerify > 0 },
@@ -51,7 +51,7 @@ async function summary(a, kyc, documents, banks, usableBank, clients, orders, me
   ];
 
   const waiting = [];
-  if (agreement.status === 'pending') waiting.push({ text: 'His signed agreement — sign it for NexaCrest and upload the copy signed by both', tab: 'agreement-copies', button: 'Open' });
+  if (agreement.status === 'pending') waiting.push({ text: 'Their signed agreement — sign it for NexaCrest and upload the copy signed by both', tab: 'agreement-copies', button: 'Open' });
   if (toCheck > 0) waiting.push({ text: toCheck === 1 ? '1 document uploaded — not checked yet' : `${toCheck} documents uploaded — not checked yet`, tab: 'documents', button: 'Check' });
   if (bankToVerify > 0) waiting.push({ text: 'New bank details — to verify', tab: 'bank', button: 'Verify' });
   if (unanswered) {
@@ -59,7 +59,7 @@ async function summary(a, kyc, documents, banks, usableBank, clients, orders, me
     waiting.push({ text: `Message: "${body.length > 80 ? `${body.slice(0, 79)}…` : body}"`, tab: 'messages', button: 'Reply' });
   }
   if (a.status === 'invited' && agreement.status === 'not_sent' && kycComplete) {
-    waiting.push({ text: 'ID proof and address proof accepted — generate the agreement and make it available to him', tab: 'agreement-copies', button: 'Open' });
+    waiting.push({ text: 'ID proof and address proof accepted — generate the agreement and make it available to the associate', tab: 'agreement-copies', button: 'Open' });
   }
   return { next, facts, waiting, counts: { kyc: toCheck, commission: agreement.status === 'pending' ? 1 : 0, bank: bankToVerify, history: unanswered ? 1 : 0 } };
 }

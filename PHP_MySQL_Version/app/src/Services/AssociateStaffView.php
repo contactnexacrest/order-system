@@ -43,7 +43,7 @@ final class AssociateStaffView
             }
             // D-475: Active once the agreement is signed by both parties.
             $next[] = ['label' => 'Agreement signed by both', 'ok' => $agreement['status'] === 'accepted',
-                'action' => ['accepted' => null, 'pending' => 'sign it for NexaCrest', 'rejected' => 'waiting for him', 'to_sign' => 'made available — waiting for him', 'not_sent' => AssociateKyc::complete($a) ? 'make it available' : 'after KYC'][$agreement['status']] ?? null,
+                'action' => ['accepted' => null, 'pending' => 'sign it for NexaCrest', 'rejected' => 'waiting for the associate', 'to_sign' => 'made available — waiting for the associate', 'not_sent' => AssociateKyc::complete($a) ? 'make it available' : 'after KYC'][$agreement['status']] ?? null,
                 'tab' => 'agreement-copies'];
         }
 
@@ -51,7 +51,7 @@ final class AssociateStaffView
         $facts = [
             ['k' => 'Commission', 'v' => (int) ($a['no_commission'] ?? 0) === 1 ? 'No commission' : (AssociateCommission::RULE_LABELS[$mode] ?? ucfirst($mode)), 's' => 'see Commission & agreement', 'tab' => 'commission-rule'],
             ['k' => 'KYC', 'v' => $accepted . ' of ' . count($kyc) . ' accepted', 's' => $toCheck > 0 ? $toCheck . ' waiting for you' : ($accepted === count($kyc) ? 'complete' : 'waiting for him'), 'tab' => 'documents', 'alert' => $toCheck > 0],
-            ['k' => 'Agreement', 'v' => ['accepted' => 'Signed by both', 'pending' => 'Signed by him — sign it for NexaCrest', 'rejected' => 'Sent back to him', 'to_sign' => 'Made available — not signed yet', 'not_sent' => 'Not made available yet'][$agreement['status']] ?? '—',
+            ['k' => 'Agreement', 'v' => ['accepted' => 'Signed by both', 'pending' => 'Signed by the associate — sign it for NexaCrest', 'rejected' => 'Sent back to the associate', 'to_sign' => 'Made available — not signed yet', 'not_sent' => 'Not made available yet'][$agreement['status']] ?? '—',
                 's' => $agreement['status'] === 'not_sent' ? 'after KYC' : (!empty($a['agreement_ends_on']) ? 'ends ' . \App\Helpers\Dates::short((string) $a['agreement_ends_on']) : ''), 'tab' => 'agreement-copies', 'alert' => $agreement['status'] === 'pending'],
             ['k' => 'Bank details', 'v' => $usableBank !== null ? AssociateBankRepository::masked($usableBank) : ($banks === [] ? 'Not given' : 'Not checked yet'),
                 's' => $bankToVerify > 0 ? $bankToVerify . ' to verify' : ($usableBank !== null ? 'checked' : 'needed before the first payout'), 'tab' => 'bank', 'alert' => $bankToVerify > 0],
@@ -63,7 +63,7 @@ final class AssociateStaffView
             $waiting[] = ['text' => $toCheck === 1 ? '1 document uploaded — not checked yet' : "{$toCheck} documents uploaded — not checked yet", 'tab' => 'documents', 'button' => 'Check'];
         }
         if ($agreement['status'] === 'pending') {
-            $waiting[] = ['text' => 'His signed agreement — sign it for NexaCrest and upload the copy signed by both', 'tab' => 'agreement-copies', 'button' => 'Open'];
+            $waiting[] = ['text' => 'Their signed agreement — sign it for NexaCrest and upload the copy signed by both', 'tab' => 'agreement-copies', 'button' => 'Open'];
         }
         if ($bankToVerify > 0) {
             $waiting[] = ['text' => 'New bank details — to verify', 'tab' => 'bank', 'button' => 'Verify'];
@@ -72,7 +72,7 @@ final class AssociateStaffView
             $waiting[] = ['text' => 'Message: "' . mb_strimwidth((string) $lastMessage['body'], 0, 80, '…') . '"', 'tab' => 'messages', 'button' => 'Reply'];
         }
         if (($a['status'] ?? '') === 'invited' && $agreement['status'] === 'not_sent' && AssociateKyc::complete($a)) {
-            $waiting[] = ['text' => 'ID proof and address proof accepted — generate the agreement and make it available to him', 'tab' => 'agreement-copies', 'button' => 'Open'];
+            $waiting[] = ['text' => 'ID proof and address proof accepted — generate the agreement and make it available to the associate', 'tab' => 'agreement-copies', 'button' => 'Open'];
         }
 
         return ['next' => $next, 'facts' => $facts, 'waiting' => $waiting,

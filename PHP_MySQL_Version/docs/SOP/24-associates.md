@@ -471,20 +471,21 @@ Owner decision D-245 P3 (4 Nov 2026) replaces the client numbering
 On his page, **Commission & agreement → Agreement**:
 
 1. **Generate agreement** (the D-451 choices). The copy is kept on his page — he does not see it yet.
-   Choose "Keep it on his page and download it" or "Keep it on his page only". After Generate the
-   page comes back with the new copy in **All copies** (with "download", the file downloads by itself).
+   There is no step 4 "Then" any more (D-517, 6 Dec 2026): Generate always keeps the copy on the
+   associate's page and downloads it. After Generate the page comes back with the new copy in
+   **All copies** and the file downloads by itself; every copy in the list also has a **Download** link.
    The list keeps the **ACTIVE** copy on top and every other copy newest first, so the new copy is
    the second row (owner, 5 Dec 2026).
    Every copy carries the company's Final watermark (Settings › Watermarks), like every approved
    document; the payment advice carries it too (D-501).
    Use its **Download** link to check it before he sees anything (D-477).
 2. Once his start items are accepted (ID proof, address proof, his address and, in India, his PAN number —
-   D-504), press **Make available to him** on the copy he should sign. He gets a
+   D-504), press **Make available to the associate** on the copy they should sign. He gets a
    portal notice and an e-mail.
 3. He downloads it, **signs every page** and the signature box with date and place, and uploads it.
    You get a notice and an e-mail; the box shows **Waiting for you**. From now on he no longer sees
    the unsigned copy.
-4. Check his copy. If something is wrong, **Send back to him** with a reason (in KYC & documents) —
+4. Check his copy. If something is wrong, **Send back to the associate** with a reason (in KYC & documents) —
    he sees the copy to sign again. Otherwise sign every page for NexaCrest, seal it, scan or photograph it and
    **Upload copy signed by both** — a PDF, a photo (JPG / PNG) or a Word file (D-477). "Send back" is
    only for his copy, before NexaCrest signs; the copy signed by both is shown to him at once (D-478) —
@@ -974,8 +975,9 @@ app?" — only for an associate who already has a paper agreement.
    *KYC complete — set his commission and send him the agreement to sign*.
 3. The MD / ED sets his commission and, under **Generate agreement**, chooses
    the document, wet ink or the seal and signature images, PDF or Word, and
-   **4. Then: Send it to his portal for signing** (offered only once KYC is
-   complete). He is told by e-mail and in the portal.
+   presses **Generate** (the copy is kept and downloads; since D-517 there is
+   no step 4 "Then"), then **Make available to the associate** on it (offered
+   only once KYC is complete). He is told by e-mail and in the portal.
 4. In his portal (*My profile → My agreement*) he downloads it, signs
    every page (D-475, D-500), scans it into one PDF and uploads it as **Signed
    agreement**.

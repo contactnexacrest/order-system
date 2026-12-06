@@ -116,12 +116,12 @@
       {% endfor %}
     </table></div>
     {# D-504 #}
-    <p class="{{ 'muted' if not kycToStart.length else 'review-banner bad' }} small" data-kyc-start>{{ 'To start: complete — set his commission, generate the agreement and press "Make available to him" (Commission & agreement).' if not kycToStart.length else 'To start: still needed — ' + kycToStart | join(', ') + '. His agreement can be made available once these are in.' }}</p>
+    <p class="{{ 'muted' if not kycToStart.length else 'review-banner bad' }} small" data-kyc-start>{{ 'To start: complete — set their commission, generate the agreement and press "Make available to the associate" (Commission & agreement).' if not kycToStart.length else 'To start: still needed — ' + kycToStart | join(', ') + '. Their agreement can be made available once these are in.' }}</p>
     <p class="small {{ 'muted' if not kycBeforePayout.length }}" data-kyc-payout>{{ 'Before the first payout: complete (bank details are checked under Bank).' if not kycBeforePayout.length else 'Before the first payout: still needed — ' + kycBeforePayout | join(', ') + '. Payouts are held until these are accepted.' }}</p>
     {# D-459: the signed agreement comes after KYC #}
-    {% set __agLabels = {'accepted': 'Signed by both parties', 'pending': 'Signed by him — sign it for NexaCrest and upload the copy signed by both (Commission & agreement)', 'rejected': 'Signed copy rejected — waiting for a new one', 'not_sent': 'Not sent yet'} %}
-    <p class="small" data-agreement-status><b>Signed agreement:</b> {% if agreementState.status == 'to_sign' %}Sent to his portal ({{ agreementState.sent.agreement_no }}, {{ agreementState.sent.sent_to_portal_at | shortDate }}) — waiting for his signed copy{% else %}{{ __agLabels[agreementState.status] }}{% endif %}.
-      {% if a.status == 'invited' %}<br>{% if activeWait.length == 0 %}Everything is in — he becomes Active.{% else %}He becomes Active by himself once these are done: {{ activeWait | join(', ') }}.{% endif %}{% endif %}</p>
+    {% set __agLabels = {'accepted': 'Signed by both parties', 'pending': 'Signed by the associate — sign it for NexaCrest and upload the copy signed by both (Commission & agreement)', 'rejected': 'Signed copy rejected — waiting for a new one', 'not_sent': 'Not sent yet'} %}
+    <p class="small" data-agreement-status><b>Signed agreement:</b> {% if agreementState.status == 'to_sign' %}Sent to their portal ({{ agreementState.sent.agreement_no }}, {{ agreementState.sent.sent_to_portal_at | shortDate }}) — waiting for their signed copy{% else %}{{ __agLabels[agreementState.status] }}{% endif %}.
+      {% if a.status == 'invited' %}<br>{% if activeWait.length == 0 %}Everything is in — the associate becomes Active.{% else %}The associate becomes Active automatically once these are done: {{ activeWait | join(', ') }}.{% endif %}{% endif %}</p>
     {% if addressGrace %}<p class="small" data-address-grace>{{ addressGrace }}</p>{% endif %}{# D-290: 60 days for an associate accepted before 11 Nov 2026 #}
     {% if videoGrace %}<p class="small" data-video-grace>{{ videoGrace }}</p>{% endif %}{# D-417 #}
     {% if canManage %}{# D-417: staff record the live video KYC #}
@@ -153,7 +153,7 @@
             <form method="post" action="/associates/{{ id }}/documents/{{ d.id }}/review" class="inline-form">
               <input type="hidden" name="_csrf" value="{{ csrfToken }}">
               {% if d.kind == 'agreement' %}<a class="small" href="#agreement-copies">Sign it and upload the copy signed by both</a> · {% endif %}{# D-475: accepted only by uploading the copy signed by both #}
-              <select name="decision" required aria-label="Accept or reject"><option value="">Choose…</option>{% if d.kind != 'agreement' %}<option value="accept">Accept</option>{% endif %}<option value="reject">{{ 'Send back to him' if d.kind == 'agreement' else 'Reject' }}</option></select>
+              <select name="decision" required aria-label="Accept or reject"><option value="">Choose…</option>{% if d.kind != 'agreement' %}<option value="accept">Accept</option>{% endif %}<option value="reject">{{ 'Send back to the associate' if d.kind == 'agreement' else 'Reject' }}</option></select>
               <input type="text" name="reason" maxlength="300" placeholder="Reason (needed to reject)" aria-label="Reason" data-required-when="decision=reject" data-required-when-message="Say why it is rejected (at least 10 characters) — the associate sees it." minlength="10">
               <button type="submit" class="btn-sm btn-secondary">Save</button>
             </form></td>{% endif %}</tr>

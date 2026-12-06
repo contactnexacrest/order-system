@@ -183,7 +183,7 @@ final class AssociateBatch2Test extends DbTestCase
         // Staff page shows the checklist and the accept / reject form. D-504: his address is also needed to start.
         \App\Config\Database::connection()->prepare("UPDATE associates SET address = '12 Demo Street, City 000000, India' WHERE id = :id")->execute(['id' => (int) $a['id']]);
         $html = $this->render(fn () => (new AssociateAdminController())->show(['id' => (string) $a['id']]));
-        self::assertStringContainsString('To start: complete — set his commission, generate the agreement and press "Make available to him"' /* D-504 */, $html); // D-475
+        self::assertStringContainsString('To start: complete — set their commission, generate the agreement and press "Make available to the associate"' /* D-504 */, $html); // D-475
         self::assertStringContainsString('/documents/' . $bank2 . '/review', $html);
     }
 

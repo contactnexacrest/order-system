@@ -7,13 +7,14 @@ const { completeAssociateKyc, runSql } = require('./support/db');
 /**
  * D-477 (owner 4 Dec 2026: "working button is always showing as loading" / "admin/staff can able to download that
  * agreement for review before making it available"): Generate brings the page back (the button does not stay on
- * "Working…"), the kept copy downloads by itself, and it is listed with Download and "Make available to him".
+ * "Working…"), the kept copy downloads by itself, and it is listed with Download and "Make available to the associate".
+ * D-517 (owner 6 Dec 2026): the form has no step 4 "Then" any more — Generate always keeps the copy and downloads it.
  */
 const UNIQUE = Date.now();
 const EMAIL = `e2e-agr-${UNIQUE}@nexacrest.test`;
 const NAME = `E2E Agreement ${UNIQUE}`;
 
-test('Generate agreement: page comes back, copy downloads, Make available to him is shown', async ({ page }) => {
+test('Generate agreement: page comes back, copy downloads, Make available to the associate is shown', async ({ page }) => {
   await login(page, 'admin');
   await page.goto('/associates/new');
   await page.getByLabel('Name *').fill(NAME);
@@ -40,11 +41,12 @@ test('Generate agreement: page comes back, copy downloads, Make available to him
   await page.locator('[data-generate-agreement] button[type="submit"]').click();
   const file = await download;
   expect(file.suggestedFilename()).toMatch(/^Associate Agreement .+\.pdf$/);
-  await expect(page.locator('.alert-success')).toContainText('Your download starts by itself.');
+  await expect(page.locator('[data-generate-agreement] input[name="deliver"]')).toHaveCount(0); // D-517: no step 4
+  await expect(page.locator('.alert-success')).toContainText("kept on the associate's page and downloaded (not shown to the associate yet).");
   await expect(page.locator('[data-generate-agreement] button[type="submit"]')).toHaveText('Generate'); // not "Working…"
   const copies = page.locator('[data-agreement-copies]');
   await expect(copies.getByRole('link', { name: 'Download' }).first()).toBeVisible();
-  await expect(copies.getByRole('button', { name: 'Make available to him' })).toBeVisible();
+  await expect(copies.getByRole('button', { name: 'Make available to the associate' })).toBeVisible();
   await expect(page.locator('[data-agreement-none-to-send]')).toHaveCount(0);
   await copies.screenshot({ path: `test-results/d477-${process.env.E2E_STACK || 'php'}.png` });
 });

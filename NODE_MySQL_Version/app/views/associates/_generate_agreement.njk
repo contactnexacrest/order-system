@@ -5,7 +5,7 @@
 {% set __pv = agreementPreview %}
 <div class="section" id="generate-agreement" data-generate-agreement>
   <h2>Generate agreement</h2>
-  <p class="muted small">Everything is filled in from the app: company details from Company Settings, the brand, the associate's profile and KYC, and his commission terms (Option {{ __pv.option }}). Nothing is left to type except the signatures, date and place at signing.</p>
+  <p class="muted small">Everything is filled in from the app: company details from Company Settings, the brand, the associate's profile and KYC, and their commission terms (Option {{ __pv.option }}). Nothing is left to type except the signatures, date and place at signing.</p>
   {% if agreementMissing and agreementMissing.length %}
     <div class="review-banner bad" data-agreement-missing><b>Not made — add these first:</b><ul>{% for m in agreementMissing %}<li>{{ m }}</li>{% endfor %}</ul></div>
   {% endif %}
@@ -23,20 +23,17 @@
       <label class="checkbox-label"><input type="radio" name="format" value="pdf" required checked> PDF <small class="muted">(to print or e-mail)</small></label>
       <label class="checkbox-label"><input type="radio" name="format" value="docx"> Word (.docx) <small class="muted">(if a clause must be edited)</small></label>
     </fieldset>
-    <fieldset><legend>4. Then *</legend>
-      <label class="checkbox-label"><input type="radio" name="deliver" value="download" required checked> Keep it on his page and download it <small class="muted">(to print or check)</small></label>
-      <label class="checkbox-label"><input type="radio" name="deliver" value="keep"> Keep it on his page only <small class="muted">— then press "Make available to him" in the Agreement list above when he should sign it</small></label>
-    </fieldset>
+    {# D-517 (owner 6 Dec 2026): step 4 removed — Generate always keeps the copy and downloads it; Download is also on every copy in the Agreement list. #}
     <div class="field-grid">
-      <label>Agreement number<input type="text" value="{{ __pv.number }}" readonly aria-readonly="true" placeholder="e.g. SC/ASA/2026/001" data-agreement-number><span class="help-line">{{ 'His number, kept from his earlier copy.' if __pv.kept else 'Given by the app, next in the series.' }}</span></label>
-      <label>Agreement starts on *<input type="date" name="effective_on" required value="{{ __pv.effective_on }}"><span class="help-line">{{ 'From his current agreement period.' if __pv.option == 2 else 'His signed date, or today.' }}</span></label>
+      <label>Agreement number<input type="text" value="{{ __pv.number }}" readonly aria-readonly="true" placeholder="e.g. SC/ASA/2026/001" data-agreement-number><span class="help-line">{% if __pv.kept %}The associate's number, kept from their earlier copy.{% else %}Given by the app, next in the series.{% endif %}</span></label>
+      <label>Agreement starts on *<input type="date" name="effective_on" required value="{{ __pv.effective_on }}"><span class="help-line">{{ 'From their current agreement period.' if __pv.option == 2 else 'Their signed date, or today.' }}</span></label>
       <label>Place of signing *<input type="text" name="place" required maxlength="100" value="{{ __pv.place }}" placeholder="e.g. Bengaluru, Karnataka, India"><span class="help-line">Company city by default.</span></label>
       {% if __pv.option == 1 %}
-        <label data-show-when="kind=addendum">Number of the agreement he signed<input type="text" name="agreement_no" maxlength="40" value="{{ __pv.number if __pv.kept else '' }}" placeholder="e.g. SC/ASA/2025/014"><span class="help-line">Addendum only, when it is not in the app.</span></label>
-        <label data-show-when="kind=addendum">Date of the agreement he signed<input type="date" name="agreement_dated" value="{{ __pv.agreement_dated }}"></label>
+        <label data-show-when="kind=addendum">Number of the agreement the associate signed<input type="text" name="agreement_no" maxlength="40" value="{{ __pv.number if __pv.kept else '' }}" placeholder="e.g. SC/ASA/2025/014"><span class="help-line">Addendum only, when it is not in the app.</span></label>
+        <label data-show-when="kind=addendum">Date of the agreement the associate signed<input type="date" name="agreement_dated" value="{{ __pv.agreement_dated }}"></label>
       {% endif %}
     </div>
-    <p class="note">Before making the file the app checks nothing is missing; a file is never made with blanks. Every generated copy is kept on his page (Agreement, above) and in the Audit Log (who, when, which choices); he sees none until you make it available.</p>
+    <p class="note">Before making the file the app checks nothing is missing; a file is never made with blanks. Every generated copy is kept on the associate's page (Agreement, above) and downloads straight away; it is also in the Audit Log (who, when, which choices). The associate sees none until you make it available.</p>
     <button type="submit">Generate</button>
   </form>
 </div>

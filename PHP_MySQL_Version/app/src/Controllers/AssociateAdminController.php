@@ -801,7 +801,8 @@ final class AssociateAdminController
         $kind = (string) ($_POST['kind'] ?? '');
         $signature = (string) ($_POST['signature'] ?? '');
         $format = (string) ($_POST['format'] ?? '');
-        $keepOnly = ($_POST['deliver'] ?? 'download') === 'keep'; // D-475: every copy is kept on his page; "Make available to him" is a separate step
+        // D-517 (owner 6 Dec 2026): step 4 removed — Generate always keeps the copy and downloads it; Download is also on every copy in the Agreement list.
+        // Any posted 'deliver' value is ignored.
         if (!isset(\App\Services\AssociateAgreementFill::KINDS[$kind], \App\Services\AssociateAgreementFill::SIGNATURES[$signature], \App\Services\AssociateAgreementFill::FORMATS[$format])) {
             $back('Choose the document, NexaCrest\'s signature and the file.');
             return;
@@ -849,7 +850,7 @@ final class AssociateAdminController
             $path = tempnam(sys_get_temp_dir(), 'agr') . '.pdf';
             file_put_contents($path, $pdf);
         }
-        // D-475 (owner 4 Dec 2026): every generated copy is kept on his page (staff only) until "Make available to him".
+        // D-475 (owner 4 Dec 2026): every generated copy is kept on the associate's page (staff only) until "Make available to the associate".
         $dir = rtrim(\App\Config\Env::storageBasePath(), '/') . '/associates/agreements';
         if (!is_dir($dir)) {
             mkdir($dir, 0755, true);
@@ -863,12 +864,9 @@ final class AssociateAdminController
             $r['number'] . ' — ' . ($kind === 'addendum' ? 'Addendum' : 'Agreement') . ', Option ' . \App\Services\AssociateAgreementFill::optionOf($a)
             . ', ' . ($signature === 'wet' ? 'wet ink' : 'seal and signature images') . ', ' . strtoupper($format));
         // The page always comes back (so the button does not stay on "Working…" and the new copy is listed at once);
-        // when the staff chose "download", the copy downloads by itself from the list (app.js, data-auto-download).
-        if (!$keepOnly) {
-            $_SESSION['agreement_download'][(int) $a['id']] = $docId;
-        }
-        Flash::set('success', 'Agreement ' . $r['number'] . ' made and kept on his page (not shown to him).'
-            . ($keepOnly ? '' : ' Your download starts by itself.') . ' Check it, then press "Make available to him" on it when he should sign it.');
+        // the copy then downloads by itself from the list (D-477, app.js, data-auto-download) — always, since D-517.
+        $_SESSION['agreement_download'][(int) $a['id']] = $docId;
+        Flash::set('success', 'Agreement ' . $r['number'] . ' made, kept on the associate\'s page and downloaded (not shown to the associate yet).');
         header('Location: /associates/' . (int) $a['id'] . '#agreement-copies');
     }
 
@@ -881,9 +879,9 @@ final class AssociateAdminController
         }
         $doc = self::agreementDocument((int) $a['id'], (int) ($params['docId'] ?? 0));
         $error = $doc === null || empty($doc['file_id']) ? 'That copy was not kept, so it cannot be made available — generate it again.'
-            : (!empty($doc['sent_to_portal_at']) ? 'That copy is already available to him.'
-            : (!\App\Services\AssociateKyc::complete($a) ? 'Only once his ID proof, address proof and details are in (D-459, D-504): ' . implode(', ', \App\Services\AssociateKyc::missingToStart($a)) . '.'
-            : (\App\Services\AssociateKyc::agreementStatus($a)['status'] === 'pending' ? 'He has already signed a copy — upload the copy signed by both, or send his copy back first.' : null)));
+            : (!empty($doc['sent_to_portal_at']) ? 'That copy is already available to the associate.'
+            : (!\App\Services\AssociateKyc::complete($a) ? 'Only once the associate\'s ID proof, address proof and details are in (D-459, D-504): ' . implode(', ', \App\Services\AssociateKyc::missingToStart($a)) . '.'
+            : (\App\Services\AssociateKyc::agreementStatus($a)['status'] === 'pending' ? 'The associate has already signed a copy — upload the copy signed by both, or send their copy back first.' : null)));
         if ($error !== null) {
             Flash::set('error', $error);
             header('Location: /associates/' . (int) $a['id'] . '#agreement-copies');
@@ -892,8 +890,8 @@ final class AssociateAdminController
         \App\Config\Database::connection()->prepare('UPDATE associate_agreement_documents SET sent_to_portal_at = NOW() WHERE id = :id')->execute(['id' => (int) $doc['id']]);
         AuditLogRepository::log((int) self::user()['id'], 'ASSOCIATE_AGREEMENT_MADE_AVAILABLE', 'associates', (int) $a['id'], null, null, (string) $doc['agreement_no']);
         AssociateService::notify($a, 'agreement_to_sign', 'Your agreement ' . $doc['agreement_no'] . ' is ready. Log in to your portal (My profile → Agreement), download it, sign every page and upload the signed copy there. Your account becomes active once NexaCrest has signed it too.', null, null, null, (int) self::user()['id']);
-        Flash::set('success', 'Agreement ' . $doc['agreement_no'] . ' is now in his portal to sign — he was told by e-mail and a portal notice.'
-            . (!empty($a['agreement_file_id']) ? ' This is a later agreement: he stays Active and keeps his current copy until both have signed this one.' : ''));
+        Flash::set('success', 'Agreement ' . $doc['agreement_no'] . ' is now in the associate\'s portal to sign — the associate was told by e-mail and a portal notice.'
+            . (!empty($a['agreement_file_id']) ? ' This is a later agreement: the associate stays Active and keeps their current copy until both have signed this one.' : ''));
         header('Location: /associates/' . (int) $a['id'] . '#agreement-copies');
     }
 
@@ -923,7 +921,7 @@ final class AssociateAdminController
             return;
         }
         if (\App\Services\AssociateKyc::agreementStatus($a)['status'] !== 'pending') {
-            Flash::set('error', 'He has not uploaded a signed agreement waiting for NexaCrest\'s signature.');
+            Flash::set('error', 'The associate has not uploaded a signed agreement waiting for NexaCrest\'s signature.');
             header('Location: /associates/' . (int) $a['id'] . '#agreement-copies');
             return;
         }
@@ -936,7 +934,7 @@ final class AssociateAdminController
         }
         $error = \App\Services\AssociateKyc::countersign($a, (int) $fileId, (int) self::user()['id']);
         $now = \App\Repositories\AssociateRepository::find((int) $a['id']);
-        Flash::set($error === null ? 'success' : 'error', $error ?? ('Copy signed by both uploaded — he can download it in his portal.' . (($now['status'] ?? '') === 'active' && ($a['status'] ?? '') !== 'active' ? ' He is now Active.' : '')));
+        Flash::set($error === null ? 'success' : 'error', $error ?? ('Copy signed by both uploaded — the associate can download it in their portal.' . (($now['status'] ?? '') === 'active' && ($a['status'] ?? '') !== 'active' ? ' The associate is now Active.' : '')));
         header('Location: /associates/' . (int) $a['id'] . '#agreement-copies');
     }
 
@@ -967,7 +965,7 @@ final class AssociateAdminController
             return;
         }
         $error = \App\Services\AssociateKyc::replaceFinal($a, (int) $fileId, $reason, (int) self::user()['id']);
-        $back($error === null ? 'success' : 'error', $error ?? 'Copy signed by both replaced — the old copy stays in the list; he sees the new one and was told.');
+        $back($error === null ? 'success' : 'error', $error ?? 'Copy signed by both replaced — the old copy stays in the list; the associate sees the new one and was told.');
     }
 
     /** D-476: staff download an earlier or replaced copy signed by both. */

@@ -48,19 +48,19 @@ async function forStaff(a, documents) {
     listed = listed || isCurrent;
     rows.push({ copy: 'Signed by both parties', number: String(f.agreement_no || '—'), added: d(f.uploaded_at), at: ts(f.uploaded_at), by: String(f.by_name || '—'),
       status: f.replaced_at ? `Replaced ${d(f.replaced_at)} by ${f.replaced_by_name || '—'}: ${f.replaced_reason}` : (isCurrent ? (round ? 'Current agreement — a later one is being signed' : 'Final copy') : 'Earlier agreement'),
-      active: isCurrent && !round, sees: isCurrent ? 'yes — his current agreement' : 'hidden from him',
+      active: isCurrent && !round, sees: isCurrent ? 'yes — their current agreement' : 'hidden from the associate',
       download: isCurrent ? `/associates/${id}/agreement` : `/associates/${id}/agreement-finals/${f.id}/download`, make_available: null });
   }
   if (fin && !listed) { // a copy from before D-476
     rows.push({ copy: 'Signed by both parties', number: String((latestSent && latestSent.agreement_no) || (gen[0] && gen[0].agreement_no) || '—'), added: d(fin.uploaded_at), at: ts(fin.uploaded_at), by: String(fin.by_name || '—'),
-      status: round ? 'Current agreement — a later one is being signed' : 'Final copy', active: !round, sees: 'yes — his current agreement', download: `/associates/${id}/agreement`, make_available: null });
+      status: round ? 'Current agreement — a later one is being signed' : 'Final copy', active: !round, sees: 'yes — their current agreement', download: `/associates/${id}/agreement`, make_available: null });
   }
   for (const u of uploads) {
     const us = String(u.status);
     const isRound = !!roundDoc && Number(u.id) === Number(roundDoc.id);
-    rows.push({ copy: 'Signed by him', number: String((latestSent && latestSent.agreement_no) || '—'), added: d(u.created_at), at: ts(u.created_at), by: String(a.name),
-      status: us === 'received' && !isRound ? 'Replaced by his newer upload' : ({ received: "Waiting for NexaCrest's signature", accepted: 'Accepted — signed by both uploaded', rejected: `Sent back: ${u.review_reason || ''}` }[us] || us),
-      active: isRound && status === 'pending', sees: isRound ? 'yes — his upload' : 'hidden from him',
+    rows.push({ copy: 'Signed by the associate', number: String((latestSent && latestSent.agreement_no) || '—'), added: d(u.created_at), at: ts(u.created_at), by: String(a.name),
+      status: us === 'received' && !isRound ? 'Replaced by their newer upload' : ({ received: "Waiting for NexaCrest's signature", accepted: 'Accepted — signed by both uploaded', rejected: `Sent back: ${u.review_reason || ''}` }[us] || us),
+      active: isRound && status === 'pending', sees: isRound ? 'yes — their upload' : 'hidden from the associate',
       download: `/associates/${id}/documents/${u.id}`, make_available: null });
   }
   for (const g of gen) {
@@ -69,10 +69,10 @@ async function forStaff(a, documents) {
     const shownToSign = isTheSent && ['to_sign', 'rejected'].includes(status);
     rows.push({ copy: `Generated — ${g.kind === 'addendum' ? 'Addendum, ' : ''}${g.signature === 'wet' ? 'wet ink' : 'seal and signature images'}, ${String(g.file_format).toUpperCase()}`,
       number: String(g.agreement_no), added: d(g.generated_at), at: ts(g.generated_at), by: String(g.by_name || '—'),
-      status: sent ? (shownToSign ? `Made available ${d(g.sent_to_portal_at)} — to sign` : (isTheSent ? 'Replaced by his signed copy' : `Made available ${d(g.sent_to_portal_at)} — replaced by a later copy`))
+      status: sent ? (shownToSign ? `Made available ${d(g.sent_to_portal_at)} — to sign` : (isTheSent ? 'Replaced by their signed copy' : `Made available ${d(g.sent_to_portal_at)} — replaced by a later copy`))
         : (!g.file_id ? 'Downloaded only (no copy kept)' : 'Not made available'),
       active: shownToSign && status === 'to_sign',
-      sees: shownToSign ? 'yes — to sign' : (sent ? 'hidden from him' : 'never shown'),
+      sees: shownToSign ? 'yes — to sign' : (sent ? 'hidden from the associate' : 'never shown'),
       download: g.file_id ? `/associates/${id}/agreement-documents/${g.id}/download` : null,
       make_available: g.file_id && !sent && status !== 'pending' ? `/associates/${id}/agreement-documents/${g.id}/make-available` : null });
   }
@@ -88,10 +88,10 @@ async function forStaff(a, documents) {
   const hasUpload = status === 'pending' || !!stepFinal;
   const steps = [
     { label: '1 · Generated', detail: hasGen ? `${d(gen[0].generated_at)} · ${gen[0].by_name || ''}` : 'not yet', state: state(hasGen || !!stepFinal, !hasGen && !stepFinal) },
-    { label: '2 · Made available to him', detail: latestSent ? `${d(latestSent.sent_to_portal_at)} · e-mailed` : 'not yet', state: state(!!latestSent || !!stepFinal, hasGen && !latestSent && !stepFinal) },
-    { label: '3 · Signed by him', detail: status === 'pending' ? `uploaded ${d(roundDoc && roundDoc.created_at)}` : (stepFinal ? 'done' : (status === 'rejected' ? 'sent back — waiting for him' : 'waiting for him')), state: state(hasUpload, ['to_sign', 'rejected'].includes(status)) },
-    { label: '4 · Signed by NexaCrest', detail: stepFinal ? `uploaded ${d(stepFinal.uploaded_at)}` : (status === 'pending' ? 'waiting for you — download, sign, upload' : 'after he signs'), state: state(!!stepFinal, status === 'pending') },
-    { label: '5 · Done', detail: a.status === 'active' ? 'he is Active' : 'he becomes Active', state: state(!!stepFinal && a.status === 'active', false) },
+    { label: '2 · Made available to the associate', detail: latestSent ? `${d(latestSent.sent_to_portal_at)} · e-mailed` : 'not yet', state: state(!!latestSent || !!stepFinal, hasGen && !latestSent && !stepFinal) },
+    { label: '3 · Signed by the associate', detail: status === 'pending' ? `uploaded ${d(roundDoc && roundDoc.created_at)}` : (stepFinal ? 'done' : (status === 'rejected' ? 'sent back — waiting for the associate' : 'waiting for the associate')), state: state(hasUpload, ['to_sign', 'rejected'].includes(status)) },
+    { label: '4 · Signed by NexaCrest', detail: stepFinal ? `uploaded ${d(stepFinal.uploaded_at)}` : (status === 'pending' ? 'waiting for you — download, sign, upload' : 'after the associate signs'), state: state(!!stepFinal, status === 'pending') },
+    { label: '5 · Done', detail: a.status === 'active' ? 'the associate is Active' : 'the associate becomes Active', state: state(!!stepFinal && a.status === 'active', false) },
   ];
   // D-477: nothing he can sign is shown and no kept copy can be made available — the box says what to do.
   const noneToSend = status !== 'pending' && !rows.some((r) => r.make_available || String(r.sees).startsWith('yes'));

@@ -569,7 +569,7 @@ final class AssociateKyc
             return 'The reason can be up to 300 characters.';
         }
         if ($decision === 'accept' && $doc['kind'] === 'agreement') { // D-475: accepted only by uploading the copy signed by both
-            return 'To accept his signed agreement, sign it for NexaCrest and upload the copy signed by both (Commission & agreement → Agreement).';
+            return 'To accept the associate\'s signed agreement, sign it for NexaCrest and upload the copy signed by both (Commission & agreement → Agreement).';
         }
         $status = $decision === 'accept' ? 'accepted' : 'rejected';
         Database::connection()->prepare('UPDATE associate_documents SET status = :s, reviewed_by = :u, reviewed_at = NOW(), review_reason = :r WHERE id = :id')
@@ -663,7 +663,7 @@ final class AssociateKyc
     {
         $st = self::agreementStatus($a);
         if ($st['status'] !== 'pending' || $st['doc'] === null) {
-            return 'He has not uploaded a signed agreement waiting for NexaCrest\'s signature.';
+            return 'The associate has not uploaded a signed agreement waiting for NexaCrest\'s signature.';
         }
         Database::connection()->prepare("UPDATE associate_documents SET status = 'accepted', reviewed_by = :u, reviewed_at = NOW(), review_reason = NULL WHERE id = :id")
             ->execute(['u' => $userId, 'id' => (int) $st['doc']['id']]);

@@ -200,7 +200,7 @@ describe('Associate agreement generator (D-451)', () => {
     expect(back.status).toBe(302);
     expect(back.headers.location).toBe(`/associates/${a.id}#agreement-copies`);
     const after = await agent.get(`/associates/${a.id}`);
-    expect(after.text).toContain('Your download starts by itself.');
+    expect(after.text).toContain('downloaded (not shown to the associate yet).'); // D-517
     const link = after.text.match(/<a href="([^"]+)" data-auto-download>Download<\/a>/);
     expect(link).toBeTruthy();
     expect((await agent.get(`/associates/${a.id}`)).text).not.toContain('data-auto-download>'); // only once

@@ -434,7 +434,7 @@ async function review(a, docId, decision, reason, userId) {
   if (decision === 'reject' && len(why) < 10) return 'Say why the document is rejected (at least 10 characters) — the associate sees it.';
   if (len(why) > 300) return 'The reason can be up to 300 characters.';
   if (decision === 'accept' && doc.kind === 'agreement') { // D-475: accepted only by uploading the copy signed by both
-    return 'To accept his signed agreement, sign it for NexaCrest and upload the copy signed by both (Commission & agreement → Agreement).';
+    return "To accept the associate's signed agreement, sign it for NexaCrest and upload the copy signed by both (Commission & agreement → Agreement).";
   }
   const status = decision === 'accept' ? 'accepted' : 'rejected';
   await db.execute('UPDATE associate_documents SET status = :s, reviewed_by = :u, reviewed_at = NOW(), review_reason = :r WHERE id = :id',
@@ -498,7 +498,7 @@ async function replaceFinal(a, fileId, reason, userId) {
  */
 async function countersign(a, fileId, userId) {
   const st = await agreementStatus(a);
-  if (st.status !== 'pending' || !st.doc) return "He has not uploaded a signed agreement waiting for NexaCrest's signature.";
+  if (st.status !== 'pending' || !st.doc) return "The associate has not uploaded a signed agreement waiting for NexaCrest's signature.";
   await db.execute("UPDATE associate_documents SET status = 'accepted', reviewed_by = :u, reviewed_at = NOW(), review_reason = NULL WHERE id = :id", { u: userId, id: Number(st.doc.id) });
   const fields = { agreement_file_id: Number(fileId) };
   if (!a.agreement_signed_on) fields.agreement_signed_on = require('../helpers/dbDateTime').todayIst();
