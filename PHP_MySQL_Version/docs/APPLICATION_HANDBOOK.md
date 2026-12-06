@@ -1349,7 +1349,21 @@ refuses — for everyone, including other Super Admins — to:
 - change their signatory eligibility or designation title
   (`SignatoryController`);
 - remove their Super Admin status (`SuperAdminService` throws);
-- move them between divisions (D-258).
+- move them between divisions (D-258);
+- upload or remove their signature or designation seal — only the person
+  themselves can (D-514, 6 Dec 2026; `FounderAssetGuard` /
+  `founderAssetGuard.js`). Others see "Protected founder account — only
+  they can change their own signature or seal." instead of the buttons.
+
+**Company seal and fallback signature (D-514).** On Settings › Documents ›
+Assets only a protected founder account (MD or ED) can replace the
+**Company seal** or the **Fallback signature**, or delete their old
+uploads; Admin and System Administrator see "Only the Managing Director or
+the Executive Director can change this." The logo and the PDF watermark
+stay with whoever holds Manage assets. The fallback signature is used only
+when no signatory is set at all, and when an old document made before
+signatories existed is produced again; a signatory without their own
+signature prints none.
 
 The users list shows a **"Protected — founder"** tag. Any change must be
 made directly in the database by the owner's instruction.

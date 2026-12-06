@@ -10,6 +10,7 @@ const sniffMime = require('../helpers/sniffMime');
 const signatoryRepository = require('../repositories/signatoryRepository');
 const userRepository = require('../repositories/userRepository');
 const auditLogRepository = require('../repositories/auditLogRepository');
+const founderAssetGuard = require('../services/founderAssetGuard');
 
 /**
  * Port of App\Controllers\SignatoryController — admin screen for the
@@ -35,6 +36,7 @@ async function index(req, res) {
     eligible: await signatoryRepository.eligibleSignatories(),
     globalDefaultUserId: await signatoryRepository.globalDefaultSignatoryUserId(),
     documentTypeSignatories: await signatoryRepository.documentTypeSignatories(),
+    meId: req.user ? parseInt(req.user.id, 10) : 0, // D-514
   }, 'layout/base');
 }
 
@@ -147,6 +149,11 @@ async function uploadUserAsset(req, res) {
     res.redirect('/signatories#sig-people');
     return;
   }
+  if (!(await founderAssetGuard.canChangeUserImages(req.user, userId))) {
+    flash.set(req, 'error', founderAssetGuard.OWN_ONLY_MESSAGE);
+    res.redirect('/signatories#sig-people');
+    return;
+  }
   if (!req.file) {
     flash.set(req, 'error', 'No file was uploaded, or the upload failed.');
     res.redirect('/signatories#sig-people');
@@ -189,6 +196,12 @@ async function uploadUserAsset(req, res) {
 async function deactivateUserAsset(req, res) {
   const id = parseInt(req.params.id, 10) || 0;
   if (await recordCheck.missing(req, res, 'user_signature_assets', id, '/signatories', 'signature or seal')) return;
+  const asset = await signatoryRepository.findUserAsset(id);
+  if (asset && !(await founderAssetGuard.canChangeUserImages(req.user, asset.user_id))) {
+    flash.set(req, 'error', founderAssetGuard.OWN_ONLY_MESSAGE);
+    res.redirect('/signatories#sig-people');
+    return;
+  }
   await signatoryRepository.deactivateUserAsset(id);
   // External QA report N-08: this action never reached the audit log, so
   // it never notified anyone either.

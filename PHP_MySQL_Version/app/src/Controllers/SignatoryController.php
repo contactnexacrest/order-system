@@ -170,6 +170,11 @@ final class SignatoryController
             header('Location: /signatories#sig-people');
             return;
         }
+        if (!\App\Services\FounderAssetGuard::canChangeUserImages($user, $userId)) {
+            Flash::set('error', \App\Services\FounderAssetGuard::OWN_ONLY_MESSAGE);
+            header('Location: /signatories#sig-people');
+            return;
+        }
 
         if (!isset($_FILES['file']) || $_FILES['file']['error'] !== UPLOAD_ERR_OK) {
             Flash::set('error', \App\Services\FileUploadService::missingFileMessage('file')); // QA R11-N13: Node's wording for a file under another field
@@ -223,6 +228,12 @@ final class SignatoryController
     {
         $id = (int) ($params['id'] ?? 0);
         if (\App\Helpers\RecordCheck::missing('user_signature_assets', $id, '/signatories', 'signature or seal')) {
+            return;
+        }
+        $asset = SignatoryRepository::findUserAsset($id);
+        if ($asset !== null && !\App\Services\FounderAssetGuard::canChangeUserImages(AuthService::currentUser(), (int) $asset['user_id'])) {
+            Flash::set('error', \App\Services\FounderAssetGuard::OWN_ONLY_MESSAGE);
+            header('Location: /signatories#sig-people');
             return;
         }
         SignatoryRepository::deactivateUserAsset($id);

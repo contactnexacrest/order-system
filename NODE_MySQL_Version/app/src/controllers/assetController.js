@@ -8,6 +8,7 @@ const flash = require('../helpers/flash');
 const sniffMime = require('../helpers/sniffMime');
 const assetRepository = require('../repositories/assetRepository');
 const auditLogRepository = require('../repositories/auditLogRepository');
+const founderAssetGuard = require('../services/founderAssetGuard');
 
 // Port of App\Controllers\AssetController.
 
@@ -26,7 +27,12 @@ async function index(req, res) {
       (history[a.asset_type] ||= []).push(a);
     }
   }
-  res.renderView('assets/index', { assets, active, history }, 'layout/base');
+  // D-514: only a protected founder (MD / ED) may change the company seal or the fallback signature.
+  res.renderView('assets/index', {
+    assets, active, history,
+    isFounder: founderAssetGuard.isFounder(req.user),
+    founderOnlyTypes: founderAssetGuard.FOUNDER_ONLY_TYPES,
+  }, 'layout/base');
 }
 
 /**
@@ -59,6 +65,11 @@ async function replace(req, res) {
 
   if (!ALLOWED_TYPES.includes(assetType)) {
     flash.set(req, 'error', 'Unknown asset type.');
+    res.redirect('/company-assets');
+    return;
+  }
+  if (!founderAssetGuard.canChangeCompanyAsset(user, assetType)) {
+    flash.set(req, 'error', founderAssetGuard.COMPANY_MESSAGE);
     res.redirect('/company-assets');
     return;
   }
@@ -119,6 +130,12 @@ async function remove(req, res) {
 
   if (!asset) {
     flash.set(req, 'error', 'Asset not found.');
+    res.redirect('/company-assets');
+    return;
+  }
+
+  if (!founderAssetGuard.canChangeCompanyAsset(user, String(asset.asset_type))) {
+    flash.set(req, 'error', founderAssetGuard.COMPANY_MESSAGE);
     res.redirect('/company-assets');
     return;
   }

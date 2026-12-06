@@ -65,6 +65,11 @@ final class AssetController
             header('Location: /company-assets');
             return;
         }
+        if (!\App\Services\FounderAssetGuard::canChangeCompanyAsset($user, $assetType)) {
+            Flash::set('error', \App\Services\FounderAssetGuard::COMPANY_MESSAGE);
+            header('Location: /company-assets');
+            return;
+        }
         if ($name === '') {
             $name = ucfirst(str_replace('_', ' ', $assetType));
         }
@@ -131,6 +136,12 @@ final class AssetController
 
         if (!$asset) {
             Flash::set('error', 'Asset not found.');
+            header('Location: /company-assets');
+            return;
+        }
+
+        if (!\App\Services\FounderAssetGuard::canChangeCompanyAsset($user, (string) $asset['asset_type'])) {
+            Flash::set('error', \App\Services\FounderAssetGuard::COMPANY_MESSAGE);
             header('Location: /company-assets');
             return;
         }

@@ -1,6 +1,6 @@
 <div class="card">
   <h1>Asset Management</h1>
-  <p class="muted">The company logo, company seal, fallback signature (the old company-wide signature, used only where a signatory has none of their own) and PDF watermark image are shown below. Per-signatory signatures and designation seals are managed from <a href="/signatories">Signatories &amp; Designations</a>.</p>
+  <p class="muted">The company logo, company seal, fallback signature (the old company-wide signature: used only when no signatory is set at all, and on documents made before signatories existed) and PDF watermark image are shown below. Per-signatory signatures and designation seals are managed from <a href="/signatories">Signatories &amp; Designations</a>. Only the Managing Director or the Executive Director can change the company seal or the fallback signature.</p>
 
   <div class="asset-grid">
     {% set typeLabels = {
@@ -12,6 +12,7 @@
     {% for type, label in typeLabels %}
       {% set current = active[type][0] if active[type] else null %}
       {% set typeHistory = history[type] if history[type] else [] %}
+      {% set locked = (type in founderOnlyTypes) and not isFounder %}{# D-514 #}
       <div class="asset-tile">
         <h3>{{ label }}</h3>
         {% if current %}
@@ -20,6 +21,9 @@
         {% else %}
           <p class="muted small">No asset on file yet.</p>
         {% endif %}
+        {% if locked %}
+        <p class="muted small" data-founder-locked>Only the Managing Director or the Executive Director can change this.</p>
+        {% else %}
         <form method="post" action="/company-assets/replace" enctype="multipart/form-data">
           <input type="hidden" name="_csrf" value="{{ csrfToken }}">
           <input type="hidden" name="asset_type" value="{{ type }}">
@@ -27,6 +31,7 @@
           <input type="file" name="file" accept=".png,.jpg,.jpeg,.svg" required aria-label="File">
           <button type="submit">Replace</button>
         </form>
+        {% endif %}
 
         {% if typeHistory.length > 0 %}
           <details class="asset-history">
@@ -35,7 +40,7 @@
               {% for old in typeHistory %}
                 <li>
                   {{ old.name }} · {{ old.uploaded_at }}
-                  {% if permissions.delete_assets %}
+                  {% if permissions.delete_assets and not locked %}
                     <form method="post" action="/company-assets/{{ old.id }}/delete" style="display:inline" onsubmit="return confirm('Permanently delete this old upload? This cannot be undone.');">
                       <input type="hidden" name="_csrf" value="{{ csrfToken }}">
                       <button type="submit" class="btn-sm btn-danger-outline">Delete</button>

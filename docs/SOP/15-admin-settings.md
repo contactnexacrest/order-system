@@ -1002,9 +1002,14 @@ password-change path, and is audited the same way (`PASSWORD_CHANGED`).
   Deleting a category never deletes its documents — they fall back to
   uncategorized (visible to everyone again). The fixed 8 system reference
   documents are never scoped this way.
-- **Assets** — logo, company seal, and signature images used across every
-  document template.
-- **Signatories** — which users are eligible to sign which document types,
+- **Assets** — logo, company seal, fallback signature and watermark images
+  used across every document template. Only the Managing Director or the
+  Executive Director can replace the company seal or the fallback signature
+  (D-514). The fallback signature is used only when no signatory is set at
+  all, and on old documents made before signatories existed.
+- **Signatories** — the MD's and the ED's own signature and seal can be
+  uploaded or removed only by that person (D-514); upload them through the
+  app, never by copying files on the server. Which users are eligible to sign which document types,
   and their designation. Each document type can be pointed at a specific
   signatory (falling back to one global default if not set); whoever is
   resolved prints with their own name, designation, signature and

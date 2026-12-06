@@ -1,4 +1,4 @@
-<?php use App\Helpers\Csrf; ?>
+<?php use App\Helpers\Csrf; $__me = \App\Services\AuthService::currentUser(); $__meId = $__me ? (int) $__me['id'] : 0; ?>
 <div class="card page-wide">
   <h1>Signatories &amp; Designations</h1>
   <p class="muted">Who signs each document, in what capacity and with which seal. Order used: a choice made when generating &rarr; the default for that document &rarr; the default signatory.</p>
@@ -136,19 +136,25 @@
         </td>
         <td>
           <?php if ($u['is_signatory_eligible']): ?>
+            <?php /* D-514: a protected founder's own images can be changed only by that person. */ $__canChange = (int) $u['is_protected_account'] !== 1 || (int) $u['id'] === $__meId; ?>
             <?php foreach (($userAssets[$u['id']] ?? []) as $a): if (!$a['is_active']) continue; ?>
               <div class="muted small" style="display:flex;align-items:center;gap:8px;margin-bottom:6px;">
                 <img src="/signatories/user-assets/<?= (int) $a['id'] ?>/preview" alt="" style="width:48px;height:48px;object-fit:contain;border:1px solid var(--line);border-radius:6px;background:#fff;flex:0 0 auto;">
                 <span>
                   <?= $a['asset_kind'] === 'signature' ? 'Signature' : 'Designation seal' ?> for <strong><?= htmlspecialchars($u['name']) ?></strong>: <?= htmlspecialchars($a['label']) ?>
                   <?php if ($a['is_default_for_kind']): ?><strong>(default)</strong><?php endif; ?>
+                  <?php if ($__canChange): ?>
                   <form method="post" action="/signatories/user-assets/<?= (int) $a['id'] ?>/deactivate" style="display:inline" onsubmit="return confirm('Remove this <?= $a['asset_kind'] === 'signature' ? 'signature' : 'designation seal' ?>? Documents already generated with it keep their existing image; this only stops it being used going forward.');">
                     <?= Csrf::field() ?>
                     <button type="submit" class="btn-sm btn-danger">Remove</button>
                   </form>
+                  <?php endif; ?>
                 </span>
               </div>
             <?php endforeach; ?>
+            <?php if (!$__canChange): ?>
+            <p class="muted small" data-founder-locked>Protected founder account — only they can change their own signature or seal.</p>
+            <?php else: ?>
             <details style="margin-top:4px">
               <summary class="muted small">Upload new</summary>
               <form method="post" action="/signatories/users/<?= (int) $u['id'] ?>/upload" enctype="multipart/form-data" style="margin-top:4px">
@@ -162,6 +168,7 @@
                 <button type="submit" class="btn-sm">Upload</button>
               </form>
             </details>
+            <?php endif; ?>
           <?php else: ?>
             <span class="muted small">—</span>
           <?php endif; ?>
