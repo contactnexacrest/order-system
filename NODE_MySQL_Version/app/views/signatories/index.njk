@@ -137,8 +137,8 @@
         </td>
         <td>
           {% if u.is_signatory_eligible %}
-            {# D-514: a protected founder's own images can be changed only by that person. #}
-            {% set canChange = (not u.is_protected_account) or (u.id == meId) %}
+            {# D-514 / D-516: a protected founder's images can be changed only by a founder (MD or ED). #}
+            {% set canChange = (not u.is_protected_account) or meFounder %}
             {% for a in (userAssets[u.id] or []) %}
               {% if a.is_active %}
               <div class="muted small" style="display:flex;align-items:center;gap:8px;margin-bottom:6px;">
@@ -157,7 +157,7 @@
               {% endif %}
             {% endfor %}
             {% if not canChange %}
-            <p class="muted small" data-founder-locked>Protected founder account — only they can change their own signature or seal.</p>
+            <p class="muted small" data-founder-locked>Protected founder account — only the Managing Director or the Executive Director can change its signature or seal.</p>
             {% else %}
             <details style="margin-top:4px">
               <summary class="muted small">Upload new</summary>

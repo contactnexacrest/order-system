@@ -13,9 +13,9 @@ use App\Services\FounderAssetGuard;
 use App\Tests\Support\DbTestCase;
 
 /**
- * D-514 (owner 6 Dec 2026, "approve and build it"): a protected founder's
- * (MD / ED) own signature and designation seal can be changed only by that
- * person; the company seal and the fallback signature only by a founder.
+ * D-514 (owner 6 Dec 2026, "approve and build it") and D-516 (same day): a
+ * protected founder's (MD / ED) signature and designation seal can be changed
+ * only by a founder — the MD or the ED, for either founder; the company seal and the fallback signature only by a founder.
  * Node twin: tests/integration/founderAssetGuardD514.test.js.
  */
 final class FounderAssetGuardD514Test extends DbTestCase
@@ -57,8 +57,8 @@ final class FounderAssetGuardD514Test extends DbTestCase
         $other = $this->createTestUser('Admin');
 
         self::assertTrue(FounderAssetGuard::canChangeUserImages($mdUser, $md), 'the MD changes their own');
-        self::assertFalse(FounderAssetGuard::canChangeUserImages($edUser, $md), 'the ED cannot change the MD\'s');
-        self::assertFalse(FounderAssetGuard::canChangeUserImages($mdUser, $ed), 'the MD cannot change the ED\'s');
+        self::assertTrue(FounderAssetGuard::canChangeUserImages($edUser, $md), 'D-516: the ED can change the MD\'s');
+        self::assertTrue(FounderAssetGuard::canChangeUserImages($mdUser, $ed), 'D-516: the MD can change the ED\'s');
         self::assertFalse(FounderAssetGuard::canChangeUserImages($admin, $md), 'Admin cannot change the MD\'s');
         self::assertTrue(FounderAssetGuard::canChangeUserImages($admin, $other), 'other people\'s stay as before');
 
@@ -100,7 +100,7 @@ final class FounderAssetGuardD514Test extends DbTestCase
         ob_start();
         (new SignatoryController())->index([]);
         $sig = (string) ob_get_clean();
-        self::assertStringContainsString('Protected founder account — only they can change their own signature or seal.', $sig);
+        self::assertStringContainsString('Protected founder account — only the Managing Director or the Executive Director can change its signature or seal.', $sig);
 
         ob_start();
         (new AssetController())->index([]);
@@ -110,6 +110,9 @@ final class FounderAssetGuardD514Test extends DbTestCase
 
         [$md] = $this->founders();
         $_SESSION = ['_auth_user_id' => $md];
+        ob_start();
+        (new SignatoryController())->index([]);
+        self::assertStringNotContainsString('data-founder-locked', (string) ob_get_clean(), 'D-516: the MD sees Upload / Remove on both founders');
         ob_start();
         (new AssetController())->index([]);
         self::assertStringNotContainsString('data-founder-locked', (string) ob_get_clean(), 'the MD sees every Replace button');

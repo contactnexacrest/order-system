@@ -1007,8 +1007,9 @@ password-change path, and is audited the same way (`PASSWORD_CHANGED`).
   Executive Director can replace the company seal or the fallback signature
   (D-514). The fallback signature is used only when no signatory is set at
   all, and on old documents made before signatories existed.
-- **Signatories** — the MD's and the ED's own signature and seal can be
-  uploaded or removed only by that person (D-514); upload them through the
+- **Signatories** — the MD's and the ED's signatures and seals can be
+  uploaded or removed only by the MD or the ED, either of them for both
+  (D-514, D-516); upload them through the
   app, never by copying files on the server. Which users are eligible to sign which document types,
   and their designation. Each document type can be pointed at a specific
   signatory (falling back to one global default if not set); whoever is

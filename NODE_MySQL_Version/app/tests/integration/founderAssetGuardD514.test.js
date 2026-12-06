@@ -1,8 +1,8 @@
 'use strict';
 
-// D-514 (owner 6 Dec 2026, "approve and build it"): a protected founder's
-// (MD / ED) own signature and designation seal can be changed only by that
-// person; the company seal and the fallback signature only by a founder.
+// D-514 (owner 6 Dec 2026, "approve and build it") and D-516 (same day): a
+// protected founder's (MD / ED) signature and designation seal can be changed
+// only by a founder — the MD or the ED, for either founder; the company seal and the fallback signature only by a founder.
 // PHP twin: tests/Integration/FounderAssetGuardD514Test.php.
 
 const request = require('supertest');
@@ -43,8 +43,8 @@ describe('D-514 founder-only signatures and seals', () => {
     const other = await db.queryOne('SELECT id FROM users WHERE is_protected_account = 0 LIMIT 1');
 
     expect(await guard.canChangeUserImages(mdUser, md)).toBe(true);
-    expect(await guard.canChangeUserImages(edUser, md)).toBe(false);
-    expect(await guard.canChangeUserImages(mdUser, ed)).toBe(false);
+    expect(await guard.canChangeUserImages(edUser, md)).toBe(true); // D-516
+    expect(await guard.canChangeUserImages(mdUser, ed)).toBe(true); // D-516
     expect(await guard.canChangeUserImages(admin, md)).toBe(false);
     expect(await guard.canChangeUserImages(admin, other.id)).toBe(true);
     for (const type of ['seal', 'signature']) {
@@ -73,7 +73,7 @@ describe('D-514 founder-only signatures and seals', () => {
   });
 
   test('screens hide what Admin cannot do', async () => {
-    expect((await agent.get('/signatories')).text).toContain('Protected founder account — only they can change their own signature or seal.');
+    expect((await agent.get('/signatories')).text).toContain('Protected founder account — only the Managing Director or the Executive Director can change its signature or seal.');
     const assets = (await agent.get('/company-assets')).text;
     expect(assets.split('data-founder-locked').length - 1).toBe(2);
     expect(assets).toContain('used only when no signatory is set at all, and on documents made before signatories existed');

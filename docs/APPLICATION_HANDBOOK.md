@@ -1350,10 +1350,11 @@ refuses — for everyone, including other Super Admins — to:
   (`SignatoryController`);
 - remove their Super Admin status (`SuperAdminService` throws);
 - move them between divisions (D-258);
-- upload or remove their signature or designation seal — only the person
-  themselves can (D-514, 6 Dec 2026; `FounderAssetGuard` /
-  `founderAssetGuard.js`). Others see "Protected founder account — only
-  they can change their own signature or seal." instead of the buttons.
+- upload or remove their signature or designation seal — only a founder
+  can, the MD or the ED, for either founder (D-514 and D-516, 6 Dec 2026;
+  `FounderAssetGuard` / `founderAssetGuard.js`). Others see "Protected
+  founder account — only the Managing Director or the Executive Director can
+  change its signature or seal." instead of the buttons.
 
 **Company seal and fallback signature (D-514).** On Settings › Documents ›
 Assets only a protected founder account (MD or ED) can replace the

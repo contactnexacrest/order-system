@@ -36,7 +36,7 @@ async function index(req, res) {
     eligible: await signatoryRepository.eligibleSignatories(),
     globalDefaultUserId: await signatoryRepository.globalDefaultSignatoryUserId(),
     documentTypeSignatories: await signatoryRepository.documentTypeSignatories(),
-    meId: req.user ? parseInt(req.user.id, 10) : 0, // D-514
+    meFounder: founderAssetGuard.isFounder(req.user), // D-514 / D-516
   }, 'layout/base');
 }
 
