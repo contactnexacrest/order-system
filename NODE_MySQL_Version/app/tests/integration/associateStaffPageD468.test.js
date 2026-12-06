@@ -44,9 +44,9 @@ describe('D-468 staff associate page', () => {
     await agent.post('/login').type('form').send({ _csrf: csrf, email, password: PASSWORD });
     const html = (await agent.get(`/associates/${id}`)).text;
 
-    expect(html).toContain('<b>Next step to make him Active:</b>');
+    expect(html).toContain('<b>Next step to make the associate Active:</b>');
     expect(html).toContain('PAN card — <a href="#documents">check it</a>'); // a document to check is a link
-    expect(html).toContain('Address proof — <span class="muted">waiting for him</span>'); // not a link
+    expect(html).toContain('Address proof — <span class="muted">waiting for the associate</span>'); // not a link
     expect(html).toContain('data-key-facts');
     expect(html).toContain('<span class="v">0 of 4 accepted</span><span class="s">1 waiting for you</span>');
     expect(html).toContain('1 document uploaded — not checked yet');

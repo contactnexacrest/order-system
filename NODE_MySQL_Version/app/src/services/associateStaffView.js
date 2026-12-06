@@ -31,7 +31,7 @@ async function summary(a, kyc, documents, banks, usableBank, clients, orders, me
   const next = [];
   if (a.status === 'invited') {
     for (const i of kyc) {
-      next.push({ label: shortLabel(i.label), ok: i.status === 'accepted', action: i.status === 'pending' ? 'check it' : (i.status === 'accepted' ? null : 'waiting for him'), tab: 'documents' });
+      next.push({ label: shortLabel(i.label), ok: i.status === 'accepted', action: i.status === 'pending' ? 'check it' : (i.status === 'accepted' ? null : 'waiting for the associate'), tab: 'documents' });
     }
     // D-475: Active once the agreement is signed by both parties.
     const agAction = { accepted: null, pending: 'sign it for NexaCrest', rejected: 'waiting for the associate', to_sign: 'made available — waiting for the associate', not_sent: kycComplete ? 'make it available' : 'after KYC' }[agreement.status];
@@ -42,7 +42,7 @@ async function summary(a, kyc, documents, banks, usableBank, clients, orders, me
   const mode = String(a.commission_mode || 'ladder');
   const facts = [
     { k: 'Commission', v: Number(a.no_commission) === 1 ? 'No commission' : (associateCommission.RULE_LABELS[mode] || mode.charAt(0).toUpperCase() + mode.slice(1)), s: 'see Commission & agreement', tab: 'commission-rule' },
-    { k: 'KYC', v: `${accepted} of ${kyc.length} accepted`, s: toCheck > 0 ? `${toCheck} waiting for you` : (accepted === kyc.length ? 'complete' : 'waiting for him'), tab: 'documents', alert: toCheck > 0 },
+    { k: 'KYC', v: `${accepted} of ${kyc.length} accepted`, s: toCheck > 0 ? `${toCheck} waiting for you` : (accepted === kyc.length ? 'complete' : 'waiting for the associate'), tab: 'documents', alert: toCheck > 0 },
     { k: 'Agreement', v: { accepted: 'Signed by both', pending: 'Signed by the associate — sign it for NexaCrest', rejected: 'Sent back to the associate', to_sign: 'Made available — not signed yet', not_sent: 'Not made available yet' }[agreement.status] || '—',
       s: agreement.status === 'not_sent' ? 'after KYC' : (a.agreement_ends_on ? `ends ${dates.short(String(a.agreement_ends_on))}` : ''), tab: 'agreement-copies', alert: agreement.status === 'pending' },
     { k: 'Bank details', v: usableBank ? associateBankRepository.masked(usableBank) : (banks.length === 0 ? 'Not given' : 'Not checked yet'),

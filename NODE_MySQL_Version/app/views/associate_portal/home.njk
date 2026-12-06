@@ -68,7 +68,7 @@
   {% if rcPeriod and access.commission %}
     <div class="portal-box" data-your-commission>
       <h2>Your commission</h2>
-      <p>Your current agreement ({{ rcPeriod.starts_on | shortDate }} – {{ rcPeriod.ends_on | shortDate }}): <b>{{ rcPeriod.firstText }}</b> on a new client's first order, <b>{{ rcPeriod.repeatText }}</b> on his repeat orders, for <b>{{ rcPeriod.earning_months }} months</b> from his first order.</p>
+      <p>Your current agreement ({{ rcPeriod.starts_on | shortDate }} – {{ rcPeriod.ends_on | shortDate }}): <b>{{ rcPeriod.firstText }}</b> on a new client's first order, <b>{{ rcPeriod.repeatText }}</b> on that client's repeat orders, for <b>{{ rcPeriod.earning_months }} months</b> from the client's first order.</p>
       <p class="small muted">Clients you registered under an earlier agreement keep the rates of that agreement until their months end.</p>
     </div>
   {% endif %}

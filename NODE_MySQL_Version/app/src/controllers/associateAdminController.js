@@ -209,14 +209,14 @@ async function save(req, res) {
   // D-461 (owner 4 Dec 2026): country, e-mail and phone are required. D-505 (owner 5 Dec 2026, changes D-461): the
   // address may be left empty when adding him — he completes it at registration, and his agreement waits for it
   // (D-504); once saved it stays required, so it is never cleared by mistake.
-  for (const [f, l] of [['country', 'the country'], ['email', 'the e-mail (his portal login)'], ['phone', 'the phone number']]) {
-    if (data[f] === null || String(data[f]).trim() === '') errors.push(`Enter ${l} — it is needed for his agreement.`);
+  for (const [f, l] of [['country', 'the country'], ['email', 'the e-mail (their portal login)'], ['phone', 'the phone number']]) {
+    if (data[f] === null || String(data[f]).trim() === '') errors.push(`Enter ${l} — it is needed for their agreement.`);
   }
   const hadAddress = existing != null && String(existing.address || '').trim() !== '';
   if (data.address === null && hadAddress) {
-    errors.push('Keep his full address (house / flat no., street, city, postal code, country) — it is needed for his agreement.');
+    errors.push("Keep the associate's full address (house / flat no., street, city, postal code, country) — it is needed for their agreement.");
   } else if (data.address !== null && [...String(data.address)].length < 10) {
-    errors.push('Enter his full address (house / flat no., street, city, postal code, country), or leave it empty for him to complete.');
+    errors.push("Enter the associate's full address (house / flat no., street, city, postal code, country), or leave it empty for them to complete.");
   }
   if (data.email !== null && (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(data.email) || len(data.email) > 190)) {
     errors.push('Enter a valid email address.');
@@ -977,7 +977,7 @@ async function rateCardNow(a) {
   if (p) {
     const dates = require('../helpers/dates');
     return { ...base, rc: { first_pct: num(p.first_pct), repeat_pct: num(p.repeat_pct), earning_months: Number(p.earning_months), agreement_months: rc.monthsBetween(p.starts_on, p.ends_on) },
-      rcFrom: `His current agreement (${dates.short(p.starts_on)} – ${dates.short(p.ends_on)}). A change applies to clients registered from today.` };
+      rcFrom: `Current agreement (${dates.short(p.starts_on)} – ${dates.short(p.ends_on)}). A change applies to clients registered from today.` };
   }
   const c = await rc.defaultCard(a);
   return { ...base, rc: { first_pct: num(c.first_pct), repeat_pct: num(c.repeat_pct), earning_months: c.earning_months, agreement_months: c.agreement_months },
@@ -1135,7 +1135,7 @@ async function saveCommissionRule(req, res) {
   if (String(body.confirmed || '') !== '1' || String(body.checked || '') !== '1') {
     const changes = [];
     if (before !== after) changes.push(['Commission rule', before, after]);
-    if (target !== oldTarget) changes.push(['New clients a year to keep his top rate', targetText(oldTarget), targetText(target)]);
+    if (target !== oldTarget) changes.push(['New clients a year to keep the top rate', targetText(oldTarget), targetText(target)]);
     if (!changes.length) {
       flash.set(req, 'success', 'Nothing changed.');
       res.redirect(`/associates/${Number(a.id)}#commission-rule`);
@@ -1817,7 +1817,7 @@ async function saveClientRates(req, res) {
   const action = String(body.action || '') === 'remove' ? 'remove' : 'change';
   const err = await require('../services/associateRateCard').changeClient(Number(client.id), action, String(body.first_pct ?? '').trim(), String(body.repeat_pct ?? '').trim(),
     String(body.earns_until ?? '').trim(), String(body.reason ?? ''), req.user.id);
-  flash.set(req, err === null || err === undefined ? 'success' : 'error', err ?? (action === 'remove' ? 'Client removed from the associate. He has been told.' : "Client's rates changed. The associate has been told."));
+  flash.set(req, err === null || err === undefined ? 'success' : 'error', err ?? (action === 'remove' ? 'Client removed from the associate. The associate has been told.' : "Client's rates changed. The associate has been told."));
   res.redirect(`/associates/${Number(a.id)}#client-rates`);
 }
 

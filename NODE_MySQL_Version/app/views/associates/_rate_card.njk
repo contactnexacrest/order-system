@@ -29,7 +29,7 @@
           <label>Starts on *<input type="date" name="starts_on" required value="{{ rateCard.last.nextStart }}"></label>
           <label>Length of this agreement (months) *<input type="number" name="months" required min="1" max="60" step="1" value="{{ rateCard.last.months }}" placeholder="e.g. 12"><span class="help-line">e.g. 12 = 1 year (1 to 60 months)</span></label>
           <label>Commission on a new client's first order (%) *<input type="number" name="first_pct" required min="0" max="{{ rateCard.max }}" step="0.01" value="{{ rateCard.last.firstNum }}" placeholder="e.g. 3"><span class="help-line">Last agreement: {{ rateCard.last.firstText }}. Keeping the same is fine. (0 to {{ rateCard.maxText }})</span></label>
-          <label>Commission on his repeat orders (%) *<input type="number" name="repeat_pct" required min="0" max="{{ rateCard.max }}" step="0.01" value="{{ rateCard.last.repeatNum }}" placeholder="e.g. 2"><span class="help-line">Last agreement: {{ rateCard.last.repeatText }}. (0 to {{ rateCard.maxText }})</span></label>
+          <label>Commission on a client's repeat orders (%) *<input type="number" name="repeat_pct" required min="0" max="{{ rateCard.max }}" step="0.01" value="{{ rateCard.last.repeatNum }}" placeholder="e.g. 2"><span class="help-line">Last agreement: {{ rateCard.last.repeatText }}. (0 to {{ rateCard.maxText }})</span></label>
           <label>How long each new client earns (months) *<input type="number" name="earning_months" required min="1" max="120" step="1" value="{{ rateCard.last.earning_months }}" placeholder="e.g. 36"><span class="help-line">From the client's first order. Last agreement: {{ rateCard.last.earning_months }} months. (1 to 120)</span></label>
           <label class="full">Reason *<input type="text" name="reason" required minlength="10" maxlength="300" placeholder="e.g. Renewal agreed in the yearly review"></label>
         </div>
@@ -77,5 +77,5 @@
       <tr><td colspan="8" class="muted">No clients yet.</td></tr>
     {% endfor %}
   </table></div>
-  <p class="muted small">Each client keeps the rates of the agreement under which he was registered, for the months set from his first order. "Change rates / remove": the MD, the ED and "Manage associate rules" only — a reason is required, the associate is told, the Audit Log keeps old and new.</p>
+  <p class="muted small">Each client keeps the rates of the agreement under which they were registered, for the months set from their first order. "Change rates / remove": the MD, the ED and "Manage associate rules" only — a reason is required, the associate is told, the Audit Log keeps old and new.</p>
 </div>

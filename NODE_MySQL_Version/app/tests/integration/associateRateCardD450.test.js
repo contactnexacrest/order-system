@@ -262,7 +262,7 @@ describe('Associate commission Option 2 — per-client rate card (D-450 / D-454)
       expect(html).not.toMatch(/highest commission|Highest commission|minimum order value|rc_max_pct|rc_min_order/);
     }
     expect(home.text).toContain('data-your-commission');
-    expect(home.text).toContain("<b>3%</b> on a new client's first order, <b>2%</b> on his repeat orders, for <b>36 months</b>");
+    expect(home.text).toContain("<b>3%</b> on a new client's first order, <b>2%</b> on that client's repeat orders, for <b>36 months</b>");
     expect(clients.text).toContain('Earns for 36 months from the first order');
   });
 

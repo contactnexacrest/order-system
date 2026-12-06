@@ -430,7 +430,7 @@ final class AssociateRateCard
         }
         $rates = !empty($order['client_id']) ? self::clientRates((int) $order['client_id'], $associate) : null;
         if ($rates === null || (int) $rates['associate_id'] !== (int) $associate['id']) {
-            return ['pct' => null, 'why' => 'not his client'];
+            return ['pct' => null, 'why' => 'not their client'];
         }
         if ((string) $rates['status'] === 'removed') {
             return ['pct' => null, 'why' => 'client removed'];

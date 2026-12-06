@@ -39,7 +39,7 @@ final class AssociateStaffView
         if (($a['status'] ?? '') === 'invited') {
             foreach ($kyc as $i) {
                 $next[] = ['label' => self::shortLabel((string) $i['label']), 'ok' => $i['status'] === 'accepted',
-                    'action' => $i['status'] === 'pending' ? 'check it' : ($i['status'] === 'accepted' ? null : 'waiting for him'), 'tab' => 'documents'];
+                    'action' => $i['status'] === 'pending' ? 'check it' : ($i['status'] === 'accepted' ? null : 'waiting for the associate'), 'tab' => 'documents'];
             }
             // D-475: Active once the agreement is signed by both parties.
             $next[] = ['label' => 'Agreement signed by both', 'ok' => $agreement['status'] === 'accepted',
@@ -50,7 +50,7 @@ final class AssociateStaffView
         $mode = (string) ($a['commission_mode'] ?? 'ladder');
         $facts = [
             ['k' => 'Commission', 'v' => (int) ($a['no_commission'] ?? 0) === 1 ? 'No commission' : (AssociateCommission::RULE_LABELS[$mode] ?? ucfirst($mode)), 's' => 'see Commission & agreement', 'tab' => 'commission-rule'],
-            ['k' => 'KYC', 'v' => $accepted . ' of ' . count($kyc) . ' accepted', 's' => $toCheck > 0 ? $toCheck . ' waiting for you' : ($accepted === count($kyc) ? 'complete' : 'waiting for him'), 'tab' => 'documents', 'alert' => $toCheck > 0],
+            ['k' => 'KYC', 'v' => $accepted . ' of ' . count($kyc) . ' accepted', 's' => $toCheck > 0 ? $toCheck . ' waiting for you' : ($accepted === count($kyc) ? 'complete' : 'waiting for the associate'), 'tab' => 'documents', 'alert' => $toCheck > 0],
             ['k' => 'Agreement', 'v' => ['accepted' => 'Signed by both', 'pending' => 'Signed by the associate — sign it for NexaCrest', 'rejected' => 'Sent back to the associate', 'to_sign' => 'Made available — not signed yet', 'not_sent' => 'Not made available yet'][$agreement['status']] ?? '—',
                 's' => $agreement['status'] === 'not_sent' ? 'after KYC' : (!empty($a['agreement_ends_on']) ? 'ends ' . \App\Helpers\Dates::short((string) $a['agreement_ends_on']) : ''), 'tab' => 'agreement-copies', 'alert' => $agreement['status'] === 'pending'],
             ['k' => 'Bank details', 'v' => $usableBank !== null ? AssociateBankRepository::masked($usableBank) : ($banks === [] ? 'Not given' : 'Not checked yet'),

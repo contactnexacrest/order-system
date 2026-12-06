@@ -75,9 +75,9 @@ final class AssociateStaffPageD468Test extends DbTestCase
             $html = (string) ob_get_clean();
         }
 
-        self::assertStringContainsString('<b>Next step to make him Active:</b>', $html);
+        self::assertStringContainsString('<b>Next step to make the associate Active:</b>', $html);
         self::assertStringContainsString('PAN card — <a href="#documents">check it</a>', $html, 'a document to check is a link');
-        self::assertStringContainsString('Address proof — <span class="muted">waiting for him</span>', $html, 'waiting for him is not a link');
+        self::assertStringContainsString('Address proof — <span class="muted">waiting for the associate</span>', $html, 'waiting for the associate is not a link');
         self::assertStringContainsString('data-key-facts', $html);
         self::assertStringContainsString('<span class="v">0 of 4 accepted</span><span class="s">1 waiting for you</span>', $html);
         self::assertStringContainsString('1 document uploaded — not checked yet', $html);

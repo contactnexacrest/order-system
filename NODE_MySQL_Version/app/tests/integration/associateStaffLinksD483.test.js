@@ -61,7 +61,7 @@ describe('D-483 staff see and manage buyer links', () => {
     expect(page).toContain('<div class="section" id="buyer-links" data-buyer-links>');
     expect(page.indexOf('id="buyer-links"')).toBeLessThan(page.indexOf('id="clients"'));
     expect(page).toContain('(2 — 1 needs help)');
-    expect(page).toContain('&#9888; He asked: Please help with this client — ');
+    expect(page).toContain('&#9888; The associate asked: Please help with this client — ');
     expect(page).toContain(`/invite/${one.token}">Copy link</button>`);
     expect(page).toContain('Link sent — not used yet');
     expect(page).toContain('&#9993; <a href="mailto:buyer@rotterdamstone.example">buyer@rotterdamstone.example</a> <span class="muted">— given by the associate</span>'); // D-485
@@ -73,7 +73,7 @@ describe('D-483 staff see and manage buyer links', () => {
     expect((await send(url, { expires_on: today, reason: 'The buyer is travelling until next month' })).message).toMatch(/^Choose a date from tomorrow to /);
     const nd = plusDays(today, 40);
     const r = await send(url, { expires_on: nd, reason: 'The buyer is travelling until next month' });
-    expect([r.type, r.message]).toEqual(['success', `The link for Rotterdam Stone Trading BV now works until ${dates.short(nd)}. He is told in his portal.`]);
+    expect([r.type, r.message]).toEqual(['success', `The link for Rotterdam Stone Trading BV now works until ${dates.short(nd)}. The associate is told in their portal.`]);
     expect(String((await invitations.find(one.id)).expires_at instanceof Date ? (await db.queryOne("SELECT DATE_FORMAT(expires_at, '%Y-%m-%d %H:%i:%s') AS e FROM associate_invitations WHERE id = :i", { i: one.id })).e : (await invitations.find(one.id)).expires_at)).toBe(`${nd} 23:59:59`);
     expect(Number((await db.queryOne("SELECT COUNT(*) AS n FROM audit_log WHERE action_type = 'ASSOCIATE_LINK_EXPIRY_CHANGED' AND entity_id = :i", { i: one.id })).n)).toBe(1);
     expect((await db.queryOne("SELECT message FROM associate_events WHERE associate_id = :a AND event = 'link_changed' AND is_notice = 1", { a: id })).message)
@@ -83,7 +83,7 @@ describe('D-483 staff see and manage buyer links', () => {
     await send(`/associates/${id}/invitations/${two.id}/expiry`, { expires_on: nd, reason: 'The buyer asked for more time to register' });
     expect(invitations.isUsable(await invitations.find(two.id))).toBe(true);
 
-    expect((await send(`/associates/${id}/invitations/${two.id}/end`, { reason: 'Sent to the wrong company' })).message).toBe('The link for Granit Import GmbH is ended — it no longer works. He is told in his portal.');
+    expect((await send(`/associates/${id}/invitations/${two.id}/end`, { reason: 'Sent to the wrong company' })).message).toBe('The link for Granit Import GmbH is ended — it no longer works. The associate is told in their portal.');
     expect((await invitations.find(two.id)).status).toBe('cancelled');
     expect((await send(`/associates/${id}/invitations/${two.id}/end`, { reason: 'Sent to the wrong company' })).message).toBe('This link no longer works — nothing to end.');
     const last = await send(`/associates/${id}/invitations/${two.id}/expiry`, { expires_on: nd, reason: 'The buyer asked for more time' });

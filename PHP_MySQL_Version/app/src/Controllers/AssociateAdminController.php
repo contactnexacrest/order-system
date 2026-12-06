@@ -203,16 +203,16 @@ final class AssociateAdminController
         // D-461 (owner 4 Dec 2026): country, e-mail and phone are required. D-505 (owner 5 Dec 2026, changes D-461): the
         // address may be left empty when adding him — he completes it at registration, and his agreement waits for it
         // (D-504); once saved it stays required, so it is never cleared by mistake.
-        foreach (['country' => 'the country', 'email' => 'the e-mail (his portal login)', 'phone' => 'the phone number'] as $__f => $__l) {
+        foreach (['country' => 'the country', 'email' => 'the e-mail (their portal login)', 'phone' => 'the phone number'] as $__f => $__l) {
             if ($data[$__f] === null || trim((string) $data[$__f]) === '') {
-                $errors[] = 'Enter ' . $__l . ' — it is needed for his agreement.';
+                $errors[] = 'Enter ' . $__l . ' — it is needed for their agreement.';
             }
         }
         $__hadAddress = $existing !== null && trim((string) ($existing['address'] ?? '')) !== '';
         if ($data['address'] === null && $__hadAddress) {
-            $errors[] = 'Keep his full address (house / flat no., street, city, postal code, country) — it is needed for his agreement.';
+            $errors[] = "Keep the associate's full address (house / flat no., street, city, postal code, country) — it is needed for their agreement.";
         } elseif ($data['address'] !== null && mb_strlen((string) $data['address']) < 10) {
-            $errors[] = 'Enter his full address (house / flat no., street, city, postal code, country), or leave it empty for him to complete.';
+            $errors[] = "Enter the associate's full address (house / flat no., street, city, postal code, country), or leave it empty for them to complete.";
         }
         if ($data['email'] !== null && (!filter_var($data['email'], FILTER_VALIDATE_EMAIL) || mb_strlen((string) $data['email']) > 190)) {
             $errors[] = 'Enter a valid email address.';
@@ -400,7 +400,7 @@ final class AssociateAdminController
         if (\App\Services\AssociateRateCard::isRateCard($a) && ($p = \App\Services\AssociateRateCard::currentPeriod($a)) !== null) {
             return [['first_pct' => $num((float) $p['first_pct']), 'repeat_pct' => $num((float) $p['repeat_pct']), 'earning_months' => (int) $p['earning_months'],
                 'agreement_months' => \App\Services\AssociateRateCard::monthsBetween((string) $p['starts_on'], (string) $p['ends_on'])],
-                'His current agreement (' . \App\Helpers\Dates::short((string) $p['starts_on']) . ' – ' . \App\Helpers\Dates::short((string) $p['ends_on']) . '). A change applies to clients registered from today.'];
+                'Current agreement (' . \App\Helpers\Dates::short((string) $p['starts_on']) . ' – ' . \App\Helpers\Dates::short((string) $p['ends_on']) . '). A change applies to clients registered from today.'];
         }
         $c = \App\Services\AssociateRateCard::defaultCard($a);
         return [['first_pct' => $num((float) $c['first_pct']), 'repeat_pct' => $num((float) $c['repeat_pct']), 'earning_months' => (int) $c['earning_months'], 'agreement_months' => (int) $c['agreement_months']],
@@ -592,7 +592,7 @@ final class AssociateAdminController
                 $changes[] = ['Commission rule', $before, $after];
             }
             if ($target !== $oldTarget) {
-                $changes[] = ['New clients a year to keep his top rate', $targetText($oldTarget), $targetText($target)];
+                $changes[] = ['New clients a year to keep the top rate', $targetText($oldTarget), $targetText($target)];
             }
             if ($changes === []) {
                 Flash::set('success', 'Nothing changed.');
@@ -1692,7 +1692,7 @@ final class AssociateAdminController
         $action = (string) ($_POST['action'] ?? '') === 'remove' ? 'remove' : 'change';
         $err = \App\Services\AssociateRateCard::changeClient($clientId, $action, trim((string) ($_POST['first_pct'] ?? '')), trim((string) ($_POST['repeat_pct'] ?? '')),
             trim((string) ($_POST['earns_until'] ?? '')), (string) ($_POST['reason'] ?? ''), (int) self::user()['id']);
-        Flash::set($err === null ? 'success' : 'error', $err ?? ($action === 'remove' ? 'Client removed from the associate. He has been told.' : "Client's rates changed. The associate has been told."));
+        Flash::set($err === null ? 'success' : 'error', $err ?? ($action === 'remove' ? 'Client removed from the associate. The associate has been told.' : "Client's rates changed. The associate has been told."));
         header('Location: /associates/' . (int) $a['id'] . '#client-rates');
     }
 

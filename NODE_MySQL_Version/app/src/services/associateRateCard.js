@@ -315,7 +315,7 @@ async function rateForOrder(associate, order, onDate = null) {
   onDate = ymd(onDate || todayIst());
   if (associate.ended_for_cause_on && onDate >= ymd(associate.ended_for_cause_on)) return { pct: null, why: 'agreement ended for cause' };
   const rates = order.client_id ? await clientRates(Number(order.client_id), associate) : null;
-  if (!rates || Number(rates.associate_id) !== Number(associate.id)) return { pct: null, why: 'not his client' };
+  if (!rates || Number(rates.associate_id) !== Number(associate.id)) return { pct: null, why: 'not their client' };
   if (String(rates.status) === 'removed') return { pct: null, why: 'client removed' };
   const first = await firstOrder(rates);
   if (!first || (order.id && Number(first.id) === Number(order.id))) {

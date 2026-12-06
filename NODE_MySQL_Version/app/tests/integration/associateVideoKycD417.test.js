@@ -212,7 +212,7 @@ describe('D-417 live video KYC and D-418 why we ask for bank details', () => {
     const agent = await staff();
     const staffPage = (await agent.get(`/associates/${a.id}`)).text;
     expect(staffPage).toContain('Recorded video uploaded on');
-    expect(staffPage).toContain('his face matches the photo on the ID proof');
+    expect(staffPage).toContain('s face matches the photo on the ID proof');
 
     // An expired code is refused.
     await db.execute("UPDATE associates SET video_kyc_code = '1234', video_kyc_code_until = '2020-01-01' WHERE id = :id", { id: Number(a.id) });

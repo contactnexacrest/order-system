@@ -89,7 +89,7 @@ final class AssociateStaffLinksD483Test extends DbTestCase
         self::assertStringContainsString('<div class="section" id="buyer-links" data-buyer-links>', $page);
         self::assertLessThan(strpos($page, 'id="clients"'), strpos($page, 'id="buyer-links"'), 'at the top of Clients & links');
         self::assertStringContainsString('(2 — 1 needs help)', $page);
-        self::assertStringContainsString('&#9888; He asked: Please help with this client — ', $page);
+        self::assertStringContainsString('&#9888; The associate asked: Please help with this client — ', $page);
         self::assertStringContainsString('data-copy="' . \App\Config\Env::get('APP_URL', '') . '/invite/' . $one['token'] . '">Copy link</button>', $page, 'the same link');
         self::assertStringContainsString('Link sent — not used yet', $page, 'the status he sees');
         self::assertStringContainsString('&#9993; <a href="mailto:buyer@rotterdamstone.example">buyer@rotterdamstone.example</a> <span class="muted">— given by the associate</span>', $page, 'D-485');
@@ -101,7 +101,7 @@ final class AssociateStaffLinksD483Test extends DbTestCase
         self::assertStringStartsWith('Choose a date from tomorrow to ', (string) $this->call('POST', $url, ['expires_on' => date('Y-m-d'), 'reason' => 'The buyer is travelling until next month'])['flash']);
         $new = date('Y-m-d', strtotime('+40 days'));
         $r = $this->call('POST', $url, ['expires_on' => $new, 'reason' => 'The buyer is travelling until next month']);
-        self::assertSame(['success', 'The link for Rotterdam Stone Trading BV now works until ' . \App\Helpers\Dates::short($new) . '. He is told in his portal.'], [$r['type'], $r['flash']]);
+        self::assertSame(['success', 'The link for Rotterdam Stone Trading BV now works until ' . \App\Helpers\Dates::short($new) . '. The associate is told in their portal.'], [$r['type'], $r['flash']]);
         self::assertSame($new . ' 23:59:59', (string) AssociateInvitationRepository::find($one['id'])['expires_at']);
         $pdo = Database::connection();
         self::assertSame(1, (int) $pdo->query("SELECT COUNT(*) FROM audit_log WHERE action_type = 'ASSOCIATE_LINK_EXPIRY_CHANGED' AND entity_id = {$one['id']}")->fetchColumn());
@@ -114,7 +114,7 @@ final class AssociateStaffLinksD483Test extends DbTestCase
 
         // End this link now.
         $r = $this->call('POST', "/associates/{$id}/invitations/{$two['id']}/end", ['reason' => 'Sent to the wrong company']);
-        self::assertSame('The link for Granit Import GmbH is ended — it no longer works. He is told in his portal.', $r['flash']);
+        self::assertSame('The link for Granit Import GmbH is ended — it no longer works. The associate is told in their portal.', $r['flash']);
         self::assertSame('cancelled', AssociateInvitationRepository::find($two['id'])['status']);
         self::assertSame('This link no longer works — nothing to end.', $this->call('POST', "/associates/{$id}/invitations/{$two['id']}/end", ['reason' => 'Sent to the wrong company'])['flash']);
         self::assertSame('This link was already used — nothing to change.', $this->call('POST', "/associates/{$id}/invitations/{$two['id']}/expiry", ['expires_on' => $new, 'reason' => 'The buyer asked for more time'])['flash']);

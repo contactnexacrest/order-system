@@ -94,7 +94,7 @@ final class AssociateStaffLinks
         AssociateInvitationRepository::setStatus($invId, $inv['status'] === 'expired' ? 'created' : (string) $inv['status'], ['expires_at' => $date . ' 23:59:59']);
         AuditLogRepository::log($userId, 'ASSOCIATE_LINK_EXPIRY_CHANGED', 'associate_invitations', $invId, 'expires_at', $old, $date, $reason);
         AssociateEventRepository::add((int) $a['id'], 'link_changed', "NexaCrest changed your link for {$inv['company_name']}: it now works until " . Dates::short($date) . ". Reason: {$reason}", null, null, $invId, $userId, true);
-        return [true, "The link for {$inv['company_name']} now works until " . Dates::short($date) . '. He is told in his portal.'];
+        return [true, "The link for {$inv['company_name']} now works until " . Dates::short($date) . '. The associate is told in their portal.'];
     }
 
     /** @return array{0: bool, 1: string} */
@@ -114,6 +114,6 @@ final class AssociateStaffLinks
         AssociateInvitationRepository::setStatus($invId, 'cancelled');
         AuditLogRepository::log($userId, 'ASSOCIATE_LINK_ENDED', 'associate_invitations', $invId, 'status', (string) $inv['status'], 'cancelled', $reason);
         AssociateEventRepository::add((int) $a['id'], 'link_cancelled', "NexaCrest ended your link for {$inv['company_name']} — it no longer works. Reason: {$reason} If the buyer still needs a link, create a new one.", null, null, $invId, $userId, true);
-        return [true, "The link for {$inv['company_name']} is ended — it no longer works. He is told in his portal."];
+        return [true, "The link for {$inv['company_name']} is ended — it no longer works. The associate is told in their portal."];
     }
 }

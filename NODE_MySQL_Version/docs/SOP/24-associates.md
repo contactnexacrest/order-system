@@ -688,8 +688,8 @@ confirms → staff verify → wait**.
 
 **Layout (D-468, 4 Dec 2026).** At the top: name, number, status and the buttons (All associates, Edit
 details, View their portal, **Change status**, Price access). For an Invited associate, **Next step to make
-him Active** lists each KYC item and the signed agreement with ✓ / ✗ — "check it" and "send it to his
-portal" are links to the place to act; "waiting for him" is not. Then five key facts (Commission, KYC,
+the associate Active** lists each KYC item and the signed agreement with ✓ / ✗ — "check it" and "send it to his
+portal" are links to the place to act; "waiting for the associate" is not. Then five key facts (Commission, KYC,
 Agreement, Bank details, Clients · orders), each opening its tab; a gold border means something waits for
 you. Below, tabs: **Overview** (profile, change status, and "Waiting for you": documents to check, bank
 details to verify, an unanswered message, an agreement ready to send) · **KYC & documents** · **Commission &

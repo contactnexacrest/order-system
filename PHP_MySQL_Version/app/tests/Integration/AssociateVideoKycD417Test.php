@@ -251,7 +251,7 @@ final class AssociateVideoKycD417Test extends DbTestCase
         $_SESSION = ['_auth_user_id' => $this->staff, '_session_version' => AuthService::sessionVersion() ?? 0];
         $page = $this->call('GET', '/associates/' . $a['id'])['body'];
         self::assertStringContainsString('Recorded video uploaded on', $page);
-        self::assertStringContainsString('his face matches the photo on the ID proof', $page);
+        self::assertStringContainsString('s face matches the photo on the ID proof', $page);
         $_SESSION = ['_associate_portal_id' => (int) $a['id']];
         $portal = $this->call('GET', '/associate/profile')['body'];
         self::assertStringContainsString('Your video was received — NexaCrest is checking it.', $portal);

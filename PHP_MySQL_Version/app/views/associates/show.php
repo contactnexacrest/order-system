@@ -29,7 +29,7 @@ $__sourceLabel = ['link' => 'buyer registration link', 'code' => 'personal code'
   <?php // D-468 (owner 4 Dec 2026, mockups 2026-12-04-associate-page): next step, five key facts, "Waiting for you", tabs.
     $__sv = $full ? \App\Services\AssociateStaffView::summary($a, $kyc, $documents, $banks, $usableBank ?? null, $clients, $orders, $messages) : null; ?>
   <?php if ($__sv !== null && $canManage && $__sv['next'] !== []): ?>
-  <div class="staff-next" data-next-step><b>Next step to make him Active:</b>
+  <div class="staff-next" data-next-step><b>Next step to make the associate Active:</b>
     <?php foreach ($__sv['next'] as $__n): ?><span class="staff-next-item"><?= $__n['ok'] ? '<span class="ok">&#10003;</span>' : '<span class="no">&#10007;</span>' ?> <?= htmlspecialchars($__n['label']) ?><?php if ($__n['action'] !== null): ?> — <?php if (in_array($__n['action'], \App\Services\AssociateStaffView::STAFF_ACTIONS, true)): ?><a href="#<?= htmlspecialchars($__n['tab']) ?>"><?= htmlspecialchars($__n['action']) ?></a><?php else: ?><span class="muted"><?= htmlspecialchars($__n['action']) ?></span><?php endif; ?><?php endif; ?></span><?php endforeach; ?>
   </div>
   <?php endif; ?>
@@ -114,7 +114,7 @@ $__sourceLabel = ['link' => 'buyer registration link', 'code' => 'personal code'
     <div class="table-scroll"><table class="list"><tr><th>KYC item</th><th>Status</th><th>Document</th></tr>
       <?php $__stage = null; foreach ($kyc as $__i): ?>
         <?php if (($__i['stage'] ?? 'start') !== $__stage): $__stage = $__i['stage'] ?? 'start'; // D-504: to start / before the first payout ?>
-        <tr class="kyc-group" data-kyc-group="<?= $__stage ?>"><td colspan="3"><b><?= $__stage === 'start' ? 'To start — needed before his agreement' : 'Before the first payout' ?></b></td></tr>
+        <tr class="kyc-group" data-kyc-group="<?= $__stage ?>"><td colspan="3"><b><?= $__stage === 'start' ? 'To start — needed before the agreement' : 'Before the first payout' ?></b></td></tr>
         <?php endif; ?>
         <tr><td><?= htmlspecialchars($__i['label']) ?></td>
           <td><span class="badge <?= ['accepted' => 'badge-success', 'rejected' => 'badge-danger', 'pending' => 'badge-warning'][$__i['status']] ?? '' ?>"><?= htmlspecialchars($__i['status_label'] ?? \App\Services\AssociateKyc::STATUS_LABELS[$__i['status']]) ?></span></td>
@@ -137,7 +137,7 @@ $__sourceLabel = ['link' => 'buyer registration link', 'code' => 'personal code'
       <label class="small">Recording or screenshots (optional)<input type="file" name="video_file" accept=".mp4,.mov,.webm,.3gp,.jpg,.jpeg,.png,.pdf"></label>
       <button type="submit" class="btn-sm btn-secondary"><?= !empty($a['video_kyc_at']) ? 'Record again' : 'Record video KYC' ?></button>
     </form>
-    <p class="muted small">The associate normally records the video himself and uploads it in his portal (it appears below as "Video KYC (recorded video)", from Associate — accept or reject it there; accepting completes this item). Or, instead: a short live video call in which the associate holds up the ID proof and the address proof so that both are clearly readable. Record the date and what was seen. You may add the recording or screenshots of the call (MP4, MOV, WEBM, 3GP, JPG, PNG or PDF, up to 25 MB): it is kept with the KYC documents below; only staff with Manage associates or Manage associate bank can open it, and the associate does not see it.</p>
+    <p class="muted small">The associate normally records the video themselves and uploads it in their portal (it appears below as "Video KYC (recorded video)", from Associate — accept or reject it there; accepting completes this item). Or, instead: a short live video call in which the associate holds up the ID proof and the address proof so that both are clearly readable. Record the date and what was seen. You may add the recording or screenshots of the call (MP4, MOV, WEBM, 3GP, JPG, PNG or PDF, up to 25 MB): it is kept with the KYC documents below; only staff with Manage associates or Manage associate bank can open it, and the associate does not see it.</p>
     <?php endif; ?>
     <p class="muted small">ID proof and address proof are separate items, each checked on its own. The same document (e.g. a passport showing the address) may be uploaded under each; the app names the files "ID proof — name — date" and "Address proof — name — date".</p>
     <div class="table-scroll"><table class="list">
@@ -311,8 +311,8 @@ $__sourceLabel = ['link' => 'buyer registration link', 'code' => 'personal code'
     <?php // D-479 (owner 4 Dec 2026): no quotation link and no code changes — his code is only his reference on the agreement. ?>
     <div class="portal-block" data-testid="associate-personal-code">
       <h3>Personal code</h3>
-      <p>Code: <b><?= !empty($a['personal_code']) ? htmlspecialchars((string) $a['personal_code']) : '— none yet' ?></b> <span class="muted small">— his reference, printed on his agreement.</span></p>
-      <p class="muted small">A code does not register buyers: he invites each buyer with a link for that buyer (his portal, My clients → Invite a client). To give him a client already on file, use "Link a client already on file" (Clients &amp; links).</p>
+      <p>Code: <b><?= !empty($a['personal_code']) ? htmlspecialchars((string) $a['personal_code']) : '— none yet' ?></b> <span class="muted small">— the associate's reference, printed on their agreement.</span></p>
+      <p class="muted small">A code does not register buyers: the associate invites each buyer with a link for that buyer (their portal, My clients → Invite a client). To give them a client already on file, use "Link a client already on file" (Clients &amp; links).</p>
     </div>
   </div>
   <?php if (isset($portalAccess)) { require __DIR__ . '/_portal_access.php'; } // D-261 ?>

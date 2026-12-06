@@ -288,7 +288,7 @@ final class AssociateRateCardD450Test extends DbTestCase
             self::assertDoesNotMatchRegularExpression('/highest commission|Highest commission|minimum order value|rc_max_pct|rc_min_order/', $html);
         }
         self::assertStringContainsString('data-your-commission', $home);
-        self::assertStringContainsString("<b>3%</b> on a new client's first order, <b>2%</b> on his repeat orders, for <b>36 months</b>", $home);
+        self::assertStringContainsString("<b>3%</b> on a new client's first order, <b>2%</b> on that client's repeat orders, for <b>36 months</b>", $home);
         self::assertStringContainsString('Earns for 36 months from the first order', $clients);
     }
 

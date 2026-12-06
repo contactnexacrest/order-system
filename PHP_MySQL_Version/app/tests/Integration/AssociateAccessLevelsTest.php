@@ -230,7 +230,7 @@ final class AssociateAccessLevelsTest extends DbTestCase
         $email = 'd505-' . bin2hex(random_bytes(3)) . '@assoc.test';
         $fields = ['name' => 'D505 Assoc ' . bin2hex(random_bytes(3)), 'based_in' => 'india', 'country' => 'India', 'currency_code' => 'INR', 'email' => $email, 'phone' => '+91-0000000000', 'commission_mode' => 'ladder'];
         $form = $this->call('GET', '/associates/new')['body'];
-        self::assertStringContainsString('(if you know it — he completes it at registration)', $form);
+        self::assertStringContainsString('(if you know it — the associate completes it at registration)', $form);
         self::assertDoesNotMatchRegularExpression('/<textarea name="address" required/', $form);
         $r = $this->call('POST', '/associates', $fields + ['address' => '']);
         self::assertStringContainsString('added', (string) $r['flash']);
@@ -238,13 +238,13 @@ final class AssociateAccessLevelsTest extends DbTestCase
         self::assertNotNull($a, 'added without an address');
         self::assertNull($a['address']);
         $r = $this->call('POST', '/associates', $fields + ['address' => 'Short', 'email' => 'd505b-' . bin2hex(random_bytes(3)) . '@assoc.test']);
-        self::assertStringContainsString('or leave it empty for him to complete', (string) $r['flash']);
+        self::assertStringContainsString('or leave it empty for them to complete', (string) $r['flash']);
         // Once saved, it stays required.
         Database::connection()->prepare("UPDATE associates SET address = '12 Demo Street, City 000000, India' WHERE id = :id")->execute(['id' => (int) $a['id']]);
         $edit = $this->call('GET', "/associates/{$a['id']}/edit")['body'];
         self::assertMatchesRegularExpression('/Address \*<textarea name="address" required/', $edit);
         $r = $this->call('POST', "/associates/{$a['id']}/update", $fields + ['address' => '']);
-        self::assertStringContainsString('Keep his full address', (string) $r['flash']);
+        self::assertStringContainsString('s full address (house / flat no., street, city, postal code, country) — it is needed for their agreement', (string) $r['flash']);
         self::assertSame('12 Demo Street, City 000000, India', AssociateRepository::find((int) $a['id'])['address']);
     }
 

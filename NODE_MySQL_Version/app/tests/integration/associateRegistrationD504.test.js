@@ -124,7 +124,7 @@ describe('D-504 associate registration (light start)', () => {
     const lg = await agent.get('/login'); // fetched first: the login page sets the CSRF cookie the POST needs
     await agent.post('/login').type('form').send({ _csrf: csrfOf(lg.text), email, password: STAFF_PW });
     const form = (await agent.get('/associates/new')).text;
-    expect(form).toContain('(if you know it — he completes it at registration)');
+    expect(form).toContain('(if you know it — the associate completes it at registration)');
     expect(form).not.toMatch(/<textarea name="address" required/);
     const aEmail = `d505-${crypto.randomBytes(3).toString('hex')}@assoc.test`;
     const fields = { name: `D505 Assoc ${crypto.randomBytes(3).toString('hex')}`, based_in: 'india', country: 'India', currency_code: 'INR', email: aEmail, phone: '+91-0000000000', commission_mode: 'ladder' };
@@ -133,12 +133,12 @@ describe('D-504 associate registration (light start)', () => {
     expect(a).toBeTruthy();
     expect(a.address == null || a.address === '').toBe(true);
     const r = await agent.post('/associates').type('form').send({ _csrf: csrfOf(form), ...fields, email: `d505b-${aEmail}`, address: 'Short' });
-    expect(r.status === 200 ? r.text : (await agent.get(r.headers.location || '/associates/new')).text).toContain('or leave it empty for him to complete');
+    expect(r.status === 200 ? r.text : (await agent.get(r.headers.location || '/associates/new')).text).toContain('or leave it empty for them to complete');
     await db.execute("UPDATE associates SET address = '12 Demo Street, City 000000, India' WHERE id = :id", { id: Number(a.id) });
     const edit = (await agent.get(`/associates/${a.id}/edit`)).text;
     expect(edit).toMatch(/Address \*<textarea name="address" required/);
     const r2 = await agent.post(`/associates/${a.id}/update`).type('form').send({ _csrf: csrfOf(edit), ...fields, address: '' });
-    expect(r2.status === 200 ? r2.text : (await agent.get(r2.headers.location)).text).toContain('Keep his full address');
+    expect(r2.status === 200 ? r2.text : (await agent.get(r2.headers.location)).text).toContain('s full address (house / flat no., street, city, postal code, country) — it is needed for their agreement');
     expect((await associateRepository.find(Number(a.id))).address).toBe('12 Demo Street, City 000000, India');
   });
 

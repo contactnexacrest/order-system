@@ -23,7 +23,7 @@
 
   {# D-468 (owner 4 Dec 2026, mockups 2026-12-04-associate-page): next step, five key facts, "Waiting for you", tabs. #}
   {% if sv and canManage and sv.next.length %}
-  <div class="staff-next" data-next-step><b>Next step to make him Active:</b>
+  <div class="staff-next" data-next-step><b>Next step to make the associate Active:</b>
     {% for n in sv.next %}<span class="staff-next-item">{% if n.ok %}<span class="ok">&#10003;</span>{% else %}<span class="no">&#10007;</span>{% endif %} {{ n.label }}{% if n.action %} — {% if n.link %}<a href="#{{ n.tab }}">{{ n.action }}</a>{% else %}<span class="muted">{{ n.action }}</span>{% endif %}{% endif %}</span>{% endfor %}
   </div>
   {% endif %}
@@ -108,7 +108,7 @@
     <div class="table-scroll"><table class="list"><tr><th>KYC item</th><th>Status</th><th>Document</th></tr>
       {% for i in kyc %}
         {% if loop.first or (kyc[loop.index0 - 1].stage or 'start') != (i.stage or 'start') %}{# D-504: to start / before the first payout #}
-        <tr class="kyc-group" data-kyc-group="{{ i.stage or 'start' }}"><td colspan="3"><b>{{ 'To start — needed before his agreement' if (i.stage or 'start') == 'start' else 'Before the first payout' }}</b></td></tr>
+        <tr class="kyc-group" data-kyc-group="{{ i.stage or 'start' }}"><td colspan="3"><b>{{ 'To start — needed before the agreement' if (i.stage or 'start') == 'start' else 'Before the first payout' }}</b></td></tr>
         {% endif %}
         <tr><td>{{ i.label }}</td>
           <td><span class="badge {{ {'accepted': 'badge-success', 'rejected': 'badge-danger', 'pending': 'badge-warning'}[i.status] or '' }}">{{ i.status_label or kycLabels[i.status] }}</span></td>
@@ -132,7 +132,7 @@
       <label class="small">Recording or screenshots (optional)<input type="file" name="video_file" accept=".mp4,.mov,.webm,.3gp,.jpg,.jpeg,.png,.pdf"></label>
       <button type="submit" class="btn-sm btn-secondary">{{ 'Record again' if a.video_kyc_at else 'Record video KYC' }}</button>
     </form>
-    <p class="muted small">The associate normally records the video himself and uploads it in his portal (it appears below as "Video KYC (recorded video)", from Associate — accept or reject it there; accepting completes this item). Or, instead: a short live video call in which the associate holds up the ID proof and the address proof so that both are clearly readable. Record the date and what was seen. You may add the recording or screenshots of the call (MP4, MOV, WEBM, 3GP, JPG, PNG or PDF, up to 25 MB): it is kept with the KYC documents below; only staff with Manage associates or Manage associate bank can open it, and the associate does not see it.</p>
+    <p class="muted small">The associate normally records the video themselves and uploads it in their portal (it appears below as "Video KYC (recorded video)", from Associate — accept or reject it there; accepting completes this item). Or, instead: a short live video call in which the associate holds up the ID proof and the address proof so that both are clearly readable. Record the date and what was seen. You may add the recording or screenshots of the call (MP4, MOV, WEBM, 3GP, JPG, PNG or PDF, up to 25 MB): it is kept with the KYC documents below; only staff with Manage associates or Manage associate bank can open it, and the associate does not see it.</p>
     {% endif %}
     <p class="muted small">ID proof and address proof are separate items, each checked on its own. The same document (e.g. a passport showing the address) may be uploaded under each; the app names the files "ID proof — name — date" and "Address proof — name — date".</p>
     <div class="table-scroll"><table class="list">
@@ -305,8 +305,8 @@
     {# D-479 (owner 4 Dec 2026): no quotation link and no code changes — his code is only his reference on the agreement. #}
     <div class="portal-block" data-testid="associate-personal-code">
       <h3>Personal code</h3>
-      <p>Code: <b>{{ a.personal_code if a.personal_code else '— none yet' }}</b> <span class="muted small">— his reference, printed on his agreement.</span></p>
-      <p class="muted small">A code does not register buyers: he invites each buyer with a link for that buyer (his portal, My clients → Invite a client). To give him a client already on file, use "Link a client already on file" (Clients &amp; links).</p>
+      <p>Code: <b>{{ a.personal_code if a.personal_code else '— none yet' }}</b> <span class="muted small">— the associate's reference, printed on their agreement.</span></p>
+      <p class="muted small">A code does not register buyers: the associate invites each buyer with a link for that buyer (their portal, My clients → Invite a client). To give them a client already on file, use "Link a client already on file" (Clients &amp; links).</p>
     </div>
   </div>
   {% if portalAccess %}{% include "associates/_portal_access.njk" %}{% endif %}{# D-261 #}

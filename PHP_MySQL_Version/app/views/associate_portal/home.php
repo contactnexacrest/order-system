@@ -76,7 +76,7 @@ $__moreNotices = ($_GET['notices'] ?? '') !== 'all' && count(AssociatePortalView
     if (\App\Services\AssociateRateCard::isRateCard($me) && !empty($access['commission']) && ($__p = \App\Services\AssociateRateCard::currentPeriod($me)) !== null): ?>
     <div class="portal-box" data-your-commission>
       <h2>Your commission</h2>
-      <p>Your current agreement (<?= htmlspecialchars(\App\Helpers\Dates::short((string) $__p['starts_on'])) ?> – <?= htmlspecialchars(\App\Helpers\Dates::short((string) $__p['ends_on'])) ?>): <b><?= htmlspecialchars(\App\Services\AssociateRateCard::pct((float) $__p['first_pct'])) ?></b> on a new client's first order, <b><?= htmlspecialchars(\App\Services\AssociateRateCard::pct((float) $__p['repeat_pct'])) ?></b> on his repeat orders, for <b><?= (int) $__p['earning_months'] ?> months</b> from his first order.</p>
+      <p>Your current agreement (<?= htmlspecialchars(\App\Helpers\Dates::short((string) $__p['starts_on'])) ?> – <?= htmlspecialchars(\App\Helpers\Dates::short((string) $__p['ends_on'])) ?>): <b><?= htmlspecialchars(\App\Services\AssociateRateCard::pct((float) $__p['first_pct'])) ?></b> on a new client's first order, <b><?= htmlspecialchars(\App\Services\AssociateRateCard::pct((float) $__p['repeat_pct'])) ?></b> on that client's repeat orders, for <b><?= (int) $__p['earning_months'] ?> months</b> from the client's first order.</p>
       <p class="small muted">Clients you registered under an earlier agreement keep the rates of that agreement until their months end.</p>
     </div>
   <?php endif; ?>

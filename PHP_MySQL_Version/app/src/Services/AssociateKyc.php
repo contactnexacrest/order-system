@@ -477,10 +477,10 @@ final class AssociateKyc
 
     /** D-456: what staff check before accepting a recorded video. @return list<string> */
     public const VIDEO_STAFF_CHECKS = [
-        'his face matches the photo on the ID proof',
+        "the associate's face matches the photo on the ID proof",
         'the name and number match the uploaded ID proof',
         'the address proof matches the uploaded one',
-        'he says the code shown with the upload and the date',
+        'they say the code shown with the upload and the date',
         'it is one continuous recording, not cut together',
     ];
 
@@ -618,7 +618,7 @@ final class AssociateKyc
         // D-281: in-app for everyone who manages associates; e-mailed to the associate's relationship manager.
         \App\Repositories\NotificationRepository::notifyRouted(\App\Repositories\PermissionRepository::usersWithPermission('manage_associates'), StaffRouting::forAssociate($a),
             'associate_document_uploaded', null, mb_substr($kind === 'agreement'
-                ? "Associate {$a['name']} uploaded his signed agreement — check it, sign it for NexaCrest and upload the copy signed by both on his page (Commission & agreement)."
+                ? "Associate {$a['name']} uploaded their signed agreement — check it, sign it for NexaCrest and upload the copy signed by both on the associate's page (Commission & agreement)."
                 : "Associate {$a['name']} uploaded a {$label} — check it on their page (KYC).", 0, 500));
     }
 

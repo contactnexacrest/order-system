@@ -15,7 +15,7 @@ $__pct = static fn ($r): string => rtrim(rtrim(number_format((float) $r, 2), '0'
       <label>Based in *<select name="based_in" required><option value="">Choose…</option><option value="india"<?= ($__a['based_in'] ?? '') === 'india' ? ' selected' : '' ?>>India</option><option value="abroad"<?= ($__a['based_in'] ?? '') === 'abroad' ? ' selected' : '' ?>>Abroad</option></select></label>
       <label>Country *<input type="text" name="country" required minlength="2" maxlength="80" value="<?= $__v('country') ?>" placeholder="e.g. Netherlands"></label>
       <?php // D-469 (owner 4 Dec 2026; Agreement 7.3 / 7.4): every associate is paid in rupees. ?>
-      <label>Paid in (currency) *<select name="currency_code" required><option value="INR" selected>INR — Indian rupee</option></select><span class="help-line">Always INR. The commission is fixed in rupees at the exchange rate of the buyer's payment. In India by NEFT / RTGS / IMPS; abroad by SWIFT — the associate's bank converts it into his currency.</span></label>
+      <label>Paid in (currency) *<select name="currency_code" required><option value="INR" selected>INR — Indian rupee</option></select><span class="help-line">Always INR. The commission is fixed in rupees at the exchange rate of the buyer's payment. In India by NEFT / RTGS / IMPS; abroad by SWIFT — the associate's bank converts it into their currency.</span></label>
       <label>E-mail (portal login) *<input type="email" name="email" required maxlength="190" value="<?= $__v('email') ?>" placeholder="e.g. name@company.com"></label>
       <label>Phone *<input type="tel" name="phone" required maxlength="40" value="<?= $__v('phone') ?>" placeholder="Country code and number, e.g. +[code] [number]"></label>
       <label>PAN (India)<input type="text" name="pan" maxlength="10" pattern="[A-Za-z]{5}[0-9]{4}[A-Za-z]" title="As on the PAN card, e.g. ABCDE1234F" value="<?= $__v('pan') ?>" placeholder="e.g. ABCDE1234F"></label>
@@ -25,7 +25,7 @@ $__pct = static fn ($r): string => rtrim(rtrim(number_format((float) $r, 2), '0'
         <?php foreach ($users as $u): ?><option value="<?= (int) $u['id'] ?>"<?= (int) ($__a['relationship_manager_id'] ?? 0) === (int) $u['id'] ? ' selected' : '' ?>><?= htmlspecialchars((string) $u['name']) ?></option><?php endforeach; ?>
       </select></label>
       <?php $__addrReq = trim((string) ($__a['address'] ?? '')) !== ''; // D-505: optional when adding him; once saved it stays required ?>
-      <label style="grid-column:1/-1">Address<?= $__addrReq ? ' *' : ' <small class="muted">(if you know it — he completes it at registration)</small>' ?><textarea name="address"<?= $__addrReq ? ' required' : '' ?> minlength="10" maxlength="1000" rows="2" placeholder="House / flat no., street, city, postal code, country"><?= $__v('address') ?></textarea></label>
+      <label style="grid-column:1/-1">Address<?= $__addrReq ? ' *' : ' <small class="muted">(if you know it — the associate completes it at registration)</small>' ?><textarea name="address"<?= $__addrReq ? ' required' : '' ?> minlength="10" maxlength="1000" rows="2" placeholder="House / flat no., street, city, postal code, country"><?= $__v('address') ?></textarea></label>
       <?php $__paper = !empty($__a['agreement_file_id']) || trim((string) ($__a['agreement_signed_on'] ?? '')) !== '' || trim((string) ($__a['agreement_ends_on'] ?? '')) !== ''; ?>
       <details class="paper-agreement" style="grid-column:1/-1"<?= $__paper ? ' open' : '' ?> data-paper-agreement><summary>Already signed a paper agreement before the app? <small class="muted">(signed on, ends on, signed copy — new associates get theirs through Generate agreement)</small></summary>
       <div class="field-grid">
@@ -36,7 +36,7 @@ $__pct = static fn ($r): string => rtrim(rtrim(number_format((float) $r, 2), '0'
       </details>
     </div>
     <fieldset><legend>Commission</legend>
-      <p class="help-line" data-commission-help>A % of the FOB value of the goods on the orders of the clients he introduces, paid once the buyer has paid in full. Which orders earn it depends on how the commission is set below.</p>
+      <p class="help-line" data-commission-help>A % of the FOB value of the goods on the orders of the clients the associate introduces, paid once the buyer has paid in full. Which orders earn it depends on how the commission is set below.</p>
       <p class="muted small">The rate comes from how the commission is set below — Option 2 (per-client rate card), Option 1 (the ladder) or a fixed level. When commission is paid, GST and the registration period: <a href="/associates/ladder">Commission settings</a>.</p>
       <label class="checkbox"><input type="checkbox" name="no_commission" value="1"<?= (int) ($__a['no_commission'] ?? 0) === 1 ? ' checked' : '' ?>> No commission for this associate (introductions only)</label>
     </fieldset>
@@ -50,7 +50,7 @@ $__pct = static fn ($r): string => rtrim(rtrim(number_format((float) $r, 2), '0'
           <label style="grid-column:1/-1">How the commission is set *
             <select name="commission_mode" required style="width:100%;max-width:44rem">
               <option value="">Choose…</option>
-              <option value="rate_card"<?= $__mode === 'rate_card' ? ' selected' : '' ?>>Option 2 — per-client rate card (a % on each client's first order and on his repeat orders)</option>
+              <option value="rate_card"<?= $__mode === 'rate_card' ? ' selected' : '' ?>>Option 2 — per-client rate card (a % on each client's first order and on their repeat orders)</option>
               <option value="ladder"<?= $__mode === 'ladder' ? ' selected' : '' ?>>Option 1 — standard ladder (moves up with counting orders)</option>
               <option value="fixed"<?= $__mode === 'fixed' ? ' selected' : '' ?>>Fixed % (one commission level, stays until it is changed on the associate's page)</option>
             </select></label>

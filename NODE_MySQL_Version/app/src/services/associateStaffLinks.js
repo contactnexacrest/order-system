@@ -73,7 +73,7 @@ async function changeExpiry(a, invId, date, reason, userId) {
   await invitations.setStatus(Number(inv.id), inv.status === 'expired' ? 'created' : String(inv.status), { expires_at: `${date} 23:59:59` });
   await audit.log(userId, 'ASSOCIATE_LINK_EXPIRY_CHANGED', 'associate_invitations', Number(inv.id), 'expires_at', old, date, reason);
   await events.add(Number(a.id), 'link_changed', `NexaCrest changed your link for ${inv.company_name}: it now works until ${dates.short(date)}. Reason: ${reason}`, null, null, Number(inv.id), userId, true);
-  return [true, `The link for ${inv.company_name} now works until ${dates.short(date)}. He is told in his portal.`];
+  return [true, `The link for ${inv.company_name} now works until ${dates.short(date)}. The associate is told in their portal.`];
 }
 
 async function end(a, invId, reason, userId) {
@@ -86,7 +86,7 @@ async function end(a, invId, reason, userId) {
   await invitations.setStatus(Number(inv.id), 'cancelled');
   await audit.log(userId, 'ASSOCIATE_LINK_ENDED', 'associate_invitations', Number(inv.id), 'status', String(inv.status), 'cancelled', reason);
   await events.add(Number(a.id), 'link_cancelled', `NexaCrest ended your link for ${inv.company_name} — it no longer works. Reason: ${reason} If the buyer still needs a link, create a new one.`, null, null, Number(inv.id), userId, true);
-  return [true, `The link for ${inv.company_name} is ended — it no longer works. He is told in his portal.`];
+  return [true, `The link for ${inv.company_name} is ended — it no longer works. The associate is told in their portal.`];
 }
 
 module.exports = { MAX_DAYS, rows, changeExpiry, end, plusDays };
