@@ -221,19 +221,19 @@ final class AssociateOwnerDecisionsNov11Test extends DbTestCase
         self::assertSame('ladder', AssociateRepository::find((int) $a['id'])['commission_mode']);
 
         // Owner 4 Dec 2026: Save first shows now → after; nothing is saved until it is confirmed (and the box ticked).
-        $check = $this->call('POST', "/associates/{$a['id']}/commission-rule", $post + ['reason' => 'Strong partner in UAE — agreed 10 Nov']);
+        $check = $this->call('POST', "/associates/{$a['id']}/commission-rule", $post + ['reason' => 'Strong associate in UAE — agreed 10 Nov']);
         self::assertStringContainsString('Check before saving', $check['body']);
         self::assertStringContainsString('Standard ladder', $check['body']);
         self::assertSame('ladder', AssociateRepository::find((int) $a['id'])['commission_mode'], 'not saved before it is confirmed');
-        $this->call('POST', "/associates/{$a['id']}/commission-rule", $post + ['reason' => 'Strong partner in UAE — agreed 10 Nov', 'confirmed' => '1']);
+        $this->call('POST', "/associates/{$a['id']}/commission-rule", $post + ['reason' => 'Strong associate in UAE — agreed 10 Nov', 'confirmed' => '1']);
         self::assertSame('ladder', AssociateRepository::find((int) $a['id'])['commission_mode'], 'not saved without "I have checked this change"');
-        $r = $this->call('POST', "/associates/{$a['id']}/commission-rule", $post + ['reason' => 'Strong partner in UAE — agreed 10 Nov', 'confirmed' => '1', 'checked' => '1']);
+        $r = $this->call('POST', "/associates/{$a['id']}/commission-rule", $post + ['reason' => 'Strong associate in UAE — agreed 10 Nov', 'confirmed' => '1', 'checked' => '1']);
         self::assertStringStartsWith('Commission rule saved: Own ladder: 1–2: ' . $high['name'] . '; 3–onward: ' . $low['name'], (string) $r['flash']);
         $a = AssociateRepository::find((int) $a['id']);
         self::assertSame('own_ladder', $a['commission_mode']);
-        self::assertSame('Strong partner in UAE — agreed 10 Nov', $a['commission_rule_reason']);
+        self::assertSame('Strong associate in UAE — agreed 10 Nov', $a['commission_rule_reason']);
         $audit = Database::connection()->query("SELECT reason, new_value FROM audit_log WHERE action_type = 'ASSOCIATE_COMMISSION_RULE_CHANGED' AND entity_id = {$a['id']} ORDER BY id DESC LIMIT 1")->fetch();
-        self::assertSame('Strong partner in UAE — agreed 10 Nov', $audit['reason']);
+        self::assertSame('Strong associate in UAE — agreed 10 Nov', $audit['reason']);
 
         [$level, $count] = AssociateCommission::levelForAssociate($a, null);
         self::assertSame([(int) $high['id'], 0], [(int) $level['id'], $count], 'the own ladder decides the next order');

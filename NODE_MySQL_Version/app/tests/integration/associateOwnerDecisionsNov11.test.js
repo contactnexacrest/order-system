@@ -183,19 +183,19 @@ describe('Associates — owner decisions 11 Nov 2026 (D-290 … D-294)', () => {
     expect((await post(md, page, page, fields)).message).toBe('Give the reason for the change (10 to 300 characters) — it is kept in the Audit Log.');
     expect((await associateRepository.find(Number(a.id))).commission_mode).toBe('ladder');
     // Owner 4 Dec 2026: Save first shows now → after; nothing is saved until it is confirmed (and the box ticked).
-    const check = await post(md, page, page, { ...fields, reason: 'Strong partner in UAE — agreed 10 Nov' });
+    const check = await post(md, page, page, { ...fields, reason: 'Strong associate in UAE — agreed 10 Nov' });
     expect(check.text).toContain('Check before saving');
     expect(check.text).toContain('Standard ladder');
     expect((await associateRepository.find(Number(a.id))).commission_mode).toBe('ladder'); // not saved before it is confirmed
-    await post(md, page, page, { ...fields, reason: 'Strong partner in UAE — agreed 10 Nov', confirmed: '1' });
+    await post(md, page, page, { ...fields, reason: 'Strong associate in UAE — agreed 10 Nov', confirmed: '1' });
     expect((await associateRepository.find(Number(a.id))).commission_mode).toBe('ladder'); // not saved without "I have checked this change"
-    const r = await post(md, page, page, { ...fields, reason: 'Strong partner in UAE — agreed 10 Nov', confirmed: '1', checked: '1' });
+    const r = await post(md, page, page, { ...fields, reason: 'Strong associate in UAE — agreed 10 Nov', confirmed: '1', checked: '1' });
     expect(r.message.startsWith(`Commission rule saved: Own ladder: 1–2: ${high.name}; 3–onward: ${low.name}`)).toBe(true);
     a = await associateRepository.find(Number(a.id));
     expect(a.commission_mode).toBe('own_ladder');
-    expect(a.commission_rule_reason).toBe('Strong partner in UAE — agreed 10 Nov');
+    expect(a.commission_rule_reason).toBe('Strong associate in UAE — agreed 10 Nov');
     const audit = await db.queryOne("SELECT reason FROM audit_log WHERE action_type = 'ASSOCIATE_COMMISSION_RULE_CHANGED' AND entity_id = :id ORDER BY id DESC LIMIT 1", { id: a.id });
-    expect(audit.reason).toBe('Strong partner in UAE — agreed 10 Nov');
+    expect(audit.reason).toBe('Strong associate in UAE — agreed 10 Nov');
 
     const [level, count] = await associateCommission.levelForAssociate(a, null);
     expect([Number(level.id), count]).toEqual([Number(high.id), 0]);
