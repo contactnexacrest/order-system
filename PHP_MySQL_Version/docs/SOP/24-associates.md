@@ -50,9 +50,11 @@ the same links, filters and actions, and switch to each other.
    foreign tax ID, address, **Reports to** (the staff member the associate
    reports to — for visibility only; it changes no commission), agreement dates and the
    signed agreement (PDF, with its signing date).
-   **The agreement to sign (D-451, 3 Dec 2026):** on the associate's page, **Generate agreement**. Choose
-   1. the **document** — the Agreement (for his option: Option 1 the ladder, Option 2 the per-client rate card),
-   or the **Addendum** for an Option 1 associate who signed the earlier agreement; 2. **NexaCrest's signature** —
+   **The agreement to sign (D-451, 3 Dec 2026):** on the associate's page, **Generate agreement**. The
+   **document** is shown as one line, "Document: Associate Agreement" (for the associate's option: Option 1 the ladder,
+   Option 2 the per-client rate card). For an Option 1 associate who signed the earlier agreement (before 2 Dec 2026),
+   click **"Signed the earlier agreement (before 2 Dec 2026)? Make an Addendum instead"** under it; "Back to the
+   Associate Agreement" undoes it (D-518). Then choose 1. **NexaCrest's signature** —
    **wet ink** (the file has a signature line and "(Company seal)" / "(Director seal)" boxes and no seal or
    signature image at all) or **seal and signature images printed** (the MD or the ED only — the app prints the company seal
    uploaded in Settings › Documents › Assets and the Managing Director's signature and designation seal uploaded in
@@ -974,7 +976,9 @@ app?" — only for an associate who already has a paper agreement.
 2. You accept every KYC item (bank details may come later, D-462). His page then says
    *KYC complete — set his commission and send him the agreement to sign*.
 3. The MD / ED sets his commission and, under **Generate agreement**, chooses
-   the document, wet ink or the seal and signature images, PDF or Word, and
+   wet ink or the seal and signature images and PDF or Word (the document is
+   the Agreement; "Make an Addendum instead" for an Option 1 associate who
+   signed the earlier agreement, D-518), and
    presses **Generate** (the copy is kept and downloads; since D-517 there is
    no step 4 "Then"), then **Make available to the associate** on it (offered
    only once KYC is complete). He is told by e-mail and in the portal.

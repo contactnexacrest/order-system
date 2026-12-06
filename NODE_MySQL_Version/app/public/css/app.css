@@ -1712,3 +1712,7 @@ summary.btn-sm{padding:0.4rem 0.85rem;font-size:0.85rem;line-height:1.25;}
 @media (max-width:760px){.request-card{grid-template-columns:1fr;}}
 .email-reason-form{display:flex;gap:8px;min-width:0;}
 .email-reason-form input{flex:1;min-width:0;width:auto;}
+
+/* D-518: Generate agreement — the document as a plain line; Option 1 gets a link to the Addendum. */
+.doc-line{margin:.4rem 0 1rem;padding:.7rem 1rem;border:1px solid var(--line);border-radius:10px;background:var(--surface,#fff);}
+.doc-line .btn-link{display:block;margin-top:.35rem;color:var(--navy);font-size:.9em;text-align:left;min-height:0;}

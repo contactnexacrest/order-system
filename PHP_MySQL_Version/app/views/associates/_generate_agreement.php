@@ -21,15 +21,19 @@ $__mdEd = \App\Controllers\AssociateAdminController::isMdOrEd();
   <?php endif; ?>
   <form method="post" action="/associates/<?= $id ?>/agreement-generate">
     <?= Csrf::field() ?>
-    <fieldset><legend>1. Document *</legend>
-      <label class="checkbox-label"><input type="radio" name="kind" value="agreement" required checked> Associate Agreement</label>
-      <?php if ((int) $__pv['option'] === 1): ?><label class="checkbox-label"><input type="radio" name="kind" value="addendum"> Addendum <small class="muted">(for an associate who signed the earlier agreement)</small></label><?php endif; ?>
-    </fieldset>
-    <fieldset><legend>2. NexaCrest's signature *</legend>
+    <?php // D-518 (owner 6 Dec 2026, mockups approved): the document is a plain line; Option 1 gets a link to the Addendum. ?>
+    <input type="hidden" name="kind" value="agreement">
+    <div class="doc-line" data-doc-line="agreement" data-show-when="kind=agreement"><b>Document:</b> Associate Agreement<?php if ((int) $__pv['option'] === 1): ?>
+      <button type="button" class="btn-link" data-set-field="kind" data-set-value="addendum" data-addendum-link>Signed the earlier agreement (before 2 Dec 2026)? Make an Addendum instead</button><?php endif; ?></div>
+    <?php if ((int) $__pv['option'] === 1): ?>
+    <div class="doc-line" data-doc-line="addendum" data-show-when="kind=addendum" hidden><b>Document:</b> Addendum to the Associate Agreement <small class="muted">(for an associate who signed the earlier agreement)</small>
+      <button type="button" class="btn-link" data-set-field="kind" data-set-value="agreement">Back to the Associate Agreement</button></div>
+    <?php endif; ?>
+    <fieldset><legend>1. NexaCrest's signature *</legend>
       <label class="checkbox-label"><input type="radio" name="signature" value="wet" required checked> <b>Wet ink</b> <small class="muted">— blank signature line and seal boxes. No seal or signature image is put in the file at all.</small></label>
       <label class="checkbox-label"><input type="radio" name="signature" value="images"<?= $__mdEd ? '' : ' disabled' ?>> <b>Seal and signature images printed</b> <small class="muted">— the company seal, the authorised signature and the Director seal as images. MD / ED only.</small></label>
     </fieldset>
-    <fieldset><legend>3. File *</legend>
+    <fieldset><legend>2. File *</legend>
       <label class="checkbox-label"><input type="radio" name="format" value="pdf" required checked> PDF <small class="muted">(to print or e-mail)</small></label>
       <label class="checkbox-label"><input type="radio" name="format" value="docx"> Word (.docx) <small class="muted">(if a clause must be edited)</small></label>
     </fieldset>

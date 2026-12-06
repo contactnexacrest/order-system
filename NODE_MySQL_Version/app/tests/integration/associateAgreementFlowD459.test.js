@@ -1,5 +1,8 @@
 'use strict';
 
+const path = require('path');
+const fs = require('fs');
+
 /**
  * D-459 (owner 4 Dec 2026, changes D-252): the signed agreement is not a KYC item. KYC complete → the MD / ED sends the
  * generated agreement to his portal → he downloads it, signs it, uploads it → staff accept it → with KYC complete and
@@ -113,6 +116,20 @@ describe('D-459 KYC → agreement to sign → Active', () => {
     expect(page).toContain('data-generate-agreement');
     expect(page).not.toContain('name="deliver"'); // step 4 is gone
     expect(page).not.toContain('4. Then');
+    // D-518 (owner 6 Dec 2026): the document is a plain line; the numbered steps start at the signature.
+    expect(page).toContain('<input type="hidden" name="kind" value="agreement">');
+    expect(page).toContain('<b>Document:</b> Associate Agreement');
+    expect(page).not.toContain('1. Document');
+    expect(page).toContain("<legend>1. NexaCrest's signature *</legend>");
+    expect(page).toContain('<legend>2. File *</legend>');
+    const view = fs.readFileSync(path.join(__dirname, '../../views/associates/_generate_agreement.njk'), 'utf8');
+    expect(view).toMatch(/\{% if __pv\.option == 1 %\}\s*<button type="button" class="btn-link" data-set-field="kind" data-set-value="addendum" data-addendum-link>Signed the earlier agreement \(before 2 Dec 2026\)\? Make an Addendum instead<\/button>/);
+    if (page.includes('(Option 1)')) {
+      expect(page).toContain('data-addendum-link');
+      expect(page).toContain('<b>Document:</b> Addendum to the Associate Agreement');
+    } else {
+      expect(page).not.toContain('data-addendum-link');
+    }
     expect(page).toContain('<th>Associate sees</th>');
     expect(page).toContain('(you see every copy; the associate sees only the one marked "yes")');
     expect(page).not.toContain('He sees');

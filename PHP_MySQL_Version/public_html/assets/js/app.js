@@ -1900,6 +1900,21 @@
     }, true);
   }
 
+  // D-518: a button with data-set-field="<name>" data-set-value="<value>" sets that field of its
+  // form and fires "change", so data-show-when rows follow (e.g. the Generate agreement form's
+  // "Make an Addendum instead" link switches the hidden document field to the Addendum).
+  function initSetField() {
+    document.addEventListener('click', function (e) {
+      var btn = e.target && e.target.closest ? e.target.closest('[data-set-field]') : null;
+      if (!btn || !btn.form) return;
+      e.preventDefault();
+      var field = btn.form.elements.namedItem(btn.dataset.setField);
+      if (!field) return;
+      field.value = btn.dataset.setValue || '';
+      field.dispatchEvent(new Event('change', { bubbles: true }));
+    });
+  }
+
   // data-show-when="<name>=<value>" (or "<name>=<a>|<b>"): shown only while that field of the same
   // form has that value (e.g. a proforma's "amount asked now" only for a
   // Proforma). While hidden its inputs are disabled, so they are neither
@@ -2994,6 +3009,7 @@
     initSchemeRows();
     initGstCalc();
     initShowWhen();
+    initSetField();
     initOptionFills();
     initAutoReasons();
     initFieldLabels();

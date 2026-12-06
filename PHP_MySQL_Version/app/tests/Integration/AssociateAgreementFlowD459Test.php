@@ -133,6 +133,20 @@ final class AssociateAgreementFlowD459Test extends DbTestCase
         self::assertStringContainsString('data-generate-agreement', $page);
         self::assertStringNotContainsString('name="deliver"', $page, 'step 4 is gone');
         self::assertStringNotContainsString('4. Then', $page);
+        // D-518 (owner 6 Dec 2026): the document is a plain line; the numbered steps start at the signature.
+        self::assertStringContainsString('<input type="hidden" name="kind" value="agreement">', $page);
+        self::assertStringContainsString('<b>Document:</b> Associate Agreement', $page);
+        self::assertStringNotContainsString('1. Document', $page);
+        self::assertStringContainsString("<legend>1. NexaCrest's signature *</legend>", $page);
+        self::assertStringContainsString('<legend>2. File *</legend>', $page);
+        $view = (string) file_get_contents(dirname(__DIR__, 2) . '/views/associates/_generate_agreement.php');
+        self::assertMatchesRegularExpression('/option\'\] === 1\): \?>\s*<button type="button" class="btn-link" data-set-field="kind" data-set-value="addendum" data-addendum-link>Signed the earlier agreement \(before 2 Dec 2026\)\? Make an Addendum instead<\/button>/', $view, 'the Addendum link is for Option 1 only');
+        if (str_contains($page, '(Option 1)')) {
+            self::assertStringContainsString('data-addendum-link', $page);
+            self::assertStringContainsString('<b>Document:</b> Addendum to the Associate Agreement', $page);
+        } else {
+            self::assertStringNotContainsString('data-addendum-link', $page);
+        }
         self::assertStringContainsString('<th>Associate sees</th>', $page);
         self::assertStringContainsString('(you see every copy; the associate sees only the one marked "yes")', $page);
         self::assertStringNotContainsString('He sees', $page);
